@@ -1,0 +1,158 @@
+# Ignibyte Constitution
+
+These are the binding rules for building Ignibyte's core. The pipeline
+commands and the guard (`.claude/hooks/guard.py`) treat this document as law.
+When the guard blocks you, it cites a section here. Sections are stable
+anchors.
+
+Ignibyte is the layer an agent builds Laravel Rust apps through.
+- **Laravel Rust is the framework.** Laravel's skills teach the agent.
+- **Ignibyte enforces.** Every capability an app is built from has one
+  recipe (§20). The frontend is generated, and the gate and the workflow
+  engine hold the agent to both.
+
+Rustal (`Ignibyte/rustal-nextgen`, closed 2026-12-05) is the parts bin and
+the reference. Nothing is required from it.
+
+---
+
+## §0 — The gate (binding)
+
+`bin/gate.sh --fast | --diff` is the gate. Every lane runs, in order. A red
+lane does not stop the run, and the run is green only when every lane passed.
+
+- A lane is done only once it has been seen to fail. Its first ticket shows
+  that red, in the notes.
+- `--diff` writes `.git/ignibyte-gate-receipt`, the fingerprint of the gated
+  content (`bin/fingerprint.sh`), and only when it is green. The guard
+  refuses a commit whose tree does not match the receipt, and a push whose
+  HEAD does not.
+- Nothing is suppressed, nothing is waived, and there is no baseline of
+  accepted failures. An `#[allow]` carries a comment that says why.
+- Run the gate in the background, to a log. Never run two cargo commands at
+  once, and never kill one.
+
+## §3 — Phase gates (binding)
+
+The pipeline is `plan → code → test → docs → /commit`.
+- One ticket is active at a time, with one spec and notes pair under
+  `docs/planning/pipeline/active/`.
+- A phase starts only when the spec's `status:` line names the previous
+  phase `PASS`. The guard refuses a gated write before `Phase 1 — Plan PASS`.
+- Plan writes the EARS criteria, the recipes, the files and the test plan,
+  and the operator confirms them before Code.
+- Each phase plans its steps as tasks and resolves every one before it ends.
+
+## §7 — Testing (binding)
+
+- **Proof is a run, not prose.** A behavior claim is proven by a contract
+  pin, a browser test, or a live run recorded in the notes.
+- **Contract pins are the Rust tests of the core:**
+  - a recipe's golden pin;
+  - a detector's planted cases;
+  - a pin that holds a document or a config to the code.
+
+  No unit tests of code paths, and no mutation testing.
+- **A page is proven in the browser:**
+  - a Playwright functional or visual test;
+  - a visual baseline written only by `just visual-update` and looked at;
+  - the axe audit;
+  - the route census.
+
+  A baseline renders on the Mac mini (`Darwin arm64`) only.
+- Whether an *app* may write Laravel's `#[laravel::test]` HTTP tests is an
+  open decision (`plan.md`). It does not apply to the core.
+- Pre-existing failures are recorded as pre-existing, and fixed only when
+  asked.
+
+## §14 — Code conventions (binding)
+
+- Idiomatic Rust, edition 2024, and `cargo fmt`.
+- The workspace denies `unwrap_used`, `expect_used` and `missing_docs`, and
+  forbids `unsafe_code`.
+- Every public item has `///` docs, and every module `//!` docs. Comments
+  say why, not what.
+- **Rust holds no markup.** Pages are TSX, written by recipes, built from
+  the component library. A detector holds this rule.
+- **A module touches only its own tables**, through its models.
+- No secrets in source. Reuse a helper before adding one.
+- TypeScript is `strict`. `tsc --noEmit` and ESLint are lanes of the gate.
+
+## §15 — Anti-circumvention (binding)
+
+**The transcript is the source of truth.**
+- Claiming a test passed or a gate is green without a visible run is a
+  violation.
+- Do not weaken a gate, delete a pin, lower a standard, or add a
+  suppression to get past a block. Fix the cause.
+
+The guard is a discipline scaffold, not a security boundary. The checks
+that carry the load are the commit and push walls on the receipt.
+- Commit with `git commit -F <scratchpad file>`.
+- Push exactly `git push --porcelain [-u] <remote> HEAD:<branch>`.
+- Never force, delete, mirror or push tags without the operator.
+
+## §18 — Explore (binding)
+
+A lookup with more than about three candidate paths goes through an
+`Explore` agent. Code is written only in the main pipeline loop, never by a
+subagent.
+
+## §19 — Planning records
+
+The planning records are plain files in `docs/planning`, a git repository of
+its own that this one ignores.
+
+| Surface | Location |
+|---|---|
+| Where a session starts | `docs/planning/handoff.md` |
+| Concepts, phases and size budget | `docs/planning/roadmap.md` |
+| Decisions, dated | `docs/planning/plan.md` |
+| Tickets | `docs/planning/tickets/` (`INDEX.md` is the board) |
+| Pipeline specs and notes | `docs/planning/pipeline/{queued,active,completed}/` |
+| Intake | `docs/planning/intake/` |
+| Research | `docs/planning/research/` |
+
+## §20 — Recipes (binding)
+
+For every capability an app is built from, there is one way to build it and
+one way to extend it. Two agents that build the same thing take the same
+steps and land on the same shape. A recipe has five parts, each an artifact:
+
+1. **The command**: the one `ignibyte make:*` call that produces the
+   capability.
+2. **The outputs**: every file it writes, each marked `generated` (the
+   command owns it), `once` (a migration) or `seam` (written once, then the
+   agent's to edit).
+3. **The golden**: the committed example the output is checked against, and
+   the pin that regenerates it.
+4. **The seams**: the only places an agent edits.
+5. **The detector**: the check that refuses the hand-built alternative.
+
+Rules:
+- Follow the recipe: run its command and edit only its seams.
+- Fix the generator, not its output.
+- A new capability ships its recipe in the same change.
+- A capability with no command is built as a recipe first.
+- Every spec has a `## Recipes` section. A ticket that touches no app-facing
+  capability says so in one row. The guard refuses code writes until a row
+  is filled.
+
+Laravel Rust has no generators but `make:migration`. Its skills stay in an
+app, and Ignibyte's pack puts one rule above them: build through
+`ignibyte make:*`, never by hand.
+
+## §21 — Size budget (binding)
+
+The budget is recorded in `roadmap.md` and measured at each phase's last
+ticket. A phase that crosses its budget stops and asks the operator before
+the next ticket. Tooling may not outgrow what it checks. Rustal reached 124k
+lines of Rust; Ignibyte exists to be smaller.
+
+---
+
+## Amending this constitution
+
+An amendment is a ticket like any other. The operator decides it, it is
+recorded in `plan.md` with its date, and the guard and every command that
+cites the section change in the same delivery.
