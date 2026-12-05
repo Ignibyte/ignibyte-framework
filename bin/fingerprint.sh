@@ -13,8 +13,9 @@
 # Written for /bin/bash 3.2: Claude Code runs hooks under it.
 set -eu
 
-root=$(git rev-parse --show-toplevel)
-cd "$root"
+# The repository is the one this script lives in, never the caller's
+# directory: run from elsewhere, `git rev-parse` would fingerprint that tree.
+cd "$(dirname "$0")/.."
 
 ungated() {
     awk -F '\t' '$2 !~ /^docs\// && $2 != "README.md" && $2 != "CLAUDE.md"'
