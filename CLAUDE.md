@@ -47,12 +47,22 @@ The server is shared with other stacks under `/srv/stacks/` (aic,
 aic-nextgen, lotline, elephc and others) and their ddev containers.
 - Never stop, restart or change another stack's service or container.
 - `127.0.0.1:8090` is taken, and so are the ddev ports.
-- The site port is **`127.0.0.1:8093`**. Check a port with
-  `ss -ltn | grep ':<port> '`.
+- This project's ports: the trial app on **`127.0.0.1:8093`**
+  (`just trial-serve`), the browser suite's copy of it on
+  **`127.0.0.1:8094`**, and PostgreSQL on **`127.0.0.1:5493`**. Check a
+  port with `ss -ltn | grep ':<port> '`.
 
-No native PostgreSQL runs on the server: every database here is a ddev
-container. TICKET-002 gives this project its own PostgreSQL 18 container,
-bound to `127.0.0.1` only. Its databases start with `ignibyte_`.
+No native PostgreSQL runs on the server: every other stack's database is a
+ddev container. This project's own is the docker container
+`ignibyte_framework-db` (`postgres:18`, volume
+`ignibyte_framework-db-data`), managed only by `bin/db.sh` (`just db-up`,
+`db-down`, `db-psql`). Its databases start with `ignibyte_`:
+`ignibyte_trial` for `just trial-serve`, and `ignibyte_trial_gate`, which
+the browser lane empties and migrates on every run. Both belong to the
+role `ignibyte_trial`, and `PUBLIC` may not connect to either. The
+passwords are generated on this machine into `var/db/` (ignored by git,
+mode 600); `trial/.env` holds the trial's URL and app key, also ignored.
+`just trial-setup` makes all of it, and is safe to run again.
 
 Visual baselines render on this server, and nowhere else.
 
@@ -99,13 +109,17 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
 `gate-result:` line, and the run ends with `gate-summary:`.
 
 - **Always:** `shell` (shellcheck), `guard` (the guard's pin), `secrets`
-  (`gitleaks dir` on the tree, then `gitleaks git` on the history) and
-  `typos`.
+  (`gitleaks dir` on the files git could commit, then `gitleaks git` on
+  the history) and `typos`.
 - **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`) and `deny`.
-- **Once `package.json` exists:** `tsc`, `eslint`, and with `--diff` the
-  browser suite.
+- **Once `trial/package.json` exists:** `tsc` (the trial's
+  `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
+  oxlint, the formatter, type-aware), and with `--diff` `browser`: the
+  trial built (`bin/trial.sh build`), `ignibyte_trial_gate` emptied and
+  migrated, then `tests/browser/`'s Playwright suite on 8094. The browser
+  lane needs the database container up.
 
 `--diff` revokes the old receipt before any lane. It writes a new one only
 when every lane passed and the tree's fingerprint at the end equals the one

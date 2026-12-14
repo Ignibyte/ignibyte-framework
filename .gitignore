@@ -7,3 +7,8 @@ node_modules/
 .env
 .env.*
 __pycache__/
+# The starter's template of trial/.env, which holds no secret.
+!.env.example
+# Playwright's output.
+/tests/browser/test-results/
+/tests/browser/playwright-report/

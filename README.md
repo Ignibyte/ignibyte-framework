@@ -44,7 +44,15 @@ The trial is under way (`docs/planning/roadmap.md`). Start a session with
   `expect_used` denied, `unsafe_code` forbidden) and its MIT license.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the
   gate's lanes hold the tree to.
-- `bin/`: the gate, the fingerprint, the environment, the upstream check.
+- `trial/`: the trial app, Laravel's starter (`laravel/rust`) with
+  `laravel-rust` pinned at exactly 0.3.0 and a strict content security
+  policy. The trial's recipes write into it. `just trial-setup`, then
+  `just trial-serve` (127.0.0.1:8093).
+- `tests/browser/`: the Playwright suite the gate's browser lane runs
+  against the trial, under a guard that fails a page on a CSP violation, a
+  console error, an uncaught error or a missing strict policy.
+- `bin/`: the gate, the fingerprint, the environment, the upstream check,
+  this project's PostgreSQL container (`db.sh`) and the trial (`trial.sh`).
 
 Source `bin/env.sh` before any cargo command. The toolchain is
 `rust-toolchain.toml`'s.

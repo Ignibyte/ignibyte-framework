@@ -18,3 +18,23 @@ guard:
 # Says whether the Laravel Rust pin is behind upstream's newest tag.
 upstream:
     bash bin/upstream.sh
+
+# This project's PostgreSQL 18 container on 127.0.0.1:5493.
+db-up:
+    bash bin/db.sh up
+
+# Stops the container; its volume keeps the data.
+db-down:
+    bash bin/db.sh down
+
+# psql as the superuser, inside the container.
+db-psql *args:
+    bash bin/db.sh psql {{args}}
+
+# The trial app's databases, .env, packages, build and migrations.
+trial-setup:
+    bash bin/trial.sh setup
+
+# The trial app on 127.0.0.1:8093, in the foreground.
+trial-serve:
+    bash bin/trial.sh serve

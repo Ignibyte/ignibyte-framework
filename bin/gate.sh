@@ -16,7 +16,7 @@
 # - the receipt seals the fingerprint the run started on, and only when the
 #   tree still has it at the end: an edit during the run gets no receipt.
 #
-# A lane whose input does not exist yet (no Cargo.toml, no package.json) is
+# A lane whose input does not exist yet (no Cargo.toml, no trial app) is
 # `skipped` and names why; the ticket that brings the input turns the lane on
 # and shows it red once. Written for /bin/bash 3.2.
 set -u
@@ -85,16 +85,42 @@ shell_files() {
 
 lane_shell() { shell_files | xargs shellcheck --external-sources; }
 lane_guard() { /usr/bin/python3 -m py_compile .claude/hooks/guard.py && /bin/bash bin/guard-selftest.sh; }
-# The tree as it is, then every commit's content: a secret committed and
-# later deleted is still in the history. --verbose names each finding's
-# file, line, commit and rule; --redact keeps the secret out of the log.
+# The files git could commit (tracked, and untracked but not ignored: the
+# fingerprint's set), copied as they are into a scratch folder, then every
+# commit's content: a secret committed and later deleted is still in the
+# history. Ignored files (node_modules, target, var/ with this machine's
+# generated passwords, trial/.env) are never committed, so never judged.
+# --verbose names each finding's file, line, commit and rule; --redact keeps
+# the secret out of the log.
 lane_secrets() {
-    gitleaks dir --no-banner --redact --verbose . || return 1
+    scan=$(mktemp -d "${TMPDIR:-/tmp}/ignibyte-secrets.XXXXXX") || return 1
+    git ls-files -z --cached --others --exclude-standard \
+        | tar --null --files-from - --create --file - 2>/dev/null \
+        | tar --extract --file - --directory "$scan" || { rm -rf "$scan"; return 1; }
+    echo "secrets: the committable tree, copied to $scan"
+    gitleaks dir --no-banner --redact --verbose "$scan" || { rm -rf "$scan"; return 1; }
+    rm -rf "$scan"
     gitleaks git --no-banner --redact --verbose .
 }
 lane_typos() { typos; }
 lane_doc() {
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
+}
+
+# The trial app's frontend (trial/, Laravel's starter): its own type check
+# and its own `vp check` (oxlint, the formatter, type-aware), then the
+# browser suite's types.
+lane_tsc() {
+    (cd trial && npm run --silent types:check) || return 1
+    (cd tests/browser && npx --no-install tsc --noEmit -p .)
+}
+lane_lint() { (cd trial && npm run --silent check); }
+# The browser suite against the trial, built here (the suite's web server
+# never runs cargo), on ignibyte_trial_gate emptied and migrated first.
+lane_browser() {
+    bash bin/trial.sh build || return 1
+    bash bin/trial.sh gate-db || return 1
+    (cd tests/browser && npx --no-install playwright test)
 }
 
 # The receipt seals the fingerprint the run started on, so the tree must
@@ -122,16 +148,16 @@ else
     for name in fmt clippy doc pins deny; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
-if [ -f package.json ]; then
-    lane tsc npx --no-install tsc --noEmit
-    lane eslint npx --no-install eslint .
+if [ -f trial/package.json ]; then
+    lane tsc lane_tsc
+    lane lint lane_lint
     if [ "$mode" = --diff ]; then
-        lane browser npx --no-install playwright test
+        lane browser lane_browser
     else
         skip browser "(--fast)"
     fi
 else
-    for name in tsc eslint browser; do skip "$name" "(no package.json yet)"; done
+    for name in tsc lint browser; do skip "$name" "(no trial app yet)"; done
 fi
 
 if [ "$mode" = --fast ]; then

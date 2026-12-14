@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# The trial app is its own package with its own lock: Laravel's starter code,
+# not held to this workspace's lints.
+exclude = ["trial"]
 
 [workspace.package]
 version = "0.1.0"

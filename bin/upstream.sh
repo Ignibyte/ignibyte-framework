@@ -2,18 +2,20 @@
 # Says whether the Laravel Rust pin is behind upstream's newest release tag.
 #
 # Usage: bin/upstream.sh [pin]
-#   pin                    the tag to compare (default: PIN below)
+#   pin                    the tag to compare (default: the trial app's
+#                          `laravel-rust = "=X.Y.Z"` in trial/Cargo.toml)
 #   IGNIBYTE_UPSTREAM_URL  the remote to ask (default: laravel/rust-framework)
 #
 # It warns and never fails: /work runs it as pre-flight, and a network outage
 # must not block a session. The pin moves only in a ticket (plan.md).
 set -u
 
-# The pin, until Cargo.toml names laravel-rust (TICKET-002), which then
-# becomes the source and this line goes.
-PIN=v0.3.0
-
-pin=${1:-$PIN}
+manifest="$(cd "$(dirname "$0")/.." && pwd)/trial/Cargo.toml"
+pin=${1:-$(sed -n 's/^laravel-rust = { version = "=\([0-9][0-9.]*\)".*/\1/p' "$manifest" 2>/dev/null)}
+if [ -z "$pin" ]; then
+  printf 'upstream: no exact laravel-rust pin in %s; nothing checked\n' "$manifest"
+  exit 0
+fi
 # Cargo writes a version without the tag's leading v (0.3.0); compare tags.
 case $pin in v*) ;; *) pin=v$pin ;; esac
 url=${IGNIBYTE_UPSTREAM_URL:-https://github.com/laravel/rust-framework}
