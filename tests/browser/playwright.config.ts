@@ -1,7 +1,5 @@
-import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { ADDR, binary, environment, trial } from './trial';
 
 /**
  * The browser lane (CONSTITUTION §0 and §7), adapted from rustal-nextgen's.
@@ -15,22 +13,6 @@ import { defineConfig, devices } from '@playwright/test';
  *   violation, a console error, an uncaught page error, or a document
  *   without a strict content security policy.
  */
-
-const repository = path.resolve(__dirname, '../..');
-const trial = path.join(repository, 'trial');
-
-/** The suite's address: `just trial-serve` keeps 127.0.0.1:8093. */
-const ADDR = '127.0.0.1:8094';
-
-/**
- * The trial's role's URL for `ignibyte_trial_gate`, which the browser lane
- * empties and migrates before each run. The password is the one
- * `bin/trial.sh` generated on this machine (var/db/, ignored).
- */
-function gateDatabase(): string {
-  const password = readFileSync(path.join(repository, 'var/db/ignibyte_trial.password'), 'utf8').trim();
-  return `postgres://ignibyte_trial:${password}@127.0.0.1:5493/ignibyte_trial_gate`;
-}
 
 export default defineConfig({
   timeout: 30_000,
@@ -46,19 +28,11 @@ export default defineConfig({
     trace: 'off',
   },
   webServer: {
-    command: `"${path.join(trial, 'target', 'debug', 'ignibyte-trial')}"`,
+    command: `"${binary}"`,
     // The app reads `.env`, `public/build` and `resources/views` from where
-    // it runs; the variables below win over `.env`.
+    // it runs; the suite's variables win over `.env`.
     cwd: trial,
-    // A fresh app key each run, set in the runner's own environment too
-    // (`??=`), so every worker that loads this file again shares it.
-    env: {
-      APP_KEY: (process.env.IGNIBYTE_SUITE_APP_KEY ??= `base64:${randomBytes(32).toString('base64')}`),
-      APP_URL: `http://${ADDR}`,
-      SERVER_HOST: ADDR.split(':')[0],
-      SERVER_PORT: ADDR.split(':')[1],
-      DATABASE_URL: gateDatabase(),
-    },
+    env: environment(),
     url: `http://${ADDR}/up`,
     // A server already answering on the port is refused, never tested.
     reuseExistingServer: false,

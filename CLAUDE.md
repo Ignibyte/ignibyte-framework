@@ -115,6 +115,10 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`), `deny`, and `drift`: `ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec.
+- **The browser guard** (`tests/browser/guard.ts`) also takes a region
+  census: a page with the layout has each required region of
+  `trial/resources/js/layouts/regions.ts` exactly once, and no other. The
+  suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
   oxlint, the formatter, type-aware), and with `--diff` `browser`: the
@@ -142,9 +146,14 @@ directory, or on `--root <dir>`.
   writes `entities/<name>.entity.toml` and, from it, the model in
   `src/models/`, the create migration, the row's TypeScript type in
   `resources/js/types/` and the snapshot in `entities/.schema/`.
+- `ignibyte make:shell` writes the app shell: sign-in and sign-out, the
+  shared `auth.user`, `user:create`, the layout with its regions and the
+  library's first components. Every file is generated. It refuses while
+  `package.json` lacks a package the library imports.
 - `ignibyte regenerate` writes an alter migration for each spec edited
-  since its snapshot, and rewrites the generated files. `--check` writes
-  nothing and exits 1, naming what is behind.
+  since its snapshot, and rewrites the generated files, the shell's
+  included once the layout exists. `--check` writes nothing and exits 1,
+  naming what is behind.
 - `--dry-run [--json]` on either prints the writes and makes none.
 
 A recipe is a folder, `crates/recipes/recipes/<id>/`: `recipe.toml`,
@@ -156,6 +165,17 @@ documents the fields, and `build.rs` embeds them.
   `trial/` and `just goldens`. The golden's diff is the review.
 - `src/models/mod.rs` is the app's file. The recipe owns only the lines
   between `// @generated:begin ignibyte models` and `// @generated:end`.
+- A **wire** is one line a recipe needs in a file the app owns (the call
+  to the shell's routes in `src/routes/web.rs`, the `auth` prop in
+  `handle_inertia_requests.rs`, the theme's import in `app.css`). The
+  recipe puts it beside an anchor line; it may be moved, never removed:
+  the check says `unwired`.
+- The library (`trial/resources/js/components/ui/`) and the layout are
+  generated: change a template in `crates/recipes/recipes/shell/templates/`,
+  then regenerate. A TSX or CSS template must already be in the trial's
+  formatting (`npm run check` in `trial/` says so).
+- `ignibyte` enters `--root` before it works, so rustfmt reads the app's
+  own `rustfmt.toml`. The pins' seed carries the starter's.
 - A migration is written once. Never edit one that exists: change the spec.
 - The trial's `Note` and `Sample` are the two commands in
   `crates/recipes/tests/pins/golden.rs`, run in `trial/`.

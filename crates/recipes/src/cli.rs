@@ -11,6 +11,7 @@ use crate::catalog::{self, Form, Recipe};
 use crate::engine::Mode;
 use crate::entity;
 use crate::error::Error;
+use crate::shell;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -129,9 +130,12 @@ fn subcommand(recipe: &Recipe) -> String {
 
 /// Runs the subcommand `matches` names, and returns the lines to print.
 fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
-    let root = matches
-        .get_one::<String>("root")
-        .map_or_else(|| PathBuf::from("."), PathBuf::from);
+    // The command works in the app: rustfmt then reads the app's own
+    // `rustfmt.toml`, wherever `ignibyte` was started.
+    if let Some(app) = matches.get_one::<String>("root") {
+        std::env::set_current_dir(app).map_err(Error::io(format!("enter {app}")))?;
+    }
+    let root = PathBuf::from(".");
     let Some((name, given)) = matches.subcommand() else {
         return Err(Error::Recipe("no subcommand was given".to_owned()));
     };
@@ -160,6 +164,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             entity::regenerate(&root, false, None, Mode::Check)
         }
         "regenerate" => entity::regenerate(&root, given.get_flag("allow-drop"), one("at"), mode),
+        "make:shell" => shell::make(&root, mode),
         "make:entity" => {
             let (fields, indexes, uniques) = (many("field"), many("index"), many("unique"));
             let arguments = entity::Arguments {

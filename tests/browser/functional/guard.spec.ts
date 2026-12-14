@@ -10,11 +10,13 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
+  checkRegions,
   expect,
   gotoExpecting,
   pendingAnswers,
   takeConsoleErrors,
   takePolicyFaults,
+  takeRegionFaults,
   takeViolations,
   test,
   type Page,
@@ -133,6 +135,56 @@ test('an unexpected error answer is still caught', async ({ page }) => {
   const seen = await caught(takeConsoleErrors, 'status of 404');
   expect(seen.join('\n')).toContain('__planted/unexpected');
   expect(seen.join('\n')).not.toContain('__planted/expected:');
+});
+
+/**
+ * The region faults of `page`, which is then closed: the guard counts every
+ * page still open when a test ends, and would catch the planted one again.
+ */
+async function regionFaultsOf(page: Page): Promise<string[]> {
+  await checkRegions(page);
+  await page.close();
+  return takeRegionFaults();
+}
+
+/** A page with the regions `names`, one empty element each. */
+function withRegions(names: string[]): string {
+  const regions = names.map((name) => `<div data-region="${name}"></div>`).join('');
+  return `<!doctype html><title>regions</title>${regions}`;
+}
+
+test('a page with the layout whose required region is missing is caught', async ({ page }) => {
+  await plant(page, 'no-main', withRegions(['header', 'nav', 'footer']), { 'Content-Security-Policy': STRICT });
+  const faults = await regionFaultsOf(page);
+  expect(faults).toHaveLength(1);
+  expect(faults[0]).toContain('/__planted/no-main: the required region `main` is missing');
+});
+
+test('a region that is there twice is caught', async ({ page }) => {
+  await plant(page, 'two-mains', withRegions(['header', 'nav', 'main', 'main', 'footer', 'actions', 'actions']), {
+    'Content-Security-Policy': STRICT,
+  });
+  const faults = await regionFaultsOf(page);
+  expect(faults).toHaveLength(2);
+  expect(faults[0]).toContain('/__planted/two-mains: the region `main` is there 2 times');
+  expect(faults[1]).toContain('/__planted/two-mains: the region `actions` is there 2 times');
+});
+
+test('a region the layout does not name is caught', async ({ page }) => {
+  await plant(page, 'sidebar', withRegions(['header', 'nav', 'main', 'footer', 'sidebar']), {
+    'Content-Security-Policy': STRICT,
+  });
+  const faults = await regionFaultsOf(page);
+  expect(faults).toHaveLength(1);
+  expect(faults[0]).toContain('/__planted/sidebar: `sidebar` is not a region of the layout');
+});
+
+test("the layout's regions pass, and a page without the layout is not counted", async ({ page }) => {
+  await plant(page, 'whole', withRegions(['header', 'nav', 'main', 'footer']), { 'Content-Security-Policy': STRICT });
+  await checkRegions(page);
+  await plant(page, 'bare', '<!doctype html><title>bare</title><main></main>', { 'Content-Security-Policy': STRICT });
+  await checkRegions(page);
+  expect(takeRegionFaults()).toEqual([]);
 });
 
 test('every spec takes test from the guard', () => {

@@ -2,6 +2,7 @@
 //! every file first; a refusal comes before the first write, and a dry run
 //! or a check takes the same path and stops short of writing.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -40,10 +41,22 @@ pub(crate) struct Planned {
     pub(crate) kind: Kind,
     /// The recipe that writes it.
     pub(crate) recipe: String,
-    /// The whole file; for a [`Kind::Region`], the lines between the markers.
+    /// The whole file; for a [`Kind::Region`], the lines between the
+    /// markers; for a [`Kind::Wire`], the line.
     pub(crate) text: String,
     /// A region's name, after `// @generated:begin ignibyte `.
     pub(crate) region: Option<String>,
+    /// Where a wire's line goes when the file lacks it.
+    pub(crate) anchor: Option<Anchor>,
+}
+
+/// The line of a file that a wire is put beside.
+#[derive(Clone, Debug)]
+pub(crate) struct Anchor {
+    /// Text the line holds.
+    pub(crate) holds: String,
+    /// Whether the wire goes after the line; before it otherwise.
+    pub(crate) after: bool,
 }
 
 /// The `ignibyte.writes/1` document a dry run prints with `--json`.
@@ -73,36 +86,58 @@ struct Entry<'plan> {
 ///
 /// A [`Kind::Generated`] file and a region are written only when they
 /// differ; a `once` or `seam` file is written only when it does not exist,
-/// and its presence is the caller's to refuse beforehand.
+/// and its presence is the caller's to refuse beforehand; a wire is written
+/// only when the file lacks its line. Two parts of one file, a region and a
+/// wire say, are written together.
 ///
 /// # Errors
 ///
-/// [`Error::Io`] when a file cannot be read or written, and in
-/// [`Mode::Check`], [`Error::Drift`] naming each file that would change.
+/// [`Error::Io`] when a file cannot be read or written; [`Error::Refused`],
+/// before any write, when a wire's file or its anchor line is missing; and
+/// in [`Mode::Check`], [`Error::Drift`] naming each file that would change.
 pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<String>, Error> {
     let mut due = Vec::new();
+    // The text each file will have, so a second part of one file builds on
+    // the first.
+    let mut texts: BTreeMap<&str, String> = BTreeMap::new();
     for planned in plan {
         let path = root.join(&planned.path);
-        let current = read(&path)?;
+        let on_disk = read(&path)?;
+        let current = texts
+            .get(planned.path.as_str())
+            .cloned()
+            .or_else(|| on_disk.clone());
         let text = match planned.kind {
-            Kind::Region => region(planned, current.as_deref().unwrap_or_default()),
-            Kind::Generated | Kind::Once | Kind::Seam => planned.text.clone(),
+            Kind::Region => Some(region(planned, current.as_deref().unwrap_or_default())),
+            Kind::Generated if current.as_deref() == Some(planned.text.as_str()) => None,
+            Kind::Once | Kind::Seam if current.is_some() => None,
+            Kind::Generated | Kind::Once | Kind::Seam => Some(planned.text.clone()),
+            Kind::Wire => match wire(planned, current.as_deref()) {
+                Ok(text) => text,
+                // A check names the wire as gone; any other mode refuses.
+                Err(_) if mode == Mode::Check => Some(String::new()),
+                Err(reason) => return Err(Error::Refused(reason)),
+            },
         };
-        let fresh = match planned.kind {
-            Kind::Generated | Kind::Region => current.as_deref() != Some(text.as_str()),
-            Kind::Once | Kind::Seam => current.is_none(),
+        let Some(text) = text.filter(|text| current.as_deref() != Some(text.as_str())) else {
+            continue;
         };
-        if fresh {
-            due.push((planned, path, text, current.is_some()));
-        }
+        texts.insert(&planned.path, text);
+        due.push((planned, path, on_disk.is_some()));
     }
     match mode {
         Mode::Check => {
             let lines: Vec<String> = due
                 .iter()
-                .map(|(planned, _, _, exists)| {
-                    let state = if *exists { "stale" } else { "missing" };
-                    format!("{state} {} (recipe `{}`)", planned.path, planned.recipe)
+                .map(|(planned, _, exists)| match planned.kind {
+                    Kind::Wire => format!(
+                        "unwired {}: it lacks `{}` (recipe `{}`)",
+                        planned.path,
+                        planned.text.trim(),
+                        planned.recipe
+                    ),
+                    _ if *exists => format!("stale {} (recipe `{}`)", planned.path, planned.recipe),
+                    _ => format!("missing {} (recipe `{}`)", planned.path, planned.recipe),
                 })
                 .collect();
             if lines.is_empty() {
@@ -114,7 +149,7 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
         Mode::DryRunJson => {
             let writes = due
                 .iter()
-                .map(|(planned, _, _, exists)| Entry {
+                .map(|(planned, _, exists)| Entry {
                     path: &planned.path,
                     kind: planned.kind,
                     recipe: &planned.recipe,
@@ -131,31 +166,90 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
         }
         Mode::DryRun => Ok(due
             .iter()
-            .map(|(planned, ..)| format!("would write {}", label(planned)))
+            .map(|(planned, ..)| format!("would {}", label(planned, "write", "wire")))
             .collect()),
         Mode::Write => {
             let mut lines = Vec::new();
-            for (planned, path, text, _) in &due {
-                if let Some(parent) = path.parent() {
-                    fs::create_dir_all(parent)
-                        .map_err(Error::io(format!("create {}", parent.display())))?;
+            for (planned, path, _) in &due {
+                // A file with two parts is written whole at its first.
+                if let Some(text) = texts.remove(planned.path.as_str()) {
+                    if let Some(parent) = path.parent() {
+                        fs::create_dir_all(parent)
+                            .map_err(Error::io(format!("create {}", parent.display())))?;
+                    }
+                    fs::write(path, text).map_err(Error::io(format!("write {}", planned.path)))?;
                 }
-                fs::write(path, text).map_err(Error::io(format!("write {}", planned.path)))?;
-                lines.push(format!("wrote {}", label(planned)));
+                lines.push(label(planned, "wrote", "wired"));
             }
             Ok(lines)
         }
     }
 }
 
-/// A planned file's path, with its kind when it is not plainly generated.
-fn label(planned: &Planned) -> String {
+/// A planned file's line: `wrote` or `wired`, its path, and its kind when
+/// it is not plainly generated.
+fn label(planned: &Planned, wrote: &str, wired: &str) -> String {
+    let path = &planned.path;
     match planned.kind {
-        Kind::Generated => planned.path.clone(),
-        Kind::Once => format!("{} (once)", planned.path),
-        Kind::Seam => format!("{} (seam)", planned.path),
-        Kind::Region => format!("{} (its generated region)", planned.path),
+        Kind::Generated => format!("{wrote} {path}"),
+        Kind::Once => format!("{wrote} {path} (once)"),
+        Kind::Seam => format!("{wrote} {path} (seam)"),
+        Kind::Region => format!("{wrote} {path} (its generated region)"),
+        Kind::Wire => format!("{wired} {path}: `{}`", planned.text.trim()),
     }
+}
+
+/// The file `current` with `planned`'s line beside its anchor; none when the
+/// file holds the line already, wherever the app moved it.
+///
+/// # Errors
+///
+/// The reason, when the file or its anchor line is missing.
+fn wire(planned: &Planned, current: Option<&str>) -> Result<Option<String>, String> {
+    let path = &planned.path;
+    let line = planned.text.trim_end_matches('\n');
+    let Some(current) = current else {
+        return Err(format!(
+            "`{path}` does not exist, and the recipe `{}` needs the line `{}` in it",
+            planned.recipe,
+            line.trim()
+        ));
+    };
+    if current.lines().any(|held| held.trim() == line.trim()) {
+        return Ok(None);
+    }
+    let anchor = planned.anchor.as_ref();
+    let holds = anchor
+        .map(|anchor| anchor.holds.as_str())
+        .unwrap_or_default();
+    let after = anchor.is_some_and(|anchor| anchor.after);
+    let lines: Vec<&str> = current.lines().collect();
+    let Some(at) = lines
+        .iter()
+        .position(|held| !holds.is_empty() && held.contains(holds))
+    else {
+        return Err(format!(
+            "`{path}` has no line holding `{holds}`, which the recipe `{}` puts `{}` {}; \
+             restore that line, or add the recipe's by hand",
+            planned.recipe,
+            line.trim(),
+            if after { "after" } else { "before" }
+        ));
+    };
+    let mut out = String::with_capacity(current.len() + line.len() + 1);
+    for (index, held) in lines.iter().enumerate() {
+        if index == at && !after {
+            out.push_str(line);
+            out.push('\n');
+        }
+        out.push_str(held);
+        out.push('\n');
+        if index == at && after {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    Ok(Some(out))
 }
 
 /// The file `current` with `planned`'s lines between its markers: replaced

@@ -32,8 +32,8 @@ built by using it, and records what it saw. The gate is `bin/gate.sh`, and
 the guard is `.claude/hooks/guard.py`.
 
 The trial is under way (`docs/planning/roadmap.md`). The recipe engine and
-its first recipe, `ignibyte make:entity`, are in; the crud recipe with its
-React pages is next. Start a session with `docs/planning/handoff.md`.
+two recipes are in: `ignibyte make:entity` and `ignibyte make:shell`. The
+crud recipe with its React pages is next. Start a session with `docs/planning/handoff.md`.
 
 ## The `ignibyte` command
 
@@ -54,6 +54,19 @@ migration for what changed and rewrites the generated files. It refuses a
 change that would lose data or break a table with rows: a removed field
 without `--allow-drop`, a renamed table, a field added as required with no
 default.
+
+`ignibyte make:shell` writes what every page stands on: sign-in and
+sign-out through Laravel's auth (`/sign-in`, `/sign-out`, `/account`), the
+signed-in user as the shared prop `auth.user`, a `user:create` command, one
+layout with named regions (`resources/js/layouts/`), and the first
+components of the library (`resources/js/components/ui/`: shadcn's button,
+input, label, card, alert and badge, and `field`, `stack` and
+`page-header`). All of it is generated, so `regenerate --check` holds the
+library as it holds a model. The recipe also needs three lines in files the
+app owns, such as the call to its routes in `src/routes/web.rs`; it puts
+each beside a line it expects to find, and the check names one that is
+gone. It does not run npm: it refuses, with the `npm install` line, while
+`package.json` lacks a package the library imports.
 
 A field is `<name>:<type>[:<arg>][:optional][=<default>]`. The types are
 string, text, int, bigint, decimal, bool, date, datetime, enum, reference
@@ -78,11 +91,15 @@ rest.
   `laravel-rust` pinned at exactly 0.3.0 and a strict content security
   policy. The recipes write into it: its two entities, `Note` and `Sample`
   (`trial/entities/`), are generated and committed, and the gate's `drift`
-  lane holds them to their specs. `just trial-setup`, then
+  lane holds them to their specs. It has the shell too: sign in at
+  `/sign-in` as a user made with `target/debug/ignibyte-trial user:create
+  <email> --name <name>` in `trial/` (the password on standard input).
+  `just trial-setup`, then
   `just trial-serve` (127.0.0.1:8093).
 - `tests/browser/`: the Playwright suite the gate's browser lane runs
   against the trial, under a guard that fails a page on a CSP violation, a
-  console error, an uncaught error or a missing strict policy.
+  console error, an uncaught error or a missing strict policy, and that
+  counts the layout's regions on every page a test leaves open.
 - `bin/`: the gate, the fingerprint, the environment, the upstream check,
   this project's PostgreSQL container (`db.sh`) and the trial (`trial.sh`).
 

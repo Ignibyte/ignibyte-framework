@@ -13,7 +13,12 @@
  *   image under a policy with no `img-src`;
  * - each uncaught error;
  * - each document answered without a `content-security-policy` header, or
- *   with one that allows `'unsafe-inline'` or `'unsafe-eval'`.
+ *   with one that allows `'unsafe-inline'` or `'unsafe-eval'`;
+ * - the region census: each page still open when the test ends, and each
+ *   page a spec hands to `checkRegions`, that has the app's layout (any
+ *   `data-region` element) must have every required region of
+ *   `trial/resources/js/layouts/regions.ts` exactly once, an optional one at
+ *   most once, and no region that file does not name.
  *
  * So no page can grow an inline script or a foreign asset that the browser
  * refuses while the page looks fine, throw while its screenshot matches, or
@@ -32,7 +37,10 @@
  * imports `test` from Playwright directly.
  */
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test as base, expect, type Browser, type BrowserContext, type Page, type Response } from '@playwright/test';
+import { trial } from './trial';
 
 export * from '@playwright/test';
 
@@ -47,6 +55,65 @@ const policyFaults: string[] = [];
 
 /** The policy checks of the running test still reading a document's headers. */
 const policyChecks: Promise<void>[] = [];
+
+/** The pages of the running test whose regions are not the layout's, in order. */
+const regionFaults: string[] = [];
+
+/** The contexts of the running test, whose open pages are counted at its end. */
+const contexts: BrowserContext[] = [];
+
+/**
+ * The layout's regions and whether each is required, read from the file the
+ * shell recipe generates, which the layout's own markup is typed by.
+ */
+function layoutRegions(): Map<string, boolean> {
+  const file = path.join(trial, 'resources/js/layouts/regions.ts');
+  const regions = new Map<string, boolean>();
+  for (const [, name, required] of readFileSync(file, 'utf8').matchAll(/^\s+(\w+): \{ required: (true|false) \},$/gm)) {
+    regions.set(name, required === 'true');
+  }
+  if (regions.size === 0) {
+    throw new Error(`${file} names no region: the census reads lines of the form \`name: { required: true },\``);
+  }
+  return regions;
+}
+
+/**
+ * What is wrong with the regions `found` on the page at `url`, one line
+ * each. A page with no region does not have the layout, and is not counted.
+ */
+function censusFaults(url: string, found: string[]): string[] {
+  if (found.length === 0) return [];
+  const regions = layoutRegions();
+  const faults: string[] = [];
+  for (const [name, required] of regions) {
+    const count = found.filter((region) => region === name).length;
+    if (required && count === 0) faults.push(`${url}: the required region \`${name}\` is missing`);
+    if (count > 1) faults.push(`${url}: the region \`${name}\` is there ${count} times`);
+  }
+  for (const name of new Set(found)) {
+    if (!regions.has(name)) faults.push(`${url}: \`${name}\` is not a region of the layout`);
+  }
+  return faults;
+}
+
+/**
+ * Counts the regions of `page` as it is now, and records what is wrong. The
+ * guard does this for every page still open when a test ends; a spec calls
+ * it for a page it is about to leave.
+ */
+export async function checkRegions(page: Page): Promise<void> {
+  if (page.isClosed()) return;
+  const found = await page
+    .locator('[data-region]')
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-region') ?? ''));
+  regionFaults.push(...censusFaults(page.url(), found));
+}
+
+/** The region faults recorded so far, taken as `takeViolations` takes. */
+export function takeRegionFaults(): string[] {
+  return regionFaults.splice(0, regionFaults.length);
+}
 
 /** The sources no document's policy may allow. */
 const UNSAFE_SOURCES = ["'unsafe-inline'", "'unsafe-eval'"];
@@ -95,6 +162,9 @@ const BINDING = '__ignibyteCspViolation';
 
 /** Makes every page of `context` report its violations, console errors and uncaught errors. */
 async function guardContext(context: BrowserContext): Promise<void> {
+  if (!contexts.includes(context)) {
+    contexts.push(context);
+  }
   if (guarded.has(context)) {
     return;
   }
@@ -218,12 +288,18 @@ export const test = base.extend<{ guard: void }, { guardedBrowser: Browser }>({
       expectedAnswers.length = 0;
       policyFaults.length = 0;
       policyChecks.length = 0;
+      regionFaults.length = 0;
+      contexts.length = 0;
       await guardContext(context);
       await use();
+      for (const open of contexts.flatMap((each) => each.pages())) {
+        await checkRegions(open);
+      }
       const faults = await takePolicyFaults();
       expect(violations, 'the pages this test opened reported content security policy violations').toEqual([]);
       expect(consoleErrors, 'the pages this test opened reported console errors or uncaught errors').toEqual([]);
       expect(faults, 'the documents this test opened did not carry a strict content security policy').toEqual([]);
+      expect(regionFaults, "the pages this test opened do not have the layout's regions").toEqual([]);
     },
     { auto: true },
   ],

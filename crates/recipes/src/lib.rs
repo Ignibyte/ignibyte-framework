@@ -14,6 +14,7 @@ mod entity;
 mod error;
 mod render;
 mod rules;
+mod shell;
 
 pub use catalog::Kind;
 pub use catalog::problems;

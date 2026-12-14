@@ -9,10 +9,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.id();
             table.string("title");
             table.text("body");
-            table
-                .foreign_id("owner_id")
-                .references("users")
-                .restrict_on_delete();
+            table.foreign_id("owner_id").references("users").restrict_on_delete();
             table.timestamps();
         })
         .await

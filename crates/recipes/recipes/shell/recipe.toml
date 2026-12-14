@@ -1,0 +1,204 @@
+# The `shell` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "shell"
+goal = "build"
+capability = "The app shell: sign-in and sign-out through Laravel's auth, the signed-in user as a shared prop, one layout with named regions, and the first components of the library"
+command = "ignibyte make:shell"
+about = "Make the app shell: sign-in, the shared user, the layout with its regions and the library's first components"
+golden = "crates/recipes/recipes/shell/golden"
+pin = "crates/recipes/tests/pins/shell.rs::the_shell_recipe_matches_its_golden"
+packages = ["class-variance-authority", "cn", "radix-ui"]
+
+[[output]]
+id = "layout"
+path = "resources/js/layouts/app-layout.tsx"
+template = "app-layout.tsx"
+kind = "generated"
+note = "the layout every page stands in: it sets the document's title and the heading, and renders the regions; a page gives `title`, `children` (the `main` region) and may give `actions`. Its presence says the app has the shell"
+
+[[output]]
+id = "regions"
+path = "resources/js/layouts/regions.ts"
+template = "regions.ts"
+kind = "generated"
+note = "the layout's regions and which are required: the one list the layout's `data-region` attributes and the browser suite's census read"
+
+[[output]]
+id = "theme"
+path = "resources/css/ignibyte.css"
+template = "ignibyte.css"
+kind = "generated"
+note = "the colors and radii the library's components name, as Tailwind theme values"
+
+[[output]]
+id = "theme-wire"
+path = "resources/css/app.css"
+kind = "wire"
+text = "@import './ignibyte.css';"
+after = "@import 'tailwindcss';"
+note = "the app's stylesheet imports the theme"
+
+[[output]]
+id = "button"
+path = "resources/js/components/ui/button.tsx"
+template = "button.tsx"
+kind = "generated"
+note = "shadcn's button"
+
+[[output]]
+id = "input"
+path = "resources/js/components/ui/input.tsx"
+template = "input.tsx"
+kind = "generated"
+note = "shadcn's input"
+
+[[output]]
+id = "label"
+path = "resources/js/components/ui/label.tsx"
+template = "label.tsx"
+kind = "generated"
+note = "shadcn's label"
+
+[[output]]
+id = "card"
+path = "resources/js/components/ui/card.tsx"
+template = "card.tsx"
+kind = "generated"
+note = "shadcn's card"
+
+[[output]]
+id = "alert"
+path = "resources/js/components/ui/alert.tsx"
+template = "alert.tsx"
+kind = "generated"
+note = "shadcn's alert"
+
+[[output]]
+id = "badge"
+path = "resources/js/components/ui/badge.tsx"
+template = "badge.tsx"
+kind = "generated"
+note = "shadcn's badge"
+
+[[output]]
+id = "field"
+path = "resources/js/components/ui/field.tsx"
+template = "field.tsx"
+kind = "generated"
+note = "a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one"
+
+[[output]]
+id = "stack"
+path = "resources/js/components/ui/stack.tsx"
+template = "stack.tsx"
+kind = "generated"
+note = "its children in a column: a form's fields and its button"
+
+[[output]]
+id = "page-header"
+path = "resources/js/components/ui/page-header.tsx"
+template = "page-header.tsx"
+kind = "generated"
+note = "a page's heading, with what stands beside it"
+
+[[output]]
+id = "shared"
+path = "resources/js/types/shared.ts"
+template = "shared.ts"
+kind = "generated"
+note = "the type of the props every page is given: `name`, `status` and `auth.user`"
+
+[[output]]
+id = "sign-in-page"
+path = "resources/js/pages/auth/SignIn.tsx"
+template = "sign-in.tsx"
+kind = "generated"
+note = "the sign-in page"
+
+[[output]]
+id = "account-page"
+path = "resources/js/pages/Account.tsx"
+template = "account.tsx"
+kind = "generated"
+note = "the signed-in user's page"
+
+[[output]]
+id = "auth"
+path = "src/http/handlers/auth.rs"
+template = "auth.rs"
+kind = "generated"
+note = "sign-in (`show`, `store`), sign-out (`destroy`) and `shared`, the `auth` prop"
+
+[[output]]
+id = "account"
+path = "src/http/handlers/account.rs"
+template = "account.rs"
+kind = "generated"
+note = "the account page's handler, the signed-in user's home"
+
+[[output]]
+id = "handlers"
+path = "src/http/handlers/mod.rs"
+kind = "region"
+region = "handlers"
+text = "pub mod account;\npub mod auth;\n"
+note = "the shell's handler modules"
+
+[[output]]
+id = "routes"
+path = "src/routes/shell.rs"
+template = "routes.rs"
+kind = "generated"
+note = "the shell's routes: `/sign-in` for guests, `/sign-out` and `/account` behind `Authenticate`"
+
+[[output]]
+id = "routes-module"
+path = "src/routes/mod.rs"
+kind = "region"
+region = "routes"
+text = "pub mod shell;\n"
+note = "the shell's routes module"
+
+[[output]]
+id = "routes-wire"
+path = "src/routes/web.rs"
+kind = "wire"
+text = "    crate::routes::shell::routes(route);"
+before = "route.fallback("
+note = "the web routes call the shell's, before the fallback"
+
+[[output]]
+id = "share-wire"
+path = "src/http/middleware/handle_inertia_requests.rs"
+kind = "wire"
+text = "            auth => crate::http::handlers::auth::shared(request).await?,"
+after = "Ok(props! {"
+note = "the shared props carry `auth`"
+
+[[output]]
+id = "user-create"
+path = "src/console/user_create.rs"
+template = "user_create.rs"
+kind = "generated"
+note = "`user:create <email> --name <name>`, the password on standard input; exits 1 for an email that has an account"
+
+[[output]]
+id = "commands"
+path = "src/console/mod.rs"
+kind = "region"
+region = "commands"
+text = "mod user_create;\n"
+note = "the shell's command module"
+
+[[seam]]
+place = "resources/js/pages/"
+edit = "a page of the app's own stands in the layout: `<AppLayout title=…>`"
+
+[[detector]]
+path = "bin/gate.sh"
+rule = "the `drift` lane names a shell file that differs from the recipe's, and a wire that is gone"
+
+[[detector]]
+path = "tests/browser/guard.ts"
+rule = "the region census: every page with the layout has each required region exactly once, and no region `regions.ts` does not name"

@@ -15,13 +15,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.boolean("active").default(true);
             table.date("due").nullable();
             table.timestamp("sent_at").nullable();
-            table
-                .enumeration("status", ["draft", "sent", "paid"])
-                .default("draft");
-            table
-                .foreign_id("note_id")
-                .references("notes")
-                .cascade_on_delete();
+            table.enumeration("status", ["draft", "sent", "paid"]).default("draft");
+            table.foreign_id("note_id").references("notes").cascade_on_delete();
             table.json("data");
             table.timestamps();
 

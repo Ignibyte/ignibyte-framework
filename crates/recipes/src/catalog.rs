@@ -52,6 +52,10 @@ pub(crate) struct Recipe {
     /// The places a person or an agent may edit afterwards.
     #[serde(default, rename = "seam")]
     pub(crate) _seams: Vec<toml::Table>,
+    /// The npm packages the recipe's files import, which the app's
+    /// `package.json` must list.
+    #[serde(default)]
+    pub(crate) packages: Vec<String>,
     /// The checks that hold the recipe's output.
     #[serde(default, rename = "detector")]
     pub(crate) _detectors: Vec<toml::Table>,
@@ -100,6 +104,14 @@ pub(crate) struct Output {
     pub(crate) kind: Kind,
     /// The template that renders it; none when the recipe's code does.
     pub(crate) template: Option<String>,
+    /// A region's lines or a wire's line, when it is the same for every app.
+    pub(crate) text: Option<String>,
+    /// A region's name.
+    pub(crate) region: Option<String>,
+    /// A wire goes before the line holding this.
+    pub(crate) before: Option<String>,
+    /// A wire goes after the line holding this.
+    pub(crate) after: Option<String>,
     /// What the file holds.
     #[serde(rename = "note")]
     pub(crate) _note: String,
@@ -118,6 +130,9 @@ pub enum Kind {
     /// The app's file, in which the recipe owns the lines between its two
     /// markers.
     Region,
+    /// The app's file, which must hold one line of the recipe's. The recipe
+    /// puts it beside an anchor line, and the app may move it.
+    Wire,
 }
 
 impl Kind {
@@ -129,6 +144,7 @@ impl Kind {
             Self::Once => "once",
             Self::Seam => "seam",
             Self::Region => "region",
+            Self::Wire => "wire",
         }
     }
 }
@@ -241,6 +257,13 @@ fn template_problems(recipe: &Recipe) -> Vec<String> {
     let mut out = Vec::new();
     let id = &recipe.id;
     for output in &recipe.outputs {
+        let anchors = usize::from(output.before.is_some()) + usize::from(output.after.is_some());
+        if output.kind == Kind::Wire && (output.text.is_none() || anchors != 1) {
+            out.push(format!(
+                "recipes/{id}/recipe.toml: the wire `{}` needs `text` and one of `before` and `after`",
+                output.id
+            ));
+        }
         let Some(name) = &output.template else {
             continue;
         };
@@ -261,13 +284,13 @@ fn template_problems(recipe: &Recipe) -> Vec<String> {
                  (recipe `{id}`)``",
                 output.kind.name()
             )),
-            Kind::Seam | Kind::Region if text.contains("@generated") => {
+            Kind::Seam | Kind::Region | Kind::Wire if text.contains("@generated") => {
                 out.push(format!(
                     "{at}: a `{}` output holds no `@generated`",
                     output.kind.name()
                 ));
             }
-            Kind::Generated | Kind::Once | Kind::Seam | Kind::Region => {}
+            Kind::Generated | Kind::Once | Kind::Seam | Kind::Region | Kind::Wire => {}
         }
     }
     out

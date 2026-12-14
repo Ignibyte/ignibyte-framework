@@ -19,6 +19,7 @@ use crate::entity::spec::Spec;
 use crate::error::Error;
 use crate::render;
 use crate::rules;
+use crate::shell;
 
 /// The folder of the specs.
 const SPECS: &str = "entities";
@@ -87,6 +88,7 @@ pub(crate) fn make(
             recipe: recipe.id.clone(),
             text: spec.text(),
             region: None,
+            anchor: None,
         },
         rust(
             &recipe,
@@ -152,6 +154,7 @@ pub(crate) fn regenerate(
         newest = Some(version);
     }
     plan.extend(generated(&recipe, &entities)?);
+    plan.extend(shell::current(root)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
         lines.push(format!("ignibyte regenerate: {}", current(entities.len())));
@@ -177,7 +180,9 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
             )
         })
         .collect();
-    match engine::apply(root, &generated(recipe, entities)?, Mode::Check) {
+    let mut plan = generated(recipe, entities)?;
+    plan.extend(shell::current(root)?);
+    match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}
         Err(Error::Drift(stale)) => lines.extend(stale),
         Err(error) => return Err(error),
@@ -350,6 +355,7 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
                 spec.text()
             ),
             region: None,
+            anchor: None,
         });
         plan.push(rust(
             recipe,
@@ -368,6 +374,7 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
                 &emit::interface(&entity.path, spec),
             )?,
             region: None,
+            anchor: None,
         });
         let mut names: Vec<String> = spec
             .fields
@@ -383,6 +390,10 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
             names => format!("pub use {file}::{{{}}};\n", names.join(", ")),
         });
     }
+    // An app with no entity keeps its `mod.rs` as it is.
+    if entities.is_empty() {
+        return Ok(plan);
+    }
     let models = recipe.output("models")?;
     plan.push(Planned {
         path: models.path.clone(),
@@ -390,6 +401,7 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
         recipe: recipe.id.clone(),
         text: format!("{modules}\n{exports}"),
         region: Some("models".to_owned()),
+        anchor: None,
     });
     Ok(plan)
 }
@@ -413,5 +425,6 @@ fn rust(
         kind: output.kind,
         recipe: recipe.id.clone(),
         region: None,
+        anchor: None,
     })
 }

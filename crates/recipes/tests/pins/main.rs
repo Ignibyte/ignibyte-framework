@@ -6,4 +6,5 @@ mod catalog;
 mod dry_run;
 mod golden;
 mod regenerate;
+mod shell;
 mod support;
