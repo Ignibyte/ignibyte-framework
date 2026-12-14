@@ -8,6 +8,14 @@
 # .git/ignibyte-gate-receipt, only when every lane passed: the guard holds a
 # commit and a push to it.
 #
+# The safeguards, from rustal-nextgen's gate:
+# - one gate at a time per checkout: a second refuses before any lane and
+#   names the first, so two gates never run cargo at once;
+# - `--diff` revokes the old receipt before any lane, so a red run leaves no
+#   earlier authority behind;
+# - the receipt seals the fingerprint the run started on, and only when the
+#   tree still has it at the end: an edit during the run gets no receipt.
+#
 # A lane whose input does not exist yet (no Cargo.toml, no package.json) is
 # `skipped` and names why; the ticket that brings the input turns the lane on
 # and shows it red once. Written for /bin/bash 3.2.
@@ -23,6 +31,32 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root" || exit 2
 # shellcheck source=bin/env.sh
 . bin/env.sh
+
+git_dir=$(git rev-parse --absolute-git-dir) || { echo "gate: no git directory" >&2; exit 2; }
+receipt="$git_dir/ignibyte-gate-receipt"
+
+# One gate at a time. The lock file is opened for append, so a refused open
+# does not erase the holder's line; the holder rewrites it once it holds the
+# lock. flock releases the lock when this process ends, however it ends.
+lock="$git_dir/ignibyte-gate.lock"
+command -v flock >/dev/null 2>&1 || {
+    echo "gate: flock is required (util-linux; on the Mac, brew install flock)" >&2
+    exit 2
+}
+exec 9>>"$lock" || { echo "gate: cannot open $lock" >&2; exit 2; }
+if ! flock -n 9; then
+    echo "gate: another gate is running in this checkout ($(cat "$lock")); wait for it" >&2
+    exit 2
+fi
+echo "pid $$ $mode started $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock"
+
+if [ "$mode" = --diff ]; then
+    rm -f -- "$receipt"
+    [ ! -e "$receipt" ] || { echo "gate: cannot revoke $receipt" >&2; exit 2; }
+    echo "gate: revoked the old receipt"
+fi
+
+start=$(/bin/bash bin/fingerprint.sh) || { echo "gate: bin/fingerprint.sh failed" >&2; exit 2; }
 
 failed=""
 passed=0
@@ -51,8 +85,27 @@ shell_files() {
 
 lane_shell() { shell_files | xargs shellcheck --external-sources; }
 lane_guard() { /usr/bin/python3 -m py_compile .claude/hooks/guard.py && /bin/bash bin/guard-selftest.sh; }
-lane_secrets() { gitleaks dir --no-banner --redact . ; }
+# The tree as it is, then every commit's content: a secret committed and
+# later deleted is still in the history. --verbose names each finding's
+# file, line, commit and rule; --redact keeps the secret out of the log.
+lane_secrets() {
+    gitleaks dir --no-banner --redact --verbose . || return 1
+    gitleaks git --no-banner --redact --verbose .
+}
 lane_typos() { typos; }
+lane_doc() {
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
+}
+
+# The receipt seals the fingerprint the run started on, so the tree must
+# still have it.
+lane_receipt() {
+    now=$(/bin/bash bin/fingerprint.sh) || { echo "bin/fingerprint.sh failed"; return 1; }
+    if [ "$now" != "$start" ]; then
+        echo "the gated tree changed during the run: it started at $start and ends at $now; run the gate again"
+        return 1
+    fi
+}
 
 lane shell lane_shell
 lane guard lane_guard
@@ -62,10 +115,11 @@ lane typos lane_typos
 if [ -f Cargo.toml ]; then
     lane fmt cargo fmt --all -- --check
     lane clippy cargo clippy --workspace --all-targets --locked -- -D warnings
+    lane doc lane_doc
     lane pins cargo test --workspace --locked
     lane deny cargo deny check
 else
-    for name in fmt clippy pins deny; do skip "$name" "(no Cargo.toml yet)"; done
+    for name in fmt clippy doc pins deny; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
 if [ -f package.json ]; then
@@ -80,18 +134,31 @@ else
     for name in tsc eslint browser; do skip "$name" "(no package.json yet)"; done
 fi
 
+if [ "$mode" = --fast ]; then
+    skip receipt "(--fast)"
+elif [ -n "$failed" ]; then
+    skip receipt "(a lane is red)"
+else
+    lane receipt lane_receipt
+fi
+
 if [ -n "$failed" ]; then
     echo "gate-summary: red:$failed ($passed passed)"
     exit 1
 fi
 
 if [ "$mode" = --diff ]; then
-    git_dir=$(git rev-parse --absolute-git-dir)
-    {
-        echo "fingerprint $(/bin/bash bin/fingerprint.sh)"
+    written=$(mktemp "$git_dir/.ignibyte-gate-receipt.XXXXXX") || exit 1
+    if {
+        echo "fingerprint $start"
         echo "head $(git rev-parse --verify -q HEAD || echo none)"
         echo "written $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    } > "$git_dir/ignibyte-gate-receipt"
-    echo "receipt: $git_dir/ignibyte-gate-receipt"
+    } > "$written" && mv -f -- "$written" "$receipt"; then
+        echo "receipt: $receipt"
+    else
+        rm -f -- "$written"
+        echo "gate-summary: red: the receipt could not be written ($passed passed)"
+        exit 1
+    fi
 fi
 echo "gate-summary: green ($passed passed)"

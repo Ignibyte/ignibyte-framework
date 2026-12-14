@@ -99,15 +99,23 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
 `gate-result:` line, and the run ends with `gate-summary:`.
 
 - **Always:** `shell` (shellcheck), `guard` (the guard's pin), `secrets`
-  (gitleaks) and `typos`.
-- **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `pins`
+  (`gitleaks dir` on the tree, then `gitleaks git` on the history) and
+  `typos`.
+- **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
+  (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`) and `deny`.
 - **Once `package.json` exists:** `tsc`, `eslint`, and with `--diff` the
   browser suite.
 
-`--diff` writes the receipt only when every lane passed. Run it in the
-background (Bash's `run_in_background`) to a log, and read the verdict from
-the log. Never run two cargo commands at once, and never kill one.
+`--diff` revokes the old receipt before any lane. It writes a new one only
+when every lane passed and the tree's fingerprint at the end equals the one
+it started on (the `receipt` lane). An edit during the run means no receipt.
+Run it in the background (Bash's `run_in_background`) to a log, and read
+the verdict from the log.
+
+One gate runs at a time: a second refuses before any lane, names the first
+gate's pid and exits 2 (`flock` on `.git/ignibyte-gate.lock`). Wait for the
+first; never kill it. Never run two cargo commands at once.
 
 ## Rules a session keeps
 
