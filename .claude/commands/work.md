@@ -3,7 +3,7 @@ You check the environment, gather context, then hand off to `/pipeline:plan`.
 You do not write code and you do not run pipeline phases.
 
 Read [CONSTITUTION.md](../../CONSTITUTION.md). It is binding. The pipeline is
-`plan → code → test → docs → /commit` (§3).
+`Plan → Code → Test → Document → /commit` (§3).
 
 ## Step 1: Parse the request
 - Read `$ARGUMENTS`. If it is empty, read `docs/planning/handoff.md` and
@@ -29,20 +29,25 @@ docker ps --filter name=ignibyte_framework --format '{{.Names}} {{.Status}}'   #
 bash bin/guard-selftest.sh
 git status --short
 ls docs/planning/pipeline/active/
+bash bin/upstream.sh   # the Laravel Rust pin against upstream's newest tag
 ```
 
 - If a spec is active, present it and ask whether to resume it or archive it
   and start a new one. Never run two at once (§3).
 - A new ticket starts only from a clean tree whose last delivery is
   committed and pushed.
+- When `bin/upstream.sh` says `BEHIND`, tell the operator the pin and the
+  newer tag, and propose a pin-move ticket (`plan.md`: follow Laravel Rust's
+  releases closely). It does not block the ticket asked for.
 
 ## Step 3: Context
 1. Read `docs/planning/handoff.md`. For a ticket that ports a part of Rustal,
    read its row in "Reuse map", then the named nextgen files, read-only, at
-   `/Volumes/Ext/Projects/rustal-nextgen`.
-2. Read the Laravel Rust docs the ticket touches. They ship inside the
-   crate: find the path with `cargo metadata`, or read
-   `https://github.com/laravel/rust-framework/tree/v0.2.0/docs`.
+   `/srv/stacks/ignibyte-refs/rustal-nextgen`.
+2. Read the Laravel Rust docs the ticket touches, at the pin: the reference
+   checkout `/srv/stacks/ignibyte-refs/laravel-rust-framework/docs` (on the
+   tag `bin/upstream.sh` names), or inside the crate, found with
+   `cargo metadata`.
 3. Use an `Explore` agent when more than about three paths are candidates
    (§18).
 4. Sum up what you found in two to four bullets.

@@ -13,7 +13,7 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
-at tag `v0.2.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
+at tag `v0.3.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
 entity specs, the generated React frontend, the gate and the workflow
 engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
 tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out
@@ -59,16 +59,16 @@ Visual baselines render on this server, and nowhere else.
 ## The pipeline (the only way code ships)
 
 ```
-/work → /pipeline:plan → /pipeline:code → /pipeline:test → /pipeline:docs → /commit
+/work → /pipeline:plan → /pipeline:code → /pipeline:test → /pipeline:document → /commit
 ```
 
 | Command | Role |
 |---|---|
-| `/work` | pre-flight checks, then hands off to plan |
-| `/pipeline:plan` | the ticket, and the spec and notes pair: scope, recipes, EARS, files, test plan |
-| `/pipeline:code` | the change, through its recipes |
-| `/pipeline:test` | the proofs the plan names, then `bin/gate.sh --diff` green |
-| `/pipeline:docs` | docs brought up to date, ticket closed, pair archived |
+| `/work` | pre-flight checks, the Laravel Rust pin against upstream (`bin/upstream.sh`), then hands off to plan |
+| `/pipeline:plan` | the ticket, and the spec and notes pair: scope, recipes, EARS, files, proofs, and the Verification Plan |
+| `/pipeline:code` | the change, through its recipes, with its goldens, pins, scaffolding, planted cases and browser specs, run green |
+| `/pipeline:test` | the agent verifies what it built by using it, records each check's command and output, then `bin/gate.sh --diff` green. No unit tests, no mutation testing |
+| `/pipeline:document` | docs brought up to date, ticket closed, pair archived |
 | `/commit` | one reviewed commit, a push to the upstream, then the planning repository's commit |
 | `/seek` | an adversarial audit, which writes nothing |
 

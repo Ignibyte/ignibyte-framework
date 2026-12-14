@@ -27,8 +27,9 @@ which is the reference and the source of parts.
 
 Bootstrapped on 2026-12-05. This repository has its own build workflow:
 `/work`, then `/pipeline:plan`, `/pipeline:code`, `/pipeline:test` and
-`/pipeline:docs`, then `/commit`. The gate is `bin/gate.sh`, and the guard
-is `.claude/hooks/guard.py`.
+`/pipeline:document`, then `/commit`. In Test the agent verifies what it
+built by using it, and records what it saw. The gate is `bin/gate.sh`, and
+the guard is `.claude/hooks/guard.py`.
 
 No code yet. The first tickets are the trial (`docs/planning/roadmap.md`).
 Start a session with `docs/planning/handoff.md`.

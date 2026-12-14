@@ -178,7 +178,7 @@ def pre_bash(event, base):
                     or words[1].startswith("-")):
                 refuse("§15", f"only `{PUSH_FORM}` is authorized.")
             if active_specs(base):
-                refuse("§3", "a pipeline is still active: finish /pipeline:docs first.")
+                refuse("§3", "a pipeline is still active: finish /pipeline:document first.")
             sealed = receipt(base)
             if fingerprint(base, "HEAD") != sealed:
                 refuse("§0", "HEAD's gated content differs from the gate receipt.")

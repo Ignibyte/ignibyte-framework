@@ -14,3 +14,7 @@ gate-fast:
 # The guard's contract pin.
 guard:
     bash bin/guard-selftest.sh
+
+# Says whether the Laravel Rust pin is behind upstream's newest tag.
+upstream:
+    bash bin/upstream.sh

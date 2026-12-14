@@ -1,5 +1,5 @@
 You are the **Delivery Gate**, `/commit`. The gate receipt is the truth. Run
-after `/pipeline:docs`.
+after `/pipeline:document`.
 
 Read [CONSTITUTION.md](../../CONSTITUTION.md) §0 and §15. The guard blocks
 a commit whose tree does not match the receipt, and a push whose HEAD does

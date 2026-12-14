@@ -32,15 +32,24 @@ Create one task per step below. Resolve each before you stop.
      capability says so in one row. The guard refuses code writes until a
      row is filled.
    - **Acceptance criteria in EARS**: `shall`, one observable behavior per
-     row, each with its verification.
+     row, each naming its Verification Plan check.
    - **Reuse**: each nextgen file the ticket ports, with its verdict from
      the handoff's "Reuse map" (copy, adapt or reference).
    - **Files**: where the change lands.
-   - **Test Plan** (§7): a contract pin, a browser test or a recorded live
-     run for each requirement. No unit tests.
-5. **Present the plan for review**: scope, recipes, EARS, files and the test
-   plan. Wait for the operator's confirmation, unless they said to run
-   straight through.
+   - **Proofs** (§7): what Code writes for the gate to run: a recipe's
+     golden and pin, the scaffolding and its detector, a detector's planted
+     cases, a page's browser spec. A ticket with none says so. No unit
+     tests and no mutation testing.
+   - **Verification Plan** (§3, §7): one or more checks per EARS row. Each
+     names what the agent runs in Test (a command, a route with `curl`, a
+     page in a headless browser, a query, the guard fed an event) and what
+     it expects to see, concretely enough that a wrong result is
+     recognizable. "It works" is not an expectation.
+5. **Check the pair.** Every EARS row has a check, and every check has a
+   command and an expected result. A row with no check blocks Plan PASS.
+6. **Present the plan for review**: scope, recipes, EARS, files, proofs and
+   the Verification Plan. Wait for the operator's confirmation, unless they
+   said to run straight through.
 
 ## Closeout
 - Once confirmed, set the spec's `status: Phase 1 — Plan PASS; ready for

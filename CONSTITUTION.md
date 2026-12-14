@@ -34,35 +34,49 @@ lane does not stop the run, and the run is green only when every lane passed.
 
 ## §3 — Phase gates (binding)
 
-The pipeline is `plan → code → test → docs → /commit`.
+The pipeline is `Plan → Code → Test → Document → /commit`.
 - One ticket is active at a time, with one spec and notes pair under
   `docs/planning/pipeline/active/`.
 - A phase starts only when the spec's `status:` line names the previous
   phase `PASS`. The guard refuses a gated write before `Phase 1 — Plan PASS`.
-- Plan writes the EARS criteria, the recipes, the files and the test plan,
-  and the operator confirms them before Code.
+- **Plan** writes the scope, the recipes, the EARS criteria, the files and
+  the **Verification Plan**: for each criterion, what the agent will run
+  (a command, a route, a page, a query) and what it expects to see. The
+  operator confirms them before Code.
+- **Code** writes the change with its proofs: goldens, pins, scaffolding,
+  a detector's planted cases and browser specs. It runs them to green
+  before Code PASS.
+- **Test** is the agent verifying what it built, by using it (§7). A failed
+  check sends the ticket back to Code.
+- **Document** brings the docs into line, closes the ticket and archives the
+  pair.
 - Each phase plans its steps as tasks and resolves every one before it ends.
 
 ## §7 — Testing (binding)
 
-- **Proof is a run, not prose.** A behavior claim is proven by a contract
-  pin, a browser test, or a live run recorded in the notes.
-- **Contract pins are the Rust tests of the core:**
-  - a recipe's golden pin;
+- **Proof is a run, not prose.** Every claim that something works points at
+  a run whose real output is in the notes.
+- **Test is agent verification.** In the Test phase the agent carries out
+  every row of the spec's Verification Plan against the running change: it
+  runs the command, starts the app, requests the route, drives the page in
+  a headless browser, queries the table. It records the command, the real
+  output and the verdict for each row. A check the agent did not run is not
+  passed.
+- **The gate's proofs are the regression guard**, written in Code and run
+  on every gate:
+  - a recipe's golden and its pin;
+  - the scaffolding a recipe writes, held by its detector;
   - a detector's planted cases;
-  - a pin that holds a document or a config to the code.
-
-  No unit tests of code paths, and no mutation testing.
-- **A page is proven in the browser:**
-  - a Playwright functional or visual test;
-  - a visual baseline written only by `just visual-update` and looked at;
-  - the axe audit;
-  - the route census.
+  - a pin that holds a document or a config to the code;
+  - a page's Playwright functional or visual spec, a visual baseline
+    written only by `just visual-update` and looked at, the axe audit and
+    the route census.
 
   A baseline renders on the desktop server (`Linux x86_64`,
   `ucsos-devbox`) only.
-- Whether an *app* may write Laravel's `#[laravel::test]` HTTP tests is an
-  open decision (`plan.md`). It does not apply to the core.
+- **No unit tests of code paths, and no mutation testing.**
+- An *app* may add Laravel's `#[laravel::test]` HTTP tests as a gate lane
+  (`plan.md`, 2026-12-14). It does not apply to the core.
 - Pre-existing failures are recorded as pre-existing, and fixed only when
   asked.
 

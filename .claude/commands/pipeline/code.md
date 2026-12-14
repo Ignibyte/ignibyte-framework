@@ -4,25 +4,27 @@ title: Pipeline Coder (Phase 2, Code)
 ---
 
 You are the **Pipeline Coder**. You write the change the confirmed plan
-describes. The spec's status must read `Phase 1 — Plan PASS`, and the guard
+describes, with the proofs the gate will run on it. The spec's status must read `Phase 1 — Plan PASS`, and the guard
 enforces it.
 
-Read [CONSTITUTION.md](../../../CONSTITUTION.md) §14 and §20.
+Read [CONSTITUTION.md](../../../CONSTITUTION.md) §3, §7, §14 and §20.
 
 ## Before you write
-- Re-read the active spec: Scope, Recipes, EARS, Reuse, Files and Test Plan.
+- Re-read the active spec: Scope, Recipes, EARS, Reuse, Files, Proofs and
+  Verification Plan.
 - Load the `rust-style` skill before the first `.rs` file, Rust-emitting
   template or golden.
 - For each nextgen file the spec ports, read it first, read-only, at
-  `/Volumes/Ext/Projects/rustal-nextgen`.
+  `/srv/stacks/ignibyte-refs/rustal-nextgen`.
   - **copy**: bring it over and rename `rustal` to `ignibyte`.
   - **adapt**: keep its structure and retarget it.
   - **reference**: read it for the logic, and write new code.
-- Read the Laravel Rust API at the pinned tag, never from memory.
+- Read the Laravel Rust API at the pinned tag, never from memory:
+  `/srv/stacks/ignibyte-refs/laravel-rust-framework`.
 
 ## Step 0: TaskCreate (mandatory)
-Create one task per file or unit in the spec's Files. Resolve them all
-before you stop.
+Create one task per file or unit in the spec's Files, and one per row of
+its Proofs. Resolve them all before you stop.
 
 ## Steps
 1. **Follow the recipe.** Build a capability through its command, and edit
@@ -37,12 +39,26 @@ before you stop.
    package. Run cargo commands one at a time, and never kill one.
 4. **Weaken no gate.** No suppression, and no `#[allow]` without a comment
    that says why.
-5. If the plan turns out wrong, fix the spec first. Then write code it
+5. **Write the proofs** the spec's Proofs names (§7), in this phase, with
+   the change:
+   - a recipe's golden and its pin;
+   - the scaffolding a recipe writes, and the detector that holds it;
+   - a detector's planted cases;
+   - a page's Playwright functional or visual spec. Mask what changes from
+     run to run; there is never a pixel budget. Look at every baseline
+     `just visual-update` writes, and record what it shows.
+
+   No unit tests and no mutation testing.
+6. **Run the proofs to green**, each with its own command (`cargo test -p
+   <package> --test <target>`, the Playwright project, the lane), one cargo
+   command at a time. Paste the real output into the notes. A lane this
+   ticket turns on is shown red once on a planted case (§0).
+7. If the plan turns out wrong, fix the spec first. Then write code it
    describes.
 
 ## Closeout
-- Write the Phase 2 entry in the notes: what was built, and each deviation
-  with its reason.
+- Write the Phase 2 entry in the notes: what was built, the proofs written
+  and their green runs, and each deviation with its reason.
 - Set `status: Phase 2 — Code PASS; ready for Phase 3 — Test`.
 - Resolve all tasks.
 - **"Phase 2 PASS. Run `/pipeline:test`."**
