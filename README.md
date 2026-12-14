@@ -31,8 +31,23 @@ Bootstrapped on 2026-12-05. This repository has its own build workflow:
 built by using it, and records what it saw. The gate is `bin/gate.sh`, and
 the guard is `.claude/hooks/guard.py`.
 
-No code yet. The first tickets are the trial (`docs/planning/roadmap.md`).
-Start a session with `docs/planning/handoff.md`.
+The trial is under way (`docs/planning/roadmap.md`). Start a session with
+`docs/planning/handoff.md`.
+
+## Layout
+
+- `crates/recipes`: `ignibyte-recipes`, the recipe engine and the
+  `ignibyte` command. Empty for now.
+- `crates/gates`: `ignibyte-gates`, the detectors the gate runs. It may read
+  the recipes crate; the recipes never read it. Empty for now.
+- `Cargo.toml`: the workspace, its lints (`missing_docs`, `unwrap_used` and
+  `expect_used` denied, `unsafe_code` forbidden) and its MIT license.
+- `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the
+  gate's lanes hold the tree to.
+- `bin/`: the gate, the fingerprint, the environment, the upstream check.
+
+Source `bin/env.sh` before any cargo command. The toolchain is
+`rust-toolchain.toml`'s.
 
 ## Where it lives
 

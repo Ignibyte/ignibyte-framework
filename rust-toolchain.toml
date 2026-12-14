@@ -1,5 +1,5 @@
 [toolchain]
-# Laravel Rust 0.2 needs rust-version 1.99.
+# Laravel Rust v0.3.0 needs rust-version 1.99 (its Cargo.toml).
 channel = "1.99.1"
 components = ["rustfmt", "clippy"]
 profile = "minimal"

@@ -1,0 +1,7 @@
+[default]
+locale = "en-us"
+
+[default.extend-words]
+# axe-core, the accessibility engine the browser audit runs: a name, not
+# the British spelling of "ax" that en-us reads it as.
+axe = "axe"

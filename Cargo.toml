@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Laravel Rust v0.3.0's own floor (its Cargo.toml): the app crates depend on
+# it. rust-toolchain.toml pins the exact toolchain.
+rust-version = "1.99"
+license = "MIT"
+publish = false
+repository = "https://github.com/Ignibyte/ignibyte_framework"
+
+[workspace.lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+expect_used = "deny"
+unwrap_used = "deny"
+
+# Line tables keep backtraces usable, and dropping dependency debug info
+# shrinks target/ by about a quarter (measured on rustal-nextgen). Incremental
+# is pinned because cargo turns it off when `CI` is set.
+[profile.dev]
+debug = "line-tables-only"
+incremental = true
+
+[profile.dev.package."*"]
+debug = false

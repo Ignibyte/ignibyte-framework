@@ -1,0 +1,8 @@
+# Lint settings. Lint levels live in [workspace.lints] in Cargo.toml.
+
+# Nothing is published (D-5), so clippy may also judge public API shapes.
+avoid-breaking-exported-api = false
+
+disallowed-methods = [
+    { path = "std::process::exit", reason = "return an ExitCode from main so destructors and graceful shutdown run" },
+]

@@ -1,0 +1,26 @@
+# cargo-deny policy (the gate's `deny` lane). No ignores and no skips: a
+# finding is fixed at its source (CONSTITUTION §0).
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# Ignibyte's own crates are MIT and are judged too. Every other entry is a
+# license the resolved graph carries. Add a license only when a dependency
+# brings it, and only one compatible with MIT distribution.
+allow = ["MIT"]
+confidence-threshold = 0.93
+
+[bans]
+# Warn, not deny: two major versions of one crate can coexist in a
+# dependency graph, and deny would need skip entries, which are baselines.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
