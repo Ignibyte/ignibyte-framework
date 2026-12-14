@@ -16,10 +16,11 @@ Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
 at tag `v0.2.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
 entity specs, the generated React frontend, the gate and the workflow
 engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
-tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out on
-the Mac mini at `/Volumes/Ext/Projects/rustal-nextgen`. `handoff.md`, "Reuse
-map", says what may be copied, what is adapted, and what is only read. Read
-nextgen with `ssh macmini` or a clone, never as a dependency.
+tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out
+read-only at `/srv/stacks/ignibyte-refs/rustal-nextgen`, beside Laravel
+Rust's framework and starter at their pins (`handoff.md`, "References on
+the server"). `handoff.md`, "Reuse
+map", says what may be copied, what is adapted, and what is only read. Never depend on it, build in it or edit it.
 
 This repository builds the core. The project workflow, the engine an app's
 agent works a ticket with, comes later (roadmap Phase 3). Lotline
