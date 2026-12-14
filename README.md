@@ -33,7 +33,14 @@ is `.claude/hooks/guard.py`.
 No code yet. The first tickets are the trial (`docs/planning/roadmap.md`).
 Start a session with `docs/planning/handoff.md`.
 
+## Where it lives
+
+- The repository: `Ignibyte/rustal_lv`.
+- The working checkout: `/srv/stacks/rustal_lv` on the desktop server.
+- The workflow engine, which comes in Phase 3: `rustal_wf`.
+
 ## License
 
-Not decided yet. The recommendation is MIT, to fit Laravel's ecosystem
-(`docs/planning/plan.md`). Until it is decided, nothing is published.
+MIT (`LICENSE`), decided on 2026-12-14 to fit Laravel's ecosystem.
+Ignibyte's crates are used as Git dependencies first; nothing is published
+to crates.io yet.

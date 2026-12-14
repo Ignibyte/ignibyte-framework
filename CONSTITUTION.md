@@ -59,7 +59,8 @@ The pipeline is `plan → code → test → docs → /commit`.
   - the axe audit;
   - the route census.
 
-  A baseline renders on the Mac mini (`Darwin arm64`) only.
+  A baseline renders on the desktop server (`Linux x86_64`,
+  `ucsos-devbox`) only.
 - Whether an *app* may write Laravel's `#[laravel::test]` HTTP tests is an
   open decision (`plan.md`). It does not apply to the core.
 - Pre-existing failures are recorded as pre-existing, and fixed only when

@@ -7,42 +7,53 @@
 and `plan.md`. `docs/planning` is a git repository of its own, which this
 one ignores. It has no remote yet.
 
+The repository is `Ignibyte/rustal_lv` (`git@github.com:Ignibyte/rustal_lv.git`).
+Its working checkout is `/srv/stacks/rustal_lv` on the desktop server.
+
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
 at tag `v0.2.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
 entity specs, the generated React frontend, the gate and the workflow
-engine. The closed Rustal tree, `/Volumes/Ext/Projects/rustal-nextgen` at
-`a31c0da`, is the parts bin. `handoff.md`, "Reuse map", says what may be
-copied, what is adapted, and what is only read.
+engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
+tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out on
+the Mac mini at `/Volumes/Ext/Projects/rustal-nextgen`. `handoff.md`, "Reuse
+map", says what may be copied, what is adapted, and what is only read. Read
+nextgen with `ssh macmini` or a clone, never as a dependency.
 
 This repository builds the core. The project workflow, the engine an app's
 agent works a ticket with, comes later (roadmap Phase 3). Lotline
-(`/Volumes/Rustal/Projects/lotline-rustal`) is the first app it reaches. Until
-then, Lotline stays on its rustal-nextgen pin.
+(`Ignibyte/lotline-rustal`, on the Mac mini) is the first app it reaches.
+Until then, Lotline stays on its rustal-nextgen pin.
 
 ## Where it runs
 
-The Mac mini. Source `bin/env.sh`, from bash or zsh, before any cargo or
-npm. It sets:
-- `CARGO_HOME=/Volumes/Ext/Builds/cargo-home` and
-  `RUSTUP_HOME=/Volumes/Ext/Builds/rustup`, which are shared with other
-  projects (never delete them);
-- `CARGO_TARGET_DIR=/Volumes/Ext/Builds/target/ignibyte-core`;
-- `TMPDIR=/Volumes/Ext/tmp`;
-- a `PATH` that starts with `~/.local/bin` (shellcheck, gitleaks) and
-  `~/.cargo/bin` (cargo, typos). This Mac has no Homebrew, and node is not
-  installed yet: the ticket that brings in the frontend installs it.
+On the desktop server (`ucsos-devbox`): Ubuntu 26.04, x86_64, checkout
+`/srv/stacks/rustal_lv`, user `cpeppers`. Source `bin/env.sh`, from bash
+or zsh, before any cargo or npm. On Linux it:
+- leaves rustup's own homes (`~/.cargo`, `~/.rustup`);
+- builds into the repository's `target/`, which git ignores;
+- puts `~/.local/bin` first in `PATH` (gitleaks 8.30.1 and typos 1.53.0,
+  from their releases), then `~/.cargo/bin`;
+- unsets `CI` and `RUSTUP_TOOLCHAIN`, so `rust-toolchain.toml` decides
+  the toolchain.
 
-`CI` and `RUSTUP_TOOLCHAIN` are unset, so `rust-toolchain.toml` decides the
-toolchain.
+shellcheck comes from apt, node 26 and npm are in `/usr/local/bin`, and
+`just` and `psql` are in `/usr/bin`. The Mac branch of `env.sh` is kept for
+the Mac mini copy.
 
-PostgreSQL 18 answers on port 5434, with its socket in `/tmp`. Ignibyte's
-databases start with `ignibyte_`. The site port is `127.0.0.1:8093`.
-- `8090` is another project's service: never stop it.
-- `8091` and `8092` are nextgen's and Lotline's.
+The server is shared with other stacks under `/srv/stacks/` (aic,
+aic-nextgen, lotline, elephc and others) and their ddev containers.
+- Never stop, restart or change another stack's service or container.
+- `127.0.0.1:8090` is taken, and so are the ddev ports.
+- The site port is **`127.0.0.1:8093`**. Check a port with
+  `ss -ltn | grep ':<port> '`.
 
-Check a port with `nc -z -G 1 127.0.0.1 <port>`.
+No native PostgreSQL runs on the server: every database here is a ddev
+container. TICKET-002 gives this project its own PostgreSQL 18 container,
+bound to `127.0.0.1` only. Its databases start with `rustal_lv_`.
+
+Visual baselines render on this server, and nowhere else.
 
 ## The pipeline (the only way code ships)
 
@@ -103,7 +114,7 @@ the log. Never run two cargo commands at once, and never kill one.
 - Decisions go in `docs/planning/plan.md` with their date.
 - Nothing from Lotline's licensed theme enters this repository.
 - Start a server in the background with `exec`, record its PID, and stop it
-  with `kill -TERM <pid>`. Never stop a process by a name pattern: the Mac
-  mini runs other projects' services.
+  with `kill -TERM <pid>`. Never stop a process by a name pattern: the server
+  runs other stacks' services.
 - Laravel Rust is a beta. Pin it by tag, and move the pin on purpose, in a
   ticket.

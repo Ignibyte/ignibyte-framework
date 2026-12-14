@@ -23,8 +23,9 @@ echo "cargo: $(cargo --version 2>/dev/null || echo MISSING)"
 echo "shellcheck: $(command -v shellcheck || echo MISSING)"
 echo "gitleaks: $(command -v gitleaks || echo MISSING)"
 echo "typos: $(command -v typos || echo MISSING)"
-echo "node: $(command -v node || echo 'not installed (needed once package.json exists)')"
-pg_isready -h /tmp -p 5434 >/dev/null 2>&1 && echo "postgres: up" || echo "postgres: DOWN"
+echo "node: $(command -v node || echo MISSING)"
+echo "host: $(hostname) $(uname -sm)"   # work runs on ucsos-devbox (CLAUDE.md, "Where it runs")
+docker ps --filter name=rustal_lv --format '{{.Names}} {{.Status}}'   # this project's PostgreSQL, from TICKET-002
 bash bin/guard-selftest.sh
 git status --short
 ls docs/planning/pipeline/active/
