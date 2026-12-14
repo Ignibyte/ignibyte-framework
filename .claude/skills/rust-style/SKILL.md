@@ -1,6 +1,6 @@
 ---
 name: rust-style
-description: Rust style rules for Ignibyte Core, carried from Rustal, from Google's Rust style guide under the constitution. Load before writing, editing or reviewing any `.rs` file, a recipe generator or template that emits Rust, or a recipe's golden output, and before any code review of Rust.
+description: Rust style rules for Ignibyte Framework, carried from Rustal, from Google's Rust style guide under the constitution. Load before writing, editing or reviewing any `.rs` file, a recipe generator or template that emits Rust, or a recipe's golden output, and before any code review of Rust.
 ---
 
 > **Carried from Rustal unchanged (2026-12-05).** The general rules hold as

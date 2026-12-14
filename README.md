@@ -1,4 +1,4 @@
-# Ignibyte Core
+# Ignibyte Framework
 
 The core of the Ignibyte framework. Ignibyte is the layer an agent builds
 Laravel Rust apps through, and that holds the agent to the method.
@@ -35,8 +35,8 @@ Start a session with `docs/planning/handoff.md`.
 
 ## Where it lives
 
-- The repository: `Ignibyte/rustal_lv`.
-- The working checkout: `/srv/stacks/rustal_lv` on the desktop server.
+- The repository: `Ignibyte/ignibyte_framework`.
+- The working checkout: `/srv/stacks/ignibyte_framework` on the desktop server.
 - The workflow engine, which comes in Phase 3: `rustal_wf`.
 
 ## License

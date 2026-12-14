@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The guard: Claude Code's PreToolUse hooks for Ignibyte Core.
+"""The guard: Claude Code's PreToolUse hooks for Ignibyte Framework.
 
     guard.py pre-write   (Write|Edit|NotebookEdit)  CONSTITUTION §3, §20
     guard.py pre-bash    (Bash)                     CONSTITUTION §0, §15

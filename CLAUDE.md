@@ -1,4 +1,4 @@
-# Ignibyte Core: the layer an agent builds Laravel Rust apps through
+# Ignibyte Framework: the layer an agent builds Laravel Rust apps through
 
 > **[CONSTITUTION.md](CONSTITUTION.md)** is binding. The guard cites it by
 > section.
@@ -7,8 +7,8 @@
 and `plan.md`. `docs/planning` is a git repository of its own, which this
 one ignores. It has no remote yet.
 
-The repository is `Ignibyte/rustal_lv` (`git@github.com:Ignibyte/rustal_lv.git`).
-Its working checkout is `/srv/stacks/rustal_lv` on the desktop server.
+The repository is `Ignibyte/ignibyte_framework` (`git@github.com:Ignibyte/ignibyte_framework.git`).
+Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 
 ## What this is
 
@@ -29,7 +29,7 @@ Until then, Lotline stays on its rustal-nextgen pin.
 ## Where it runs
 
 On the desktop server (`ucsos-devbox`): Ubuntu 26.04, x86_64, checkout
-`/srv/stacks/rustal_lv`, user `cpeppers`. Source `bin/env.sh`, from bash
+`/srv/stacks/ignibyte_framework`, user `cpeppers`. Source `bin/env.sh`, from bash
 or zsh, before any cargo or npm. On Linux it:
 - leaves rustup's own homes (`~/.cargo`, `~/.rustup`);
 - builds into the repository's `target/`, which git ignores;
@@ -51,7 +51,7 @@ aic-nextgen, lotline, elephc and others) and their ddev containers.
 
 No native PostgreSQL runs on the server: every database here is a ddev
 container. TICKET-002 gives this project its own PostgreSQL 18 container,
-bound to `127.0.0.1` only. Its databases start with `rustal_lv_`.
+bound to `127.0.0.1` only. Its databases start with `ignibyte_`.
 
 Visual baselines render on this server, and nowhere else.
 

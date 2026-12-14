@@ -3,7 +3,7 @@
 # bin/env.sh — the build environment. Source it, from bash or zsh:
 #   . bin/env.sh
 # =============================================================================
-# The work lives on the desktop server (Linux, /srv/stacks/rustal_lv). The Mac
+# The work lives on the desktop server (Linux, /srv/stacks/ignibyte_framework). The Mac
 # mini keeps a copy that builds the same way. Both read the toolchain from
 # rust-toolchain.toml: RUSTUP_TOOLCHAIN is unset so the file decides, and CI is
 # unset because cargo turns incremental builds off when it is set.
@@ -15,7 +15,7 @@ case "$(uname -s)" in
         # with other projects' builds: this only points at them.
         export CARGO_HOME=/Volumes/Ext/Builds/cargo-home
         export RUSTUP_HOME=/Volumes/Ext/Builds/rustup
-        export CARGO_TARGET_DIR=/Volumes/Ext/Builds/target/ignibyte-core
+        export CARGO_TARGET_DIR=/Volumes/Ext/Builds/target/ignibyte_framework
         export TMPDIR=/Volumes/Ext/tmp
         export PLAYWRIGHT_BROWSERS_PATH=/Volumes/Ext/Builds/playwright-browsers
         mkdir -p "$CARGO_TARGET_DIR" "$TMPDIR"

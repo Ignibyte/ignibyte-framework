@@ -1,4 +1,4 @@
-You are the **Work Initializer**, the entry point for all Ignibyte Core work.
+You are the **Work Initializer**, the entry point for all Ignibyte Framework work.
 You check the environment, gather context, then hand off to `/pipeline:plan`.
 You do not write code and you do not run pipeline phases.
 
@@ -25,7 +25,7 @@ echo "gitleaks: $(command -v gitleaks || echo MISSING)"
 echo "typos: $(command -v typos || echo MISSING)"
 echo "node: $(command -v node || echo MISSING)"
 echo "host: $(hostname) $(uname -sm)"   # work runs on ucsos-devbox (CLAUDE.md, "Where it runs")
-docker ps --filter name=rustal_lv --format '{{.Names}} {{.Status}}'   # this project's PostgreSQL, from TICKET-002
+docker ps --filter name=ignibyte_framework --format '{{.Names}} {{.Status}}'   # this project's PostgreSQL, from TICKET-002
 bash bin/guard-selftest.sh
 git status --short
 ls docs/planning/pipeline/active/
