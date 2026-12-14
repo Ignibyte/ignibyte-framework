@@ -1,0 +1,9 @@
+name = "Note"
+table = "notes"
+about = "A note a user keeps."
+owner = "owner"
+
+[fields]
+title = { type = "string" }
+body = { type = "text" }
+owner = { type = "reference", to = "User", on_delete = "restrict" }

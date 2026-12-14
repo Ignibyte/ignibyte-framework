@@ -1,0 +1,274 @@
+//! The recipes `ignibyte` carries: each `recipes/<id>/recipe.toml` with its
+//! templates, embedded by `build.rs`, in the order `recipes/catalog.toml`
+//! lists them.
+
+use serde::{Deserialize, Serialize};
+
+use crate::error::Error;
+
+include!(concat!(env!("OUT_DIR"), "/recipes.rs"));
+
+/// `recipes/catalog.toml`: the folders, in the order commands are listed.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Listing {
+    /// The format of the recipe folders, `ignibyte-recipes/1`.
+    schema: String,
+    /// The recipe folders.
+    folders: Vec<String>,
+}
+
+/// The format of the recipe folders this build reads.
+const SCHEMA: &str = "ignibyte-recipes/1";
+
+/// One recipe: a capability, the command that makes it, and what it writes.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Recipe {
+    /// The recipe's name, which is its folder's: `entity`.
+    pub(crate) id: String,
+    /// `build` for a new capability, `extend` for a change to one.
+    #[serde(rename = "goal")]
+    pub(crate) _goal: String,
+    /// What the recipe makes, for a reader choosing one.
+    #[serde(rename = "capability")]
+    pub(crate) _capability: String,
+    /// The command line, as help shows it.
+    pub(crate) command: String,
+    /// One line of help.
+    pub(crate) about: String,
+    /// The folder of the recipe's golden output.
+    #[serde(rename = "golden")]
+    pub(crate) _golden: String,
+    /// The pin that holds the golden, `<path>::<function>`.
+    #[serde(rename = "pin")]
+    pub(crate) _pin: String,
+    /// The command's arguments.
+    #[serde(default, rename = "argument")]
+    pub(crate) arguments: Vec<Argument>,
+    /// The files the recipe writes.
+    #[serde(default, rename = "output")]
+    pub(crate) outputs: Vec<Output>,
+    /// The places a person or an agent may edit afterwards.
+    #[serde(default, rename = "seam")]
+    pub(crate) _seams: Vec<toml::Table>,
+    /// The checks that hold the recipe's output.
+    #[serde(default, rename = "detector")]
+    pub(crate) _detectors: Vec<toml::Table>,
+    /// The templates, by name.
+    #[serde(skip)]
+    pub(crate) templates: &'static [(&'static str, &'static str)],
+}
+
+/// One argument of a recipe's command.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Argument {
+    /// The argument's name: `field` is `--field`, or the positional `<field>`.
+    pub(crate) id: String,
+    /// One line of help.
+    pub(crate) help: String,
+    /// How it is given.
+    #[serde(default)]
+    pub(crate) form: Form,
+    /// The value's name in help.
+    pub(crate) value_name: Option<String>,
+}
+
+/// How an argument is given on the command line.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Form {
+    /// By position, required.
+    #[default]
+    Positional,
+    /// `--name value`, once.
+    Option,
+    /// `--name value`, any number of times.
+    Many,
+}
+
+/// One file a recipe writes.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Output {
+    /// The name the recipe's code knows the output by.
+    pub(crate) id: String,
+    /// The path in the app, with `<name>` placeholders.
+    pub(crate) path: String,
+    /// Who owns the file after it is written.
+    pub(crate) kind: Kind,
+    /// The template that renders it; none when the recipe's code does.
+    pub(crate) template: Option<String>,
+    /// What the file holds.
+    #[serde(rename = "note")]
+    pub(crate) _note: String,
+}
+
+/// Who owns a file a recipe wrote.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    /// The recipe's: `regenerate` rewrites it whenever it differs.
+    Generated,
+    /// Written once and never again: a migration.
+    Once,
+    /// Written once, then the app's to edit.
+    Seam,
+    /// The app's file, in which the recipe owns the lines between its two
+    /// markers.
+    Region,
+}
+
+impl Kind {
+    /// The kind as a `recipe.toml` writes it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Generated => "generated",
+            Self::Once => "once",
+            Self::Seam => "seam",
+            Self::Region => "region",
+        }
+    }
+}
+
+/// Every recipe, in the catalog's order.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when the catalog or a `recipe.toml` does not parse, or
+/// a listed folder is not embedded.
+pub(crate) fn recipes() -> Result<Vec<Recipe>, Error> {
+    let listing: Listing = toml::from_str(CATALOG)
+        .map_err(|error| Error::Recipe(format!("recipes/catalog.toml: {error}")))?;
+    if listing.schema != SCHEMA {
+        return Err(Error::Recipe(format!(
+            "recipes/catalog.toml: schema `{}` is not `{SCHEMA}`",
+            listing.schema
+        )));
+    }
+    listing
+        .folders
+        .iter()
+        .map(|folder| recipe(folder))
+        .collect()
+}
+
+/// The recipe in the folder `id`.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when no such folder is embedded or its `recipe.toml`
+/// does not parse.
+pub(crate) fn recipe(id: &str) -> Result<Recipe, Error> {
+    let (_, text, templates) = FOLDERS
+        .iter()
+        .find(|(folder, _, _)| *folder == id)
+        .ok_or_else(|| Error::Recipe(format!("no recipe folder `{id}` is embedded")))?;
+    let mut recipe: Recipe = toml::from_str(text)
+        .map_err(|error| Error::Recipe(format!("recipes/{id}/recipe.toml: {error}")))?;
+    recipe.templates = templates;
+    Ok(recipe)
+}
+
+impl Recipe {
+    /// The output the recipe's code knows as `id`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Recipe`] when `recipe.toml` lists no such output.
+    pub(crate) fn output(&self, id: &str) -> Result<&Output, Error> {
+        self.outputs
+            .iter()
+            .find(|output| output.id == id)
+            .ok_or_else(|| {
+                Error::Recipe(format!(
+                    "recipes/{}/recipe.toml lists no output `{id}`",
+                    self.id
+                ))
+            })
+    }
+
+    /// The text of the template `name`.
+    pub(crate) fn template(&self, name: &str) -> Option<&'static str> {
+        self.templates
+            .iter()
+            .find(|(template, _)| *template == name)
+            .map(|(_, text)| *text)
+    }
+}
+
+/// What is wrong with the embedded recipes, one line each; none when they
+/// are sound. The catalog pin holds this empty.
+///
+/// It checks that the catalog lists exactly the embedded folders, that each
+/// folder's id is its name, that each output's template exists, and that a
+/// template's first line agrees with its kind: a `generated` or `once`
+/// output starts with a line holding ``@generated by `ignibyte `` and
+/// ``(recipe `<id>`)``, and a `seam` holds no `@generated`.
+#[must_use]
+pub fn problems() -> Vec<String> {
+    let mut out = Vec::new();
+    let listed = match toml::from_str::<Listing>(CATALOG) {
+        Ok(listing) => listing.folders,
+        Err(error) => return vec![format!("recipes/catalog.toml: {error}")],
+    };
+    for (folder, _, _) in FOLDERS {
+        if !listed.iter().any(|id| id == folder) {
+            out.push(format!(
+                "recipes/catalog.toml does not list the folder `{folder}`"
+            ));
+        }
+    }
+    for id in &listed {
+        match recipe(id) {
+            Ok(recipe) if recipe.id != *id => {
+                out.push(format!(
+                    "recipes/{id}/recipe.toml: its id is `{}`",
+                    recipe.id
+                ));
+            }
+            Ok(recipe) => out.extend(template_problems(&recipe)),
+            Err(error) => out.push(error.to_string()),
+        }
+    }
+    out
+}
+
+/// What is wrong with `recipe`'s templates.
+fn template_problems(recipe: &Recipe) -> Vec<String> {
+    let mut out = Vec::new();
+    let id = &recipe.id;
+    for output in &recipe.outputs {
+        let Some(name) = &output.template else {
+            continue;
+        };
+        let at = format!("recipes/{id}/templates/{name}");
+        let Some(text) = recipe.template(name) else {
+            out.push(format!(
+                "{at}: the output `{}` names it, and it does not exist",
+                output.id
+            ));
+            continue;
+        };
+        let first = text.lines().next().unwrap_or_default();
+        let headed = first.contains("@generated by `ignibyte ")
+            && first.contains(&format!("(recipe `{id}`)"));
+        match output.kind {
+            Kind::Generated | Kind::Once if !headed => out.push(format!(
+                "{at}: the first line of a `{}` output must hold ``@generated by `ignibyte …` \
+                 (recipe `{id}`)``",
+                output.kind.name()
+            )),
+            Kind::Seam | Kind::Region if text.contains("@generated") => {
+                out.push(format!(
+                    "{at}: a `{}` output holds no `@generated`",
+                    output.kind.name()
+                ));
+            }
+            Kind::Generated | Kind::Once | Kind::Seam | Kind::Region => {}
+        }
+    }
+    out
+}

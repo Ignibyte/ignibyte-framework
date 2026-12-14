@@ -1,0 +1,180 @@
+//! The command line: one `make:<id>` for each recipe in the catalog, and
+//! `regenerate`.
+
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Arg, ArgAction, ArgMatches, Command};
+
+use crate::catalog::{self, Form, Recipe};
+use crate::engine::Mode;
+use crate::entity;
+use crate::error::Error;
+
+/// Runs `ignibyte` with `arguments`, the program's name first. It prints
+/// what the command wrote, or `ignibyte: <reason>`, and returns the exit
+/// code: 0 when done, 1 when the command refused or failed, and 2 for a
+/// command line that is not one.
+pub fn run(arguments: impl IntoIterator<Item = OsString>) -> ExitCode {
+    let command = match command() {
+        Ok(command) => command,
+        Err(error) => return failed(&error),
+    };
+    let matches = match command.try_get_matches_from(arguments) {
+        Ok(matches) => matches,
+        Err(error) => {
+            // Help and the version go to stdout and exit 0; a usage error
+            // goes to stderr and exits 2. Printing can only fail on a
+            // closed stream, which leaves nothing to report to.
+            let _ = error.print();
+            return ExitCode::from(if error.use_stderr() { 2 } else { 0 });
+        }
+    };
+    match dispatch(&matches) {
+        Ok(lines) => {
+            for line in lines {
+                println!("{line}");
+            }
+            ExitCode::SUCCESS
+        }
+        Err(error) => failed(&error),
+    }
+}
+
+/// Prints why the command stopped, and answers exit code 1.
+fn failed(error: &Error) -> ExitCode {
+    eprintln!("ignibyte: {error}");
+    ExitCode::FAILURE
+}
+
+/// The whole command line.
+fn command() -> Result<Command, Error> {
+    let dry_run = || {
+        [
+            Arg::new("dry-run")
+                .long("dry-run")
+                .action(ArgAction::SetTrue)
+                .help("Print what would be written, and write nothing"),
+            Arg::new("json")
+                .long("json")
+                .action(ArgAction::SetTrue)
+                .requires("dry-run")
+                .help("Print the dry run as an `ignibyte.writes/1` document"),
+        ]
+    };
+    let at = || {
+        Arg::new("at")
+            .long("at")
+            .value_name("VERSION")
+            .help("The new migration's version, `yyyy_mm_dd_hhmmss` in UTC; now if left out")
+    };
+    let mut command = Command::new("ignibyte")
+        .version(env!("CARGO_PKG_VERSION"))
+        .about("Builds a Laravel Rust app by recipes")
+        .subcommand_required(true)
+        .arg(
+            Arg::new("root")
+                .long("root")
+                .global(true)
+                .value_name("DIR")
+                .help("The app; the current directory if left out"),
+        );
+    for recipe in catalog::recipes()? {
+        let mut make = Command::new(subcommand(&recipe)).about(recipe.about.clone());
+        for argument in &recipe.arguments {
+            let arg = Arg::new(argument.id.clone()).help(argument.help.clone());
+            let arg = match argument.form {
+                Form::Positional => arg.required(true),
+                Form::Option => arg.long(argument.id.clone()),
+                Form::Many => arg.long(argument.id.clone()).action(ArgAction::Append),
+            };
+            make = make.arg(match &argument.value_name {
+                Some(name) => arg.value_name(name.clone()),
+                None => arg,
+            });
+        }
+        command = command.subcommand(make.args(dry_run()));
+    }
+    Ok(command.subcommand(
+        Command::new("regenerate")
+            .about("Rewrite every generated file from its spec, with an alter migration for each changed spec")
+            .arg(
+                Arg::new("check")
+                    .long("check")
+                    .action(ArgAction::SetTrue)
+                    .conflicts_with_all(["allow-drop", "at", "dry-run"])
+                    .help("Write nothing, and fail when anything would be written"),
+            )
+            .arg(
+                Arg::new("allow-drop")
+                    .long("allow-drop")
+                    .action(ArgAction::SetTrue)
+                    .help("Let a removed field drop its column and the column's data"),
+            )
+            .arg(at())
+            .args(dry_run()),
+    ))
+}
+
+/// The subcommand of `recipe`: the word after `ignibyte` in its command.
+fn subcommand(recipe: &Recipe) -> String {
+    recipe
+        .command
+        .split(' ')
+        .nth(1)
+        .unwrap_or(&recipe.id)
+        .to_owned()
+}
+
+/// Runs the subcommand `matches` names, and returns the lines to print.
+fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
+    let root = matches
+        .get_one::<String>("root")
+        .map_or_else(|| PathBuf::from("."), PathBuf::from);
+    let Some((name, given)) = matches.subcommand() else {
+        return Err(Error::Recipe("no subcommand was given".to_owned()));
+    };
+    let mode = match (given.get_flag("dry-run"), given.get_flag("json")) {
+        (true, true) => Mode::DryRunJson,
+        (true, false) => Mode::DryRun,
+        (false, _) => Mode::Write,
+    };
+    let one = |id: &str| {
+        given
+            .try_get_one::<String>(id)
+            .ok()
+            .flatten()
+            .map(String::as_str)
+    };
+    let many = |id: &str| -> Vec<String> {
+        given
+            .try_get_many::<String>(id)
+            .ok()
+            .flatten()
+            .map(|values| values.cloned().collect())
+            .unwrap_or_default()
+    };
+    match name {
+        "regenerate" if given.get_flag("check") => {
+            entity::regenerate(&root, false, None, Mode::Check)
+        }
+        "regenerate" => entity::regenerate(&root, given.get_flag("allow-drop"), one("at"), mode),
+        "make:entity" => {
+            let (fields, indexes, uniques) = (many("field"), many("index"), many("unique"));
+            let arguments = entity::Arguments {
+                name: one("name").unwrap_or_default(),
+                fields: &fields,
+                indexes: &indexes,
+                uniques: &uniques,
+                table: one("table"),
+                owner: one("owner"),
+                about: one("about"),
+            };
+            entity::make(&root, &arguments, one("at"), mode)
+        }
+        other => Err(Error::Recipe(format!(
+            "the recipe behind `{other}` has no code"
+        ))),
+    }
+}

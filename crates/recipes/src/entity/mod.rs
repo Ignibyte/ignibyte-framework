@@ -1,0 +1,417 @@
+//! The `entity` recipe: `ignibyte make:entity` writes a spec and everything
+//! made from it, and `ignibyte regenerate` brings the generated files, and
+//! the table by an alter migration, up to every spec.
+//!
+//! Nothing records what was run. The specs in `entities/` and their
+//! snapshots in `entities/.schema/` are the whole state.
+
+mod diff;
+mod emit;
+mod spec;
+
+use std::path::Path;
+
+use crate::catalog::{self, Kind, Recipe};
+use crate::engine::{self, Mode, Planned};
+use crate::entity::emit::Tables;
+pub(crate) use crate::entity::spec::Arguments;
+use crate::entity::spec::Spec;
+use crate::error::Error;
+use crate::render;
+use crate::rules;
+
+/// The folder of the specs.
+const SPECS: &str = "entities";
+
+/// The folder of the app's migrations.
+const MIGRATIONS: &str = "database/migrations";
+
+/// A spec on disk, with the snapshot beside it.
+struct Entity {
+    /// The spec's path in the app.
+    path: String,
+    /// The spec.
+    spec: Spec,
+    /// The spec as its migrations made the table; none for a spec being made.
+    snapshot: Option<Spec>,
+}
+
+/// `ignibyte make:entity`: a new spec and what it generates.
+///
+/// # Errors
+///
+/// [`Error::Specs`] for arguments that make no entity, [`Error::Refused`]
+/// when the entity exists, another spec waits on `regenerate`, or `at` is
+/// no later version, and what [`engine::apply`] returns.
+pub(crate) fn make(
+    root: &Path,
+    arguments: &Arguments<'_>,
+    at: Option<&str>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let recipe = catalog::recipe("entity")?;
+    let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
+    let path = render::path(
+        &recipe,
+        &recipe.output("spec")?.path,
+        &[("file", &spec.file())],
+    )?;
+    if engine::read(&root.join(&path))?.is_some() {
+        return Err(Error::Refused(format!(
+            "`{path}` already exists; edit it, and `ignibyte regenerate` writes the change"
+        )));
+    }
+    let mut entities = load(root)?;
+    for entity in &entities {
+        if pending(entity)?.is_some() {
+            return Err(Error::Refused(format!(
+                "{} differs from its snapshot; run `ignibyte regenerate` first, which writes \
+                 its alter migration",
+                entity.path
+            )));
+        }
+    }
+    entities.push(Entity {
+        path: path.clone(),
+        spec: spec.clone(),
+        snapshot: None,
+    });
+    entities.sort_by(|a, b| a.path.cmp(&b.path));
+    let tables = tables(root, &entities)?;
+    let version = rules::version(at, newest(root)?.as_deref()).map_err(Error::Refused)?;
+    let create = recipe.output("create")?;
+    let mut plan = vec![
+        Planned {
+            path: path.clone(),
+            kind: Kind::Seam,
+            recipe: recipe.id.clone(),
+            text: spec.text(),
+            region: None,
+        },
+        rust(
+            &recipe,
+            create,
+            &[("version", &version), ("table", &spec.table)],
+            &emit::create(&path, &spec, &tables),
+        )?,
+    ];
+    plan.extend(generated(&recipe, &entities)?);
+    engine::apply(root, &plan, mode)
+}
+
+/// `ignibyte regenerate`: an alter migration for each spec that differs from
+/// its snapshot, and every generated file. In [`Mode::Check`] it writes
+/// nothing and fails on anything it would write.
+///
+/// # Errors
+///
+/// [`Error::Specs`] for a spec that is refused or a difference an alter
+/// refuses, [`Error::Refused`] when `at` is no later version,
+/// [`Error::Drift`] from a check, and what [`engine::apply`] returns.
+pub(crate) fn regenerate(
+    root: &Path,
+    allow_drop: bool,
+    at: Option<&str>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let recipe = catalog::recipe("entity")?;
+    let entities = load(root)?;
+    let tables = tables(root, &entities)?;
+    let mut problems = Vec::new();
+    let mut altered = Vec::new();
+    for entity in &entities {
+        let Some(old) = pending(entity)? else {
+            continue;
+        };
+        match diff::changes(&entity.path, old, &entity.spec, allow_drop) {
+            Ok(changes) => altered.push((entity, old, changes)),
+            Err(lines) => problems.extend(lines),
+        }
+    }
+    if mode == Mode::Check {
+        return check(root, &recipe, &entities);
+    }
+    if !problems.is_empty() {
+        return Err(Error::Specs(problems));
+    }
+    let mut plan = Vec::new();
+    let mut newest = newest(root)?;
+    let output = recipe.output("alter")?;
+    let steps = altered.iter().filter(|(_, _, changes)| !changes.is_empty());
+    for (nth, (entity, old, changes)) in steps.enumerate() {
+        // `--at` names the first alter's version; each further one is a
+        // second later, so they keep their order.
+        let given = if nth == 0 { at } else { None };
+        let version = rules::version(given, newest.as_deref()).map_err(Error::Refused)?;
+        plan.push(rust(
+            &recipe,
+            output,
+            &[("version", &version), ("table", &entity.spec.table)],
+            &emit::alter(&entity.path, &entity.spec, old, changes, &tables),
+        )?);
+        newest = Some(version);
+    }
+    plan.extend(generated(&recipe, &entities)?);
+    let mut lines = engine::apply(root, &plan, mode)?;
+    if mode == Mode::Write {
+        lines.push(format!("ignibyte regenerate: {}", current(entities.len())));
+    }
+    Ok(lines)
+}
+
+/// The check: every spec that waits on an alter, then every generated file
+/// that differs.
+fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String>, Error> {
+    let mut lines: Vec<String> = entities
+        .iter()
+        .filter(|entity| {
+            entity
+                .snapshot
+                .as_ref()
+                .is_some_and(|old| *old != entity.spec)
+        })
+        .map(|entity| {
+            format!(
+                "changed {}: differs from its snapshot; `ignibyte regenerate` writes the change",
+                entity.path
+            )
+        })
+        .collect();
+    match engine::apply(root, &generated(recipe, entities)?, Mode::Check) {
+        Ok(_) => {}
+        Err(Error::Drift(stale)) => lines.extend(stale),
+        Err(error) => return Err(error),
+    }
+    if lines.is_empty() {
+        Ok(vec![format!(
+            "ignibyte regenerate --check: {}",
+            current(entities.len())
+        )])
+    } else {
+        Err(Error::Drift(lines))
+    }
+}
+
+/// The line saying `count` entities need nothing written.
+fn current(count: usize) -> String {
+    match count {
+        0 => "the app has no entity".to_owned(),
+        1 => "1 entity is current".to_owned(),
+        count => format!("{count} entities are current"),
+    }
+}
+
+/// The snapshot `entity`'s spec differs from; none when it matches.
+///
+/// # Errors
+///
+/// [`Error::Specs`] for a spec with no snapshot: it was written by hand.
+fn pending(entity: &Entity) -> Result<Option<&Spec>, Error> {
+    match &entity.snapshot {
+        Some(old) if *old == entity.spec => Ok(None),
+        Some(old) => Ok(Some(old)),
+        None => Err(Error::Specs(vec![format!(
+            "{}: it has no snapshot in `{SPECS}/.schema/`; `ignibyte make:entity` writes a \
+             spec with its snapshot and its create migration, and a spec written by hand \
+             has neither",
+            entity.path
+        )])),
+    }
+}
+
+/// Every spec in the app with its snapshot, in path order.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming every spec or snapshot that is refused, a spec
+/// whose file is not its name, and two specs with one table.
+fn load(root: &Path) -> Result<Vec<Entity>, Error> {
+    let mut out: Vec<Entity> = Vec::new();
+    let mut problems = Vec::new();
+    for stem in engine::stems(&root.join(SPECS), ".entity.toml")? {
+        let path = format!("{SPECS}/{stem}.entity.toml");
+        let text = engine::read(&root.join(&path))?.unwrap_or_default();
+        let spec = match Spec::parse(&path, &text) {
+            Ok(spec) => spec,
+            Err(lines) => {
+                problems.extend(lines);
+                continue;
+            }
+        };
+        if spec.file() != stem {
+            problems.push(format!(
+                "{path}: `name` is `{}`, whose spec is `{SPECS}/{}.entity.toml`",
+                spec.name,
+                spec.file()
+            ));
+        }
+        if let Some(other) = out.iter().find(|other| other.spec.table == spec.table) {
+            problems.push(format!(
+                "{path}: `table` is `{}`, which is {}'s",
+                spec.table, other.path
+            ));
+        }
+        let at = format!("{SPECS}/.schema/{stem}.toml");
+        let snapshot = match engine::read(&root.join(&at))? {
+            None => None,
+            Some(text) => match Spec::parse(&at, &text) {
+                Ok(snapshot) => Some(snapshot),
+                Err(lines) => {
+                    problems.extend(lines);
+                    None
+                }
+            },
+        };
+        out.push(Entity {
+            path,
+            spec,
+            snapshot,
+        });
+    }
+    if problems.is_empty() {
+        Ok(out)
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// The table of each model `entities` reference: an entity's own, or for a
+/// model the app wrote in `src/models/`, the plural of its name.
+///
+/// # Errors
+///
+/// [`Error::Specs`] for a reference to a model that is neither, and for an
+/// enum whose name is an entity's.
+fn tables(root: &Path, entities: &[Entity]) -> Result<Tables, Error> {
+    let mut out: Tables = entities
+        .iter()
+        .map(|entity| (entity.spec.name.clone(), entity.spec.table.clone()))
+        .collect();
+    let mut problems = Vec::new();
+    for entity in entities {
+        for (name, field) in &entity.spec.fields {
+            let enumeration = emit::enum_name(&entity.spec, name);
+            if field.values.is_some() && entities.iter().any(|other| other.spec.name == enumeration)
+            {
+                problems.push(format!(
+                    "{}: field `{name}` makes the enum `{enumeration}`, which is an entity's name",
+                    entity.path
+                ));
+            }
+            let Some(to) = &field.to else { continue };
+            if out.contains_key(to) {
+                continue;
+            }
+            let file = rules::snake(to);
+            if engine::read(&root.join(format!("src/models/{file}.rs")))?.is_some() {
+                out.insert(to.clone(), rules::plural(&file));
+            } else {
+                problems.push(format!(
+                    "{}: field `{name}` references `{to}`, which is neither an entity nor a \
+                     model in `src/models/{file}.rs`",
+                    entity.path
+                ));
+            }
+        }
+    }
+    if problems.is_empty() {
+        Ok(out)
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// The stem of the app's newest migration.
+fn newest(root: &Path) -> Result<Option<String>, Error> {
+    Ok(engine::stems(&root.join(MIGRATIONS), ".rs")?.pop())
+}
+
+/// The files every spec generates: its snapshot, its model and its
+/// TypeScript type, and the models' declarations.
+fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
+    let mut plan = Vec::new();
+    let mut modules = String::new();
+    let mut exports = String::new();
+    for entity in entities {
+        let spec = &entity.spec;
+        let file = spec.file();
+        let names = [("file", file.as_str())];
+        let snapshot = recipe.output("snapshot")?;
+        plan.push(Planned {
+            path: render::path(recipe, &snapshot.path, &names)?,
+            kind: snapshot.kind,
+            recipe: recipe.id.clone(),
+            text: format!(
+                "# @generated by `ignibyte make:entity` (recipe `{}`) from `{}`.\n# The spec \
+                 as its migrations made the table. Never edit this file: `ignibyte \
+                 regenerate` rewrites it with each alter migration.\n\n{}",
+                recipe.id,
+                entity.path,
+                spec.text()
+            ),
+            region: None,
+        });
+        plan.push(rust(
+            recipe,
+            recipe.output("model")?,
+            &names,
+            &emit::model(&entity.path, spec),
+        )?);
+        let ts = recipe.output("type")?;
+        plan.push(Planned {
+            path: render::path(recipe, &ts.path, &names)?,
+            kind: ts.kind,
+            recipe: recipe.id.clone(),
+            text: render::template(
+                recipe,
+                ts.template.as_deref().unwrap_or_default(),
+                &emit::interface(&entity.path, spec),
+            )?,
+            region: None,
+        });
+        let mut names: Vec<String> = spec
+            .fields
+            .iter()
+            .filter(|(_, field)| field.values.is_some())
+            .map(|(name, _)| emit::enum_name(spec, name))
+            .collect();
+        names.push(spec.name.clone());
+        names.sort();
+        modules.push_str(&format!("mod {file};\n"));
+        exports.push_str(&match names.as_slice() {
+            [name] => format!("pub use {file}::{name};\n"),
+            names => format!("pub use {file}::{{{}}};\n", names.join(", ")),
+        });
+    }
+    let models = recipe.output("models")?;
+    plan.push(Planned {
+        path: models.path.clone(),
+        kind: models.kind,
+        recipe: recipe.id.clone(),
+        text: format!("{modules}\n{exports}"),
+        region: Some("models".to_owned()),
+    });
+    Ok(plan)
+}
+
+/// A Rust file planned from `output`'s template and `context`, formatted.
+fn rust(
+    recipe: &Recipe,
+    output: &catalog::Output,
+    names: &[(&str, &str)],
+    context: &impl serde::Serialize,
+) -> Result<Planned, Error> {
+    let path = render::path(recipe, &output.path, names)?;
+    let source = render::template(
+        recipe,
+        output.template.as_deref().unwrap_or_default(),
+        context,
+    )?;
+    Ok(Planned {
+        text: render::rustfmt(&path, &source)?,
+        path,
+        kind: output.kind,
+        recipe: recipe.id.clone(),
+        region: None,
+    })
+}

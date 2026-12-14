@@ -107,6 +107,11 @@ lane_doc() {
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 }
 
+# The trial's generated files against its entity specs: a generated file
+# edited by hand, deleted, or behind its spec is named, and so is a spec
+# ahead of its snapshot. `ignibyte regenerate` in trial/ is the fix.
+lane_drift() { cargo run --quiet --locked -p ignibyte-recipes -- regenerate --check --root trial; }
+
 # The trial app's frontend (trial/, Laravel's starter): its own type check
 # and its own `vp check` (oxlint, the formatter, type-aware), then the
 # browser suite's types.
@@ -144,8 +149,13 @@ if [ -f Cargo.toml ]; then
     lane doc lane_doc
     lane pins cargo test --workspace --locked
     lane deny cargo deny check
+    if [ -d trial/entities ]; then
+        lane drift lane_drift
+    else
+        skip drift "(the trial has no entities yet)"
+    fi
 else
-    for name in fmt clippy doc pins deny; do skip "$name" "(no Cargo.toml yet)"; done
+    for name in fmt clippy doc pins deny drift; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
 if [ -f trial/package.json ]; then

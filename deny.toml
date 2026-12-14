@@ -11,7 +11,9 @@ yanked = "deny"
 # Ignibyte's own crates are MIT and are judged too. Every other entry is a
 # license the resolved graph carries. Add a license only when a dependency
 # brings it, and only one compatible with MIT distribution.
-allow = ["MIT"]
+# - Apache-2.0: minijinja, the recipes' template engine, and its memo-map.
+# - Unicode-3.0: unicode-ident, under serde's derive, for its Unicode tables.
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
 confidence-threshold = 0.93
 
 [bans]

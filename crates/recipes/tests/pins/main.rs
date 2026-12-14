@@ -1,0 +1,9 @@
+//! The contract pins of `ignibyte-recipes` (CONSTITUTION §7): each holds a
+//! recipe's output, a refusal or the catalog to what is committed. They run
+//! the built `ignibyte` on a copy of a small Laravel Rust app.
+
+mod catalog;
+mod dry_run;
+mod golden;
+mod regenerate;
+mod support;

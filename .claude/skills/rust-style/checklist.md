@@ -18,10 +18,10 @@ RS-58, RS-59, RS-66, RS-69, RS-87, RS-88, RS-90, RS-116.
 - Five patterns (RS-10, RS-14, RS-72, RS-82, RS-94) use `-P`, so ripgrep must
   be built with PCRE2: `rg --pcre2-version` says whether it is. A `-U`
   pattern that matches the line above reports the line after `\K`.
-- The two exceptions in `SKILL.md`, RS-10's entity prelude and RS-72's
-  `cli/build.rs`, are left out of their patterns.
+- The exception in `SKILL.md`, RS-72's `crates/recipes/build.rs`, is left
+  out of its pattern.
 - Skip the planted cases under `gates/` (`gates/semgrep/`,
-  `gates/suppressions/`) and `cli/tests/pins/fixtures/`: they break rules on
+  `gates/suppressions/`) and `crates/recipes/tests/pins/fixtures/`: they break rules on
   purpose.
 - A pattern finds candidates, never verdicts. Read each hit against the rule
   in `SKILL.md`.
@@ -45,13 +45,13 @@ every crate is application code.
 | RS-06 | A crate-level version, edition or dependency version, in a crate or in a template that writes one | `rg -n -e '^version = "' -e '^edition = "' -e '= "[0-9]' -g '*/**/Cargo.toml' -g 'cli/recipes/*/templates/*Cargo.toml.tmpl' -g '!**/golden/**' .` (the golden pin holds the goldens to the templates) | must |
 | RS-08 | A leaf file whose name does not match its primary item | `rg -n -e '^pub struct ' -e '^pub enum ' -e '^pub trait ' -t rust -g '!**/mod.rs' -g '!**/lib.rs' -g '!**/golden/**' .` (RS-09 judges `mod.rs` and `lib.rs`) | should |
 | RS-09 | A type, trait or impl defined in `lib.rs` or `mod.rs` beyond tie-together code | `rg -n -e '^pub struct ' -e '^pub enum ' -e '^pub trait ' -e '^impl' -g '**/mod.rs' -g '**/lib.rs' .` | should |
-| RS-10 | A glob import outside the three allowed cases and the entity exception | `rg -n -P '(?<!sea_orm::entity::prelude)::\*;' -t rust .` | must |
+| RS-10 | A glob import outside the three allowed cases | `rg -n '::\*;' -t rust .` | must |
 | RS-11 | A prelude module | `rg -n 'mod prelude' -t rust .` | should |
 | RS-12 | A `use` that reaches into two modules inside its braces | `rg -U -n '^\s*(pub(\([a-z]+\))? )?use [^;]*\{[^};]*::' -t rust .` | should |
 | RS-13 | A trait imported at file scope and used in one function; an import the edition 2024 prelude already gives | `rg -n '^use .*Trait\b' -t rust .`, then count its uses in the file; `rg -n -e '^\s*use std::future::(Into)?Future\b' -e '^\s*use std::convert::Try[FI]' -e '^\s*use std::iter::FromIterator\b' -t rust .` | should |
 | RS-14 | A free function imported by name and called bare, alone or inside braces | `rg -n -P -e '^use [a-z_]+(::[a-z_]+)+;' -e '^\s*use [^;]*\{[^}]*\b(?!self\b)[a-z][a-z_]*\b[^}]*\};' -t rust .` (read whether each lower-case name is a function, a module or a macro) | must |
 | RS-15 | A type written with its module path in code, not in a `use` | `rg -n '::[a-z_]+::[A-Z]\w+' -t rust .` (skip `use` lines and ambiguous names); `rg -n ':\s*&?(mut )?std::[a-z_]+::[A-Z]' -t rust .` (a parameter, closure parameter or binding) | should |
-| RS-16 | A capability file not made by its `rustal make:*` command, or an edited generated file | `rg -l '@generated' -t rust -g '!**/golden/**' .`, then `git log -p` on each hit; compare kind folders with the recipe outputs (the golden pin holds the goldens, the drift pin the rest) | must |
+| RS-16 | A capability file not made by its `ignibyte make:*` command, or an edited generated file | `rg -l '@generated' -t rust -g '!**/golden/**' .`, then `git log -p` on each hit; compare kind folders with the recipe outputs (the golden pin holds the goldens, the drift pin the rest) | must |
 | RS-17 | HTML in a Rust string | `rg -n -e '</[a-z]' -e '<[a-z]+ [a-z-]+="' -t rust .` | must |
 | RS-19 | A module reaching another module's tables, or the raw connection outside a repository | `rg -n -e 'DatabaseConnection' -e 'execute_unprepared' -e 'Statement::from' -g 'modules/**' .` | must |
 | RS-20 | An item wider than its callers need; a public field on a type that keeps an invariant | `rg -n '^\s*pub [a-z_]+: ' framework/src modules` (where a field can carry an invariant); `rg -n '^pub fn' -g 'modules/**' .` | should |
@@ -98,7 +98,7 @@ every crate is application code.
 | RS-68 | Blocking I/O, a sleep or a long CPU loop inside `async`; follow each sync helper an `async fn` calls | `rg -n -e 'std::fs' -e 'std::thread::sleep' -e 'File::open' framework/src site/src modules` (the CLI and the pins are synchronous) | must |
 | RS-70 | A guard or a value with a meaning bound to `_`. A discarded `fmt::Result` of a write to a `String` is fine: it cannot fail | `rg -n 'let _ = ' -t rust .` | must |
 | RS-71 | A macro where a function, type or trait would do | `rg -n -e 'macro_rules!' -e 'proc_macro' -t rust .` | should |
-| RS-72 | Code generated outside `rustal make:*` and `rustal regenerate`, beyond the `cli/build.rs` exception | `git ls-files '*build.rs' ':!cli/build.rs'`; `rg -n -P 'include!(?!\(concat!\(env!\("OUT_DIR"\), "/recipes\.rs"\)\))' -t rust .` | must |
+| RS-72 | Code generated outside `ignibyte make:*` and `ignibyte regenerate`, beyond the `crates/recipes/build.rs` exception | `git ls-files '*build.rs' ':!crates/recipes/build.rs' ':!trial/build.rs'`; `rg -n -P 'include!(?!\(concat!\(env!\("OUT_DIR"\), "/recipes\.rs"\)\))' -t rust .` | must |
 | RS-73 | An acronym written in capitals inside a longer name | `rg -n '\b[A-Z]{3,}[a-z]' -t rust .` | should |
 | RS-74 | An `as_` method that allocates, or a `to_` that is free | `rg -n -e 'fn as_\w+' -e 'fn to_\w+' -t rust .` | should |
 | RS-75 | A single-letter lifetime on a type | `rg -n -e "struct \w+<'[a-z][,>]" -e "enum \w+<'[a-z][,>]" -e "impl<'[a-z][,>]" -t rust .` | should |

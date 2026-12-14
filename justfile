@@ -38,3 +38,7 @@ trial-setup:
 # The trial app on 127.0.0.1:8093, in the foreground.
 trial-serve:
     bash bin/trial.sh serve
+
+# Rewrite the recipes' goldens from what the recipes write now. Review the diff.
+goldens:
+    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden

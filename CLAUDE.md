@@ -113,7 +113,8 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   the history) and `typos`.
 - **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
-  (`cargo test`) and `deny`.
+  (`cargo test`), `deny`, and `drift`: `ignibyte regenerate --check` on the
+  trial, red when a generated file differs from its spec.
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
   oxlint, the formatter, type-aware), and with `--diff` `browser`: the
@@ -130,6 +131,34 @@ the verdict from the log.
 One gate runs at a time: a second refuses before any lane, names the first
 gate's pid and exits 2 (`flock` on `.git/ignibyte-gate.lock`). Wait for the
 first; never kill it. Never run two cargo commands at once.
+
+## The recipes (`crates/recipes`)
+
+`ignibyte` is the crate's binary: `cargo run -q -p ignibyte-recipes --
+<command>`, or `target/debug/ignibyte` once built. It works on the current
+directory, or on `--root <dir>`.
+
+- `ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:optional][=<default>]…`
+  writes `entities/<name>.entity.toml` and, from it, the model in
+  `src/models/`, the create migration, the row's TypeScript type in
+  `resources/js/types/` and the snapshot in `entities/.schema/`.
+- `ignibyte regenerate` writes an alter migration for each spec edited
+  since its snapshot, and rewrites the generated files. `--check` writes
+  nothing and exits 1, naming what is behind.
+- `--dry-run [--json]` on either prints the writes and makes none.
+
+A recipe is a folder, `crates/recipes/recipes/<id>/`: `recipe.toml`,
+`templates/` and its goldens. `recipes/catalog.toml` lists the folders and
+documents the fields, and `build.rs` embeds them.
+
+- Never edit a file headed `@generated`, in the trial or in a golden.
+  Change the spec or the template, then run `ignibyte regenerate` in
+  `trial/` and `just goldens`. The golden's diff is the review.
+- `src/models/mod.rs` is the app's file. The recipe owns only the lines
+  between `// @generated:begin ignibyte models` and `// @generated:end`.
+- A migration is written once. Never edit one that exists: change the spec.
+- The trial's `Note` and `Sample` are the two commands in
+  `crates/recipes/tests/pins/golden.rs`, run in `trial/`.
 
 ## Rules a session keeps
 

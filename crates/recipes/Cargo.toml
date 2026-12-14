@@ -12,5 +12,19 @@ repository.workspace = true
 name = "ignibyte"
 path = "src/main.rs"
 
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "pins"
+path = "tests/pins/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+minijinja = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
 [lints]
 workspace = true

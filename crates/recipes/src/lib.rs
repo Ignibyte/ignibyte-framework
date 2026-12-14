@@ -1,0 +1,22 @@
+//! The recipe engine behind `ignibyte`, the command an agent builds a
+//! Laravel Rust app through.
+//!
+//! Each capability an app has is made by a recipe, `ignibyte make:<id>`,
+//! and brought up to date by `ignibyte regenerate`; the agent edits only
+//! the seams a recipe leaves (CONSTITUTION §20). A recipe is a folder under
+//! `recipes/`, embedded in the binary: its `recipe.toml`, its templates and,
+//! for the pins, its golden output.
+
+mod catalog;
+mod cli;
+mod engine;
+mod entity;
+mod error;
+mod render;
+mod rules;
+
+pub use catalog::Kind;
+pub use catalog::problems;
+pub use cli::run;
+pub use engine::Mode;
+pub use error::Error;

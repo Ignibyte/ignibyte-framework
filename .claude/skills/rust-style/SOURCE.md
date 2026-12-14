@@ -215,5 +215,4 @@ checklist's patterns for these rules leave them out.
 
 | Rule | Exception | Why |
 |---|---|---|
-| RS-10 (G-09) | A generated entity keeps `use sea_orm::entity::prelude::*` | SeaORM's `DeriveEntityModel` expansion names `EnumIter`, `DerivePrimaryKey` and `PrimaryKeyTrait` bare (sea-orm-macros 2.0.4, `src/derives/entity_model.rs:553`), so they must be in scope; listing them would tie the entity template to the macro's internals |
-| RS-72 (§20) | `cli/build.rs` writes `$OUT_DIR/recipes.rs`, which `cli/src/recipes/mod.rs` `include!`s | It embeds each recipe folder's `recipe.toml` and templates as `include_str!` data so an installed `rustal` carries them, and each repository file a recipe output lists as its `source`, by exactly that listed path (no glob), so a file an app shares with the Rustal tree has one source (the manager, 2026-10-29, TICKET-039); it generates no logic and needs no new dependency (§21) |
+| RS-72 (§20) | `crates/recipes/build.rs` writes `$OUT_DIR/recipes.rs`, which `crates/recipes/src/catalog.rs` `include!`s | It embeds `recipes/catalog.toml` and each recipe folder's `recipe.toml` and templates as `include_str!` data, so an installed `ignibyte` carries them (TICKET-003, from Rustal's `cli/build.rs`); it generates no logic and needs no dependency |

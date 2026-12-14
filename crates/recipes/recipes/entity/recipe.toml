@@ -1,0 +1,118 @@
+# The `entity` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "entity"
+goal = "build"
+capability = "An entity: its spec, and from it the Laravel model in src/models/, the create migration, the schema snapshot and the TypeScript type of its rows; a changed spec becomes an alter migration"
+command = "ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:optional][=<default>] [--index <fields>] [--unique <fields>] [--table <table>] [--owner <field>] [--about <text>] [--at <version>]"
+about = "Make an entity: its spec in `entities/`, and from it the model, the create migration, the snapshot and the TypeScript type"
+golden = "crates/recipes/recipes/entity/golden"
+pin = "crates/recipes/tests/pins/golden.rs::the_entity_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The entity's name, in Pascal case; its files are the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "field"
+help = "A field, `<name>:<type>[:<arg>][:optional][=<default>]`: `string[:<max>]`, `decimal:<precision>,<scale>`, `enum:<value>,…`, `reference:<Model>[,cascade|restrict|set_null]`, or text, int, bigint, bool, date, datetime or json"
+form = "many"
+value_name = "FIELD"
+
+[[argument]]
+id = "index"
+help = "An index over the fields `<field>,…`"
+form = "many"
+value_name = "FIELDS"
+
+[[argument]]
+id = "unique"
+help = "A unique index over the fields `<field>,…`"
+form = "many"
+value_name = "FIELDS"
+
+[[argument]]
+id = "table"
+help = "The table; the plural of the name in snake case if left out"
+form = "option"
+
+[[argument]]
+id = "owner"
+help = "The field naming the user each row belongs to, a required reference"
+form = "option"
+value_name = "FIELD"
+
+[[argument]]
+id = "about"
+help = "One line saying what the entity is"
+form = "option"
+value_name = "TEXT"
+
+[[argument]]
+id = "at"
+help = "The create migration's version, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
+form = "option"
+value_name = "VERSION"
+
+[[output]]
+id = "spec"
+path = "entities/{{ file }}.entity.toml"
+kind = "seam"
+note = "the spec, the one declaration of the table: `name`, `table`, `about`, `owner`, `[fields]` (string, text, int, bigint, decimal, bool, date, datetime, enum, reference, json; `optional`; `default` for string, text, enum, int, bigint and bool) and `[[index]]`; `id`, `created_at` and `updated_at` are implied; `file` is the name in snake case"
+
+[[output]]
+id = "snapshot"
+path = "entities/.schema/{{ file }}.toml"
+kind = "generated"
+note = "the snapshot: the spec's canonical form as its migrations made the table; `ignibyte regenerate` rewrites it with each alter migration, and `make:entity` refuses while a spec differs from its snapshot"
+
+[[output]]
+id = "model"
+path = "src/models/{{ file }}.rs"
+template = "model.rs.tmpl"
+kind = "generated"
+note = "the Laravel model: the `#[model]` struct with `id`, a field for each column and the timestamps, a `#[belongs_to]` for each reference, and a `#[derive(Enum)]` enum for each enum field"
+
+[[output]]
+id = "models"
+path = "src/models/mod.rs"
+kind = "region"
+note = "the models' declarations: `mod` and `pub use` for every entity, between the markers; the rest of the file is the app's"
+
+[[output]]
+id = "create"
+path = "database/migrations/{{ version }}_create_{{ table }}_table.rs"
+template = "create.rs.tmpl"
+kind = "once"
+note = "the create migration: the table, its foreign keys and its indexes through the schema builder"
+
+[[output]]
+id = "alter"
+path = "database/migrations/{{ version }}_alter_{{ table }}_table.rs"
+template = "alter.rs.tmpl"
+kind = "once"
+note = "an alter migration, written by `ignibyte regenerate [--allow-drop] [--at <version>]` for a spec edited after it was made: fields added, removed (`--allow-drop`) and changed, and indexes, from the spec's difference with its snapshot"
+
+[[output]]
+id = "type"
+path = "resources/js/types/{{ file }}.ts"
+template = "type.ts.tmpl"
+kind = "generated"
+note = "the TypeScript type of a row as the model serializes it: an interface, and a union alias for each enum field"
+
+[[seam]]
+place = "entities/<file>.entity.toml"
+edit = "a field, an index or a `default` added, changed or removed; then `ignibyte regenerate` (`--allow-drop` for a removed field) writes the alter migration, the model, the type and the snapshot"
+
+[[seam]]
+place = "src/models/mod.rs"
+edit = "anything outside the generated region"
+
+[[detector]]
+path = "crates/recipes/tests/pins/regenerate.rs"
+rule = "a generated file that differs from its spec is named by `ignibyte regenerate --check`"
+
+[[detector]]
+path = "bin/gate.sh"
+rule = "the `drift` lane runs `ignibyte regenerate --check` on the trial"

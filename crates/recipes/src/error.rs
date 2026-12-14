@@ -1,0 +1,62 @@
+//! Why a command stopped. `main` prints the reason after `ignibyte: ` and
+//! exits 1.
+
+use std::fmt;
+use std::io;
+
+/// Why a command stopped before it finished.
+#[derive(Debug)]
+pub enum Error {
+    /// The command refuses what it was asked, for the reason given. Nothing
+    /// was written.
+    Refused(String),
+    /// One or more entity specs are refused, one line each. Nothing was
+    /// written.
+    Specs(Vec<String>),
+    /// `regenerate --check` found files that differ from what the recipes
+    /// write, one line each.
+    Drift(Vec<String>),
+    /// A file or folder could not be read or written.
+    Io {
+        /// What was being done, with the path.
+        what: String,
+        /// The cause.
+        source: io::Error,
+    },
+    /// A recipe, or what it renders, is broken: a fault in `ignibyte` itself.
+    Recipe(String),
+}
+
+impl Error {
+    /// An [`Error::Io`] for `what`.
+    pub(crate) fn io(what: impl Into<String>) -> impl FnOnce(io::Error) -> Self {
+        let what = what.into();
+        move |source| Self::Io { what, source }
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Refused(reason) | Self::Recipe(reason) => f.write_str(reason),
+            Self::Specs(lines) => {
+                write!(f, "an entity spec is refused:\n  {}", lines.join("\n  "))
+            }
+            Self::Drift(lines) => write!(
+                f,
+                "generated files differ from what `ignibyte regenerate` writes; run it:\n  {}",
+                lines.join("\n  ")
+            ),
+            Self::Io { what, source } => write!(f, "cannot {what}: {source}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io { source, .. } => Some(source),
+            Self::Refused(_) | Self::Specs(_) | Self::Drift(_) | Self::Recipe(_) => None,
+        }
+    }
+}

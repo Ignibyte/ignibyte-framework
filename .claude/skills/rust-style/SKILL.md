@@ -3,14 +3,14 @@ name: rust-style
 description: Rust style rules for Ignibyte Framework, carried from Rustal, from Google's Rust style guide under the constitution. Load before writing, editing or reviewing any `.rs` file, a recipe generator or template that emits Rust, or a recipe's golden output, and before any code review of Rust.
 ---
 
-> **Carried from Rustal unchanged (2026-12-05).** The general rules hold as
-> written. Read a rule that names Rustal's own framework (`rustal::*`,
-> `framework/`, SeaORM, `rustal make:*`, `rustal new`) against Ignibyte:
+> **Carried from Rustal (2026-12-05).** The general rules hold as written.
+> The rules on recipes and generated code (RS-10, RS-16, RS-72) name
+> Ignibyte since TICKET-003. Read any other rule that names Rustal's own
+> framework (`rustal::*`, `framework/`, SeaORM, `rustal new`) against
+> Ignibyte:
 > - the framework is Laravel Rust;
 > - the commands are `ignibyte make:*`;
 > - the constitution sections are Ignibyte's.
->
-> A ticket revises this file once the first crates land.
 
 # Rust style for Rustal
 
@@ -63,12 +63,6 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-10** Use no glob import. Allowed: `use super::*` in an inline module,
   `use Enum::*` inside a function that is mostly a match on that enum, and
   `pub use submodule::*` in a non-leaf module. [G-09]
-  One exception: a generated entity (`src/entity/<name>.rs`) keeps
-  `use sea_orm::entity::prelude::*`. SeaORM's `DeriveEntityModel` expands to
-  code that names `EnumIter`, `DerivePrimaryKey` and `PrimaryKeyTrait` bare
-  (sea-orm-macros 2.0.4, `entity_model.rs:553`), so they must be in scope, and
-  the prelude is the set the derive is written against; naming them by hand
-  would tie the template to the macro's internals. (`SOURCE.md`, "Exceptions")
 - **RS-11** Define no prelude module. [G-10]
 - **RS-12** Import from one module per `use` statement: no `::` inside the
   braces. rustfmt cannot do this here, because `imports_granularity` is
@@ -87,7 +81,7 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   that would be ambiguous (`io::Error`, `fmt::Result`) or rename it
   (`use std::io::Error as IoError`). [G-14]
 - **RS-16** Never edit a file marked `// @generated`. Change its source and run
-  `rustal regenerate`. Build a capability with its `rustal make:*` command and
+  `ignibyte regenerate`. Build a capability with its `ignibyte make:*` command and
   edit only its seams; fix a generator, never its output. [§20]
 - **RS-17** Write no HTML in Rust. Markup lives only in `themes/<theme>/`, as
   askama templates; a module builds components. [§14]
@@ -263,16 +257,14 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-71** Express an API as functions, types and traits first, then
   `macro_rules!`, then code generation, and a proc macro last. Before adding a
   macro, weigh what IDEs, search and refactors lose. [G-52, G-53]
-- **RS-72** Generate code only through `rustal make:*` and `rustal regenerate`;
-  add no other generator or `build.rs` codegen. [§20]
-  One exception: `cli/build.rs` writes `$OUT_DIR/recipes.rs`, which
-  `cli/src/recipes/mod.rs` `include!`s: a type alias and two `const` tables
-  of `include_str!`s, each recipe folder's `recipe.toml` and templates, and
-  each repository file a recipe output lists as its `source`, by exactly
-  that listed path (one path per output, no glob), and nothing else. It
-  embeds them as data, so an installed `rustal` carries every recipe and a
-  file an app shares with the Rustal tree has one source; it generates no
-  logic and needs no dependency (§21). (`SOURCE.md`, "Exceptions")
+- **RS-72** Generate code only through `ignibyte make:*` and
+  `ignibyte regenerate`; add no other generator or `build.rs` codegen. [§20]
+  One exception: `crates/recipes/build.rs` writes `$OUT_DIR/recipes.rs`,
+  which `crates/recipes/src/catalog.rs` `include!`s: a type alias, the text
+  of `recipes/catalog.toml`, and one `const` table of `include_str!`s, each
+  recipe folder's `recipe.toml` and templates, and nothing else. It embeds
+  them as data, so an installed `ignibyte` carries every recipe; it
+  generates no logic and needs no dependency. (`SOURCE.md`, "Exceptions")
 
 ## Naming
 

@@ -31,13 +31,43 @@ Bootstrapped on 2026-12-05. This repository has its own build workflow:
 built by using it, and records what it saw. The gate is `bin/gate.sh`, and
 the guard is `.claude/hooks/guard.py`.
 
-The trial is under way (`docs/planning/roadmap.md`). Start a session with
-`docs/planning/handoff.md`.
+The trial is under way (`docs/planning/roadmap.md`). The recipe engine and
+its first recipe, `ignibyte make:entity`, are in; the crud recipe with its
+React pages is next. Start a session with `docs/planning/handoff.md`.
+
+## The `ignibyte` command
+
+Run it in an app, or name the app with `--root`:
+
+```sh
+ignibyte make:entity Note --field title:string --field body:text \
+    --field owner:reference:User --owner owner
+ignibyte regenerate            # after an edit to a spec
+ignibyte regenerate --check    # exits 1 and names each file that is behind
+```
+
+`make:entity` writes the spec, `entities/note.entity.toml`, and from it the
+Laravel model (`src/models/note.rs`), the create migration, the TypeScript
+type of a row (`resources/js/types/note.ts`) and a snapshot of the spec. The
+spec is then the file to edit: `ignibyte regenerate` writes an alter
+migration for what changed and rewrites the generated files. It refuses a
+change that would lose data or break a table with rows: a removed field
+without `--allow-drop`, a renamed table, a field added as required with no
+default.
+
+A field is `<name>:<type>[:<arg>][:optional][=<default>]`. The types are
+string, text, int, bigint, decimal, bool, date, datetime, enum, reference
+and json. `--dry-run` (with `--json` for a document) prints what a command
+would write and writes nothing. `ignibyte make:entity --help` lists the
+rest.
 
 ## Layout
 
 - `crates/recipes`: `ignibyte-recipes`, the recipe engine and the
-  `ignibyte` command. Empty for now.
+  `ignibyte` command. A recipe is a folder under `recipes/`, embedded in
+  the binary: its `recipe.toml`, its templates and its golden. The pins in
+  `tests/pins/` hold each recipe to its golden; `just goldens` rewrites
+  them.
 - `crates/gates`: `ignibyte-gates`, the detectors the gate runs. It may read
   the recipes crate; the recipes never read it. Empty for now.
 - `Cargo.toml`: the workspace, its lints (`missing_docs`, `unwrap_used` and
@@ -46,7 +76,9 @@ The trial is under way (`docs/planning/roadmap.md`). Start a session with
   gate's lanes hold the tree to.
 - `trial/`: the trial app, Laravel's starter (`laravel/rust`) with
   `laravel-rust` pinned at exactly 0.3.0 and a strict content security
-  policy. The trial's recipes write into it. `just trial-setup`, then
+  policy. The recipes write into it: its two entities, `Note` and `Sample`
+  (`trial/entities/`), are generated and committed, and the gate's `drift`
+  lane holds them to their specs. `just trial-setup`, then
   `just trial-serve` (127.0.0.1:8093).
 - `tests/browser/`: the Playwright suite the gate's browser lane runs
   against the trial, under a guard that fails a page on a CSP violation, a

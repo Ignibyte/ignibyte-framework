@@ -1,0 +1,652 @@
+//! An entity's spec, `entities/<name>.entity.toml`: the one declaration of
+//! a table. This module parses it, refuses what cannot be a model or a
+//! table, and writes it back in its canonical form, which is also the
+//! snapshot's.
+
+use std::fmt::Write as _;
+
+use serde::Deserialize;
+
+use crate::rules;
+
+/// The columns every entity has, which no field may be named.
+const IMPLIED: [&str; 3] = ["id", "created_at", "updated_at"];
+
+/// The longest identifier PostgreSQL keeps whole.
+const MAX_IDENTIFIER: usize = 63;
+
+/// One entity: a model and its table.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Spec {
+    /// The model's name, in Pascal case.
+    pub(crate) name: String,
+    /// The table.
+    pub(crate) table: String,
+    /// One line saying what the entity is.
+    pub(crate) about: Option<String>,
+    /// The field naming the user each row belongs to, a required reference.
+    pub(crate) owner: Option<String>,
+    /// The fields, in the spec's order.
+    #[serde(deserialize_with = "fields")]
+    pub(crate) fields: Vec<(String, Field)>,
+    /// The indexes.
+    #[serde(default, rename = "index")]
+    pub(crate) indexes: Vec<Index>,
+}
+
+/// One field of an entity.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Field {
+    /// The field's type.
+    #[serde(rename = "type")]
+    pub(crate) ty: Type,
+    /// A `string`'s longest length; 255 when left out.
+    pub(crate) max: Option<u32>,
+    /// A `decimal`'s digits.
+    pub(crate) precision: Option<u32>,
+    /// A `decimal`'s digits after the point.
+    pub(crate) scale: Option<u32>,
+    /// An `enum`'s values.
+    pub(crate) values: Option<Vec<String>>,
+    /// The model a `reference` points at.
+    pub(crate) to: Option<String>,
+    /// What a `reference` does when its target row is deleted.
+    pub(crate) on_delete: Option<OnDelete>,
+    /// Whether the column allows NULL.
+    #[serde(default)]
+    pub(crate) optional: bool,
+    /// The column's default.
+    pub(crate) default: Option<toml::Value>,
+}
+
+/// A field's type.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Type {
+    /// Text of a bounded length.
+    String,
+    /// Long text.
+    Text,
+    /// A 32-bit integer.
+    Int,
+    /// A 64-bit integer.
+    Bigint,
+    /// An exact decimal.
+    Decimal,
+    /// A boolean.
+    Bool,
+    /// A calendar date.
+    Date,
+    /// A moment in time.
+    Datetime,
+    /// One of a list of values.
+    Enum,
+    /// The key of another model's row.
+    Reference,
+    /// A JSON document.
+    Json,
+}
+
+impl Type {
+    /// The type's name in a spec.
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::String => "string",
+            Self::Text => "text",
+            Self::Int => "int",
+            Self::Bigint => "bigint",
+            Self::Decimal => "decimal",
+            Self::Bool => "bool",
+            Self::Date => "date",
+            Self::Datetime => "datetime",
+            Self::Enum => "enum",
+            Self::Reference => "reference",
+            Self::Json => "json",
+        }
+    }
+
+    /// The type named `name`.
+    fn named(name: &str) -> Option<Self> {
+        const ALL: [Type; 11] = [
+            Type::String,
+            Type::Text,
+            Type::Int,
+            Type::Bigint,
+            Type::Decimal,
+            Type::Bool,
+            Type::Date,
+            Type::Datetime,
+            Type::Enum,
+            Type::Reference,
+            Type::Json,
+        ];
+        ALL.into_iter().find(|ty| ty.name() == name)
+    }
+}
+
+/// What a reference does when the row it points at is deleted.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum OnDelete {
+    /// Refuse the delete.
+    Restrict,
+    /// Delete this row too.
+    Cascade,
+    /// Set the reference to NULL.
+    SetNull,
+}
+
+impl OnDelete {
+    /// The value's name in a spec.
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Restrict => "restrict",
+            Self::Cascade => "cascade",
+            Self::SetNull => "set_null",
+        }
+    }
+}
+
+/// One index of an entity.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Index {
+    /// The fields it covers, in order.
+    pub(crate) fields: Vec<String>,
+    /// Whether it refuses two rows with the same values.
+    #[serde(default)]
+    pub(crate) unique: bool,
+}
+
+/// Reads `[fields]` in the order the spec writes it.
+fn fields<'de, D>(deserializer: D) -> Result<Vec<(String, Field)>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error as _;
+
+    let table = toml::Table::deserialize(deserializer)?;
+    table
+        .into_iter()
+        .map(|(name, value)| {
+            let field = value
+                .try_into()
+                .map_err(|error| D::Error::custom(format!("field `{name}`: {error}")))?;
+            Ok((name, field))
+        })
+        .collect()
+}
+
+impl Field {
+    /// A field of type `ty` with nothing else set.
+    const fn of(ty: Type) -> Self {
+        Self {
+            ty,
+            max: None,
+            precision: None,
+            scale: None,
+            values: None,
+            to: None,
+            on_delete: None,
+            optional: false,
+            default: None,
+        }
+    }
+
+    /// The column that holds the field named `name`: `<name>_id` for a
+    /// reference.
+    pub(crate) fn column(&self, name: &str) -> String {
+        match self.ty {
+            Type::Reference => format!("{name}_id"),
+            _ => name.to_owned(),
+        }
+    }
+
+    /// What a reference does on delete: `restrict` when left out.
+    pub(crate) fn on_delete(&self) -> OnDelete {
+        self.on_delete.unwrap_or(OnDelete::Restrict)
+    }
+}
+
+impl Spec {
+    /// The spec's file stem: the name in snake case.
+    pub(crate) fn file(&self) -> String {
+        rules::snake(&self.name)
+    }
+
+    /// The field named `name`.
+    pub(crate) fn field(&self, name: &str) -> Option<&Field> {
+        self.fields
+            .iter()
+            .find(|(field, _)| field == name)
+            .map(|(_, field)| field)
+    }
+
+    /// The spec in `text`, read from `path`.
+    ///
+    /// # Errors
+    ///
+    /// One line for a spec that is not the format, or each of what
+    /// [`Spec::problems`] finds, each starting with `path`.
+    pub(crate) fn parse(path: &str, text: &str) -> Result<Self, Vec<String>> {
+        let spec: Self =
+            toml::from_str(text).map_err(|error| vec![format!("{path}: {}", error.message())])?;
+        let problems = spec.problems();
+        if problems.is_empty() {
+            Ok(spec)
+        } else {
+            Err(problems
+                .into_iter()
+                .map(|problem| format!("{path}: {problem}"))
+                .collect())
+        }
+    }
+
+    /// What in the spec cannot be a model or a table, one line each.
+    pub(crate) fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !rules::is_pascal(&self.name) {
+            out.push(format!(
+                "`name` is `{}`, which is not Pascal case, such as `Note`",
+                self.name
+            ));
+        }
+        if !rules::is_snake(&self.table) || self.table.len() > MAX_IDENTIFIER {
+            out.push(format!(
+                "`table` is `{}`, which is not a snake case name of at most {MAX_IDENTIFIER} \
+                 characters",
+                self.table
+            ));
+        }
+        if self
+            .about
+            .as_ref()
+            .is_some_and(|about| about.chars().any(char::is_control))
+        {
+            out.push("`about` is more than one line".to_owned());
+        }
+        if self.fields.is_empty() {
+            out.push("it has no field".to_owned());
+        }
+        for (at, (name, field)) in self.fields.iter().enumerate() {
+            let column = field.column(name);
+            let earlier = self.fields.iter().take(at);
+            if let Some((other, _)) = earlier
+                .rev()
+                .find(|(other, field)| field.column(other) == column)
+            {
+                out.push(if other == name {
+                    format!("field `{name}` is given twice")
+                } else {
+                    format!("field `{name}` has the column `{column}`, which is field `{other}`'s")
+                });
+            }
+        }
+        for (name, field) in &self.fields {
+            out.extend(
+                self.field_problems(name, field)
+                    .into_iter()
+                    .map(|problem| format!("field `{name}` {problem}")),
+            );
+        }
+        if let Some(owner) = &self.owner {
+            let owns = self
+                .field(owner)
+                .is_some_and(|field| field.ty == Type::Reference && !field.optional);
+            if !owns {
+                out.push(format!(
+                    "`owner` is `{owner}`, which is not a required reference field"
+                ));
+            }
+        }
+        for index in &self.indexes {
+            if index.fields.is_empty() {
+                out.push("an index has no field".to_owned());
+            }
+            let unknown = index
+                .fields
+                .iter()
+                .filter(|field| self.field(field).is_none());
+            out.extend(unknown.map(|field| format!("an index names `{field}`, which is no field")));
+        }
+        out
+    }
+
+    /// What is wrong with one field, each to follow ``field `<name>` ``.
+    fn field_problems(&self, name: &str, field: &Field) -> Vec<String> {
+        let mut out = Vec::new();
+        let file = self.file();
+        if !rules::is_snake(name) || field.column(name).len() > MAX_IDENTIFIER {
+            out.push(format!(
+                "is not a snake case name of at most {MAX_IDENTIFIER} characters"
+            ));
+        }
+        if IMPLIED.contains(&name) {
+            out.push(
+                "is reserved: `id`, `created_at` and `updated_at` are every entity's own columns"
+                    .to_owned(),
+            );
+        }
+        if rules::is_keyword(name) {
+            out.push(format!(
+                "is a Rust keyword, which cannot name a model's field: give it another name, \
+                 such as `{file}_{name}`"
+            ));
+        }
+        if rules::is_model_method(name) {
+            out.push(format!(
+                "is a function `#[model]` generates, which cannot name a model's field: give \
+                 it another name, such as `{file}_{name}`"
+            ));
+        }
+        let column = field.column(name);
+        if column != name && self.field(&column).is_some() {
+            out.push(format!(
+                "is held in the column `{column}`, which another field is named"
+            ));
+        }
+        let ty = field.ty;
+        let mut belongs = |given: bool, key: &str, owner: Type| {
+            if given && ty != owner {
+                out.push(format!(
+                    "is a {}, and `{key}` belongs to a {}",
+                    ty.name(),
+                    owner.name()
+                ));
+            }
+        };
+        belongs(field.max.is_some(), "max", Type::String);
+        belongs(field.precision.is_some(), "precision", Type::Decimal);
+        belongs(field.scale.is_some(), "scale", Type::Decimal);
+        belongs(field.values.is_some(), "values", Type::Enum);
+        belongs(field.to.is_some(), "to", Type::Reference);
+        belongs(field.on_delete.is_some(), "on_delete", Type::Reference);
+        match ty {
+            Type::String if field.max == Some(0) => out.push("has `max = 0`".to_owned()),
+            Type::Decimal => match (field.precision, field.scale) {
+                (Some(precision), Some(scale)) if precision >= 1 && scale <= precision => {}
+                _ => out.push(
+                    "is a decimal, which needs `precision` of at least 1 and a `scale` no larger"
+                        .to_owned(),
+                ),
+            },
+            Type::Enum => out.extend(value_problems(field.values.as_deref().unwrap_or_default())),
+            Type::Reference => {
+                match &field.to {
+                    Some(to) if rules::is_pascal(to) => {}
+                    _ => out.push(
+                        "is a reference, which needs `to`, a model's name such as `User`"
+                            .to_owned(),
+                    ),
+                }
+                if field.on_delete() == OnDelete::SetNull && !field.optional {
+                    out.push(
+                        "has `on_delete = \"set_null\"`, which needs `optional = true`".to_owned(),
+                    );
+                }
+            }
+            _ => {}
+        }
+        if let Some(default) = &field.default {
+            out.extend(default_problem(field, default));
+        }
+        out
+    }
+
+    /// The spec's canonical text, the same for any spelling of one spec:
+    /// what `make:entity` writes, and under its header, the snapshot.
+    pub(crate) fn text(&self) -> String {
+        let mut out = format!(
+            "name = {}\ntable = {}\n",
+            quote(&self.name),
+            quote(&self.table)
+        );
+        if let Some(about) = &self.about {
+            out.push_str(&format!("about = {}\n", quote(about)));
+        }
+        if let Some(owner) = &self.owner {
+            out.push_str(&format!("owner = {}\n", quote(owner)));
+        }
+        out.push_str("\n[fields]\n");
+        for (name, field) in &self.fields {
+            let mut parts = vec![format!("type = {}", quote(field.ty.name()))];
+            if let Some(max) = field.max {
+                parts.push(format!("max = {max}"));
+            }
+            if let Some(precision) = field.precision {
+                parts.push(format!("precision = {precision}"));
+            }
+            if let Some(scale) = field.scale {
+                parts.push(format!("scale = {scale}"));
+            }
+            if let Some(values) = &field.values {
+                parts.push(format!("values = {}", list(values)));
+            }
+            if let Some(to) = &field.to {
+                parts.push(format!("to = {}", quote(to)));
+                parts.push(format!("on_delete = {}", quote(field.on_delete().name())));
+            }
+            if field.optional {
+                parts.push("optional = true".to_owned());
+            }
+            match &field.default {
+                Some(toml::Value::String(text)) => parts.push(format!("default = {}", quote(text))),
+                Some(toml::Value::Integer(number)) => parts.push(format!("default = {number}")),
+                Some(toml::Value::Boolean(flag)) => parts.push(format!("default = {flag}")),
+                _ => {}
+            }
+            // Writing to a String cannot fail.
+            let _ = writeln!(out, "{name} = {{ {} }}", parts.join(", "));
+        }
+        for index in &self.indexes {
+            let _ = write!(
+                out,
+                "\n[[index]]\nfields = {}\nunique = {}\n",
+                list(&index.fields),
+                index.unique
+            );
+        }
+        out
+    }
+
+    /// The spec `make:entity`'s arguments describe.
+    ///
+    /// # Errors
+    ///
+    /// One line for each argument that is not its form, and each of what
+    /// [`Spec::problems`] finds.
+    pub(crate) fn from_arguments(arguments: &Arguments<'_>) -> Result<Self, Vec<String>> {
+        let mut problems = Vec::new();
+        let mut fields = Vec::new();
+        for line in arguments.fields {
+            match field_line(line) {
+                Ok(field) => fields.push(field),
+                Err(problem) => problems.push(format!("--field {line}: {problem}")),
+            }
+        }
+        let index = |fields: &String, unique| Index {
+            fields: fields.split(',').map(str::to_owned).collect(),
+            unique,
+        };
+        let spec = Self {
+            name: arguments.name.to_owned(),
+            table: arguments.table.map_or_else(
+                || rules::plural(&rules::snake(arguments.name)),
+                str::to_owned,
+            ),
+            about: arguments.about.map(str::to_owned),
+            owner: arguments.owner.map(str::to_owned),
+            fields,
+            indexes: arguments
+                .indexes
+                .iter()
+                .map(|fields| index(fields, false))
+                .chain(arguments.uniques.iter().map(|fields| index(fields, true)))
+                .collect(),
+        };
+        problems.extend(spec.problems());
+        if problems.is_empty() {
+            Ok(spec)
+        } else {
+            Err(problems)
+        }
+    }
+}
+
+/// `make:entity`'s arguments, as given.
+#[derive(Debug)]
+pub(crate) struct Arguments<'given> {
+    /// The model's name.
+    pub(crate) name: &'given str,
+    /// Each `--field`.
+    pub(crate) fields: &'given [String],
+    /// Each `--index`.
+    pub(crate) indexes: &'given [String],
+    /// Each `--unique`.
+    pub(crate) uniques: &'given [String],
+    /// `--table`.
+    pub(crate) table: Option<&'given str>,
+    /// `--owner`.
+    pub(crate) owner: Option<&'given str>,
+    /// `--about`.
+    pub(crate) about: Option<&'given str>,
+}
+
+/// The field a `--field` line describes:
+/// `<name>:<type>[:<arg>][:optional][=<default>]`.
+fn field_line(line: &str) -> Result<(String, Field), String> {
+    let (line, default) = match line.split_once('=') {
+        Some((line, default)) => (line, Some(default)),
+        None => (line, None),
+    };
+    let mut parts: Vec<&str> = line.split(':').collect();
+    let optional = parts.last() == Some(&"optional") && parts.len() > 2;
+    if optional {
+        parts.pop();
+    }
+    let (name, ty, argument) = match parts.as_slice() {
+        [name, ty] => (*name, *ty, None),
+        [name, ty, argument] => (*name, *ty, Some(*argument)),
+        _ => return Err("it is not `<name>:<type>[:<arg>][:optional][=<default>]`".to_owned()),
+    };
+    let ty = Type::named(ty).ok_or_else(|| format!("`{ty}` is not a field type"))?;
+    let mut field = Field {
+        optional,
+        ..Field::of(ty)
+    };
+    let number = |text: &str| {
+        text.parse::<u32>()
+            .map_err(|_| format!("`{text}` is not a whole number"))
+    };
+    match (ty, argument) {
+        (_, None) => {}
+        (Type::String, Some(max)) => field.max = Some(number(max)?),
+        (Type::Decimal, Some(digits)) => {
+            let (precision, scale) = digits
+                .split_once(',')
+                .ok_or_else(|| "a decimal's argument is `<precision>,<scale>`".to_owned())?;
+            field.precision = Some(number(precision)?);
+            field.scale = Some(number(scale)?);
+        }
+        (Type::Enum, Some(values)) => {
+            field.values = Some(values.split(',').map(str::to_owned).collect());
+        }
+        (Type::Reference, Some(target)) => {
+            let (to, on_delete) = match target.split_once(',') {
+                Some((to, on_delete)) => (to, Some(on_delete)),
+                None => (target, None),
+            };
+            field.to = Some(to.to_owned());
+            field.on_delete = match on_delete {
+                None => None,
+                Some("restrict") => Some(OnDelete::Restrict),
+                Some("cascade") => Some(OnDelete::Cascade),
+                Some("set_null") => Some(OnDelete::SetNull),
+                Some(other) => {
+                    return Err(format!(
+                        "`{other}` is not `restrict`, `cascade` or `set_null`"
+                    ));
+                }
+            };
+        }
+        (_, Some(argument)) => {
+            return Err(format!(
+                "a {} takes no argument, and `{argument}` is given",
+                ty.name()
+            ));
+        }
+    }
+    field.default = match (ty, default) {
+        (_, None) => None,
+        (Type::Bool, Some("true")) => Some(toml::Value::Boolean(true)),
+        (Type::Bool, Some("false")) => Some(toml::Value::Boolean(false)),
+        (Type::Int | Type::Bigint, Some(text)) => {
+            Some(toml::Value::Integer(text.parse().map_err(|_| {
+                format!("the default `{text}` is not a whole number")
+            })?))
+        }
+        (_, Some(text)) => Some(toml::Value::String(text.to_owned())),
+    };
+    Ok((name.to_owned(), field))
+}
+
+/// What is wrong with an enum's values, each to follow ``field `<name>` ``.
+fn value_problems(values: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    if values.is_empty() {
+        out.push("is an enum, which needs `values`".to_owned());
+    }
+    for (at, value) in values.iter().enumerate() {
+        if !rules::is_snake(value) {
+            out.push(format!(
+                "has the value `{value}`, which is not a snake case name"
+            ));
+        }
+        let variant = rules::pascal(value);
+        if values
+            .iter()
+            .take(at)
+            .any(|earlier| rules::pascal(earlier) == variant)
+        {
+            out.push(format!("has two values that are the variant `{variant}`"));
+        }
+    }
+    out
+}
+
+/// What is wrong with a field's default, to follow ``field `<name>` ``.
+fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
+    let fits = match (field.ty, default) {
+        (Type::String | Type::Text, toml::Value::String(text)) => {
+            !text.chars().any(char::is_control)
+        }
+        (Type::Enum, toml::Value::String(text)) => field
+            .values
+            .as_ref()
+            .is_some_and(|values| values.contains(text)),
+        (Type::Int, toml::Value::Integer(number)) => i32::try_from(*number).is_ok(),
+        (Type::Bigint, toml::Value::Integer(_)) | (Type::Bool, toml::Value::Boolean(_)) => true,
+        _ => false,
+    };
+    (!fits).then(|| {
+        format!(
+            "has a `default` that a {} cannot take: a string, text or enum takes text (an \
+             enum, one of its values), an int or bigint a whole number, a bool `true` or \
+             `false`, and no other type a default",
+            field.ty.name()
+        )
+    })
+}
+
+/// `text` as a TOML basic string.
+fn quote(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// `items` as a TOML array of strings.
+fn list(items: &[String]) -> String {
+    let quoted: Vec<String> = items.iter().map(|item| quote(item)).collect();
+    format!("[{}]", quoted.join(", "))
+}
