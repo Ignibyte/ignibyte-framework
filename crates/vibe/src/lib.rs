@@ -6,6 +6,9 @@
 //! holds, so one draft always gives one page. What no rule takes is a
 //! [`Fault`], with its line and what to do there.
 //!
+//! [`likeness`] then holds the page to its draft, from what a browser measured
+//! of each.
+//!
 //! Nothing here reads a file: `ignibyte` does that, and writes what
 //! [`rebuild`] gives it.
 
@@ -13,6 +16,7 @@ mod classes;
 mod draft;
 mod fault;
 mod lift;
+pub mod likeness;
 mod node;
 mod page;
 mod read;

@@ -17,6 +17,7 @@ use crate::error::Error;
 use crate::find;
 use crate::form;
 use crate::library;
+use crate::likeness;
 use crate::list::{self, List};
 use crate::module;
 use crate::page;
@@ -171,6 +172,14 @@ fn vibe_command() -> Command {
             Command::new("check")
                 .about("Say what of a draft cannot be rebuilt, and what its page will not keep")
                 .arg(name("The draft's page; every draft if left out")),
+        )
+        .subcommand(
+            Command::new("likeness")
+                .about(
+                    "Hold each page made from a draft to its draft: the same words and parts, \
+                     each in its place",
+                )
+                .arg(name("The page; every page made from a draft if left out")),
         )
 }
 
@@ -410,10 +419,14 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
 
 /// Runs the subcommand of `ignibyte vibe` that `given` names.
 fn draft(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
-    let Some((_, matches)) = given.0.subcommand() else {
+    let Some((subcommand, matches)) = given.0.subcommand() else {
         return Err(Error::Recipe("no subcommand was given".to_owned()));
     };
-    vibe::check(root, Given(matches).one("name"))
+    let name = Given(matches).one("name");
+    match subcommand {
+        "likeness" => likeness::run(root, name),
+        _ => vibe::check(root, name),
+    }
 }
 
 /// Runs the subcommand of `ignibyte wf` that `given` names.

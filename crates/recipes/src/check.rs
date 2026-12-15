@@ -13,6 +13,7 @@ use std::path::Path;
 use crate::engine::Mode;
 use crate::entity::{self, Drops};
 use crate::error::Error;
+use crate::likeness;
 use crate::scenarios;
 use crate::surface;
 use crate::tool;
@@ -52,7 +53,7 @@ pub(crate) fn names() -> impl Iterator<Item = &'static str> {
         .chain(DETECTORS)
         .chain(["surface", "trace"])
         .chain(TOOLS.iter().map(|(name, _, _)| *name))
-        .chain(iter::once("scenarios"))
+        .chain(["likeness", "scenarios"])
 }
 
 /// Which checks to run.
@@ -135,6 +136,7 @@ pub(crate) fn judged(root: &Path, scope: Scope) -> Judged {
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));
     }
+    judge("likeness", &|| likeness::run(root, None));
     if scope == Scope::All {
         judge("scenarios", &|| scenarios::run(root));
     }

@@ -393,7 +393,7 @@ impl Rules {
             }
         };
         self.import("@inertiajs/react", "Link");
-        if classes.is_box() && classes.is_padded() {
+        if classes.is_box() && (classes.is_padded() || classes.is_wide()) {
             let children = self.children(&element.children, Within::Line);
             let link = Built::new("Link", children).line().with(Some(href));
             let mut built = self.drawn_as_button(&classes, vec![link.into()]);
@@ -433,6 +433,7 @@ impl Rules {
             .line()
             .set("variant", variant)
             .set("size", classes.is_small().then_some("sm"))
+            .flag("wide", classes.is_wide())
     }
 
     /// A button.
@@ -537,6 +538,7 @@ impl Rules {
         let list = self
             .library("list", "List", children)
             .set("mark", classes.mark())
+            .set("size", classes.size().filter(|size| *size == "sm"))
             .flag("divided", parted)
             .set("gap", Some(gap).filter(|gap| *gap != "sm" && !parted));
         if classes.is_box() {
@@ -614,7 +616,18 @@ impl Rules {
         if classes.is_box() {
             return self.boxed(element, &classes);
         }
-        self.placed(element, &classes, &element.children, within)
+        let node = self.placed(element, &classes, &element.children, within);
+        if !classes.grows() || within == Within::Line {
+            return node;
+        }
+        // It takes the room a row has left, so what follows stands at the end.
+        match node {
+            Node::Element(built) if built.name == "Stack" => built.flag("grow", true).into(),
+            node => self
+                .library("stack", "Stack", vec![node])
+                .flag("grow", true)
+                .into(),
+        }
     }
 
     /// What `children` become, laid out as the `classes` of `element` say.
@@ -638,7 +651,8 @@ impl Rules {
                 .set("gap", Some(gap(distance)).filter(|gap| *gap != "md"))
                 .into();
         }
-        if nodes.len() == 1 && !classes.is_row() {
+        let repeated = matches!(children, [Child::Code(_)]) && classes.gap().is_some();
+        if nodes.len() == 1 && !classes.is_row() && !repeated {
             return nodes.remove(0);
         }
         if classes.is_row() {
@@ -668,6 +682,7 @@ impl Rules {
             title,
             about,
             beside,
+            last,
         }) = head
         {
             let mut inner = vec![self.heading(title, Some("sm"))];
@@ -678,7 +693,8 @@ impl Rules {
             }
             if !beside.is_empty() {
                 let nodes = self.children(beside, Within::Flow);
-                inner.push(self.library("card", "CardAction", nodes).into());
+                let at = if last { 1 } else { inner.len() };
+                inner.insert(at, self.library("card", "CardAction", nodes).into());
             }
             children.push(self.library("card", "CardHeader", inner).into());
         }
@@ -686,7 +702,9 @@ impl Rules {
             let inner = self.placed(element, classes, rest, Within::Flow);
             children.push(self.library("card", "CardContent", vec![inner]).into());
         }
-        self.library("card", "Card", children).into()
+        self.library("card", "Card", children)
+            .flag("compact", classes.is_compact())
+            .into()
     }
 
     /// An alert.
@@ -845,6 +863,8 @@ pub(crate) struct Head<'draft> {
     pub(crate) about: Option<&'draft Element>,
     /// What stands beside them.
     pub(crate) beside: &'draft [Child],
+    /// Whether the line is read after what stands beside the heading.
+    pub(crate) last: bool,
 }
 
 /// What [`head`] finds: the head, and what comes after it.
@@ -857,7 +877,7 @@ fn head<'draft>(first: &'draft Element, rest: &'draft [Child]) -> Option<Found<'
     if let Some((title, about)) = titled(first, is_title) {
         let (about, rest) = match (about, rest.split_first()) {
             (None, Some((Child::Element(next), after)))
-                if first.tag == title.tag && next.tag == "p" =>
+                if first.tag == title.tag && next.tag == "p" && is_quiet(next) =>
             {
                 (Some(next), after)
             }
@@ -867,6 +887,7 @@ fn head<'draft>(first: &'draft Element, rest: &'draft [Child]) -> Option<Found<'
             title,
             about,
             beside: &[],
+            last: false,
         };
         return Some((Some(head), rest));
     }
@@ -878,12 +899,27 @@ fn head<'draft>(first: &'draft Element, rest: &'draft [Child]) -> Option<Found<'
         return None;
     }
     let (title, about) = titled(left, is_title)?;
+    let after = about.is_none();
+    let (about, rest) = match (about, rest.split_first()) {
+        (None, Some((Child::Element(next), after))) if next.tag == "p" && is_quiet(next) => {
+            (Some(next), after)
+        }
+        (about, _) => (about, rest),
+    };
     let head = Head {
         title,
         about,
         beside,
+        last: after,
     };
     Some((Some(head), rest))
+}
+
+/// Whether the paragraph `element` may stand under a heading as what it is
+/// about: in no larger type than the text around it, and not heavy.
+fn is_quiet(element: &Element) -> bool {
+    let classes = Classes::of(element.text("className").unwrap_or_default());
+    matches!(classes.size(), None | Some("sm" | "md")) && !classes.is_strong()
 }
 
 /// The heading `element` is, or the one it holds with at most a paragraph

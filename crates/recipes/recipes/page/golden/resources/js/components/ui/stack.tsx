@@ -13,14 +13,16 @@ type Gap = keyof typeof gaps;
 interface Props {
     /** How far apart they stand. */
     gap?: Gap;
+    /** Whether it takes the room a row has left. */
+    grow?: boolean;
     /** What stands in it. */
     children: ReactNode;
 }
 
 /** Its children in a column, evenly apart: a form's fields and its button. */
-function Stack({ gap = 'md', children }: Props) {
+function Stack({ gap = 'md', grow = false, children }: Props) {
     return (
-        <div data-slot="stack" className={cn('flex flex-col', gaps[gap])}>
+        <div data-slot="stack" className={cn('flex flex-col', gaps[gap], grow && 'min-w-0 flex-1')}>
             {children}
         </div>
     );

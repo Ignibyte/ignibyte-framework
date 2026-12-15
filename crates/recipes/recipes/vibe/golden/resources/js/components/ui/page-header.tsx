@@ -7,11 +7,23 @@ interface Props {
     title: string;
     /** A line under the heading: what the page is for. */
     about?: string;
-    /** What stands beside the heading. */
+    /** Where the heading stands. One in the middle is larger, and has more room. */
+    align?: 'start' | 'center';
+    /** What stands beside the heading, or under one in the middle. */
     children?: ReactNode;
 }
 
-function PageHeader({ title, about, children }: Props) {
+function PageHeader({ title, about, align = 'start', children }: Props) {
+    if (align === 'center') {
+        return (
+            <div data-slot="page-header" className="flex flex-col items-center gap-4 pt-2 pb-6 text-center">
+                <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
+                {about ? <p className="max-w-2xl text-lg text-muted-foreground">{about}</p> : null}
+                {children}
+            </div>
+        );
+    }
+
     return (
         <div data-slot="page-header" className="flex items-center justify-between gap-4">
             <div className="grid gap-1">

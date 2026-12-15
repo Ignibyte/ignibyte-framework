@@ -21,10 +21,13 @@ interface Props {
     children: ReactNode;
 }
 
+// A field fills its line, so beside a button it would push that to the next.
+const fields = '[&>input]:min-w-40 [&>input]:flex-1 [&>select]:min-w-40 [&>select]:flex-1';
+
 /** Its children on a line, which breaks where the screen is too narrow for them. */
 function Row({ gap = 'md', align = 'center', justify = 'start', children }: Props) {
     return (
-        <div data-slot="row" className={cn('flex flex-wrap', gaps[gap], aligned[align], placed[justify])}>
+        <div data-slot="row" className={cn('flex flex-wrap', gaps[gap], aligned[align], placed[justify], fields)}>
             {children}
         </div>
     );

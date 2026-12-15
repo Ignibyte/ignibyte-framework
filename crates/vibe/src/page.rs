@@ -92,6 +92,8 @@ struct Top {
     words: Option<String>,
     /// The line under it.
     about: Option<String>,
+    /// Whether the two stand in the middle.
+    centered: bool,
     /// What stands beside it.
     actions: Vec<Node>,
 }
@@ -228,7 +230,12 @@ fn top(rules: &mut Rules, root: &Element, children: &[Child]) -> (Top, Vec<Child
         (&about, rest.first()),
         (Some(about), Some(Child::Element(next))) if about.line == next.line && about.tag == next.tag
     );
-    let mut top = Top::default();
+    let mut top = Top {
+        centered: [first, title]
+            .iter()
+            .any(|one| rules.classes(one).side() == Some("center")),
+        ..Top::default()
+    };
     match title.children.as_slice() {
         [Child::Text(text)] => {
             top.words = Some(text.trim().to_owned());
@@ -364,6 +371,7 @@ fn layout(rules: &mut Rules, top: Top, width: Option<&'static str>, body: Vec<No
     Built::new("AppLayout", body)
         .with(Some(top.title))
         .with(top.about)
+        .set("align", top.centered.then_some("center"))
         .set("width", width.filter(|width| *width != "normal"))
         .with(action.map(|action| format!("actions={{{}}}", action.value(2))))
         .into()

@@ -157,6 +157,12 @@ lane_tsc() {
     (cd trial && npm run --silent types:check) || return 1
     (cd tests/browser && npx --no-install tsc --noEmit -p .)
 }
+# The trial's page made from a draft, drawn beside the draft and held to it,
+# then the types of the programs that drew them.
+lane_likeness() {
+    cargo run --quiet --locked -p ignibyte-recipes -- vibe likeness --root trial || return 1
+    (cd trial && npx --no-install tsc --noEmit -p target/likeness)
+}
 lane_lint() { (cd trial && npm run --silent check); }
 # The browser suite against the trial, built here (the suite's web server
 # never runs cargo), on ignibyte_trial_gate emptied and migrated first.
@@ -221,16 +227,18 @@ if [ -f trial/package.json ]; then
     lane tsc lane_tsc
     lane lint lane_lint
     if [ "$mode" = --diff ]; then
+        lane likeness lane_likeness
         lane app lane_app
         lane scenarios lane_scenarios
         lane browser lane_browser
     else
+        skip likeness "(--fast)"
         skip app "(--fast)"
         skip scenarios "(--fast)"
         skip browser "(--fast)"
     fi
 else
-    for name in tsc lint app scenarios browser; do skip "$name" "(no trial app yet)"; done
+    for name in tsc lint likeness app scenarios browser; do skip "$name" "(no trial app yet)"; done
 fi
 
 if [ "$mode" = --fast ]; then

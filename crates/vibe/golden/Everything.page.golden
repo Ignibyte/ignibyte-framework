@@ -66,7 +66,7 @@ export default function Everything() {
             </Alert>
             <Grid columns={2} gap="lg">
                 {plans.map((plan) => (
-                    <Card key={plan.name}>
+                    <Card key={plan.name} compact>
     <CardHeader>
         <Heading level={3} size="sm">{plan.name}</Heading>
         <CardDescription>{money(plan.cents)} a month</CardDescription>

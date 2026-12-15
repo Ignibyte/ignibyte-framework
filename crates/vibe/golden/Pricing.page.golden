@@ -1,0 +1,79 @@
+// The `Pricing` page. This page is the app's: `ignibyte make:page` wrote it once, from its draft.
+
+import { Link } from '@inertiajs/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Grid } from '@/components/ui/grid';
+import { Heading } from '@/components/ui/heading';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { List, ListItem } from '@/components/ui/list';
+import { Row } from '@/components/ui/row';
+import { Stack } from '@/components/ui/stack';
+import { Text } from '@/components/ui/text';
+import AppLayout from '@/layouts/app-layout';
+
+const plans = [
+    { name: 'Starter', price: 0, blurb: 'For one person trying it out.', features: ['1 project', '100 tasks', 'Email help'] },
+    { name: 'Team', price: 12, blurb: 'For a small team that ships.', features: ['Unlimited projects', 'Unlimited tasks', 'Chat help'], popular: true },
+    { name: 'Company', price: 48, blurb: 'For many teams together.', features: ['Single sign-on', 'Audit log', 'A person to call'] },
+];
+
+const questions = [
+    { q: 'Can I change plans later?', a: 'Yes, at any time. You pay the difference for the days that are left.' },
+    { q: 'Is there a contract?', a: 'No. You pay by the month and can stop when you like.' },
+];
+
+export default function Pricing() {
+    return (
+        <AppLayout title="Simple pricing" about="Start for nothing and pay when your team grows. Every plan has every feature that matters." align="center" width="full">
+            <Grid columns={3} gap="lg">
+                {plans.map((plan) => (
+                        <Card key={plan.name}>
+    <CardHeader>
+        <Heading level={2} size="sm">{plan.name}</Heading>
+        <CardAction>
+            {plan.popular && (
+                                    <Badge variant="secondary">Popular</Badge>
+                                )}
+        </CardAction>
+        <CardDescription>{plan.blurb}</CardDescription>
+    </CardHeader>
+    <CardContent>
+        <Stack gap="lg">
+            <Text size="2xl" strong>${plan.price}</Text>
+            <List size="sm" gap="md">
+                {plan.features.map((feature) => (
+                                    <ListItem key={feature}>{feature}</ListItem>
+                                ))}
+            </List>
+            <Button asChild wide><Link href="/sign-in">Choose {plan.name}</Link></Button>
+        </Stack>
+    </CardContent>
+</Card>
+                    ))}
+            </Grid>
+            <Heading level={2} size="lg">Questions</Heading>
+            <Stack gap="lg">
+                {questions.map((item) => (
+                        <Stack key={item.q} gap="sm">
+    <Heading level={3}>{item.q}</Heading>
+    <Text tone="muted">{item.a}</Text>
+</Stack>
+                    ))}
+            </Stack>
+            <Card>
+                <CardContent>
+                    <Stack gap="sm">
+                        <Label htmlFor="mail">Tell me when prices change</Label>
+                        <Row gap="sm" align="start">
+                            <Input id="mail" placeholder="you@example.com" type="email" />
+                            <Button type="button">Subscribe</Button>
+                        </Row>
+                    </Stack>
+                </CardContent>
+            </Card>
+        </AppLayout>
+    );
+}

@@ -37,3 +37,7 @@ edit = "everything; `ignibyte vibe check` says what cannot be rebuilt, and why"
 [[detector]]
 path = "crates/vibe/src/rules.rs"
 rule = "`ignibyte vibe check`: each line of a draft that no rule rebuilds is named, with what to do there"
+
+[[detector]]
+path = "crates/vibe/src/likeness.rs"
+rule = "`ignibyte vibe likeness`, the check `likeness` of `ignibyte check`: a page made from a draft has the draft's words and parts, in order, each in its place to within the tolerance"

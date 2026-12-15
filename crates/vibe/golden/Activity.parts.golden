@@ -1,0 +1,30 @@
+=== Avatar: The round picture of a person, from their initials.
+// The `Avatar` component, from the draft of the page `Activity`. This file is the app's: `ignibyte make:page` wrote it once.
+
+// The round picture of a person, from their initials.
+function Avatar({ name }: { name: string }) {
+    const initials = name.split(' ').map((part) => part[0]).join('');
+    return <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">{initials}</div>;
+}
+
+export { Avatar };
+=== Filter: A row of choices, one of them taken.
+// The `Filter` component, from the draft of the page `Activity`. This file is the app's: `ignibyte make:page` wrote it once.
+
+import { useState } from 'react';
+
+// A row of choices, one of them taken.
+function Filter() {
+    const [taken, setTaken] = useState('All');
+    return (
+        <div className="inline-flex rounded-lg bg-gray-100 p-1">
+            {['All', 'Done', 'Notes'].map((one) => (
+                <span key={one} onClick={() => setTaken(one)} className={taken === one ? 'rounded-md bg-white px-3 py-1 text-sm shadow' : 'px-3 py-1 text-sm text-gray-600'}>
+                    {one}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+export { Filter };

@@ -158,6 +158,16 @@ component for it, by rules over the parsed file, and each component the draft
 declares is moved into `resources/js/components/app/`. The same draft always
 gives the same page, and the page's spec keeps the draft's SHA-256.
 
+`ignibyte vibe likeness` holds each such page to its draft. It draws both in one
+Chromium, with no server and no database, and leaves the two pictures in
+`target/likeness/`. The page is alike when it has the draft's words, headings,
+links, buttons, fields, tables and pictures, in the draft's order; when each
+stands where it stood to within 6 % of the content's width and height; and when
+no more than 10 % of what is drawn in either picture has nothing near it in the
+other. Colors are not compared: the page has the app's. `ignibyte check` runs
+it. A page that has moved on to its own data leaves its draft behind: take
+`vibe` out of its spec.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may
@@ -234,7 +244,7 @@ rest.
   decisions are not proved; the scenarios and the browser suite hold those.
 - `crates/vibe/`: the rebuild of a draft, TSX in and TSX out, with no I/O: the
   reader over `oxc_parser`, what each Tailwind class says, the rules for each
-  element, and the components lifted out.
+  element, the components lifted out, and the verdict on a page's likeness.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

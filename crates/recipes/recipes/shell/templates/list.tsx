@@ -8,9 +8,13 @@ import { cn } from 'cn';
 
 const marks = { none: '', disc: 'list-disc pl-5', decimal: 'list-decimal pl-5' };
 
+const sizes = { sm: 'text-sm', md: '' };
+
 interface Props {
     /** What stands before each item. A `decimal` list is an ordered one. */
     mark?: keyof typeof marks;
+    /** How large its text is: `md` is the text it stands in. */
+    size?: keyof typeof sizes;
     /** How far apart the items stand. */
     gap?: Gap;
     /** Whether a line parts them, in place of a gap. */
@@ -20,13 +24,13 @@ interface Props {
 }
 
 /** Items, one under the other. */
-function List({ mark = 'none', gap = 'sm', divided = false, children }: Props) {
+function List({ mark = 'none', size = 'md', gap = 'sm', divided = false, children }: Props) {
     const Element = mark === 'decimal' ? 'ol' : 'ul';
 
     return (
         <Element
             data-slot="list"
-            className={cn('flex flex-col', marks[mark], divided ? 'divide-y [&>li]:py-3' : gaps[gap])}
+            className={cn('flex flex-col', marks[mark], sizes[size], divided ? 'divide-y [&>li]:py-3' : gaps[gap])}
         >
             {children}
         </Element>

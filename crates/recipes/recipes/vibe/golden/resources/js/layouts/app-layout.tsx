@@ -16,6 +16,8 @@ interface Props {
     title: string;
     /** A line under the heading: what the page is for. */
     about?: string;
+    /** Where the heading stands. */
+    align?: 'start' | 'center';
     /** How wide the `main` region may be. */
     width?: keyof typeof widths;
     /** What the page offers beside its heading: the `actions` region. */
@@ -24,7 +26,7 @@ interface Props {
     children: ReactNode;
 }
 
-export default function AppLayout({ title, about, width = 'normal', actions, children }: Props) {
+export default function AppLayout({ title, about, align, width = 'normal', actions, children }: Props) {
     const { name, auth, nav, modules, pages } = usePage<SharedProps>().props;
 
     return (
@@ -64,7 +66,7 @@ export default function AppLayout({ title, about, width = 'normal', actions, chi
                 data-region={region('main')}
                 className={cn('flex w-full flex-1 flex-col gap-6 px-6 py-8', widths[width])}
             >
-                <PageHeader title={title} about={about}>
+                <PageHeader title={title} about={about} align={align}>
                     {actions ? <div data-region={region('actions')}>{actions}</div> : null}
                 </PageHeader>
                 {children}

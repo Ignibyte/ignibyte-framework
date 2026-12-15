@@ -255,6 +255,20 @@ fn is_label(text: &str) -> bool {
     !text.trim().is_empty() && text.chars().all(plain)
 }
 
+/// Each page that was made from a draft and is held to it, by its name, with
+/// the draft's SHA-256.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn drafted(root: &Path) -> Result<Vec<(String, String)>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages
+        .into_iter()
+        .filter_map(|(_, spec)| Some((spec.name, spec.vibe?)))
+        .collect())
+}
+
 /// `ignibyte make:page`, `make:list` and `make:form`: the page `arguments`
 /// describe. `all` are the app's entities.
 ///

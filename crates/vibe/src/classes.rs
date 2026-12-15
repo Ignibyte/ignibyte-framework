@@ -161,6 +161,24 @@ impl Classes {
             .is_some_and(|length| length > 0.0)
     }
 
+    /// Whether it is as wide as what it stands in.
+    pub(crate) fn is_wide(&self) -> bool {
+        self.last(&["w-full", "w-auto", "w-fit"]) == Some("w-full")
+    }
+
+    /// Whether it takes the room what it stands beside leaves.
+    pub(crate) fn grows(&self) -> bool {
+        ["flex-1", "grow", "flex-grow", "flex-auto"]
+            .iter()
+            .any(|name| self.has(name))
+    }
+
+    /// Whether a box has little room around what it holds.
+    pub(crate) fn is_compact(&self) -> bool {
+        self.length(&["p-", "py-"])
+            .is_some_and(|length| length > 0.0 && length <= 4.0)
+    }
+
     /// Whether a button with these classes is a small one.
     pub(crate) fn is_small(&self) -> bool {
         self.has("text-xs") || self.length(&["px-"]).is_some_and(|length| length <= 3.0)

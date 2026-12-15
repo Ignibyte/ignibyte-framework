@@ -18,6 +18,7 @@ mod error;
 mod find;
 mod form;
 mod library;
+mod likeness;
 mod list;
 mod module;
 mod page;

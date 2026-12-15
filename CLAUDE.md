@@ -139,7 +139,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
-  oxlint, the formatter, type-aware), and with `--diff` three more: `app`
+  oxlint, the formatter, type-aware), and with `--diff` four more: `likeness`
+  (the trial's `Overview` held to `trial/vibe/Overview.tsx`), `app`
   (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
   `ignibyte check` green, then a hand-written model and service refused; the starter is
   kept in `var/starter/`, the build in `target/new-app-target`; its scenarios run on
@@ -186,7 +187,7 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint` and `scenarios`, each run to
+  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint`, `likeness` and `scenarios`, each run to
   its end with a `check-result:` line. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
 - `ignibyte make:module <Name>` makes a module: a Laravel package in
@@ -228,6 +229,13 @@ directory, or on `--root <dir>`.
   a new refusal in `planted/`, then `just goldens`. The page's spec gets `vibe`,
   the draft's hash. Remove the page's React file to have it made again; its
   spec and handler stay. A draft is `Area::Draft`: no run, no lint, no build.
+- `ignibyte vibe likeness [<Name>]` holds each page whose spec has `vibe` to its
+  draft. `crates/recipes/src/likeness/` is the harness, written into the app's
+  `target/likeness/` on each run: it draws both sides and measures them
+  (`measure.ts`), and judges nothing. The verdict and the tolerance are
+  `crates/vibe/src/likeness.rs`, pinned by planted drawings. When an ordinary
+  draft comes out unlike, the fault is in a rule or a library part: fix that,
+  never the tolerance, and keep the draft in `crates/vibe/golden/`.
 - `ignibyte make:list <Name> --entity <Entity> [--column <field>]…
   [--filter <field>]… [--order <field>[:desc]] [--per-page <n>]` writes a
   page that lists an entity's rows: the user's own, or all of them when the
