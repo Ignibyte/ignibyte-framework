@@ -12,7 +12,7 @@ export default function Edit({ row, version, stale, choices }: FormProps) {
         <AppLayout title={labels.edit}>
             <FormView
                 fields={fields}
-                action={page}
+                action={`${page}/edit`}
                 method="put"
                 row={row}
                 version={version}

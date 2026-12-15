@@ -212,6 +212,14 @@ async function guardContext(context: BrowserContext): Promise<void> {
       true,
     );
   }, BINDING);
+  // The history entry that holds Inertia's page is encrypted, so its name is
+  // taken from the event Inertia sends at each page it shows.
+  await context.addInitScript(() => {
+    document.addEventListener('inertia:navigate', (event) => {
+      const { page } = (event as CustomEvent<{ page: { component: string } }>).detail;
+      (window as { ignibyteComponent?: string }).ignibyteComponent = page.component;
+    });
+  });
 }
 
 /**

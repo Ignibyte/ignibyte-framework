@@ -20,6 +20,7 @@ export const fields = [
         type: 'text',
         required: true,
         list: false,
+        max: 65535,
     },
     {
         name: 'email',

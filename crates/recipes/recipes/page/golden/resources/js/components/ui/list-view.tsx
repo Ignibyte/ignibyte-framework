@@ -67,7 +67,13 @@ function ListView({ fields, rows, path, item = path, search, filters = [], value
                     </Button>
                 </Form>
             )}
-            {rows.data.length === 0 ? (
+            {rows.data.length === 0 && rows.total > 0 ? (
+                <EmptyState title={`There is no page ${rows.current_page}.`}>
+                    <Link href={rows.first_page_url} className="underline">
+                        Go to the first page
+                    </Link>
+                </EmptyState>
+            ) : rows.data.length === 0 ? (
                 <EmptyState title={search ? `Nothing matches “${search}”.` : filtered ? 'Nothing matches.' : empty} />
             ) : (
                 <Table>

@@ -2,8 +2,16 @@
 
 use laravel::console::{Console, command};
 use laravel::model::create;
+use laravel::validation::{Validate, ValidationError};
 
 use crate::models::User;
+
+/// The address a user signs in with, held to what the sign-in form takes.
+#[derive(Validate)]
+struct Address {
+    #[validate(required, email, max_length(255))]
+    email: String,
+}
 
 /// Create a user. The password is the first line of standard input.
 #[command("user:create")]
@@ -15,7 +23,17 @@ pub async fn user_create(
     name: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let email = email.to_lowercase();
+    let address = Address { email: email.trim().to_lowercase() };
+    match address.validate().await {
+        Ok(()) => {}
+        Err(ValidationError::Invalid(_)) => {
+            console.error(format!("`{}` is no email address.", address.email));
+
+            return Ok(1);
+        }
+        Err(ValidationError::Failed(error)) => return Err(error),
+    }
+    let Address { email } = address;
     if User::query().filter(User::email.eq(&email)).exists().await? {
         console.error(format!("`{email}` already has an account."));
 

@@ -50,9 +50,12 @@ export const item = {% if item %}'{{ item }}'{% else %}null{% endif %};
 /** What the list says when it has no row. */
 export const empty = 'There is nothing here yet.';
 
+/** One row of the list (`crate::lists::{{ file }}::Row`). */
+export type Row = Pick<{{ model }}, 'id' | (typeof fields)[number]['name']>;
+
 /** What the page is given (`crate::lists::{{ file }}::Props`). */
 export type Props = {
-    rows: Paginated<{{ model }}>;
+    rows: Paginated<Row>;
     search: string | null;
 {% if filters %}
     filters: {

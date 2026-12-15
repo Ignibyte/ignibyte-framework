@@ -4,8 +4,9 @@
 //! The generated half of the `{{ name }}` list: what its query string may
 //! hold, what its page is given, and its query of {% if owner %}one user's{% else %}all the{% endif %} rows.
 
-use laravel::pagination::Paginator;
-use serde::Serialize;
+{% for line in uses %}
+{{ line }}
+{% endfor %}
 
 use crate::models::{{ models }};
 
@@ -30,11 +31,39 @@ pub struct Filters {
 {% endfor %}
 }
 
+/// One row of the list: its id and its columns. A field that is no column
+/// is not sent.
+#[derive(Serialize)]
+pub struct Row {
+    pub id: u64,
+{% for field in columns %}
+    pub {{ field.name }}: {{ field.held }},
+{% endfor %}
+{% for reference in references %}
+    /// The name of the row `{{ reference.column }}` points at.
+    pub {{ reference.relation }}: Value,
+{% endfor %}
+}
+
+impl From<{{ model }}> for Row {
+    fn from(row: {{ model }}) -> Self {
+        Self {
+            id: row.id,
+{% for field in columns %}
+            {{ field.name }}: row.{{ field.name }},
+{% endfor %}
+{% for reference in references %}
+            {{ reference.relation }}: {{ reference.named }},
+{% endfor %}
+        }
+    }
+}
+
 /// What the page is given.
 #[derive(Serialize)]
 pub struct Props {
     /// One page of the rows.
-    pub rows: Paginator<{{ model }}>,
+    pub rows: Paginator<Row>,
     /// What the list was searched for; none when no field can be searched.
     pub search: Option<String>,
     /// What it was narrowed by.
@@ -42,10 +71,14 @@ pub struct Props {
 }
 
 /// One page of {% if owner %}`user`'s{% else %}the{% endif %} rows, and only those `asked` for.
+///
+/// # Errors
+///
+/// When the database cannot be read.
 pub async fn index({% if owner %}user: &User, {% endif %}{% if not searched and not filters %}_{% endif %}asked: Asked) -> laravel::Result<Props> {
     let {% if searched or filters %}mut {% endif %}query = {{ model }}::query(){% if owner %}.filter({{ model }}::{{ owner }}.eq(user.id)){% endif %};
 {% if searched %}
-    let term = asked.search.unwrap_or_default();
+    let term = asked.search.unwrap_or_default().replace('\0', "");
     if !term.is_empty() {
         query = query.filter({{ searched }});
     }
@@ -63,7 +96,8 @@ pub async fn index({% if owner %}user: &User, {% endif %}{% if not searched and 
         .order_by({{ model }}::id.{{ direction }}())
         .paginate(PER_PAGE)
         .await?
-        .with_query_string();
+        .with_query_string()
+        .map(Row::from);
 
     Ok(Props {
         rows,

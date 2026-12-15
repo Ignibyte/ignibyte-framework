@@ -25,9 +25,9 @@ pub enum FeedbackTopic {
 pub struct Feedback {
     #[validate(required)]
     pub topic: FeedbackTopic,
-    #[validate(required)]
+    #[validate(required, max_length(65535), not_regex(r"\x00"))]
     pub message: String,
-    #[validate(max_length(120))]
+    #[validate(max_length(120), not_regex(r"\x00"))]
     pub email: Option<String>,
     pub seen_at: Option<Timestamp>,
     #[serde(default)]

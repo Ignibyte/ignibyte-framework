@@ -23,5 +23,9 @@ fields = ["status", "due"]
 unique = false
 
 [[index]]
+fields = ["note"]
+unique = false
+
+[[index]]
 fields = ["label"]
 unique = true

@@ -60,3 +60,36 @@ test('user:create refuses an email that has an account', () => {
   expect(again.status, 'the exit status of a second user:create').toBe(1);
   expect(again.stderr + again.stdout).toContain(`\`${ada.email}\` already has an account.`);
 });
+
+test('a sixth attempt in a minute is refused, the right password with it', async ({ page }) => {
+  const user = createUser('Tess');
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await submitSignIn(page, user.email, 'not-it');
+    await expect(page.locator('#field-email-error')).toHaveText('These credentials do not match our records.');
+  }
+  await submitSignIn(page, user.email, user.password);
+  await expect(page.locator('#field-email-error')).toContainText('Too many attempts to sign in. Try again in');
+  await page.goto('/account');
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('after signing out, Back shows nothing of the user', async ({ page }) => {
+  await signIn(page, ada);
+  await page.locator('[data-region="nav"]').getByRole('link', { name: 'Notes' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Notes' })).toBeVisible();
+  // What the browser keeps for Back is not the page's text.
+  const kept = await page.evaluate(() => Object.prototype.toString.call((history.state as { page: unknown }).page));
+  expect(kept, 'the page the browser keeps').toBe('[object ArrayBuffer]');
+  await page.locator('[data-region="header"]').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(ada.name);
+});
+
+test('user:create refuses what the sign-in form would not take', () => {
+  const refused = runCreate({ name: 'Nobody', email: 'nobody', password: 'x' });
+  expect(refused.status, 'the exit status').toBe(1);
+  expect(refused.stderr + refused.stdout).toContain('`nobody` is no email address.');
+});

@@ -21,6 +21,7 @@ export const fields = [
         type: 'text',
         required: true,
         list: false,
+        max: 65535,
     },
 ] as const satisfies readonly FieldSpec[];
 
@@ -38,9 +39,15 @@ export const labels = {
     empty: 'You have no notes yet.',
 } as const;
 
+/** The name of one of the list's columns. */
+type Column = Extract<(typeof fields)[number], { list: true }>['name'];
+
+/** One row of the list (`crate::crud::note::Row`). */
+export type Row = Pick<Note, 'id' | Column>;
+
 /** What `notes/Index` is given (`crate::crud::note::IndexProps`). */
 export type IndexProps = {
-    rows: Paginated<Note>;
+    rows: Paginated<Row>;
     search: string | null;
 };
 

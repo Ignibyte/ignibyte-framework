@@ -21,14 +21,14 @@ pub fn routes(route: &mut Router) {
         route.post("/notes", handlers::notes::store);
         route.get("/notes/{id}", handlers::notes::show);
         route.get("/notes/{id}/edit", handlers::notes::edit);
-        route.put("/notes/{id}", handlers::notes::update);
+        route.put("/notes/{id}/edit", handlers::notes::update);
         route.delete("/notes/{id}", handlers::notes::destroy);
         route.get("/tasks", handlers::tasks::index);
         route.get("/tasks/create", handlers::tasks::create);
         route.post("/tasks", handlers::tasks::store);
         route.get("/tasks/{id}", handlers::tasks::show);
         route.get("/tasks/{id}/edit", handlers::tasks::edit);
-        route.put("/tasks/{id}", handlers::tasks::update);
+        route.put("/tasks/{id}/edit", handlers::tasks::update);
         route.delete("/tasks/{id}", handlers::tasks::destroy);
     });
 }

@@ -22,3 +22,7 @@ unique = false
 [[index]]
 fields = ["label"]
 unique = true
+
+[[index]]
+fields = ["note"]
+unique = false

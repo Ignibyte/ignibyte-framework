@@ -11,6 +11,7 @@ use laravel::pagination::Paginator;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::crud::core::{self, Choice, Choices, Save};
 use crate::models::{Book, Loan};
@@ -23,7 +24,7 @@ pub const PER_PAGE: u64 = 20;
 #[laravel::input(fills = Loan)]
 #[validate(authenticated)]
 pub struct Create {
-    #[validate(required, max_length(120))]
+    #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub borrower: String,
     #[validate(required, label = "book")]
     pub book_id: u64,
@@ -39,7 +40,7 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
-    #[validate(required, max_length(120))]
+    #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub borrower: String,
     #[validate(required, label = "book")]
     pub book_id: u64,
@@ -54,11 +55,37 @@ pub struct Search {
     pub search: Option<String>,
 }
 
+/// One row of the list: its id and its columns. A field the list does not
+/// show is not sent.
+#[derive(Serialize)]
+pub struct Row {
+    pub id: u64,
+    pub borrower: String,
+    pub book_id: u64,
+    pub due_at: Timestamp,
+    pub returned_at: Option<Timestamp>,
+    /// The name of the row `book_id` points at.
+    pub book: Value,
+}
+
+impl From<Loan> for Row {
+    fn from(row: Loan) -> Self {
+        Self {
+            id: row.id,
+            borrower: row.borrower,
+            book_id: row.book_id,
+            due_at: row.due_at,
+            returned_at: row.returned_at,
+            book: json!({ "title": row.book.title }),
+        }
+    }
+}
+
 /// What `loans/Index` is given.
 #[derive(Serialize)]
 pub struct IndexProps {
     /// One page of the user's rows.
-    pub rows: Paginator<Loan>,
+    pub rows: Paginator<Row>,
     /// What the list was searched for; none when no field can be searched.
     pub search: Option<String>,
 }
@@ -99,8 +126,12 @@ pub fn path(row: &Loan) -> String {
 
 /// One page of `user`'s rows, newest first, and only those holding
 /// `search` in a text field when one is given.
-pub async fn index(user: &Owner, search: &Search) -> laravel::Result<IndexProps> {
-    let term = search.search.clone().unwrap_or_default();
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn index(user: &Owner, search: Search) -> laravel::Result<IndexProps> {
+    let term = core::term(search.search);
     let mut query = Loan::query().filter(Loan::owner_id.eq(user.id));
     if !term.is_empty() {
         query = query.filter(Loan::borrower.contains(&term));
@@ -111,7 +142,8 @@ pub async fn index(user: &Owner, search: &Search) -> laravel::Result<IndexProps>
         .order_by(Loan::id.desc())
         .paginate(PER_PAGE)
         .await?
-        .with_query_string();
+        .with_query_string()
+        .map(Row::from);
 
     Ok(IndexProps {
         rows,
@@ -125,15 +157,21 @@ pub async fn index(user: &Owner, search: &Search) -> laravel::Result<IndexProps>
 ///
 /// A 404 when there is no such row, or it is another user's.
 pub async fn find(user: &Owner, id: u64) -> laravel::Result<Loan> {
-    let row = Loan::find(id).await?;
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
 
-    match row {
+    match Loan::find(id).await? {
         Some(row) if core::access(row.owner_id, user.id) => Ok(row),
         Some(_) | None => Err(laravel::abort(404)),
     }
 }
 
 /// The props of `user`'s row `id`, for its page.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn show(user: &Owner, id: u64) -> laravel::Result<ShowProps> {
     let mut row = find(user, id).await?;
     row.load(Loan::book).await?;
@@ -142,6 +180,10 @@ pub async fn show(user: &Owner, id: u64) -> laravel::Result<ShowProps> {
 }
 
 /// The props of an empty form for `user`.
+///
+/// # Errors
+///
+/// When the database cannot be read.
 pub async fn blank(user: &Owner) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
@@ -156,6 +198,7 @@ pub async fn blank(user: &Owner) -> laravel::Result<FormProps> {
 /// # Errors
 ///
 /// The form's error when a reference is not one of `user`'s choices.
+/// When the row cannot be written.
 pub async fn store(user: &Owner, input: Create) -> laravel::Result<Loan> {
     chosen(user, input.book_id).await?;
     create!(Loan {
@@ -166,18 +209,26 @@ pub async fn store(user: &Owner, input: Create) -> laravel::Result<Loan> {
 }
 
 /// The props of the edit form for `user`'s row `id`.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn edit(user: &Owner, id: u64) -> laravel::Result<FormProps> {
     let row = find(user, id).await?;
-    form(user, row, false).await
+    form(user, row).await
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
 /// form read it. The update names the version it read, so of two edits
 /// that arrive together the database writes one.
+///
+/// # Errors
+///
+/// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &Owner, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(user, row, true).await?));
+        return Ok(stale(form(user, row).await?));
     }
     chosen(user, input.book_id).await?;
     let read = Loan::query().filter(Loan::id.eq(row.id) & Loan::updated_at.eq(row.updated_at));
@@ -185,7 +236,7 @@ pub async fn save(user: &Owner, id: u64, input: Edit) -> laravel::Result<Saved> 
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(user, row, true).await?)
+        stale(form(user, row).await?)
     } else {
         Saved::Written(row)
     })
@@ -205,12 +256,17 @@ pub async fn delete(user: &Owner, id: u64) -> laravel::Result<()> {
     }
 }
 
+/// The edit `form` again, saying that its row had changed.
+fn stale(form: FormProps) -> Saved {
+    Saved::Stale(FormProps { stale: true, ..form })
+}
+
 /// The edit form's props for `row`, which is `user`'s.
-async fn form(user: &Owner, row: Loan, stale: bool) -> laravel::Result<FormProps> {
+async fn form(user: &Owner, row: Loan) -> laravel::Result<FormProps> {
     Ok(FormProps {
         version: Some(core::version(row.updated_at)),
         row: Some(row),
-        stale,
+        stale: false,
         choices: choices(user).await?,
     })
 }
@@ -218,20 +274,17 @@ async fn form(user: &Owner, row: Loan, stale: bool) -> laravel::Result<FormProps
 /// What `user` may set each reference to, by name.
 async fn choices(user: &Owner) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
-    let rows = Book::query()
+    let rows: Vec<(u64, String)> = Book::query()
         .filter(Book::owner_id.eq(user.id))
         .order_by(Book::title.asc())
         .order_by(Book::id.asc())
+        .select_column(Book::id)
+        .add_select(["title"])
         .get()
         .await?;
     choices.insert(
         "book_id",
-        rows.into_iter()
-            .map(|row| Choice {
-                value: row.id,
-                label: row.title,
-            })
-            .collect(),
+        rows.into_iter().map(|(value, label)| Choice { value, label }).collect(),
     );
 
     Ok(choices)
@@ -240,11 +293,12 @@ async fn choices(user: &Owner) -> laravel::Result<Choices> {
 /// Refuses a post that sets a reference to none of `user`'s choices. The
 /// form offers no other, and a post need not come from the form.
 async fn chosen(user: &Owner, book_id: u64) -> laravel::Result<()> {
-    let found = Book::query()
-        .filter(Book::id.eq(book_id))
-        .filter(Book::owner_id.eq(user.id))
-        .exists()
-        .await?;
+    let found = core::held(book_id)
+        && Book::query()
+            .filter(Book::id.eq(book_id))
+            .filter(Book::owner_id.eq(user.id))
+            .exists()
+            .await?;
     if !found {
         invalid!(book_id => "The selected book is invalid.");
     }

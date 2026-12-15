@@ -26,6 +26,7 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
+                web.append(crate::http::middleware::encrypt_history);
             });
         })
 }

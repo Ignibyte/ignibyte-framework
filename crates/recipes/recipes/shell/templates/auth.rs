@@ -4,10 +4,15 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::{ValidRequest, invalid};
 use serde_json::{Value, json};
 
 use crate::http::handlers::account;
 use crate::models::User;
+
+/// How often one address may try an email's password.
+const ATTEMPTS: Limit = Limit::per_minute(5);
 
 /// What the sign-in form posts.
 #[laravel::input]
@@ -27,14 +32,32 @@ pub async fn show() -> Page {
 }
 
 /// Signs the user in. A wrong email or password goes back to the form with
-/// one error, on the email, that does not say which was wrong.
-pub async fn store(auth: Auth<User>, form: Valid<SignIn>) -> laravel::Result<Redirect> {
+/// one error, on the email, that does not say which was wrong. An attempt
+/// is counted before it is tried, so attempts that arrive together are held
+/// to the limit too; a right one starts the count again.
+///
+/// # Errors
+///
+/// The form's error when the email or the password is wrong, or when the
+/// limit is reached.
+pub async fn store(auth: Auth<User>, form: ValidRequest<SignIn>) -> laravel::Result<Redirect> {
+    let key = format!("sign-in:{}|{}", form.email, form.request().ip());
+    if let Err(over) = rate_limit::attempt(&key, ATTEMPTS).await? {
+        let seconds = over.retry_after().as_secs().max(1);
+        invalid!(email => format!("Too many attempts to sign in. Try again in {seconds} seconds."));
+    }
     auth.attempt(&form.email, &form.password).await?;
+    rate_limit::clear(&key).await?;
 
     Ok(Redirect::intended(account::show, ()))
 }
 
-/// Signs the user out.
+/// Signs the user out, and has the browser forget the key to the pages it
+/// kept, so Back shows none of them.
+///
+/// # Errors
+///
+/// When the session cannot be written.
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
     auth.logout().await?;
 
@@ -45,6 +68,10 @@ pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redi
 
 /// The `auth` prop every page is given: the signed-in user's id, name and
 /// email, or `null` for a guest.
+///
+/// # Errors
+///
+/// When the user cannot be read.
 pub async fn shared(request: &Request) -> laravel::Result<Value> {
     let user: Option<User> = request.user().await?;
 

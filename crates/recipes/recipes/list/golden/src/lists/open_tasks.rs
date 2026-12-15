@@ -5,6 +5,7 @@
 //! hold, what its page is given, and its query of one user's rows.
 
 use laravel::pagination::Paginator;
+use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::models::{Task, TaskStatus, User};
@@ -28,11 +29,32 @@ pub struct Filters {
     pub done: Option<bool>,
 }
 
+/// One row of the list: its id and its columns. A field that is no column
+/// is not sent.
+#[derive(Serialize)]
+pub struct Row {
+    pub id: u64,
+    pub title: String,
+    pub due: Option<Date>,
+    pub status: TaskStatus,
+}
+
+impl From<Task> for Row {
+    fn from(row: Task) -> Self {
+        Self {
+            id: row.id,
+            title: row.title,
+            due: row.due,
+            status: row.status,
+        }
+    }
+}
+
 /// What the page is given.
 #[derive(Serialize)]
 pub struct Props {
     /// One page of the rows.
-    pub rows: Paginator<Task>,
+    pub rows: Paginator<Row>,
     /// What the list was searched for; none when no field can be searched.
     pub search: Option<String>,
     /// What it was narrowed by.
@@ -40,9 +62,13 @@ pub struct Props {
 }
 
 /// One page of `user`'s rows, and only those `asked` for.
+///
+/// # Errors
+///
+/// When the database cannot be read.
 pub async fn index(user: &User, asked: Asked) -> laravel::Result<Props> {
     let mut query = Task::query().filter(Task::owner_id.eq(user.id));
-    let term = asked.search.unwrap_or_default();
+    let term = asked.search.unwrap_or_default().replace('\0', "");
     if !term.is_empty() {
         query = query.filter(Task::title.contains(&term) | Task::details.contains(&term));
     }
@@ -57,7 +83,8 @@ pub async fn index(user: &User, asked: Asked) -> laravel::Result<Props> {
         .order_by(Task::id.asc())
         .paginate(PER_PAGE)
         .await?
-        .with_query_string();
+        .with_query_string()
+        .map(Row::from);
 
     Ok(Props {
         rows,

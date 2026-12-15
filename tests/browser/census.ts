@@ -40,7 +40,7 @@ export function uncounted(pages: readonly string[]): string[] {
   return lines;
 }
 
-/** The component Inertia has on the page now. */
+/** The component Inertia has on the page now, as the guard's script heard it named. */
 export async function componentOf(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => (window.history.state as { page?: { component?: string } } | null)?.page?.component);
+  return page.evaluate(() => (window as { ignibyteComponent?: string }).ignibyteComponent);
 }

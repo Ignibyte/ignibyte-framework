@@ -11,7 +11,7 @@ use crate::models::User;
 
 /// The list of the user's rows.
 pub async fn index(user: Authenticated<User>, Query(search): Query<Search>) -> laravel::Result<Page> {
-    Ok(inertia::render("notes/Index", note::index(&user, &search).await?))
+    Ok(inertia::render("notes/Index", note::index(&user, search).await?))
 }
 
 /// One row.

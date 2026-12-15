@@ -13,7 +13,7 @@ use crate::rules;
 const IMPLIED: [&str; 3] = ["id", "created_at", "updated_at"];
 
 /// The longest identifier PostgreSQL keeps whole.
-const MAX_IDENTIFIER: usize = 63;
+pub(crate) const MAX_IDENTIFIER: usize = 63;
 
 /// The longest `varchar` PostgreSQL has.
 const MAX_STRING: u32 = 10_485_760;
@@ -362,7 +362,7 @@ impl Spec {
             let unknown = index
                 .fields
                 .iter()
-                .filter(|field| self.field(field).is_none());
+                .filter(|field| self.field(field).is_none() && !IMPLIED.contains(&field.as_str()));
             out.extend(unknown.map(|field| format!("an index names `{field}`, which is no field")));
         }
         out
@@ -490,6 +490,23 @@ impl Spec {
     /// [`Spec::problems`] finds.
     pub(crate) fn from_arguments(arguments: &Arguments<'_>) -> Result<Self, Vec<String>> {
         let (fields, mut problems) = field_lines(arguments.fields);
+        let given = arguments.indexes.iter().chain(arguments.uniques);
+        let starts: Vec<&str> = given
+            .filter_map(|fields| fields.split(',').next())
+            .collect();
+        // PostgreSQL indexes no reference by itself: the owner's is read
+        // newest first by every list, and the others on each delete.
+        let references = fields
+            .iter()
+            .filter(|(name, field)| field.ty == Type::Reference && !starts.contains(&name.as_str()))
+            .map(|(name, _)| {
+                if arguments.owner == Some(name.as_str()) {
+                    format!("{name},created_at")
+                } else {
+                    name.clone()
+                }
+            })
+            .collect::<Vec<String>>();
         let index = |fields: &String, unique| Index {
             fields: fields.split(',').map(str::to_owned).collect(),
             unique,
@@ -506,6 +523,7 @@ impl Spec {
             indexes: arguments
                 .indexes
                 .iter()
+                .chain(&references)
                 .map(|fields| index(fields, false))
                 .chain(arguments.uniques.iter().map(|fields| index(fields, true)))
                 .collect(),

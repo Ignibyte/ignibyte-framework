@@ -21,6 +21,7 @@ export const fields = [
         type: 'text',
         required: false,
         list: false,
+        max: 65535,
     },
     {
         name: 'priority',
@@ -84,9 +85,15 @@ export const labels = {
     empty: 'You have no tasks yet.',
 } as const;
 
+/** The name of one of the list's columns. */
+type Column = Extract<(typeof fields)[number], { list: true }>['name'];
+
+/** One row of the list (`crate::crud::task::Row`). */
+export type Row = Pick<Task, 'id' | Column>;
+
 /** What `tasks/Index` is given (`crate::crud::task::IndexProps`). */
 export type IndexProps = {
-    rows: Paginated<Task>;
+    rows: Paginated<Row>;
     search: string | null;
 };
 

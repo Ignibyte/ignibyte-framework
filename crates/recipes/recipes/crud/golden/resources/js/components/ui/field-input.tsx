@@ -24,22 +24,41 @@ interface Props {
  */
 function FieldInput({ field, value, error, choices }: Props) {
     const { name, label } = field;
+    const need = field.required ? 'required' : 'optional';
 
     switch (field.type) {
         case 'string':
-            return <Field label={label} name={name} error={error} defaultValue={textOf(value)} maxLength={field.max} />;
+            return (
+                <Field
+                    label={label}
+                    name={name}
+                    error={error}
+                    need={need}
+                    defaultValue={textOf(value)}
+                    maxLength={field.max}
+                />
+            );
         case 'text':
             return (
-                <FieldFrame label={label} name={name} error={error}>
-                    {(control) => <Textarea {...control} defaultValue={textOf(value)} rows={6} />}
+                <FieldFrame label={label} name={name} error={error} need={need}>
+                    {(control) => <Textarea {...control} defaultValue={textOf(value)} maxLength={field.max} rows={6} />}
                 </FieldFrame>
             );
         case 'int':
         case 'bigint':
-            return <Field label={label} name={name} error={error} defaultValue={textOf(value)} inputMode="numeric" />;
+            return (
+                <Field
+                    label={label}
+                    name={name}
+                    error={error}
+                    need={need}
+                    defaultValue={textOf(value)}
+                    inputMode="numeric"
+                />
+            );
         case 'reference':
             return (
-                <FieldFrame label={label} name={name} error={error}>
+                <FieldFrame label={label} name={name} error={error} need={need}>
                     {(control) => (
                         <Select {...control} defaultValue={textOf(value)}>
                             {field.required && value ? null : <option value="">Choose…</option>}
@@ -53,7 +72,16 @@ function FieldInput({ field, value, error, choices }: Props) {
                 </FieldFrame>
             );
         case 'decimal':
-            return <Field label={label} name={name} error={error} defaultValue={textOf(value)} inputMode="decimal" />;
+            return (
+                <Field
+                    label={label}
+                    name={name}
+                    error={error}
+                    need={need}
+                    defaultValue={textOf(value)}
+                    inputMode="decimal"
+                />
+            );
         case 'bool':
             return (
                 <FieldFrame label={label} name={name} error={error} inline>
@@ -61,16 +89,18 @@ function FieldInput({ field, value, error, choices }: Props) {
                 </FieldFrame>
             );
         case 'date':
-            return <Field label={label} name={name} error={error} defaultValue={textOf(value)} type="date" />;
+            return (
+                <Field label={label} name={name} error={error} need={need} defaultValue={textOf(value)} type="date" />
+            );
         case 'datetime':
             return (
-                <FieldFrame label={label} name={name} error={error}>
+                <FieldFrame label={label} name={name} error={error} need={need}>
                     {(control) => <DateTimeInput {...control} defaultValue={textOf(value)} />}
                 </FieldFrame>
             );
         case 'enum':
             return (
-                <FieldFrame label={label} name={name} error={error}>
+                <FieldFrame label={label} name={name} error={error} need={need}>
                     {(control) => (
                         <Select {...control} defaultValue={textOf(value)}>
                             {field.required && value ? null : <option value="">Choose…</option>}
@@ -85,7 +115,7 @@ function FieldInput({ field, value, error, choices }: Props) {
             );
         case 'json':
             return (
-                <FieldFrame label={label} name={name} error={error}>
+                <FieldFrame label={label} name={name} error={error} need={need}>
                     {(control) => (
                         <Textarea
                             {...control}

@@ -44,6 +44,15 @@ const SAFE_INTEGER: i64 = 9_007_199_254_740_991;
 /// the next value up.
 const EXACT_DIGITS: u32 = 15;
 
+/// The `use` line of a list that names the row a reference points at.
+pub(crate) const JSON: &str = "use serde_json::{Value, json};";
+
+/// The most characters a form takes for a `text`, whose column has no bound.
+const TEXT_MAX: u32 = 65_535;
+
+/// The rule that refuses the one character PostgreSQL keeps in no text.
+const NO_NUL: &str = "not_regex(r\"\\x00\")";
+
 /// An entity as the recipe reads it: its spec's path, and the spec.
 pub(crate) type Listed<'specs> = (&'specs str, &'specs Spec);
 
@@ -84,6 +93,19 @@ struct Crud {
     references: Vec<Reference>,
     /// Whether the choices of one are the user's own rows.
     scoped: bool,
+    /// The unique indexes a post may break.
+    uniques: Vec<Unique>,
+}
+
+/// A unique index, as the form is told of it.
+#[derive(Debug, Serialize)]
+struct Unique {
+    /// The index's name, which the database gives with its refusal.
+    index: String,
+    /// The form's key its error is at.
+    field: String,
+    /// The error.
+    message: String,
 }
 
 /// One reference of a crud, whose choices are the rows of another entity.
@@ -104,6 +126,8 @@ pub(crate) struct Reference {
     optional: bool,
     /// The reference inside a sentence: `book`.
     lower: String,
+    /// What a list is sent of the row it points at, as Rust: its name alone.
+    named: String,
 }
 
 /// One field of a crud.
@@ -123,6 +147,8 @@ pub(crate) struct Input {
     extra: Vec<String>,
     /// The type of the input struct's field.
     pub(crate) rust: String,
+    /// The type of the model's field.
+    held: String,
     /// The attributes above it.
     attributes: Vec<String>,
 }
@@ -426,6 +452,11 @@ pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option
         owner: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
         optional: field.optional,
         lower: name.replace('_', " "),
+        named: if field.optional {
+            format!("json!(row.{name}.as_ref().map(|named| json!({{ {shows:?}: named.{shows} }})))")
+        } else {
+            format!("json!({{ {shows:?}: row.{name}.{shows} }})")
+        },
     })
 }
 
@@ -465,6 +496,9 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     if let Some(first) = fields.first_mut().filter(|_| !listed) {
         first.list = true;
     }
+    if !references.is_empty() {
+        uses.push(JSON.to_owned());
+    }
     uses.sort();
     uses.dedup();
     models.extend(references.iter().map(|reference| reference.model.clone()));
@@ -481,6 +515,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
         lower,
         lower_list,
         owner: format!("{relation}_id"),
+        uniques: uniques(spec, &relation),
         relation,
         uses,
         module: within,
@@ -495,6 +530,36 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
         table: spec.table.clone(),
         file,
     }
+}
+
+/// What the form says for each unique index of `spec`, whose owner is the
+/// field `owner`: the error is at the first field the form posts.
+fn uniques(spec: &Spec, owner: &str) -> Vec<Unique> {
+    let posted = |name: &String| name != owner && spec.field(name).is_some();
+    spec.indexes
+        .iter()
+        .filter(|index| index.unique)
+        .filter_map(|index| {
+            let named: Vec<&String> = index.fields.iter().filter(|name| posted(name)).collect();
+            let first = named.first().copied();
+            let at = first.or_else(|| {
+                spec.fields
+                    .iter()
+                    .map(|(name, _)| name)
+                    .find(|name| posted(name))
+            })?;
+            let words: Vec<String> = named.iter().map(|name| name.replace('_', " ")).collect();
+            Some(Unique {
+                index: entity::unique_name(spec, index),
+                field: spec.field(at)?.column(at),
+                message: match words.as_slice() {
+                    [] => "You have one already, and may have no other.".to_owned(),
+                    [word] => format!("The {word} has already been taken."),
+                    words => format!("The same {} have already been taken.", words.join(" and ")),
+                },
+            })
+        })
+        .collect()
 }
 
 /// The `use` line the Rust type of a form's field of type `ty` needs.
@@ -527,10 +592,16 @@ pub(crate) fn input(
         Type::String => {
             let max = field.longest();
             rules.push(format!("max_length({max})"));
+            rules.push(NO_NUL.to_owned());
             extra.push(format!("max: {max},"));
             "String".to_owned()
         }
-        Type::Text => "String".to_owned(),
+        Type::Text => {
+            rules.push(format!("max_length({TEXT_MAX})"));
+            rules.push(NO_NUL.to_owned());
+            extra.push(format!("max: {TEXT_MAX},"));
+            "String".to_owned()
+        }
         Type::Int => "i32".to_owned(),
         Type::Bigint => {
             rules.push(format!("between(-{SAFE_INTEGER}, {SAFE_INTEGER})"));
@@ -584,6 +655,11 @@ pub(crate) fn input(
         extra: {
             extra.extend(default(field));
             extra
+        },
+        held: if field.optional {
+            format!("Option<{base}>")
+        } else {
+            base.clone()
         },
         rust: if field.optional && !answered {
             format!("Option<{base}>")

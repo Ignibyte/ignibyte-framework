@@ -48,9 +48,15 @@ export const labels = {
     empty: 'You have no books yet.',
 } as const;
 
+/** The name of one of the list's columns. */
+type Column = Extract<(typeof fields)[number], { list: true }>['name'];
+
+/** One row of the list (`crate::crud::book::Row`). */
+export type Row = Pick<Book, 'id' | Column>;
+
 /** What `books/Index` is given (`crate::crud::book::IndexProps`). */
 export type IndexProps = {
-    rows: Paginated<Book>;
+    rows: Paginated<Row>;
     search: string | null;
 };
 

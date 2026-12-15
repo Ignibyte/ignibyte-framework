@@ -9,3 +9,11 @@ book = { type = "reference", to = "Book", on_delete = "restrict" }
 due_at = { type = "datetime" }
 returned_at = { type = "datetime", optional = true }
 owner = { type = "reference", to = "User", on_delete = "restrict" }
+
+[[index]]
+fields = ["owner", "created_at"]
+unique = false
+
+[[index]]
+fields = ["book"]
+unique = false

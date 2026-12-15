@@ -283,6 +283,14 @@ documents the fields, and `build.rs` embeds them.
 - A reference's choices are the target's rows the user owns, or all of them
   when the target has no owner; the server holds a post to the same rows.
   A row others refer to is kept on delete, and its page says why.
+- An edit is put to `/<table>/{id}/edit`, the form's own address, so a stale
+  answer (409) and any later error stay on the form.
+- A list is sent each row's id and columns, and of a reference the name
+  alone. A seam that needs another field of a row adds its own prop.
+- `make:entity` writes an index for each reference into the spec, the
+  owner's with `created_at`. A reference added later needs its `[[index]]`
+  added with it. A unique index is answered at the form's field.
+- Sign-in takes five attempts a minute for an email and an address.
 - A `datetime` is posted and stored in UTC, and typed and shown in the
   browser's zone. The suite's browser is in `America/Chicago`, so a moment
   that skips its conversion fails.

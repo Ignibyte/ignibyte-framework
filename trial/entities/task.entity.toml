@@ -13,3 +13,7 @@ done = { type = "bool", default = false }
 due = { type = "date", optional = true }
 status = { type = "enum", values = ["todo", "doing", "done"], default = "todo" }
 owner = { type = "reference", to = "User", on_delete = "restrict" }
+
+[[index]]
+fields = ["owner", "created_at"]
+unique = false

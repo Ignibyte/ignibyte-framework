@@ -52,11 +52,39 @@ pub struct Search {
     pub search: Option<String>,
 }
 
+/// One row of the list: its id and its columns. A field the list does not
+/// show is not sent.
+#[derive(Serialize)]
+pub struct Row {
+    pub id: u64,
+{% for field in fields if field.list %}
+    pub {{ field.name }}: {{ field.held }},
+{% endfor %}
+{% for reference in references %}
+    /// The name of the row `{{ reference.column }}` points at.
+    pub {{ reference.relation }}: Value,
+{% endfor %}
+}
+
+impl From<{{ name }}> for Row {
+    fn from(row: {{ name }}) -> Self {
+        Self {
+            id: row.id,
+{% for field in fields if field.list %}
+            {{ field.name }}: row.{{ field.name }},
+{% endfor %}
+{% for reference in references %}
+            {{ reference.relation }}: {{ reference.named }},
+{% endfor %}
+        }
+    }
+}
+
 /// What `{{ table }}/Index` is given.
 #[derive(Serialize)]
 pub struct IndexProps {
     /// One page of the user's rows.
-    pub rows: Paginator<{{ name }}>,
+    pub rows: Paginator<Row>,
     /// What the list was searched for; none when no field can be searched.
     pub search: Option<String>,
 }
@@ -98,8 +126,12 @@ pub fn path(row: &{{ name }}) -> String {
 {% if searched %}
 /// One page of `user`'s rows, newest first, and only those holding
 /// `search` in a text field when one is given.
-pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, search: &Search) -> laravel::Result<IndexProps> {
-    let term = search.search.clone().unwrap_or_default();
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, search: Search) -> laravel::Result<IndexProps> {
+    let term = core::term(search.search);
     let mut query = {{ name }}::query().filter({{ name }}::{{ owner }}.eq(user.id));
     if !term.is_empty() {
         query = query.filter({{ searched }});
@@ -112,14 +144,19 @@ pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, search:
         .order_by({{ name }}::id.desc())
         .paginate(PER_PAGE)
         .await?
-        .with_query_string();
+        .with_query_string()
+        .map(Row::from);
 
     Ok(IndexProps { rows, search: Some(term) })
 }
 {% else %}
 /// One page of `user`'s rows, newest first. No field of the entity is
 /// text, so there is nothing to search.
-pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, _search: &Search) -> laravel::Result<IndexProps> {
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, _search: Search) -> laravel::Result<IndexProps> {
     let rows = {{ name }}::query()
         .filter({{ name }}::{{ owner }}.eq(user.id))
 {% for reference in references %}
@@ -128,7 +165,8 @@ pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, _search
         .order_by({{ name }}::created_at.desc())
         .order_by({{ name }}::id.desc())
         .paginate(PER_PAGE)
-        .await?;
+        .await?
+        .map(Row::from);
 
     Ok(IndexProps { rows, search: None })
 }
@@ -140,15 +178,21 @@ pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, _search
 ///
 /// A 404 when there is no such row, or it is another user's.
 pub async fn find(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<{{ name }}> {
-    let row = {{ name }}::find(id).await?;
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
 
-    match row {
+    match {{ name }}::find(id).await? {
         Some(row) if core::access(row.{{ owner }}, user.id) => Ok(row),
         Some(_) | None => Err(laravel::abort(404)),
     }
 }
 
 /// The props of `user`'s row `id`, for its page.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<ShowProps> {
 {% if references %}
     let mut row = find(user, id).await?;
@@ -165,6 +209,10 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 }
 
 /// The props of an empty form for `user`.
+///
+/// # Errors
+///
+/// When the database cannot be read.
 pub async fn blank({% if not references %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
@@ -175,46 +223,59 @@ pub async fn blank({% if not references %}_{% endif %}user: &{% if module %}Owne
 }
 
 /// Creates a row that `user` owns.
-{% if references %}
 ///
 /// # Errors
 ///
+{% if references %}
 /// The form's error when a reference is not one of `user`'s choices.
 {% endif %}
+{% if uniques %}
+/// The form's error when another row has what must be unique.
+{% endif %}
+/// When the row cannot be written.
 pub async fn store(user: &{% if module %}Owner{% else %}User{% endif %}, input: Create) -> laravel::Result<{{ name }}> {
 {% if references %}
     chosen(user{% for reference in references %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
-    create!({{ name }} { {% if module %}{{ owner }}: user.id{% else %}{{ relation }}: user{% endif %}, ..input }).await
+    {% if uniques %}taken({% endif %}create!({{ name }} { {% if module %}{{ owner }}: user.id{% else %}{{ relation }}: user{% endif %}, ..input }).await{% if uniques %}){% endif %}
+
 }
 
 /// The props of the edit form for `user`'s row `id`.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<FormProps> {
 {% if references %}
     let row = find(user, id).await?;
-    form(user, row, false).await
+    form(user, row).await
 {% else %}
-    Ok(form(find(user, id).await?, false))
+    Ok(form(find(user, id).await?))
 {% endif %}
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
 /// form read it. The update names the version it read, so of two edits
 /// that arrive together the database writes one.
+///
+/// # Errors
+///
+/// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form({% if references %}user, {% endif %}row, true){% if references %}.await?{% endif %}));
+        return Ok(stale(form({% if references %}user, {% endif %}row){% if references %}.await?{% endif %}));
     }
 {% if references %}
     chosen(user{% for reference in references %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
     let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at));
-    let written = update!(read { ..input }).await?;
+    let written = {% if uniques %}taken({% endif %}update!(read { ..input }).await{% if uniques %}){% endif %}?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form({% if references %}user, {% endif %}row, true){% if references %}.await?{% endif %})
+        stale(form({% if references %}user, {% endif %}row){% if references %}.await?{% endif %})
     } else {
         Saved::Written(row)
     })
@@ -234,12 +295,35 @@ pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u6
     }
 }
 
+/// The edit `form` again, saying that its row had changed.
+fn stale(form: FormProps) -> Saved {
+    Saved::Stale(FormProps { stale: true, ..form })
+}
+{% if uniques %}
+
+/// What was `done`, with the refusal of a unique index as the form's error.
+fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
+    let error = match done {
+        Err(error) => error,
+        done => return done,
+    };
+    match core::unique(&error) {
+{% for unique in uniques %}
+        Some("{{ unique.index }}") => {
+            invalid!({{ unique.field }} => "{{ unique.message }}");
+        }
+{% endfor %}
+        _ => Err(error),
+    }
+}
+{% endif %}
+
 /// The edit form's props for `row`{% if references %}, which is `user`'s{% endif %}.
-{% if references %}async {% endif %}fn form({% if references %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {{ name }}, stale: bool) -> {% if references %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
+{% if references %}async {% endif %}fn form({% if references %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {{ name }}) -> {% if references %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
     {% if references %}Ok({% endif %}FormProps {
         version: Some(core::version(row.updated_at)),
         row: Some(row),
-        stale,
+        stale: false,
         choices: {% if references %}choices(user).await?{% else %}Choices::new(){% endif %},
     }{% if references %}){% endif %}
 
@@ -250,18 +334,20 @@ pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u6
 async fn choices({% if not scoped %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
 {% for reference in references %}
-    let rows = {{ reference.model }}::query()
+    let rows: Vec<(u64, String)> = {{ reference.model }}::query()
 {% if reference.owner %}
         .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
 {% endif %}
         .order_by({{ reference.model }}::{{ reference.shows }}.asc())
         .order_by({{ reference.model }}::id.asc())
+        .select_column({{ reference.model }}::id)
+        .add_select(["{{ reference.shows }}"])
         .get()
         .await?;
     choices.insert(
         "{{ reference.column }}",
         rows.into_iter()
-            .map(|row| Choice { value: row.id, label: row.{{ reference.shows }} })
+            .map(|(value, label)| Choice { value, label })
             .collect(),
     );
 {% endfor %}
@@ -280,18 +366,19 @@ async fn chosen(
 {% for reference in references %}
 {% if reference.optional %}
     if let Some({{ reference.column }}) = {{ reference.column }}
-        && !{{ reference.model }}::query()
-            .filter({{ reference.model }}::id.eq({{ reference.column }}))
+        && !(core::held({{ reference.column }})
+            && {{ reference.model }}::query()
+                .filter({{ reference.model }}::id.eq({{ reference.column }}))
 {% if reference.owner %}
-            .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
+                .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
 {% endif %}
-            .exists()
-            .await?
+                .exists()
+                .await?)
     {
         invalid!({{ reference.column }} => "The selected {{ reference.lower }} is invalid.");
     }
 {% else %}
-    let found = {{ reference.model }}::query()
+    let found = core::held({{ reference.column }}) && {{ reference.model }}::query()
         .filter({{ reference.model }}::id.eq({{ reference.column }}))
 {% if reference.owner %}
         .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))

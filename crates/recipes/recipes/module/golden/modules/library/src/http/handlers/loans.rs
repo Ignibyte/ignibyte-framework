@@ -10,7 +10,7 @@ use crate::provider::Owner;
 
 /// The list of the user's rows.
 pub async fn index(user: Owner, Query(search): Query<Search>) -> laravel::Result<Page> {
-    Ok(inertia::render("loans/Index", loan::index(&user, &search).await?))
+    Ok(inertia::render("loans/Index", loan::index(&user, search).await?))
 }
 
 /// One row.

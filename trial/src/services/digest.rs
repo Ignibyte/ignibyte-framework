@@ -15,6 +15,7 @@ impl Digest {
     pub async fn users(&self) -> laravel::Result<Vec<User>> {
         let owners = Task::query()
             .filter(Task::status.ne(TaskStatus::Done))
+            .filter(Task::done.eq(false))
             .distinct()
             .pluck(Task::owner_id)
             .await?;
@@ -31,6 +32,7 @@ impl Digest {
         Task::query()
             .filter(Task::owner_id.eq(user.id))
             .filter(Task::status.ne(TaskStatus::Done))
+            .filter(Task::done.eq(false))
             .order_by(Task::id)
             .limit(self.limit)
             .pluck(Task::title)

@@ -7,6 +7,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("samples", |table| {
             table.drop_index(["status", "due"]);
+            table.drop_index(["note_id"]);
             table.drop_column("total_cents");
             table.boolean("pinned").default(false);
             table

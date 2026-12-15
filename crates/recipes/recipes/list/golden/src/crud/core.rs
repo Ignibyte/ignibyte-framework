@@ -50,6 +50,31 @@ pub fn referred(error: &laravel::Error) -> bool {
         .is_some_and(|code| matches!(code, "23001" | "23503"))
 }
 
+/// The name of the unique index `error` says a row would break, if it says
+/// one.
+#[must_use]
+pub fn unique(error: &laravel::Error) -> Option<&str> {
+    error
+        .downcast_ref::<DatabaseError>()
+        .filter(|error| error.is_unique_violation())
+        .and_then(DatabaseError::as_server_error)
+        .and_then(|error| error.constraint.as_deref())
+}
+
+/// Whether `id` may be a row's: the database's ids are signed, so one past
+/// half of a `u64` is no row's, and cannot be asked for.
+#[must_use]
+pub fn held(id: u64) -> bool {
+    i64::try_from(id).is_ok()
+}
+
+/// What a list is searched for, without the one character PostgreSQL keeps
+/// in no text.
+#[must_use]
+pub fn term(search: Option<String>) -> String {
+    search.unwrap_or_default().replace('\0', "")
+}
+
 /// What becomes of an edit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Save {

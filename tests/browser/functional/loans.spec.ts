@@ -59,7 +59,7 @@ test("a reference offers the user's own rows, and is shown by its name", async (
 });
 
 test('a post that names a row the user may not choose is refused at the field', async ({ page }) => {
-  await signIn(page, ada);
+  await signIn(page, createUser('Olga'));
   await createBook(page, 'Emma');
   await page.goto('/loans/create');
   await page.getByLabel('Borrower').fill('Grace');
@@ -74,7 +74,8 @@ test('a post that names a row the user may not choose is refused at the field', 
 });
 
 test("a moment is typed and shown in the browser's zone, and kept in UTC", async ({ browser, page }) => {
-  await signIn(page, ada);
+  const user = createUser('Noor');
+  await signIn(page, user);
   await createBook(page, 'Emma');
   const loan = await lend(page, 'Emma');
   const due = page.locator('[data-field="due_at"]');
@@ -85,7 +86,7 @@ test("a moment is typed and shown in the browser's zone, and kept in UTC", async
   // The same row from Berlin, seven hours on.
   const far = await browser.newContext({ timezoneId: 'Europe/Berlin' });
   const there = await far.newPage();
-  await signIn(there, ada);
+  await signIn(there, user);
   await there.goto(loan);
   await expect(there.locator('[data-field="due_at"]')).toHaveText('2027-01-15 16:30');
   // An edit of another field leaves the moment as it was.
@@ -116,4 +117,17 @@ test('a row that others refer to is kept, and its page says why', async ({ page 
   await page.goto(book);
   await actions.getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/books$/);
+});
+
+test('a moment whose year has five digits is refused at its field', async ({ page }) => {
+  await signIn(page, createUser('Iris'));
+  await createBook(page, 'Emma');
+  await page.goto('/loans/create');
+  await page.getByLabel('Borrower').fill('Grace');
+  await page.getByLabel('Book').selectOption({ label: 'Emma' });
+  await page.getByLabel('Due at').fill('2027-01-15T09:30');
+  await page.getByLabel('Due at').fill('12027-01-15T09:30');
+  await page.getByRole('button', { name: 'Create loan' }).click();
+  await expect(page.getByLabel('Due at')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page).toHaveURL(/\/loans\/create$/);
 });

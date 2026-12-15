@@ -43,3 +43,24 @@ test('a middleware on `web` stands around a page, and not around a static file',
   expect(file.status()).toBe(200);
   expect(file.headers()['server-timing']).toBeUndefined();
 });
+
+test('a task that is ticked done is not mailed, and a second run of the day mails nothing', async ({ page }) => {
+  const user = createUser('Dora');
+  await signIn(page, user);
+  const open = `Open ${user.email}`;
+  const ticked = `Ticked ${user.email}`;
+  for (const title of [open, ticked]) {
+    await page.goto('/tasks/create');
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('Done').setChecked(title === ticked);
+    await page.getByRole('button', { name: 'Create task' }).click();
+    await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  }
+  run('digests:send');
+  const sent = run('queue:work', '--stop-when-empty');
+  expect(sent).toContain(open);
+  expect(sent).not.toContain(ticked);
+
+  run('digests:send');
+  expect(run('queue:work', '--stop-when-empty')).not.toContain(user.email);
+});

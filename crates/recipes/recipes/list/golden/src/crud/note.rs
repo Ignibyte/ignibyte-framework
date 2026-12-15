@@ -21,9 +21,9 @@ pub const PER_PAGE: u64 = 20;
 #[laravel::input(fills = Note)]
 #[validate(authenticated)]
 pub struct Create {
-    #[validate(required, max_length(255))]
+    #[validate(required, max_length(255), not_regex(r"\x00"))]
     pub title: String,
-    #[validate(required)]
+    #[validate(required, max_length(65535), not_regex(r"\x00"))]
     pub body: String,
 }
 
@@ -34,9 +34,9 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
-    #[validate(required, max_length(255))]
+    #[validate(required, max_length(255), not_regex(r"\x00"))]
     pub title: String,
-    #[validate(required)]
+    #[validate(required, max_length(65535), not_regex(r"\x00"))]
     pub body: String,
 }
 
@@ -46,11 +46,28 @@ pub struct Search {
     pub search: Option<String>,
 }
 
+/// One row of the list: its id and its columns. A field the list does not
+/// show is not sent.
+#[derive(Serialize)]
+pub struct Row {
+    pub id: u64,
+    pub title: String,
+}
+
+impl From<Note> for Row {
+    fn from(row: Note) -> Self {
+        Self {
+            id: row.id,
+            title: row.title,
+        }
+    }
+}
+
 /// What `notes/Index` is given.
 #[derive(Serialize)]
 pub struct IndexProps {
     /// One page of the user's rows.
-    pub rows: Paginator<Note>,
+    pub rows: Paginator<Row>,
     /// What the list was searched for; none when no field can be searched.
     pub search: Option<String>,
 }
@@ -91,8 +108,12 @@ pub fn path(row: &Note) -> String {
 
 /// One page of `user`'s rows, newest first, and only those holding
 /// `search` in a text field when one is given.
-pub async fn index(user: &User, search: &Search) -> laravel::Result<IndexProps> {
-    let term = search.search.clone().unwrap_or_default();
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn index(user: &User, search: Search) -> laravel::Result<IndexProps> {
+    let term = core::term(search.search);
     let mut query = Note::query().filter(Note::owner_id.eq(user.id));
     if !term.is_empty() {
         query = query.filter(Note::title.contains(&term) | Note::body.contains(&term));
@@ -102,7 +123,8 @@ pub async fn index(user: &User, search: &Search) -> laravel::Result<IndexProps> 
         .order_by(Note::id.desc())
         .paginate(PER_PAGE)
         .await?
-        .with_query_string();
+        .with_query_string()
+        .map(Row::from);
 
     Ok(IndexProps {
         rows,
@@ -116,15 +138,21 @@ pub async fn index(user: &User, search: &Search) -> laravel::Result<IndexProps> 
 ///
 /// A 404 when there is no such row, or it is another user's.
 pub async fn find(user: &User, id: u64) -> laravel::Result<Note> {
-    let row = Note::find(id).await?;
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
 
-    match row {
+    match Note::find(id).await? {
         Some(row) if core::access(row.owner_id, user.id) => Ok(row),
         Some(_) | None => Err(laravel::abort(404)),
     }
 }
 
 /// The props of `user`'s row `id`, for its page.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn show(user: &User, id: u64) -> laravel::Result<ShowProps> {
     Ok(ShowProps {
         row: find(user, id).await?,
@@ -132,6 +160,10 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<ShowProps> {
 }
 
 /// The props of an empty form for `user`.
+///
+/// # Errors
+///
+/// When the database cannot be read.
 pub async fn blank(_user: &User) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
@@ -142,29 +174,41 @@ pub async fn blank(_user: &User) -> laravel::Result<FormProps> {
 }
 
 /// Creates a row that `user` owns.
+///
+/// # Errors
+///
+/// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Note> {
     create!(Note { owner: user, ..input }).await
 }
 
 /// The props of the edit form for `user`'s row `id`.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
-    Ok(form(find(user, id).await?, false))
+    Ok(form(find(user, id).await?))
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
 /// form read it. The update names the version it read, so of two edits
 /// that arrive together the database writes one.
+///
+/// # Errors
+///
+/// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(row, true)));
+        return Ok(stale(form(row)));
     }
     let read = Note::query().filter(Note::id.eq(row.id) & Note::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(row, true))
+        stale(form(row))
     } else {
         Saved::Written(row)
     })
@@ -184,12 +228,17 @@ pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
     }
 }
 
+/// The edit `form` again, saying that its row had changed.
+fn stale(form: FormProps) -> Saved {
+    Saved::Stale(FormProps { stale: true, ..form })
+}
+
 /// The edit form's props for `row`.
-fn form(row: Note, stale: bool) -> FormProps {
+fn form(row: Note) -> FormProps {
     FormProps {
         version: Some(core::version(row.updated_at)),
         row: Some(row),
-        stale,
+        stale: false,
         choices: Choices::new(),
     }
 }

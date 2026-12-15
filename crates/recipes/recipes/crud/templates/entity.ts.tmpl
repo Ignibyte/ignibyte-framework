@@ -35,9 +35,15 @@ export const labels = {
     empty: 'You have no {{ lower_list }} yet.',
 } as const;
 
+/** The name of one of the list's columns. */
+type Column = Extract<(typeof fields)[number], { list: true }>['name'];
+
+/** One row of the list (`crate::crud::{{ file }}::Row`). */
+export type Row = Pick<{{ name }}, 'id' | Column>;
+
 /** What `{{ table }}/Index` is given (`crate::crud::{{ file }}::IndexProps`). */
 export type IndexProps = {
-    rows: Paginated<{{ name }}>;
+    rows: Paginated<Row>;
     search: string | null;
 };
 

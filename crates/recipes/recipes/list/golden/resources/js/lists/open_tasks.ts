@@ -63,9 +63,12 @@ export const item = '/tasks';
 /** What the list says when it has no row. */
 export const empty = 'There is nothing here yet.';
 
+/** One row of the list (`crate::lists::open_tasks::Row`). */
+export type Row = Pick<Task, 'id' | (typeof fields)[number]['name']>;
+
 /** What the page is given (`crate::lists::open_tasks::Props`). */
 export type Props = {
-    rows: Paginated<Task>;
+    rows: Paginated<Row>;
     search: string | null;
     filters: {
         status: Task['status'] | null;

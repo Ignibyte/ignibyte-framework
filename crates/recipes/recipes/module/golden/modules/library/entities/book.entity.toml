@@ -8,3 +8,7 @@ title = { type = "string", max = 120 }
 author = { type = "string", max = 120 }
 status = { type = "enum", values = ["unread", "reading", "read"], default = "unread" }
 owner = { type = "reference", to = "User", on_delete = "restrict" }
+
+[[index]]
+fields = ["owner", "created_at"]
+unique = false

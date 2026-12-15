@@ -12,7 +12,9 @@ pub async fn example_middleware(request: Request, next: Next) -> Response {
 
 // @generated:begin ignibyte middleware
 mod csp;
+mod history;
 pub use csp::content_security_policy;
+pub use history::encrypt_history;
 // @generated:end
 
 // @generated:begin ignibyte own-middleware

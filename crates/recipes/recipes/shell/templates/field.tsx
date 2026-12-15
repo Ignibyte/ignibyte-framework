@@ -5,12 +5,16 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+/** Whether a field must be given a value. */
+export type Need = 'required' | 'optional';
+
 /** What a field's control is given, so its label and its error find it. */
 export type ControlProps = {
     id: string;
     name: string;
     'aria-invalid': true | undefined;
     'aria-describedby': string | undefined;
+    'aria-required': true | undefined;
 };
 
 interface FrameProps {
@@ -20,6 +24,8 @@ interface FrameProps {
     name: string;
     /** What is wrong with the value, from the server. */
     error?: string;
+    /** Whether it must be given a value: the label says so of one that need not. */
+    need?: Need;
     /** Whether the control stands before its label, on one line: a checkbox. */
     inline?: boolean;
     /** The control, given the attributes that tie it to the label and the error. */
@@ -31,7 +37,7 @@ interface FrameProps {
  * `field-<name>`. While there is an error the control is `aria-invalid`
  * and described by the error's element, `field-<name>-error`.
  */
-function FieldFrame({ label, name, error, inline, children }: FrameProps) {
+function FieldFrame({ label, name, error, need, inline, children }: FrameProps) {
     const id = `field-${name}`;
     const errorId = `${id}-error`;
     const control = children({
@@ -39,6 +45,7 @@ function FieldFrame({ label, name, error, inline, children }: FrameProps) {
         name,
         'aria-invalid': error ? true : undefined,
         'aria-describedby': error ? errorId : undefined,
+        'aria-required': need === 'required' ? true : undefined,
     });
 
     return (
@@ -50,7 +57,12 @@ function FieldFrame({ label, name, error, inline, children }: FrameProps) {
                 </div>
             ) : (
                 <>
-                    <Label htmlFor={id}>{label}</Label>
+                    <Label htmlFor={id}>
+                        {label}
+                        {need === 'optional' ? (
+                            <span className="font-normal text-muted-foreground">(optional)</span>
+                        ) : null}
+                    </Label>
                     {control}
                 </>
             )}
@@ -70,12 +82,14 @@ interface Props extends Omit<ComponentProps<'input'>, 'id' | 'name' | 'children'
     name: string;
     /** What is wrong with the value, from the server. */
     error?: string;
+    /** Whether it must be given a value: the label says so of one that need not. */
+    need?: Need;
 }
 
 /** A labeled input with its error. */
-function Field({ label, name, error, ...props }: Props) {
+function Field({ label, name, error, need, ...props }: Props) {
     return (
-        <FieldFrame label={label} name={name} error={error}>
+        <FieldFrame label={label} name={name} error={error} need={need}>
             {(control) => <Input {...control} {...props} />}
         </FieldFrame>
     );

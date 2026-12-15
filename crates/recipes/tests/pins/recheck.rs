@@ -192,7 +192,16 @@ fn a_column_that_would_hold_less_is_no_alter() -> Result<(), String> {
             "state:enum:open,done",
             "--field",
             "author:reference:User",
+            "--index",
+            "title",
         ],
+    )?;
+    // The reference's own index goes with it, and is not what is judged.
+    support::edit(
+        &app,
+        SPEC,
+        "[[index]]\nfields = [\"author\"]\nunique = false\n",
+        "",
     )?;
     let spec = read(&app, SPEC)?;
     let cases = [
@@ -401,4 +410,73 @@ fn the_last_of_a_kind_removed_leaves_nothing_that_names_it() -> Result<(), Strin
         }
     }
     support::done(&app, &["regenerate", "--check"]).map(|_| ())
+}
+
+#[test]
+fn a_list_for_everyone_shows_no_owner_s_rows() -> Result<(), String> {
+    let app = shell("recheck-everyone")?;
+    let owned = ["--field", "owner:reference:User", "--owner", "owner"];
+    task(&app, &owned)?;
+    support::done(
+        &app,
+        &[
+            "make:entity",
+            "Report",
+            "--field",
+            "title:string",
+            "--field",
+            "task:reference:Task",
+        ],
+    )?;
+    support::refused(
+        &app,
+        &[
+            "make:list",
+            "Reports",
+            "--entity",
+            "Report",
+            "--column",
+            "title",
+            "--column",
+            "task",
+        ],
+        &["the column `task` is a `Task`, whose rows are their owners'"],
+    )
+}
+
+#[test]
+fn each_reference_of_a_new_entity_has_an_index() -> Result<(), String> {
+    let app = shell("recheck-indexes")?;
+    let path = "database/migrations/2099_01_01_000000_create_tasks_table.rs";
+    for name in ["Person", "Team"] {
+        support::done(&app, &["make:entity", name, "--field", "name:string"])?;
+    }
+    task(
+        &app,
+        &[
+            "--field",
+            "by:reference:Person",
+            "--field",
+            "to:reference:Team:optional",
+            "--field",
+            "owner:reference:User",
+            "--owner",
+            "owner",
+            "--unique",
+            "to,title",
+            "--at",
+            "2099_01_01_000000",
+        ],
+    )?;
+    holds(&app, path, "table.index([\"owner_id\", \"created_at\"]);")?;
+    holds(&app, path, "table.index([\"by_id\"]);")?;
+    if read(&app, path)?.contains("table.index([\"to_id\"]") {
+        return Err("a unique index that starts with the reference serves it".to_owned());
+    }
+    support::done(&app, &["make:crud", "Task"])?;
+    holds(
+        &app,
+        "src/crud/task.rs",
+        "Some(\"tasks_to_id_title_unique\")",
+    )
 }

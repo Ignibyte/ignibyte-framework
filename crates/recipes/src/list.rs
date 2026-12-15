@@ -65,6 +65,8 @@ pub(crate) struct View<'page> {
     model: String,
     /// The file of the model's TypeScript type: `task`.
     row: String,
+    /// The `use` lines of other crates.
+    uses: Vec<String>,
     /// The models the Rust file names, as a `use` list.
     models: String,
     /// The column naming a row's owner, whose rows alone are listed; none
@@ -150,6 +152,22 @@ impl List {
             )];
         };
         let mut out = Vec::new();
+        // The rows are everyone's, and what each refers to is sent with it.
+        if spec.owner.is_none() {
+            for name in &self.columns {
+                let reference = spec
+                    .field(name)
+                    .and_then(|field| crud::reference(name, field, all))
+                    .filter(|reference| reference.owner.is_some());
+                out.extend(reference.map(|reference| {
+                    format!(
+                        "the column `{name}` is a `{}`, whose rows are their owners', and the \
+                         rows of `{}` are listed for everyone",
+                        reference.model, self.entity
+                    )
+                }));
+            }
+        }
         if let Some(module) = module::of(path) {
             out.push(format!(
                 "`{}` is the module `{module}`'s, and a module's tables are its own",
@@ -245,15 +263,28 @@ impl List {
         let (by, descending) = self.ordered()?;
         let mut references = Vec::new();
         let mut columns = Vec::new();
+        let mut models = vec![spec.name.clone()];
+        let mut uses = vec![
+            "use laravel::pagination::Paginator;".to_owned(),
+            "use serde::Serialize;".to_owned(),
+        ];
         for name in &self.columns {
             let field = spec.field(name)?;
+            uses.extend(crud::used(field.ty).map(str::to_owned));
+            if field.ty == Type::Enum {
+                models.push(entity::enum_name(spec, name));
+            }
             references.extend(crud::reference(name, field, all));
             let mut column = crud::input(spec, name, field, references.last());
             column.list = true;
             columns.push(column);
         }
+        if !references.is_empty() {
+            uses.push(crud::JSON.to_owned());
+        }
+        uses.sort();
+        uses.dedup();
         let mut filters = Vec::new();
-        let mut models = vec![spec.name.clone()];
         if spec.owner.is_some() {
             models.push("User".to_owned());
         }
@@ -278,6 +309,7 @@ impl List {
             page,
             model: spec.name.clone(),
             row: spec.file(),
+            uses,
             models: match models.as_slice() {
                 [model] => model.clone(),
                 models => format!("{{{}}}", models.join(", ")),

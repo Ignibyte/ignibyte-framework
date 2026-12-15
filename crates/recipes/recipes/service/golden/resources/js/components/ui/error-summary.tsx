@@ -14,8 +14,8 @@ interface Props {
 
 /**
  * What is wrong with a form, above its fields: one line a field, in the
- * form's order, each a link to its control. It takes the focus when it
- * appears, so a screen reader reads it first.
+ * form's order, each a link to its control. It takes the focus at each
+ * answer that has one, so a screen reader reads it first.
  */
 function ErrorSummary({ errors, fields }: Props) {
     const wrong = fields.filter((field) => errors[field.name]);
@@ -26,7 +26,7 @@ function ErrorSummary({ errors, fields }: Props) {
         if (count > 0) {
             summary.current?.focus();
         }
-    }, [count]);
+    }, [errors, count]);
 
     if (count === 0) {
         return null;

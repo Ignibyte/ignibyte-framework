@@ -54,9 +54,15 @@ export const labels = {
     empty: 'You have no loans yet.',
 } as const;
 
+/** The name of one of the list's columns. */
+type Column = Extract<(typeof fields)[number], { list: true }>['name'];
+
+/** One row of the list (`crate::crud::loan::Row`). */
+export type Row = Pick<Loan, 'id' | Column>;
+
 /** What `loans/Index` is given (`crate::crud::loan::IndexProps`). */
 export type IndexProps = {
-    rows: Paginated<Loan>;
+    rows: Paginated<Row>;
     search: string | null;
 };
 

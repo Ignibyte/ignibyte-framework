@@ -7,3 +7,7 @@ owner = "owner"
 title = { type = "string" }
 body = { type = "text" }
 owner = { type = "reference", to = "User", on_delete = "restrict" }
+
+[[index]]
+fields = ["owner", "created_at"]
+unique = false

@@ -22,9 +22,9 @@ pub const PER_PAGE: u64 = 20;
 #[laravel::input(fills = Book)]
 #[validate(authenticated)]
 pub struct Create {
-    #[validate(required, max_length(120))]
+    #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub title: String,
-    #[validate(required, max_length(120))]
+    #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub author: String,
     #[validate(required)]
     pub status: BookStatus,
@@ -37,9 +37,9 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
-    #[validate(required, max_length(120))]
+    #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub title: String,
-    #[validate(required, max_length(120))]
+    #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub author: String,
     #[validate(required)]
     pub status: BookStatus,
@@ -51,11 +51,32 @@ pub struct Search {
     pub search: Option<String>,
 }
 
+/// One row of the list: its id and its columns. A field the list does not
+/// show is not sent.
+#[derive(Serialize)]
+pub struct Row {
+    pub id: u64,
+    pub title: String,
+    pub author: String,
+    pub status: BookStatus,
+}
+
+impl From<Book> for Row {
+    fn from(row: Book) -> Self {
+        Self {
+            id: row.id,
+            title: row.title,
+            author: row.author,
+            status: row.status,
+        }
+    }
+}
+
 /// What `books/Index` is given.
 #[derive(Serialize)]
 pub struct IndexProps {
     /// One page of the user's rows.
-    pub rows: Paginator<Book>,
+    pub rows: Paginator<Row>,
     /// What the list was searched for; none when no field can be searched.
     pub search: Option<String>,
 }
@@ -96,8 +117,12 @@ pub fn path(row: &Book) -> String {
 
 /// One page of `user`'s rows, newest first, and only those holding
 /// `search` in a text field when one is given.
-pub async fn index(user: &Owner, search: &Search) -> laravel::Result<IndexProps> {
-    let term = search.search.clone().unwrap_or_default();
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn index(user: &Owner, search: Search) -> laravel::Result<IndexProps> {
+    let term = core::term(search.search);
     let mut query = Book::query().filter(Book::owner_id.eq(user.id));
     if !term.is_empty() {
         query = query.filter(Book::title.contains(&term) | Book::author.contains(&term));
@@ -107,7 +132,8 @@ pub async fn index(user: &Owner, search: &Search) -> laravel::Result<IndexProps>
         .order_by(Book::id.desc())
         .paginate(PER_PAGE)
         .await?
-        .with_query_string();
+        .with_query_string()
+        .map(Row::from);
 
     Ok(IndexProps {
         rows,
@@ -121,15 +147,21 @@ pub async fn index(user: &Owner, search: &Search) -> laravel::Result<IndexProps>
 ///
 /// A 404 when there is no such row, or it is another user's.
 pub async fn find(user: &Owner, id: u64) -> laravel::Result<Book> {
-    let row = Book::find(id).await?;
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
 
-    match row {
+    match Book::find(id).await? {
         Some(row) if core::access(row.owner_id, user.id) => Ok(row),
         Some(_) | None => Err(laravel::abort(404)),
     }
 }
 
 /// The props of `user`'s row `id`, for its page.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn show(user: &Owner, id: u64) -> laravel::Result<ShowProps> {
     Ok(ShowProps {
         row: find(user, id).await?,
@@ -137,6 +169,10 @@ pub async fn show(user: &Owner, id: u64) -> laravel::Result<ShowProps> {
 }
 
 /// The props of an empty form for `user`.
+///
+/// # Errors
+///
+/// When the database cannot be read.
 pub async fn blank(_user: &Owner) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
@@ -147,33 +183,48 @@ pub async fn blank(_user: &Owner) -> laravel::Result<FormProps> {
 }
 
 /// Creates a row that `user` owns.
+///
+/// # Errors
+///
+/// The form's error when another row has what must be unique.
+/// When the row cannot be written.
 pub async fn store(user: &Owner, input: Create) -> laravel::Result<Book> {
-    create!(Book {
-        owner_id: user.id,
-        ..input
-    })
-    .await
+    taken(
+        create!(Book {
+            owner_id: user.id,
+            ..input
+        })
+        .await,
+    )
 }
 
 /// The props of the edit form for `user`'s row `id`.
+///
+/// # Errors
+///
+/// What [`find`] returns.
 pub async fn edit(user: &Owner, id: u64) -> laravel::Result<FormProps> {
-    Ok(form(find(user, id).await?, false))
+    Ok(form(find(user, id).await?))
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
 /// form read it. The update names the version it read, so of two edits
 /// that arrive together the database writes one.
+///
+/// # Errors
+///
+/// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &Owner, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(row, true)));
+        return Ok(stale(form(row)));
     }
     let read = Book::query().filter(Book::id.eq(row.id) & Book::updated_at.eq(row.updated_at));
-    let written = update!(read { ..input }).await?;
+    let written = taken(update!(read { ..input }).await)?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(row, true))
+        stale(form(row))
     } else {
         Saved::Written(row)
     })
@@ -193,12 +244,31 @@ pub async fn delete(user: &Owner, id: u64) -> laravel::Result<()> {
     }
 }
 
+/// The edit `form` again, saying that its row had changed.
+fn stale(form: FormProps) -> Saved {
+    Saved::Stale(FormProps { stale: true, ..form })
+}
+
+/// What was `done`, with the refusal of a unique index as the form's error.
+fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
+    let error = match done {
+        Err(error) => error,
+        done => return done,
+    };
+    match core::unique(&error) {
+        Some("books_owner_id_title_unique") => {
+            invalid!(title => "The title has already been taken.");
+        }
+        _ => Err(error),
+    }
+}
+
 /// The edit form's props for `row`.
-fn form(row: Book, stale: bool) -> FormProps {
+fn form(row: Book) -> FormProps {
     FormProps {
         version: Some(core::version(row.updated_at)),
         row: Some(row),
-        stale,
+        stale: false,
         choices: Choices::new(),
     }
 }

@@ -62,3 +62,25 @@ test("another user's book is not there", async ({ browser, page }) => {
   await expect(theirs.locator('[data-region="main"]')).not.toContainText("Ada's own");
   await other.close();
 });
+
+test('a title the user has already is refused at its field, on a new book and on an edit', async ({ page }) => {
+  const user = createUser('Una');
+  await signIn(page, user);
+  for (const title of ['Emma', 'Persuasion']) {
+    await page.goto('/books/create');
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('Author').fill('Jane Austen');
+    await page.getByRole('button', { name: 'Create book' }).click();
+    await expect(page).toHaveURL(/\/books\/\d+$/);
+  }
+  await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
+  await page.getByLabel('Title').fill('Emma');
+  await page.getByRole('button', { name: 'Save book' }).click();
+  await expect(page.getByLabel('Title')).toHaveAccessibleDescription('The title has already been taken.');
+
+  await page.goto('/books/create');
+  await page.getByLabel('Title').fill('Emma');
+  await page.getByLabel('Author').fill('Jane Austen');
+  await page.getByRole('button', { name: 'Create book' }).click();
+  await expect(page.getByLabel('Title')).toHaveAccessibleDescription('The title has already been taken.');
+});

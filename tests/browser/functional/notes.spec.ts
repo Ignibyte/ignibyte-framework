@@ -110,7 +110,7 @@ test("another user's note is not there: 404 to read, edit, save or delete, and n
   const token = decodeURIComponent(cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '');
   expect(token, "Ben's XSRF token").not.toBe('');
   const headers = { 'X-XSRF-TOKEN': token };
-  const saved = await theirs.request.put(note, { headers, form: { title: 'Taken', body: 'Mine now', version: '1' } });
+  const saved = await theirs.request.put(`${note}/edit`, { headers, form: { title: 'Taken', body: 'Mine now', version: '1' } });
   expect(saved.status(), "saving another user's note").toBe(404);
   const deleted = await theirs.request.delete(note, { headers });
   expect(deleted.status(), "deleting another user's note").toBe(404);
@@ -139,7 +139,7 @@ test('an edit of a note that changed after its form was opened saves nothing and
   await expect(page).toHaveURL(new RegExp(`${note}$`));
 
   await second.getByLabel('Title').fill('Saved second');
-  expectAnswer(note, 409);
+  expectAnswer(`${note}/edit`, 409);
   const [answer] = await Promise.all([
     second.waitForResponse((response) => response.request().method() === 'PUT'),
     second.getByRole('button', { name: 'Save note' }).click(),
@@ -151,9 +151,64 @@ test('an edit of a note that changed after its form was opened saves nothing and
   await page.reload();
   await expect(page.locator('[data-field="title"]')).toHaveText('Saved first');
 
+  // The answer is at the form's own address, so an error after it comes back to the form.
+  await expect(second).toHaveURL(new RegExp(`${note}/edit$`));
+  await second.getByLabel('Title').fill('');
+  await second.getByRole('button', { name: 'Save note' }).click();
+  await expect(second.getByLabel('Title')).toHaveAccessibleDescription('The title field is required.');
+  await expect(second).toHaveURL(new RegExp(`${note}/edit$`));
+
   // The form now carries the note's version, so the change can be made again.
   await second.getByLabel('Title').fill('Saved second');
   await second.getByRole('button', { name: 'Save note' }).click();
   await expect(second).toHaveURL(new RegExp(`${note}$`));
   await expect(second.locator('[data-field="title"]')).toHaveText('Saved second');
+});
+
+test('an id no row can have is not there, and a NUL in a search is no error', async ({ page }) => {
+  await signIn(page, ada);
+  await createNote(page, 'Baking', 'Flour');
+  await gotoExpecting(page, '/notes/18446744073709551615', 404);
+  await page.goto('/notes?search=%00baking');
+  await expect(page.getByRole('link', { name: 'Baking' }).first()).toBeVisible();
+});
+
+test('a page past the last says so, and leads to the first', async ({ page }) => {
+  await signIn(page, ada);
+  await createNote(page, 'Only one', 'Here');
+  await page.goto('/notes?page=99');
+  const empty = page.locator('[data-slot="empty-state"]');
+  await expect(empty).toContainText('There is no page 99.');
+  await empty.getByRole('link', { name: 'Go to the first page' }).click();
+  await expect(page.getByRole('link', { name: 'Only one' })).toBeVisible();
+});
+
+test('the list is sent its columns, and not a long text', async ({ page }) => {
+  await signIn(page, ada);
+  const body = `Long ${ada.email} text`;
+  await createNote(page, 'Columns', body);
+  const list = await (await page.request.get('/notes')).text();
+  expect(list).toContain('Columns');
+  expect(list, "the list's page").not.toContain(body);
+});
+
+test('a form says which field may be left out, and each refusal takes the focus', async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto('/tasks/create');
+  await expect(page.getByLabel('Title')).toHaveAttribute('aria-required', 'true');
+  await expect(page.getByLabel('Details')).not.toHaveAttribute('aria-required');
+  await expect(page.locator('label[for="field-details"]')).toContainText('(optional)');
+  await expect(page.locator('label[for="field-title"]')).not.toContainText('(optional)');
+
+  const summary = page.locator('[data-slot="error-summary"]');
+  const create = page.getByRole('button', { name: 'Create task' });
+  await create.click();
+  await expect(summary).toContainText('The title field is required.');
+  await expect(summary).toBeFocused();
+  // One error again, at another field.
+  await page.getByLabel('Title').fill('Named');
+  await page.getByLabel('Priority').fill('many');
+  await create.click();
+  await expect(summary).not.toContainText('The title field is required.');
+  await expect(summary).toBeFocused();
 });

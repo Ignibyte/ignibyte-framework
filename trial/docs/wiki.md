@@ -91,7 +91,7 @@
 
 ## Commands
 
-- `digests:send`: Queue a digest for each user with an open task; in `src/console/send_digests.rs`
+- `digests:send`: Queue a digest for each user with an open task, and no more than one a day; in `src/console/send_digests.rs`
 - Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `feature:purge`, `help`, `inspire`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `user:create`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
 
 ## Routes
@@ -101,14 +101,14 @@
 - POST `/books`: `library::http::handlers::books::store`
 - GET `/books/{id}`: `library::http::handlers::books::show`
 - GET `/books/{id}/edit`: `library::http::handlers::books::edit`
-- PUT `/books/{id}`: `library::http::handlers::books::update`
+- PUT `/books/{id}/edit`: `library::http::handlers::books::update`
 - DELETE `/books/{id}`: `library::http::handlers::books::destroy`
 - GET `/loans`: `library::http::handlers::loans::index`
 - GET `/loans/create`: `library::http::handlers::loans::create`
 - POST `/loans`: `library::http::handlers::loans::store`
 - GET `/loans/{id}`: `library::http::handlers::loans::show`
 - GET `/loans/{id}/edit`: `library::http::handlers::loans::edit`
-- PUT `/loans/{id}`: `library::http::handlers::loans::update`
+- PUT `/loans/{id}/edit`: `library::http::handlers::loans::update`
 - DELETE `/loans/{id}`: `library::http::handlers::loans::destroy`
 - GET `/`: `app::http::handlers::welcome::show`
 - GET `/sign-in`: `app::http::handlers::auth::show`
@@ -120,14 +120,14 @@
 - POST `/notes`: `app::http::handlers::notes::store`
 - GET `/notes/{id}`: `app::http::handlers::notes::show`
 - GET `/notes/{id}/edit`: `app::http::handlers::notes::edit`
-- PUT `/notes/{id}`: `app::http::handlers::notes::update`
+- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`
 - DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
 - GET `/tasks`: `app::http::handlers::tasks::index`
 - GET `/tasks/create`: `app::http::handlers::tasks::create`
 - POST `/tasks`: `app::http::handlers::tasks::store`
 - GET `/tasks/{id}`: `app::http::handlers::tasks::show`
 - GET `/tasks/{id}/edit`: `app::http::handlers::tasks::edit`
-- PUT `/tasks/{id}`: `app::http::handlers::tasks::update`
+- PUT `/tasks/{id}/edit`: `app::http::handlers::tasks::update`
 - DELETE `/tasks/{id}`: `app::http::handlers::tasks::destroy`
 - GET `/feedback`: `app::http::handlers::feedback::show`
 - POST `/feedback`: `app::http::handlers::feedback::submit`

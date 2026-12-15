@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::entity::diff::Change;
-use crate::entity::spec::{Field, Index, OnDelete, Spec, Type};
+use crate::entity::spec::{Field, Index, MAX_IDENTIFIER, OnDelete, Spec, Type};
 use crate::rules;
 
 /// The table of each model a reference may point at, by the model's name.
@@ -375,4 +375,20 @@ fn union(name: &str, values: &[String]) -> String {
         .map(|value| format!("    | {value}"))
         .collect();
     format!("export type {name} =\n{};", rows.join("\n"))
+}
+
+/// The name Laravel gives the unique `index` of `spec`, as PostgreSQL keeps
+/// it: cut to its longest identifier.
+pub(crate) fn unique_name(spec: &Spec, index: &Index) -> String {
+    let columns: Vec<String> = index
+        .fields
+        .iter()
+        .map(|name| {
+            spec.field(name)
+                .map_or_else(|| name.clone(), |field| field.column(name))
+        })
+        .collect();
+    let mut name = format!("{}_{}_unique", spec.table, columns.join("_"));
+    name.truncate(MAX_IDENTIFIER);
+    name
 }

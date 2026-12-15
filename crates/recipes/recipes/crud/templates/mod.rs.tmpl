@@ -28,7 +28,7 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
         route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
         route.get("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::show);
         route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
-        route.put("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::update);
+        route.put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update);
         route.delete("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::destroy);
 {% endfor %}
     });

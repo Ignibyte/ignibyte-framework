@@ -14,6 +14,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
                 .default("unread");
             table.foreign_id("owner_id").references("users").restrict_on_delete();
             table.timestamps();
+
+            table.index(["owner_id", "created_at"]);
         })
         .await
 }

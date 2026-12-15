@@ -5,9 +5,9 @@ import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import type { Paginated } from '@/types/pagination';
 
-/** The way to a list's other pages; nothing when it has one page. */
+/** The way to a list's other pages; nothing when it has one page, or past the last. */
 function Pager({ page }: { page: Paginated<unknown> }) {
-    if (page.last_page <= 1) {
+    if (page.last_page <= 1 || page.current_page > page.last_page) {
         return null;
     }
 

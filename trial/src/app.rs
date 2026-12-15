@@ -28,6 +28,7 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(crate::http::middleware::server_timing::server_timing);
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
+                web.append(crate::http::middleware::encrypt_history);
             });
         })
 }

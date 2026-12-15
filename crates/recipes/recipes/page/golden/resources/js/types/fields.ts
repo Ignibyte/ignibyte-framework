@@ -28,7 +28,7 @@ export type FieldSpec = {
     required: boolean;
     /** Whether the list shows the field as a column. */
     list: boolean;
-    /** A `string`'s longest length. */
+    /** The longest length of a `string` or a `text`. */
     max?: number;
     /** An `enum`'s values. */
     values?: readonly string[];
@@ -80,9 +80,15 @@ export function localTime(iso: string): string {
     return `${day}T${digits(at.getHours())}:${digits(at.getMinutes())}`;
 }
 
-/** The moment the browser's clock reads as `local`, in UTC as the server takes it; empty for an empty input. */
+/**
+ * The moment the browser's clock reads as `local`, in UTC as the server takes
+ * it; empty for an empty input. A text that is no moment, such as a year of
+ * five digits, is posted as it is, for the server to refuse at its field.
+ */
 export function moment(local: string): string {
-    return local === '' ? '' : new Date(local).toISOString();
+    const at = new Date(local);
+
+    return Number.isNaN(at.getTime()) ? local : at.toISOString();
 }
 
 /** A value as text: a string as it is, a number in digits, and anything else empty. */
