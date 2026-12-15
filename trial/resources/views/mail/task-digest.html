@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>Task digest</h1>
+    <p>Hello {{ name }}, you have these tasks left:</p>
+    <ul>
+        {% for title in titles %}<li>{{ title }}</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

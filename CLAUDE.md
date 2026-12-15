@@ -222,6 +222,16 @@ directory, or on `--root <dir>`.
   `resources/js/layouts/<name>-layout.tsx`. Both are seams; their specs are
   in `components/` and `layouts/`. A layout has a required `main`, and its
   list of regions, `<name>-layout.regions.ts`, is generated.
+- `ignibyte make:service`, `make:command` (`--command <name>`), `make:job`,
+  `make:notification` and `make:middleware` (`--on web|all`) each take
+  `<Name> --about <text>` and write a part: its spec in
+  `parts/<name>.<kind>.toml` and its file, a seam, in `src/services/`,
+  `src/console/`, `src/jobs/`, `src/notifications/` or
+  `src/http/middleware/`. Laravel finds the first four by attribute. A
+  middleware's line is a wire in `src/app.rs`. A notification goes to a
+  `User` by mail, with its view in `resources/views/mail/`. None is made in
+  a module yet, and no recipe makes an event, a listener, a policy, a
+  seeder or a workflow.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
@@ -273,7 +283,8 @@ documents the fields, and `build.rs` embeds them.
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `pages/`, `components/`,
-  `layouts/`, `src/{crud,lists,forms}/` or
+  `layouts/`, `parts/`,
+  `src/{crud,lists,forms,services,jobs,notifications}/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. The lint holds a page to
   the page rules: imports only from `@inertiajs/react`,
@@ -284,7 +295,8 @@ documents the fields, and `build.rs` embeds them.
   outside `resources/views/`.
 - A capability in `src/` comes from its recipe. The hand-built detector
   names a Laravel mark (`#[model]`, `#[command]`, `#[middleware]`,
-  `#[job]`, …, or a function a route names) as `elsewhere` in a file no
+  `#[job]`, `#[singleton]`, …, a `with_services` call, or a function a
+  route names) as `elsewhere` in a file no
   recipe wrote for it, and as `extra` when a starter file holds more of it
   than Laravel's starter does. A recipe says what its files may hold in
   `marks` (`recipe.toml`). A region or a wire gives the file around it no
@@ -313,6 +325,9 @@ documents the fields, and `build.rs` embeds them.
   `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
   Its `OpenTasks`, `Feedback`, `Callout` and `Focus` are the four commands
   in `tests/pins/list.rs`; `Feedback.tsx` then uses the other two.
+  Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
+  `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
+  together: `digests:send` queues a job a user, and `queue:work` mails it.
 - The nav has three props: `nav`, the app's cruds' lists, `modules`, the
   modules', and `pages`, the app's own pages for a signed-in user. The
   layout renders one after the other. A page for anyone has no link.

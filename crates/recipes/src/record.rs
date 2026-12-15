@@ -6,7 +6,9 @@ use std::path::Path;
 
 use serde::de::DeserializeOwned;
 
+use crate::catalog::Kind;
 use crate::engine;
+use crate::engine::Planned;
 use crate::error::Error;
 use crate::rules;
 
@@ -59,4 +61,22 @@ pub(crate) fn load<R: Record>(
     } else {
         Err(Error::Specs(problems))
     }
+}
+
+/// Refuses when a seam of `plan`, which `command` would write once, exists.
+///
+/// # Errors
+///
+/// [`Error::Refused`] naming the file, and [`Error::Io`] when it cannot be
+/// read.
+pub(crate) fn absent(root: &Path, command: &str, plan: &[Planned]) -> Result<(), Error> {
+    for planned in plan.iter().filter(|planned| planned.kind == Kind::Seam) {
+        if engine::read(&root.join(&planned.path))?.is_some() {
+            return Err(Error::Refused(format!(
+                "`{}` exists, which `{command}` would write; choose another name",
+                planned.path
+            )));
+        }
+    }
+    Ok(())
 }

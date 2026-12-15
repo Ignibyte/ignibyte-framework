@@ -85,7 +85,7 @@ struct Region {
 }
 
 /// What a name and the line about it are refused for.
-fn named(what: &str, name: &str, about: &str) -> Vec<String> {
+pub(crate) fn named(what: &str, name: &str, about: &str) -> Vec<String> {
     let mut out = Vec::new();
     if !rules::is_pascal(name) || name.len() > LONGEST {
         out.push(format!(
@@ -219,15 +219,7 @@ fn make<R: Record + Clone>(
     let file = rules::snake(spec.name());
     let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
     let plan = plan(&[(path, spec.clone())])?;
-    for planned in &plan {
-        if engine::read(&root.join(&planned.path))?.is_some() {
-            return Err(Error::Refused(format!(
-                "`{}` exists, which `make:{id} {}` would write; choose another name",
-                planned.path,
-                spec.name()
-            )));
-        }
-    }
+    record::absent(root, &format!("make:{id} {}", spec.name()), &plan)?;
     engine::apply(root, &plan, mode)
 }
 

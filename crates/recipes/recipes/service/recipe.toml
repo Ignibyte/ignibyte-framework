@@ -1,0 +1,62 @@
+# The `service` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "service"
+goal = "build"
+marks = ["service"]
+capability = "A service: one value the app builds once, the first time something asks for it, and hands by type to every handler, command and job that takes `Inject<Name>`"
+command = "ignibyte make:service <Name>"
+about = "Make a service: a value built once and injected by its type"
+golden = "crates/recipes/recipes/service/golden"
+pin = "crates/recipes/tests/pins/part.rs::the_five_part_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The service, in Pascal case; its file is the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every part has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "parts/{{ file }}.service.toml"
+kind = "seam"
+note = "the service's spec: its `name`, and `about`, what it is for"
+
+[[output]]
+id = "file"
+path = "src/services/{{ file }}.rs"
+template = "service.rs.tmpl"
+kind = "seam"
+note = "the type, and the `#[singleton]` function that builds it"
+
+[[output]]
+id = "module"
+path = "src/services/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the app's services, declared and named"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod services;"
+after = "pub mod seeders;"
+note = "the app declares its services"
+
+[[seam]]
+place = "src/services/<file>.rs"
+edit = "its fields, what its factory takes (`Section<T>`, `Inject<T>`) and its methods"
+
+[[detector]]
+path = "crates/gates/src/handbuilt/"
+rule = "the `detectors` lane: a service in a file this recipe did not write is `elsewhere`"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a file in `src/services/` or `parts/` that no recipe wrote is `unwritten`"

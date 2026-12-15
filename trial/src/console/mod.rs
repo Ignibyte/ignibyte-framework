@@ -10,3 +10,7 @@ fn schedule(schedule: &mut Schedule) {
 // @generated:begin ignibyte commands
 mod user_create;
 // @generated:end
+
+// @generated:begin ignibyte own-commands
+mod send_digests;
+// @generated:end

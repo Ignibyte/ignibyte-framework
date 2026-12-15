@@ -1,0 +1,61 @@
+# The `command` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "command"
+goal = "build"
+marks = ["command"]
+capability = "A console command: a function the app's binary runs by its name, with typed arguments and the app's services"
+command = "ignibyte make:command <Name>"
+about = "Make a console command"
+golden = "crates/recipes/recipes/service/golden"
+pin = "crates/recipes/tests/pins/part.rs::the_five_part_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The command, in Pascal case; its file and its function are the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "command"
+form = "option"
+help = "The name it is run by, as `reports:send`: words of a-z, 0-9 and `-`, parted by `:`"
+value_name = "NAME"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every part has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "parts/{{ file }}.command.toml"
+kind = "seam"
+note = "the command's spec: its `name`, and `about`, what it is for, and `command`, the name it is run by"
+
+[[output]]
+id = "file"
+path = "src/console/{{ file }}.rs"
+template = "command.rs.tmpl"
+kind = "seam"
+note = "the command's function"
+
+[[output]]
+id = "module"
+path = "src/console/mod.rs"
+template = "mod.rs.tmpl"
+kind = "region"
+region = "own-commands"
+note = "the modules of the app's commands"
+
+[[seam]]
+place = "src/console/<file>.rs"
+edit = "its arguments, each with a doc comment, the services it takes (`Inject<T>`) and its body"
+
+[[seam]]
+place = "src/console/mod.rs"
+edit = "the app's schedule, which may run the command"
+
+[[detector]]
+path = "crates/gates/src/handbuilt/"
+rule = "the `detectors` lane: a command in a file this recipe did not write is `elsewhere`"

@@ -65,6 +65,14 @@ cd "$home/shop"
 "$ignibyte" make:component Notice --about "A line the visitor must not miss."
 "$ignibyte" make:layout Wide --about "A page as wide as the screen." \
     --region nav --region main --region sidebarnavigationcolumn:optional --region footer
+# The parts of the app with no page, each as made.
+"$ignibyte" make:service Rates --about "Knows what a currency is worth."
+"$ignibyte" make:service Stock --about "Counts what is left."
+"$ignibyte" make:command CloseMonth --command month:close --about "Closes the month."
+"$ignibyte" make:job ChargeInvoice --about "Charges one invoice."
+"$ignibyte" make:notification InvoicePaid --about "An invoice was paid."
+"$ignibyte" make:middleware Served --on all --about "Marks every answer."
+"$ignibyte" make:middleware Timed --about "Times every page."
 "$ignibyte" make:module Billing
 "$ignibyte" make:entity Payment --module billing \
     --field reference:string:40 --field amount:decimal:10,2 \

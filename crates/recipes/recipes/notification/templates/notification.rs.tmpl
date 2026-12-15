@@ -1,0 +1,25 @@
+//! The `{{ name }}` notification. This file is the app's: `ignibyte make:notification` wrote it once.
+
+use laravel::mail::Mailable;
+use laravel::notification;
+
+use crate::models::User;
+
+/// {{ about }}
+pub struct {{ name }} {}
+
+#[notification]
+impl {{ name }} {
+    fn mail(&self, user: &User) -> impl Mailable {
+        {{ name }}Mail {
+            name: user.name.clone(),
+        }
+    }
+}
+
+/// The mail, whose fields its view reads.
+#[derive(Mailable)]
+#[mail(subject = "{{ subject }}", view = "mail.{{ kebab }}")]
+pub struct {{ name }}Mail {
+    pub name: String,
+}

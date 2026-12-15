@@ -1,0 +1,300 @@
+//! The `service`, `command`, `job`, `notification` and `middleware`
+//! recipes: what an app does away from a page. Laravel Rust finds most of
+//! them by an attribute in any declared module, so a recipe writes the
+//! file, which is a seam, declares it, and records it in `parts/`. The
+//! record is what tells a made file from one written by hand.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::catalog::{self, Kind, Output, Recipe};
+use crate::crud;
+use crate::engine::{self, Mode, Planned};
+use crate::entity;
+use crate::error::Error;
+use crate::library;
+use crate::record::{self, Record};
+use crate::render;
+use crate::rules;
+use crate::shell;
+use crate::surface;
+
+/// The folder of the specs.
+const FOLDER: &str = "parts";
+
+/// The five recipes, which are also the five kinds of part.
+const KINDS: [&str; 5] = ["service", "command", "job", "notification", "middleware"];
+
+/// What a middleware may stand around: the ids of its recipe's two wires.
+const PLACES: [&str; 2] = ["web", "all"];
+
+/// A part of the app. `command` is a command's alone and `on` a
+/// middleware's.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Part {
+    /// The part, in Pascal case.
+    name: String,
+    /// One line saying what it is for.
+    about: String,
+    /// The name a command is run by.
+    command: Option<String>,
+    /// What a middleware stands around.
+    on: Option<String>,
+}
+
+/// What `ignibyte make:<kind>` is given.
+#[derive(Debug)]
+pub(crate) struct Arguments<'given> {
+    /// The part, in Pascal case.
+    pub(crate) name: &'given str,
+    /// What it is for.
+    pub(crate) about: &'given str,
+    /// The name a command is run by.
+    pub(crate) command: Option<&'given str>,
+    /// What a middleware stands around; the web routes when none is given.
+    pub(crate) on: Option<&'given str>,
+}
+
+/// What the templates of one part are given.
+#[derive(Debug, Serialize)]
+struct View<'part> {
+    /// The name: `TaskDigest`.
+    name: &'part str,
+    /// The name in snake case: `task_digest`.
+    file: String,
+    /// The name in kebab case: `task-digest`.
+    kebab: String,
+    /// The name as a line of text: `Task digest`.
+    subject: String,
+    /// What it is for.
+    about: &'part str,
+    /// The name a command is run by.
+    command: &'part str,
+}
+
+/// What the template that declares every part of a kind is given.
+#[derive(Debug, Serialize)]
+struct Listing<'part> {
+    /// The parts, in their files' order.
+    parts: Vec<View<'part>>,
+}
+
+impl Record for Part {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut out = library::named("part", &self.name, &self.about);
+        if rules::is_keyword(&rules::snake(&self.name)) {
+            out.push(format!("`{}` names a file Rust keeps", self.name));
+        }
+        out
+    }
+}
+
+impl Part {
+    /// What this part, as one of `kind`, is refused for.
+    fn misplaced(&self, kind: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        match (&self.command, kind) {
+            (Some(name), "command") if is_command(name) => {}
+            (Some(name), "command") => out.push(format!(
+                "`{name}` is not a command's name: words of a-z, 0-9 and `-`, parted by `:`, as \
+                 `reports:send`"
+            )),
+            (None, "command") => out.push(
+                "a command needs the name it is run by, as `--command reports:send`".to_owned(),
+            ),
+            (Some(_), _) => out.push(format!("a {kind} has no `command`")),
+            (None, _) => {}
+        }
+        match (self.on.as_deref(), kind) {
+            (Some(on), "middleware") if PLACES.contains(&on) => {}
+            (_, "middleware") => {
+                out.push("`on` is what a middleware stands around: `web` or `all`".to_owned());
+            }
+            (Some(_), _) => out.push(format!("a {kind} has no `on`")),
+            (None, _) => {}
+        }
+        out
+    }
+
+    /// The spec's text.
+    fn text(&self) -> String {
+        let mut out = format!(
+            "name = {}\nabout = {}\n",
+            entity::quote(&self.name),
+            entity::quote(&self.about)
+        );
+        for (key, value) in [("command", &self.command), ("on", &self.on)] {
+            if let Some(value) = value {
+                out.push_str(&format!("{key} = {}\n", entity::quote(value)));
+            }
+        }
+        out
+    }
+
+    /// What the templates are given.
+    fn view(&self) -> View<'_> {
+        let file = rules::snake(&self.name);
+        let mut subject = file.replace('_', " ");
+        if let Some(first) = subject.get_mut(..1) {
+            first.make_ascii_uppercase();
+        }
+        View {
+            name: &self.name,
+            kebab: file.replace('_', "-"),
+            file,
+            subject,
+            about: &self.about,
+            command: self.command.as_deref().unwrap_or_default(),
+        }
+    }
+}
+
+/// Whether `name` is one a command may be run by.
+fn is_command(name: &str) -> bool {
+    name.split(':').all(|word| {
+        word.starts_with(|c: char| c.is_ascii_lowercase())
+            && word
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    })
+}
+
+/// `ignibyte make:<kind>`: the part `given` describes.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when it is refused, [`Error::Refused`] when the app has
+/// its command or one of its files, and what [`engine::apply`] returns.
+pub(crate) fn make(
+    root: &Path,
+    kind: &str,
+    given: &Arguments<'_>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let place = (kind == "middleware").then(|| given.on.unwrap_or("web").to_owned());
+    let part = Part {
+        name: given.name.to_owned(),
+        about: given.about.to_owned(),
+        command: given.command.map(str::to_owned),
+        on: place,
+    };
+    let mut problems = part.problems();
+    problems.extend(part.misplaced(kind));
+    if !problems.is_empty() {
+        return Err(Error::Specs(problems));
+    }
+    let mut all = parts(root, kind)?;
+    if let Some(command) = &part.command
+        && (surface::known(root)?.contains(command)
+            || all.iter().any(|(_, other)| other.command == part.command))
+    {
+        return Err(Error::Refused(format!(
+            "the app has a command `{command}`; choose another name"
+        )));
+    }
+    let recipe = catalog::recipe(kind)?;
+    let file = rules::snake(&part.name);
+    let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
+    let new = [(path, part)];
+    record::absent(
+        root,
+        &format!("make:{kind} {}", given.name),
+        &plan(&recipe, &new)?,
+    )?;
+    all.extend(new);
+    all.sort_by(|(left, _), (right, _)| left.cmp(right));
+    engine::apply(root, &plan(&recipe, &all)?, mode)
+}
+
+/// What `regenerate` writes for the app's parts.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
+    let mut out = Vec::new();
+    for kind in KINDS {
+        let all = parts(root, kind)?;
+        if !all.is_empty() {
+            out.extend(plan(&catalog::recipe(kind)?, &all)?);
+        }
+    }
+    Ok(out)
+}
+
+/// Every part of `kind` in the app, with its spec's path, in path order.
+fn parts(root: &Path, kind: &str) -> Result<Vec<(String, Part)>, Error> {
+    let all: Vec<(String, Part)> = record::load(root, FOLDER, &format!(".{kind}.toml"))?;
+    let problems: Vec<String> = all
+        .iter()
+        .flat_map(|(path, part)| {
+            part.misplaced(kind)
+                .into_iter()
+                .map(move |line| format!("{path}: {line}"))
+        })
+        .collect();
+    if problems.is_empty() {
+        Ok(all)
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// Everything `recipe` writes for `parts`: each part's spec, seams and
+/// place in the app, and what declares them all.
+fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error> {
+    let mut out = Vec::new();
+    for output in &recipe.outputs {
+        match output.kind {
+            Kind::Seam if output.template.is_none() => {
+                out.extend(parts.iter().map(|(path, part)| Planned {
+                    path: path.clone(),
+                    kind: output.kind,
+                    recipe: recipe.id.clone(),
+                    text: part.text(),
+                    region: None,
+                    anchor: None,
+                }));
+            }
+            Kind::Seam => {
+                for (_, part) in parts {
+                    let view = part.view();
+                    let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
+                    out.push(crud::rendered(recipe, output, &names, &view)?);
+                }
+            }
+            Kind::Wire if PLACES.contains(&output.id.as_str()) => {
+                for (_, part) in parts {
+                    if part.on.as_deref() == Some(output.id.as_str()) {
+                        out.push(stood(recipe, output, part)?);
+                    }
+                }
+            }
+            Kind::Wire => out.push(shell::planned(recipe, output)?),
+            Kind::Generated | Kind::Region | Kind::Once => {
+                let parts = parts.iter().map(|(_, part)| part.view()).collect();
+                let mut planned = crud::rendered(recipe, output, &[], &Listing { parts })?;
+                planned.region.clone_from(&output.region);
+                out.push(planned);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The line of the app that stands the middleware `part` where `output`
+/// says.
+fn stood(recipe: &Recipe, output: &Output, part: &Part) -> Result<Planned, Error> {
+    let file = rules::snake(&part.name);
+    let planned = shell::planned(recipe, output)?;
+    Ok(Planned {
+        text: render::path(recipe, &planned.text, &[("file", &file)])?,
+        ..planned
+    })
+}

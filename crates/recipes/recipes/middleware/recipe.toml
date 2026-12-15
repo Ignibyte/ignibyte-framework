@@ -1,0 +1,77 @@
+# The `middleware` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "middleware"
+goal = "build"
+marks = ["middleware"]
+capability = "A middleware: a function around every web request, or around every request, that may change the response or answer early"
+command = "ignibyte make:middleware <Name>"
+about = "Make a middleware, and stand it in the app"
+golden = "crates/recipes/recipes/service/golden"
+pin = "crates/recipes/tests/pins/part.rs::the_five_part_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The middleware, in Pascal case; its file and its function are the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "on"
+form = "option"
+help = "What it stands around: `web`, the web routes, where there is a session; or `all`, every request, static files too; `web` if left out"
+value_name = "web|all"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every part has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "parts/{{ file }}.middleware.toml"
+kind = "seam"
+note = "the middleware's spec: its `name`, and `about`, what it is for, and `on`, what it stands around"
+
+[[output]]
+id = "file"
+path = "src/http/middleware/{{ file }}.rs"
+template = "middleware.rs.tmpl"
+kind = "seam"
+note = "the middleware's function"
+
+[[output]]
+id = "module"
+path = "src/http/middleware/mod.rs"
+template = "mod.rs.tmpl"
+kind = "region"
+region = "own-middleware"
+note = "the modules of the app's middleware; a function is not re-exported, since `#[middleware]` gives it a type of its name too"
+
+[[output]]
+id = "web"
+path = "src/app.rs"
+kind = "wire"
+text = "                web.append(crate::http::middleware::{{ file }}::{{ file }});"
+after = "middleware.web(|web| {"
+note = "a middleware on `web` stands around the web routes"
+
+[[output]]
+id = "all"
+path = "src/app.rs"
+kind = "wire"
+text = "            middleware.append(crate::http::middleware::{{ file }}::{{ file }});"
+after = ".with_middleware(|middleware, _| {"
+note = "a middleware on `all` stands around every request"
+
+[[seam]]
+place = "src/http/middleware/<file>.rs"
+edit = "its arguments, before `request`, and its body: pass on with `next.run(request).await`, change the response, or answer early"
+
+[[seam]]
+place = "src/app.rs"
+edit = "the order of the middleware: the line may be moved"
+
+[[detector]]
+path = "crates/gates/src/handbuilt/"
+rule = "the `detectors` lane: a middleware in a file this recipe did not write is `elsewhere`"

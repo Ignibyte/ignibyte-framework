@@ -10,6 +10,7 @@ mod golden;
 mod list;
 mod module;
 mod page;
+mod part;
 mod regenerate;
 mod shell;
 mod support;

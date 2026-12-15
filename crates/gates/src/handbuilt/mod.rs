@@ -2,7 +2,7 @@
 //! recipe, and Laravel Rust marks a capability in source: an attribute
 //! (`#[model]`, `#[command]`, `#[middleware]`, `#[laravel::input]`, …), a
 //! derive (`Event`, `Mailable`, `Queueable`), an impl (`ServiceProvider`,
-//! `Middleware`), or a function a route names as its handler. Every mark
+//! `Middleware`), a call (`with_services`), or a function a route names as its handler. Every mark
 //! in a `.rs` file under `src/` or `modules/*/src/` must sit in a file a recipe wrote for it,
 //! or in a file of Laravel's starter that has it. It fails:
 //!

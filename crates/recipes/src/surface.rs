@@ -182,6 +182,22 @@ fn asked(root: &Path, binary: &str, arguments: &[&str]) -> Result<String, Error>
         .map_err(|error| Error::Refused(format!("`{command}` printed what is not text: {error}")))
 }
 
+/// The console commands the app's committed surface names; none when the
+/// app has no surface yet.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the file cannot be read.
+pub(crate) fn known(root: &Path) -> Result<Vec<String>, Error> {
+    let text = engine::read(&root.join(FILE))?.unwrap_or_default();
+    let lines = text.lines().map(serde_json::from_str::<serde_json::Value>);
+    Ok(lines
+        .flatten()
+        .filter(|line| line.get("kind").and_then(|kind| kind.as_str()) == Some("command"))
+        .filter_map(|line| line.get("name")?.as_str().map(str::to_owned))
+        .collect())
+}
+
 /// The commands in `list`'s output: after the `Commands:` line, each line
 /// of two spaces, a name, spaces and a description. A group's heading has
 /// one space and no description.

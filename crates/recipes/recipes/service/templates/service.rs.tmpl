@@ -1,0 +1,12 @@
+//! The `{{ name }}` service. This file is the app's: `ignibyte make:service` wrote it once.
+
+use laravel::container::singleton;
+
+/// {{ about }}
+pub struct {{ name }};
+
+/// Builds the service, the first time something asks for `Inject<{{ name }}>`.
+#[singleton]
+async fn {{ file }}() -> laravel::Result<{{ name }}> {
+    Ok({{ name }})
+}

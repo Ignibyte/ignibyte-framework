@@ -18,7 +18,7 @@ use crate::support::Case;
 const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/handbuilt");
 
 /// The apps only recipes wrote.
-const GOLDENS: [&str; 3] = [
+const GOLDENS: [&str; 4] = [
     concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../recipes/recipes/crud/golden"
@@ -28,6 +28,10 @@ const GOLDENS: [&str; 3] = [
         "/../recipes/recipes/page/golden"
     ),
     support::MODULE,
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../recipes/recipes/service/golden"
+    ),
 ];
 
 #[test]
@@ -39,9 +43,9 @@ fn the_planted_hand_built_cases_are_each_named() -> Result<(), String> {
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.rule.name().to_owned()))
         .collect();
-    if marked.len() < 14 {
+    if marked.len() < 17 {
         return Err(format!(
-            "{PLANTED} holds {} marked lines; the fourteen planted cases (twelve `elsewhere`, two \
+            "{PLANTED} holds {} marked lines; the seventeen planted cases (fifteen `elsewhere`, two \
              `extra`) are gone",
             marked.len()
         ));
@@ -66,10 +70,12 @@ fn a_finding_names_the_command_that_makes_the_capability() -> Result<(), String>
          `ignibyte make:entity` makes one",
         "elsewhere src/http/handlers/hand.rs:4: a `handler` in a file no recipe wrote for one; \
          `ignibyte make:crud` or `ignibyte make:page` makes one",
-        "elsewhere src/jobs.rs:5: a `job` in a file no recipe wrote for one; no recipe makes \
-         one of the app's own yet",
+        "elsewhere src/jobs.rs:5: a `job` in a file no recipe wrote for one; `ignibyte \
+         make:job` makes one",
+        "elsewhere src/services/stripe.rs:7: a `service` in a file no recipe wrote for one; \
+         `ignibyte make:service` makes one",
         "extra src/http/middleware/mod.rs:8: a `middleware` more than Laravel's starter has in \
-         this file; no recipe makes one of the app's own yet",
+         this file; `ignibyte make:middleware` makes one",
     ] {
         if !lines.iter().any(|line| line == want) {
             return Err(format!("no finding reads `{want}`; they read {lines:#?}"));

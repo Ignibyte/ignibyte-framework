@@ -20,6 +20,7 @@ mod library;
 mod list;
 mod module;
 mod page;
+mod part;
 mod record;
 mod render;
 mod rules;

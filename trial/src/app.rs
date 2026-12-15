@@ -25,6 +25,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.prepend(crate::http::middleware::content_security_policy);
             middleware.web(|web| {
+                web.append(crate::http::middleware::server_timing::server_timing);
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });

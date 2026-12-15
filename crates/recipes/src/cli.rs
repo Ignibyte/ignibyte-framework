@@ -19,6 +19,7 @@ use crate::library;
 use crate::list::{self, List};
 use crate::module;
 use crate::page;
+use crate::part;
 use crate::shell;
 use crate::surface;
 
@@ -271,6 +272,16 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             one("about").unwrap_or_default(),
             mode,
         ),
+        "make:service" | "make:command" | "make:job" | "make:notification" | "make:middleware" => {
+            let arguments = part::Arguments {
+                name: one("name").unwrap_or_default(),
+                about: one("about").unwrap_or_default(),
+                command: one("command"),
+                on: one("on"),
+            };
+            let kind = name.strip_prefix("make:").unwrap_or(name);
+            part::make(&root, kind, &arguments, mode)
+        }
         "make:layout" => library::layout(
             &root,
             one("name").unwrap_or_default(),

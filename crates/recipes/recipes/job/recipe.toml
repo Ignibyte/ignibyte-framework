@@ -1,0 +1,62 @@
+# The `job` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "job"
+goal = "build"
+marks = ["job"]
+capability = "A queued job: work the app hands to `queue:work` with its fields, to run later and away from a request"
+command = "ignibyte make:job <Name>"
+about = "Make a queued job"
+golden = "crates/recipes/recipes/service/golden"
+pin = "crates/recipes/tests/pins/part.rs::the_five_part_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The job, in Pascal case; its file and its name on the queue are the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every part has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "parts/{{ file }}.job.toml"
+kind = "seam"
+note = "the job's spec: its `name`, and `about`, what it is for"
+
+[[output]]
+id = "file"
+path = "src/jobs/{{ file }}.rs"
+template = "job.rs.tmpl"
+kind = "seam"
+note = "the job's fields and its `handle`; its name on the queue is written out, so a queued job outlives a move of the file"
+
+[[output]]
+id = "module"
+path = "src/jobs/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the app's jobs, declared and named"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod jobs;"
+before = "pub mod listeners;"
+note = "the app declares its jobs"
+
+[[seam]]
+place = "src/jobs/<file>.rs"
+edit = "its fields, its options in `#[job(…)]` (`tries`, `backoff`, `timeout`), what `handle` takes (`Inject<T>`) and its body; code queues it with `.dispatch().await?`"
+
+[[detector]]
+path = "crates/gates/src/handbuilt/"
+rule = "the `detectors` lane: a job in a file this recipe did not write is `elsewhere`"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a file in `src/jobs/` or `parts/` that no recipe wrote is `unwritten`"

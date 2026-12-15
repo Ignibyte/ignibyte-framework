@@ -14,3 +14,7 @@ pub async fn example_middleware(request: Request, next: Next) -> Response {
 mod csp;
 pub use csp::content_security_policy;
 // @generated:end
+
+// @generated:begin ignibyte own-middleware
+pub mod server_timing;
+// @generated:end

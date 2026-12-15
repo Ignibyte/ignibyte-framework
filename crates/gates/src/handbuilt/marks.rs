@@ -8,7 +8,8 @@ use proc_macro2::TokenStream;
 use proc_macro2::TokenTree;
 
 /// An attribute's last path segment, and the capability it marks.
-const ATTRIBUTES: [(&str, &str); 13] = [
+const ATTRIBUTES: [(&str, &str); 15] = [
+    ("bind", "service"),
     ("command", "command"),
     ("event", "event"),
     ("factory", "factory"),
@@ -21,6 +22,7 @@ const ATTRIBUTES: [(&str, &str); 13] = [
     ("notification", "notification"),
     ("policy", "policy"),
     ("seeder", "seeder"),
+    ("singleton", "service"),
     ("workflow", "workflow"),
 ];
 
@@ -36,6 +38,9 @@ const IMPLS: [(&str, &str); 2] = [
     ("Middleware", "middleware"),
     ("ServiceProvider", "provider"),
 ];
+
+/// The method that registers services by hand, in `src/app.rs`.
+const SERVICES: &str = "with_services";
 
 /// A capability's mark in a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,7 +73,13 @@ impl Found {
         // Whether the tokens before were `#` or `#!`: a bracket group
         // after them is an attribute.
         let mut attribute = false;
+        // Whether the token before was a `.`: a name after it is a method.
+        let mut dot = false;
         for (at, tree) in trees.iter().enumerate() {
+            let method = std::mem::replace(
+                &mut dot,
+                matches!(tree, TokenTree::Punct(punct) if punct.as_char() == '.'),
+            );
             match tree {
                 TokenTree::Punct(punct) => {
                     attribute = punct.as_char() == '#' || (attribute && punct.as_char() == '!');
@@ -89,6 +100,11 @@ impl Found {
                         if let Some(TokenTree::Ident(name)) = rest.first() {
                             self.functions.push((name.to_string(), line));
                         }
+                    } else if method && ident == SERVICES {
+                        self.marks.push(Mark {
+                            name: "service",
+                            line,
+                        });
                     } else if ident == "impl"
                         && let Some(name) = implemented(rest)
                         && let Some((_, mark)) = IMPLS.iter().find(|(of, _)| *of == name)

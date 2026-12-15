@@ -1,0 +1,73 @@
+# The `notification` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "notification"
+goal = "build"
+marks = ["notification", "mailable"]
+capability = "A notification: one message to a user, sent by mail, with its data, its subject and its view"
+command = "ignibyte make:notification <Name>"
+about = "Make a notification, sent to a user by mail"
+golden = "crates/recipes/recipes/service/golden"
+pin = "crates/recipes/tests/pins/part.rs::the_five_part_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The notification, in Pascal case; its file is the snake case and its view the kebab case"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every part has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "parts/{{ file }}.notification.toml"
+kind = "seam"
+note = "the notification's spec: its `name`, and `about`, what it is for"
+
+[[output]]
+id = "file"
+path = "src/notifications/{{ file }}.rs"
+template = "notification.rs.tmpl"
+kind = "seam"
+note = "the notification, its `mail`, and the mail with its subject"
+
+[[output]]
+id = "view"
+path = "resources/views/mail/{{ kebab }}.html"
+template = "view.html.tmpl"
+kind = "seam"
+note = "the mail's view, in Laravel's mail layout; the plain text is made from it"
+
+[[output]]
+id = "module"
+path = "src/notifications/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the app's notifications, declared and named, and the address a `User` receives mail at"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod notifications;"
+before = "pub mod routes;"
+note = "the app declares its notifications"
+
+[[seam]]
+place = "src/notifications/<file>.rs"
+edit = "the notification's data, and the fields of its mail; code sends it with `notification::to(&user).queue(…)` or `.send(…)`"
+
+[[seam]]
+place = "resources/views/mail/<name>.html"
+edit = "the mail's body"
+
+[[detector]]
+path = "crates/gates/src/handbuilt/"
+rule = "the `detectors` lane: a notification in a file this recipe did not write is `elsewhere`"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a file in `src/notifications/` or `parts/` that no recipe wrote is `unwritten`"
