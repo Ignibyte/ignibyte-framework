@@ -56,6 +56,14 @@ export const KINDS: readonly Kind[] = [
     masked: (page) => [page.locator('[data-region="main"] [data-slot="card-description"]')],
   },
   {
+    name: 'page',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/reports');
+      await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
+    },
+  },
+  {
     name: 'list-empty',
     open: async (page) => {
       await signedIn(page);

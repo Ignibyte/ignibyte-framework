@@ -17,8 +17,9 @@ use crate::files;
 
 /// The folders the detector judges, relative to the root: the ones in which
 /// every file is a recipe's output.
-const FOLDERS: [&str; 6] = [
+const FOLDERS: [&str; 7] = [
     "entities",
+    "pages",
     "resources/js/components",
     "resources/js/crud",
     "resources/js/layouts",
@@ -34,7 +35,7 @@ const MARKERS: [&str; 3] = ["//", "#", "/*"];
 const HEADER: &str = " @generated";
 
 /// Judges every file in the folders only recipes write (`entities/`,
-/// `src/crud/`, and `components/`, `crud/`, `layouts/` and `pages/` under
+/// `pages/`, `src/crud/`, and `components/`, `crud/`, `layouts/` and `pages/` under
 /// `resources/js/`) of the app at `root` against the
 /// files the recipes write into it. Answers the findings in path order; an empty answer is a pass. A
 /// file whose name starts with `.` is not judged, but a folder's is walked.

@@ -30,4 +30,4 @@
 # "@generated": the catalog pin checks both.
 
 schema = "ignibyte-recipes/1"
-folders = ["entity", "shell", "crud"]
+folders = ["entity", "shell", "crud", "page"]

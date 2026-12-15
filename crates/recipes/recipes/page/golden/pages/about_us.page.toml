@@ -1,0 +1,4 @@
+name = "AboutUs"
+path = "/about-us"
+label = "About us"
+access = "anyone"

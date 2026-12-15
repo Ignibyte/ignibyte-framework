@@ -18,6 +18,7 @@ use crate::entity::emit::Tables;
 pub(crate) use crate::entity::emit::enum_name;
 pub(crate) use crate::entity::spec::{Arguments, Field, Spec, Type};
 use crate::error::Error;
+use crate::page;
 use crate::render;
 use crate::rules;
 use crate::shell;
@@ -196,12 +197,17 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
     }
 }
 
-/// Everything the three recipes keep current in the app at `root`: each
-/// spec's generated files, then the shell's and each crud's outputs.
+/// Everything the recipes keep current in the app at `root`: each spec's
+/// generated files, then the shell's, each crud's and each page's outputs.
 fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = generated(recipe, entities)?;
     plan.extend(shell::current(root)?);
     plan.extend(crud::current(root, &listed(entities))?);
+    let tables: Vec<String> = entities
+        .iter()
+        .map(|entity| entity.spec.table.clone())
+        .collect();
+    plan.extend(page::current(root, &tables)?);
     Ok(plan)
 }
 
@@ -248,6 +254,18 @@ pub(crate) fn specs(root: &Path) -> Result<Vec<(String, Spec)>, Error> {
     Ok(load(root)?
         .into_iter()
         .map(|entity| (entity.path, entity.spec))
+        .collect())
+}
+
+/// The table of every entity in the app.
+///
+/// # Errors
+///
+/// What [`load`] returns.
+pub(crate) fn table_names(root: &Path) -> Result<Vec<String>, Error> {
+    Ok(load(root)?
+        .into_iter()
+        .map(|entity| entity.spec.table)
         .collect())
 }
 

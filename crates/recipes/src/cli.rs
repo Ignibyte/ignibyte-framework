@@ -12,6 +12,7 @@ use crate::crud;
 use crate::engine::Mode;
 use crate::entity;
 use crate::error::Error;
+use crate::page;
 use crate::shell;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
@@ -167,6 +168,15 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "regenerate" => entity::regenerate(&root, given.get_flag("allow-drop"), one("at"), mode),
         "make:shell" => shell::make(&root, mode),
         "make:crud" => crud::make(&root, one("entity").unwrap_or_default(), mode),
+        "make:page" => {
+            let arguments = page::Arguments {
+                name: one("name").unwrap_or_default(),
+                path: one("path"),
+                label: one("label"),
+                access: one("access"),
+            };
+            page::make(&root, &arguments, &entity::table_names(&root)?, mode)
+        }
         "make:entity" => {
             let (fields, indexes, uniques) = (many("field"), many("index"), many("unique"));
             let arguments = entity::Arguments {

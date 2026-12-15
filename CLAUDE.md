@@ -173,10 +173,19 @@ directory, or on `--root <dir>`.
   types (`resources/js/crud/<name>.ts`) are generated. It refuses an
   entity with no `owner`, or with a `datetime`, `json` or non-owner
   reference field.
+- `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
+  user|anyone]` writes a page of the app's own. Its spec
+  (`pages/<name>.page.toml`), its handler
+  (`src/http/handlers/<name>.rs`) and its React page
+  (`resources/js/pages/<Name>.tsx`) are seams. Its route and its nav link
+  (`src/routes/pages.rs`) are generated from every spec in `pages/`. It
+  refuses a path with a parameter, a path the shell, another page or an
+  entity's table has, and a file that exists.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
-  included once the layout exists and each crud's once its
-  `src/crud/<name>.rs` exists. `--check` writes nothing and exits 1,
+  included once the layout exists, each crud's once its
+  `src/crud/<name>.rs` exists, and the pages' once `pages/` holds a
+  spec. `--check` writes nothing and exits 1,
   naming what is behind.
 - `--dry-run [--json]` on either prints the writes and makes none.
 
@@ -209,7 +218,7 @@ documents the fields, and `build.rs` embeds them.
   `unreachable(field.type)`: a new type in
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
 - A page comes from a recipe, never by hand. The scaffold detector names
-  a file no recipe wrote under `entities/`, `src/crud/` or
+  a file no recipe wrote under `entities/`, `pages/`, `src/crud/` or
   `resources/js/{pages,components,layouts,crud}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. The lint holds a page to
   the page rules: imports only from `@inertiajs/react`,
@@ -226,8 +235,13 @@ documents the fields, and `build.rs` embeds them.
 - A migration is written once. Never edit one that exists: change the spec.
 - The trial's `Note` and `Sample` are the two commands in
   `crates/recipes/tests/pins/golden.rs`, and its `Task` the one in
-  `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note` and
-  `make:crud Task`.
+  `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note`,
+  `make:crud Task` and `make:page Reports`.
+- The nav has two props: `nav`, the cruds' lists, and `pages`, the
+  app's own pages for a signed-in user. The layout renders one after the
+  other. A page for anyone has no link.
+- A page's title is in its TSX seam; `label` in its spec is the nav
+  link's text.
 
 ## Rules a session keeps
 

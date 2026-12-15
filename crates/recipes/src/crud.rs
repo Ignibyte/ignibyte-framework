@@ -282,7 +282,12 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
 
 /// One output rendered from its template with `context`, a Rust file
 /// through rustfmt.
-fn rendered(
+///
+/// # Errors
+///
+/// What [`render::path`], [`render::template`] and [`render::rustfmt`]
+/// return.
+pub(crate) fn rendered(
     recipe: &Recipe,
     output: &Output,
     names: &[(&str, &str)],

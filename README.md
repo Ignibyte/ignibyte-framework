@@ -31,9 +31,10 @@ Bootstrapped on 2026-12-05. This repository has its own build workflow:
 built by using it, and records what it saw. The gate is `bin/gate.sh`, and
 the guard is `.claude/hooks/guard.py`.
 
-The trial is under way (`docs/planning/roadmap.md`). The recipe engine and
-three recipes are in: `ignibyte make:entity`, `ignibyte make:shell` and
-`ignibyte make:crud`. So are the first detectors (`ignibyte-gates`) and the
+The trial is done and the layer is under way (`docs/planning/roadmap.md`,
+Phase 2). The recipe engine and four recipes are in: `ignibyte
+make:entity`, `ignibyte make:shell`, `ignibyte make:crud` and `ignibyte
+make:page`. So are the first detectors (`ignibyte-gates`) and the
 rules a page is held to. The trial's exit review is
 `docs/planning/research/trial-exit.md`. Start a session with
 `docs/planning/handoff.md`.
@@ -47,6 +48,7 @@ ignibyte make:entity Note --field title:string --field body:text \
     --field owner:reference:User --owner owner
 ignibyte make:shell            # once: sign-in, the layout, the library
 ignibyte make:crud Note        # the entity's list, show, create, edit, delete
+ignibyte make:page Reports     # a page of the app's own, at /reports
 ignibyte regenerate            # after an edit to a spec
 ignibyte regenerate --check    # exits 1 and names each file that is behind
 ```
@@ -78,6 +80,15 @@ It also writes the home and error pages, and the rules every page under
 `vite.config.ts`): a page imports only Inertia, the library, a layout, its
 crud's file and the generated types, renders no HTML element, and passes no
 `className` or `style`. A page comes from a recipe, never by hand.
+
+`ignibyte make:page <Name>` gives the app a page of its own, for a
+signed-in user or, with `--access anyone`, for anyone. It writes the
+page's spec (`pages/<name>.page.toml`: its path, its nav label and who may
+open it), a handler and a React page, all three the app's, written once.
+The route and the nav link are generated from the specs
+(`src/routes/pages.rs`): edit a spec, then `ignibyte regenerate`.
+`--path` and `--label` set the path and the label; they default to the
+name in kebab case and in words.
 
 `ignibyte make:crud <Entity>` writes an entity's list, show, create, edit
 and delete for the user who owns each row, in two halves.

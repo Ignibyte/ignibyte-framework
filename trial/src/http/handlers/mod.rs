@@ -9,3 +9,7 @@ pub mod auth;
 pub mod notes;
 pub mod tasks;
 // @generated:end
+
+// @generated:begin ignibyte pages
+pub mod reports;
+// @generated:end

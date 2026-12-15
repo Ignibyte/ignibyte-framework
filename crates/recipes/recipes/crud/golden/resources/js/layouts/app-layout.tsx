@@ -18,7 +18,7 @@ interface Props {
 }
 
 export default function AppLayout({ title, actions, children }: Props) {
-    const { name, auth, nav } = usePage<SharedProps>().props;
+    const { name, auth, nav, pages } = usePage<SharedProps>().props;
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -45,7 +45,7 @@ export default function AppLayout({ title, actions, children }: Props) {
             <nav data-region={region('nav')} aria-label="Main" className="flex gap-4 border-b px-6 py-2 text-sm">
                 <Link href="/">Home</Link>
                 {auth.user
-                    ? (nav ?? []).map((item) => (
+                    ? [...(nav ?? []), ...(pages ?? [])].map((item) => (
                           <Link key={item.href} href={item.href}>
                               {item.label}
                           </Link>

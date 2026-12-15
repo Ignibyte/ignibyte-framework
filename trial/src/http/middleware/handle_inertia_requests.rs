@@ -6,6 +6,7 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         Ok(props! {
+            pages => crate::routes::pages::nav(),
             nav => crate::crud::nav(),
             auth => crate::http::handlers::auth::shared(request).await?,
             name => laravel::config().app.name.clone(),

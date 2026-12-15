@@ -1,0 +1,4 @@
+name = "Reports"
+path = "/reports"
+label = "Reports"
+access = "user"

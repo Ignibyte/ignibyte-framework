@@ -10,7 +10,7 @@ pub enum Error {
     /// The command refuses what it was asked, for the reason given. Nothing
     /// was written.
     Refused(String),
-    /// One or more entity specs are refused, one line each. Nothing was
+    /// One or more specs, an entity's or a page's, are refused, one line each. Nothing was
     /// written.
     Specs(Vec<String>),
     /// `regenerate --check` found files that differ from what the recipes
@@ -40,7 +40,7 @@ impl fmt::Display for Error {
         match self {
             Self::Refused(reason) | Self::Recipe(reason) => f.write_str(reason),
             Self::Specs(lines) => {
-                write!(f, "an entity spec is refused:\n  {}", lines.join("\n  "))
+                write!(f, "a spec is refused:\n  {}", lines.join("\n  "))
             }
             Self::Drift(lines) => write!(
                 f,
