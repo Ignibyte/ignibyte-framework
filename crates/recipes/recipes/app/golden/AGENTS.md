@@ -12,6 +12,7 @@ This app grows through `ignibyte`, and this section comes before the rest of thi
 - The hooks refuse a write the phase does not allow, and a commit no completed run made. The reason names the way on. Do not look for a way round.
 - A file that measures the app, such as `package.json`, `Cargo.toml` or this one, changes only in a run whose spec names it: `--ruler <path>`.
 - Build a capability with its command, never by hand: `ignibyte --help` lists them. Then edit only the files the command calls a `seam`.
+- A page may begin as a draft in `vibe/`, built with any markup, which needs no run. The skills `vibe-page` and `vibe-intake` say how one is written and how it becomes a page.
 - Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
 - After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.
 - Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it.

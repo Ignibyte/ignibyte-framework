@@ -228,7 +228,7 @@ directory, or on `--root <dir>`.
   for a class), pure text to text: a new rule goes in `golden/Everything.tsx`,
   a new refusal in `planted/`, then `just goldens`. The page's spec gets `vibe`,
   the draft's hash. Remove the page's React file to have it made again; its
-  spec and handler stay. A draft is `Area::Draft`: no run, no lint, no build.
+  spec, its handler and each component whose file is there stay. A draft is `Area::Draft`: no run, no lint, no build.
 - `ignibyte vibe likeness [<Name>]` holds each page whose spec has `vibe` to its
   draft. `crates/recipes/src/likeness/` is the harness, written into the app's
   `target/likeness/` on each run: it draws both sides and measures them
@@ -303,7 +303,8 @@ directory, or on `--root <dir>`.
   why none; complete, the spec done and code's checks again. Each step is a
   line of `runs/<name>.run.jsonl`, chained by hash.
 - `ignibyte make:workflow` writes `.claude/settings.json` and
-  `.codex/hooks.json`, both generated; `ignibyte new` runs it, and the trial
+  `.codex/hooks.json`, and the skills `vibe-page` and `vibe-intake` in
+  `.claude/skills/` and `.agents/skills/`, all generated; `ignibyte new` runs it, and the trial
   has none. Each hook calls `ignibyte wf guard`, which answers 0 or 2: only
   exit 2 refuses a call in either client. What a path is to a run, and the
   phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).

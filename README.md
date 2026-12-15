@@ -168,6 +168,13 @@ other. Colors are not compared: the page has the app's. `ignibyte check` runs
 it. A page that has moved on to its own data leaves its draft behind: take
 `vibe` out of its spec.
 
+Every new app has two skills for this, the same for Claude Code and for Codex.
+`vibe-page` is for whoever builds the page: write the draft, run `ignibyte vibe
+check`, open a pull request with the draft alone. `vibe-intake` is for whoever
+takes it in: a run in which the page gets its capability, its scenario and its
+likeness check. `bin/new-app.sh` works both in a fresh app on every full gate,
+with the two drafts in `crates/vibe/golden/`.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may

@@ -2,7 +2,7 @@
 # =============================================================================
 # bin/new-app.sh — an app made and grown by recipes alone (the gate's `app` lane).
 # =============================================================================
-# The exits of Phases 2 and 3, and a run of Phase 4's engine, worked on every full gate:
+# The exits of Phases 2, 3 and 6, and a run of Phase 4's engine, worked on every full gate:
 # 1. `ignibyte new` makes an app from Laravel's starter at the pin;
 # 2. recipes grow it, and `ignibyte check` in it is green;
 # 3. before its product model is written, and with a route or a deleted
@@ -11,7 +11,9 @@
 #    where it should be, and its record is refused once it is tampered with;
 #    the hooks of both clients, run as a client runs them, refuse a write and a
 #    commit out of turn, and the wall a commit made past them;
-# 5. a model written by hand turns `ignibyte check` red, and so does a service.
+# 5. two pages built by hand are taken in as drafts, rebuilt, stamped and held to
+#    their drafts, and one changed after is refused (Phase 6's exit);
+# 6. a model written by hand turns `ignibyte check` red, and so does a service.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -146,7 +148,9 @@ path = f"tests/product/{capability}/{scenario}.spec.ts"
 text = open(path).read()
 for body in bodies:
     text = text.replace(", unwritten]", f", async ({{ page }}) => {{\n{body}\n}}]", 1)
-text = text.replace("import { scenario, unwritten } from '../scenario';", "import { expect } from '@playwright/test';\n\nimport { createUser, signIn } from '../app';\nimport { scenario } from '../scenario';")
+text = text.replace("import { scenario, unwritten } from '../scenario';", "import { expect } from '@playwright/test';\n\nUSEDimport { scenario } from '../scenario';")
+used = [name for name in ("createUser", "signIn") if f"{name}(" in text]
+text = text.replace("USED", f"import {{ {', '.join(used)} }} from '../app';\n" if used else "")
 text = text.replace("Write what each step does in place of `unwritten`; the names are the model's.", "")
 open(path, "w").write(text)
 PY
@@ -330,6 +334,49 @@ sed 's/a comment came after it/nothing came after it/' "$home/record" > "$record
 broken "a line edited" "is not what the engine wrote there"
 "$ignibyte" wf status
 
+# Phase 6's exit: two pages built by hand go in as drafts, with no run open, and
+# come out as the app's, rebuilt, stamped and alike. The skills `vibe-page` and
+# `vibe-intake` give these steps.
+for skill in .claude/skills/vibe-page .claude/skills/vibe-intake .agents/skills/vibe-page .agents/skills/vibe-intake; do
+    git ls-files --error-unmatch "$skill/SKILL.md"
+done
+for page in Pricing Activity; do
+    "$ignibyte" make:vibe "$page" --from "$root/crates/vibe/golden/$page.tsx"
+done
+"$ignibyte" vibe check
+git add vibe
+asked 0 "" "$with" Bash '{"command": "git commit -m drafts"}'
+saved "Two pages, as drafts"
+"$ignibyte" wf wall
+"$ignibyte" wf start take-drafts
+"$ignibyte" make:capability compare-plans --about "Say what each plan costs, and what the team did." \
+    --actor anyone --use page:Pricing --use page:Activity \
+    --starts /pricing --step "open what the team did" --outcome "it is titled Activity"
+"$ignibyte" make:spec take-drafts --intent "A visitor compares the plans." --capability compare-plans \
+    --recipe "make:page Pricing --vibe" --recipe "make:page Activity --vibe"
+"$ignibyte" wf pass
+"$ignibyte" make:page Pricing --vibe --access anyone
+"$ignibyte" make:page Activity --vibe --access anyone
+prove compare-plans compare-plans "await page.goto('/pricing');" "await page.goto('/activity');" \
+    "await expect(page.getByRole('heading', { level: 1, name: 'Activity' })).toBeVisible();"
+npx --no-install vp check --fix >/dev/null
+cargo build --quiet
+"$ignibyte" surface
+grep '^vibe = "sha256:' pages/pricing.page.toml pages/activity.page.toml
+"$ignibyte" vibe likeness
+sed -i.bak 's/<Grid columns={3}/<Grid columns={2}/' resources/js/pages/Pricing.tsx
+rm resources/js/pages/Pricing.tsx.bak
+held "a page that is not like its draft" "check:likeness is red"
+rm resources/js/pages/Pricing.tsx
+"$ignibyte" make:page Pricing --vibe
+"$ignibyte" wf pass
+"$ignibyte" wf pass
+printf '\nThe plans are compared on their own page.\n' >> README.md
+"$ignibyte" wf pass
+"$ignibyte" wf pass
+saved "Say what each plan costs"
+"$ignibyte" wf wall --since HEAD~1
+
 # What the app has and what makes one, from the surface just written.
 "$ignibyte" find invoice --kind entity
 "$ignibyte" find "queued job" --kind recipe
@@ -357,4 +404,4 @@ planted=src/hand.rs
 printf 'use laravel::container::singleton;\n\npub struct Hand;\n\n#[singleton]\nasync fn hand() -> laravel::Result<Hand> {\n    Ok(Hand)\n}\n' > "$planted"
 refused service "$planted" "elsewhere $planted:5: a \`service\` in a file no recipe wrote for one; \`ignibyte make:service\` makes one"
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, a hand-written model and service refused"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in and matched, a hand-written model and service refused"

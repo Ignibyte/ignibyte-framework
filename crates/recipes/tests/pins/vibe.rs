@@ -119,3 +119,26 @@ fn a_page_is_made_again_once_its_file_is_removed() -> Result<(), String> {
     }
     support::done(&app, &["regenerate", "--check"]).map(|_| ())
 }
+
+#[test]
+fn a_component_that_is_kept_is_told() -> Result<(), String> {
+    let app = support::scratch("vibe-kept", &golden())?;
+    let component = "resources/js/components/app/week-bars.tsx";
+    let page = app.join("resources/js/pages/Overview.tsx");
+    let remove = |path: &Path| {
+        fs::remove_file(path).map_err(|error| format!("cannot remove {}: {error}", path.display()))
+    };
+    let kept = format!("kept {component}; remove it to have it made again from the draft");
+    remove(&page)?;
+    let said = support::done(&app, &["make:page", "Overview", "--vibe"])?.stdout;
+    if !said.contains(&kept) {
+        return Err(format!("`{kept}` is not told: {said}"));
+    }
+    remove(&page)?;
+    remove(&app.join(component))?;
+    let said = support::done(&app, &["make:page", "Overview", "--vibe"])?.stdout;
+    if said.contains("kept ") || !app.join(component).is_file() {
+        return Err(format!("`{component}` was not made again: {said}"));
+    }
+    Ok(())
+}

@@ -10,8 +10,12 @@ use crate::support;
 
 /// The files the recipe edits, and those it and the workflow recipe write, which its golden
 /// holds.
-const EDITED: [&str; 11] = [
+const EDITED: [&str; 15] = [
+    ".agents/skills/vibe-intake/SKILL.md",
+    ".agents/skills/vibe-page/SKILL.md",
     ".claude/settings.json",
+    ".claude/skills/vibe-intake/SKILL.md",
+    ".claude/skills/vibe-page/SKILL.md",
     ".codex/hooks.json",
     ".env.example",
     ".gitignore",

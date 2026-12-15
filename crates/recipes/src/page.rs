@@ -317,6 +317,7 @@ fn made_again(
         .into_iter()
         .find(|(_, spec)| spec.name == arguments.name && spec.vibe.is_some());
     let parts = library::lifted(&rebuilt.parts, arguments.name)?;
+    let components: Vec<String> = parts.iter().map(|part| part.path.clone()).collect();
     let mut plan = if let Some((at, spec)) = before {
         absent(root, &spec, &["page"])?;
         let text = engine::read(&root.join(&at))?.unwrap_or_default();
@@ -355,15 +356,24 @@ fn made_again(
         planned.text.clone_from(&rebuilt.page);
     }
     let mut written = Vec::new();
+    let mut kept = Vec::new();
     for planned in &plan {
-        let react = planned.kind == Kind::Seam && planned.path.starts_with("resources/js/");
-        if react && engine::read(&root.join(&planned.path))?.is_none() {
+        if planned.kind != Kind::Seam || !planned.path.starts_with("resources/js/") {
+            continue;
+        }
+        if engine::read(&root.join(&planned.path))?.is_none() {
             written.push(planned.path.clone());
+        } else if components.contains(&planned.path) {
+            kept.push(format!(
+                "kept {}; remove it to have it made again from the draft",
+                planned.path
+            ));
         }
     }
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
         vibe::formatted(root, &written)?;
+        lines.extend(kept);
         lines.extend(vibe::told(&vibe::path(arguments.name), &rebuilt.lost));
     }
     Ok(lines)
