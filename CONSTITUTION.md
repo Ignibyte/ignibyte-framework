@@ -121,7 +121,7 @@ its own that this one ignores.
 | Surface | Location |
 |---|---|
 | Where a session starts | `docs/planning/handoff.md` |
-| Concepts, phases and size budget | `docs/planning/roadmap.md` |
+| Concepts and phases | `docs/planning/roadmap.md` |
 | Decisions, dated | `docs/planning/plan.md` |
 | Tickets | `docs/planning/tickets/` (`INDEX.md` is the board) |
 | Pipeline specs and notes | `docs/planning/pipeline/{queued,active,completed}/` |
@@ -157,12 +157,10 @@ Laravel Rust has no generators but `make:migration`. Its skills stay in an
 app, and Ignibyte's pack puts one rule above them: build through
 `ignibyte make:*`, never by hand.
 
-## §21 — Size budget (binding)
+## §21 — Size (withdrawn 2026-12-15)
 
-The budget is recorded in `roadmap.md` and measured at each phase's last
-ticket. A phase that crosses its budget stops and asks the operator before
-the next ticket. Tooling may not outgrow what it checks. Rustal reached 124k
-lines of Rust; Ignibyte exists to be smaller.
+There is no size budget: the operator withdrew it (`plan.md`). The number is
+kept, because sections are stable anchors.
 
 ---
 

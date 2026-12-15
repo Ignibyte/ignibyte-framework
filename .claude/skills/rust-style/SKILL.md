@@ -1,51 +1,47 @@
 ---
 name: rust-style
-description: Rust style rules for Ignibyte Framework, carried from Rustal, from Google's Rust style guide under the constitution. Load before writing, editing or reviewing any `.rs` file, a recipe generator or template that emits Rust, or a recipe's golden output, and before any code review of Rust.
+description: Rust style rules for Ignibyte Framework, from Google's Rust style guide and BeautifulRust, under the constitution. Load before writing, editing or reviewing any `.rs` file, a recipe generator or template that emits Rust, or a recipe's golden output, and before any code review of Rust.
 ---
 
-> **Carried from Rustal (2026-12-05).** The general rules hold as written.
-> The rules on recipes and generated code (RS-10, RS-16, RS-72) name
-> Ignibyte since TICKET-003. Read any other rule that names Rustal's own
-> framework (`rustal::*`, `framework/`, SeaORM, `rustal new`) against
-> Ignibyte:
-> - the framework is Laravel Rust;
-> - the commands are `ignibyte make:*`;
-> - the constitution sections are Ignibyte's.
+# Rust style for Ignibyte
 
-# Rust style for Rustal
-
-For the agent building the Rustal framework and the agent building a site
-with it (an app `rustal new` creates). Each rule is one checkable imperative.
+For the agent that builds Ignibyte's core and the one that builds an app with
+it. Each rule is one checkable imperative. To review code, load `rust-review`
+too: it says how, and this says against what.
 
 **Precedence, strictly:**
 
-1. The repository's `CONSTITUTION.md` and workspace config (`Cargo.toml`,
-   `clippy.toml`, `rustfmt.toml`, `.semgrep.yml`, `bin/gate.sh`).
+1. `CONSTITUTION.md` and the workspace config (`Cargo.toml`, `clippy.toml`,
+   `rustfmt.toml`, `bin/gate.sh`).
 2. Google's Rust style guide.
 3. BeautifulRust, only for the additions tagged `[BR-n]` below.
 
 When this file and the gate disagree, the gate wins. Say so in your report.
 
 **Tags.** `[G-nn]` is a Google rule, `[BR-n]` a BeautifulRust addition, `[§n]`
-a constitution section, `[Cargo.toml]` or `[.semgrep.yml]` workspace config.
-A marker says a tool already enforces the rule, so you need not check it by
-hand: `(fmt)` rustfmt, `(clippy: lint)` a clippy lint that gate:2 fails on,
-`(rustc: lint)`, `(semgrep: id)`, `(gate:N)`. A rule with no marker is yours
-to check. `checklist.md` beside this file is the audit form of the same rules.
+a constitution section, `[Cargo.toml]` the workspace config. A marker says a
+tool already enforces the rule here, so you need not check it by hand: `(fmt)`
+rustfmt, `(clippy: lint)`, `(rustc: lint)`, or `(ignibyte-gates: detector)`.
+A rule with no marker is yours to check. `checklist.md` beside this file is
+the audit form of the same rules.
+
+**The trial and an app** are packages of their own, outside this workspace's
+lint table. A `clippy` marker for a lint that is off by default does not hold
+there: check by hand.
 
 ## Tools and the public rules
 
 - **RS-01** Follow the Rust Style Guide and the Rust API Guidelines wherever
   this file is silent. [G-01]
-- **RS-02** Treat `framework/` (the `rustal` crate) as library code, where the
-  API rules bind. Module crates, the site binary, the `rustal` CLI (`cli/`),
-  the `gates` crate and a site's crates are application code, where they are
-  strong recommendations. [G-02, G-03]
+- **RS-02** Treat every crate here, and an app, as application code: nothing is
+  published. Google's API rules are strong recommendations there. They bind on
+  what another crate calls, such as `ignibyte_recipes::written` from the gates.
+  [G-02, G-03]
 - **RS-03** In application code, write what the ticket needs: no generic
   parameter, trait or option for a caller that does not exist. [G-04]
 - **RS-04** Add no suppression: no `#[allow]`, `#[expect]`, `#[ignore]`,
-  `#[cfg_attr(.., allow(..))]`, `#[rustfmt::skip]`, `nosemgrep` or
-  `gitleaks:allow`. Fix the source. (gate:9) [§0, §15]
+  `#[rustfmt::skip]` or `gitleaks:allow`. Fix the source.
+  (clippy: allow_attributes, for `#[allow]`; the rest by hand) [§0, §15]
 - **RS-05** Set lint levels only in `[workspace.lints]`, inherited by
   `[lints] workspace = true`; never `#![deny(..)]` in source. [BR-5, BR-6]
 - **RS-06** Add a dependency to `[workspace.dependencies]` and name it with
@@ -68,14 +64,14 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   braces. rustfmt cannot do this here, because `imports_granularity` is
   unstable and `rustfmt.toml` holds stable options only. [G-11]
   ```rust
-  use sea_orm::sqlx;                  // good
-  use sea_orm::{DbErr, RuntimeErr};   // good
-  use sea_orm::{DbErr, sqlx::Error};  // bad: two modules in one statement
+  use crate::entity::{self, Spec};         // good
+  use std::path::{Path, PathBuf};          // good
+  use std::{fs, path::Path};               // bad: two modules in one statement
   ```
 - **RS-13** Import a trait inside the function that uses it, unless the whole
   file uses it. [G-12]
 - **RS-14** Call another module's free function through its module name:
-  `mem::take(name)`, `asset::fork(catalog, app)`, not a bare `take(name)`.
+  `mem::take(name)`, `entity::specs(root)`, not a bare `take(name)`.
   [G-13]
 - **RS-15** Import types and traits and use them unqualified. Qualify a name
   that would be ambiguous (`io::Error`, `fmt::Result`) or rename it
@@ -83,13 +79,13 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-16** Never edit a file marked `// @generated`. Change its source and run
   `ignibyte regenerate`. Build a capability with its `ignibyte make:*` command and
   edit only its seams; fix a generator, never its output. [§20]
-- **RS-17** Write no HTML in Rust. Markup lives only in `themes/<theme>/`, as
-  askama templates; a module builds components. [§14]
-- **RS-18** Build an HTTP response only in `framework/`. A kind answers its
-  response enum (`PageResponse`, `ApiResponse`).
-  (semgrep: rustal-responses-in-framework-only) [§14]
-- **RS-19** Read and write only the module's own tables, through its
-  repositories. Only a repository's `try_new` gets the connection. [§14]
+- **RS-17** Write no HTML in Rust. A page is React in `resources/js/`, made by
+  its recipe; a mail is a view in `resources/views/`.
+  (ignibyte-gates: markup) [§14]
+- **RS-18** Answer a request with the framework's own types (`Page`,
+  `Redirect`, `laravel::Result`). Build no response by hand. [§14]
+- **RS-19** Read and write only the module's own tables, through its models,
+  and write no raw SQL. (ignibyte-gates: data) [§14]
 - **RS-20** Give an item the narrowest visibility that works: private, then
   `pub(super)`, `pub(crate)`, `pub`. Keep fields private unless the struct is
   plain data. [BR-37]
@@ -102,7 +98,7 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   `"\u{200D}"`. (clippy: invisible_characters) [G-17]
 - **RS-23** Never skip formatting, not for alignment and not for generated
   code: a generator emits code that rustfmt leaves unchanged.
-  (gate:9; gate:3's recipe pins for generated code) [§0, replaces G-18]
+  (the recipe pins, for generated code) [§0, replaces G-18]
 
 ## Ownership and borrowing
 
@@ -121,22 +117,21 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-27** Take `&str`, `&[T]`, `&T` and `Option<&T>`, not `&String`,
   `&Vec<T>`, `&Box<T>` and `&Option<T>`. (clippy: ptr_arg, borrowed_box;
   `&Option<T>` by hand) [G-21]
-- **RS-28** From `framework/`, return `impl Iterator` (or a named iterator)
+- **RS-28** From an API another crate calls, return `impl Iterator` (or a named iterator)
   when callers only iterate. Return `Vec<T>` when callers need it owned, when
   the code builds one anyway, or in application code where it is simpler.
   [G-22]
-- **RS-29** In `framework/`, take `impl IntoIterator<Item = T>` when the
-  function only iterates (`CommandResult::done`). Application code may take
-  `&[T]`. [G-23]
-- **RS-30** Use an `impl Into<T>` parameter only in `framework/` where call-site
-  ease matters (`Document::text`); application code almost never. [G-24]
+- **RS-29** In an API another crate calls, take `impl IntoIterator<Item = T>`
+  when the function only iterates. Application code may take `&[T]`. [G-23]
+- **RS-30** Use an `impl Into<T>` parameter only in a published API where
+  call-site ease matters; application code almost never. [G-24]
 - **RS-31** Use an enum, not a `bool`, for a parameter whose meaning is not
   obvious at the call site. For a `bool` you keep, name it in a comment at the
   call. [G-25, G-26]
   ```rust
-  Failure::new(true, cause)                   // bad: true what?
-  Failure::new(Reach::Unreachable, cause)     // good
-  Failure::new(/* unreachable */ true, cause) // acceptable
+  entity::make(&root, &arguments, true)            // bad: true what?
+  entity::make(&root, &arguments, Mode::DryRun)    // good
+  regenerate(&root, /* allow_drop */ true, mode)   // acceptable
   ```
 - **RS-32** Return several values as a tuple or a struct, never through `&mut`
   out-parameters. A caller-owned buffer is the exception. [BR-11]
@@ -151,14 +146,15 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-35** Never call `unwrap()` or `expect()`, in shipped code or in a pin.
   Return the error, or match on the value. (clippy: unwrap_used, expect_used)
   [§14, replaces G-88]
-- **RS-36** Report a broken invariant as an error too: Rustal uses the form of
-  G-27 that avoids panics. Write no `panic!`, `unreachable!`, `todo!`,
-  `unimplemented!` or `assert!` on a path that input can reach, and index with
-  `.get()` when the index comes from outside. Never wrap a fallible value in
-  `unwrap_or_else(|| panic!(..))` to get past RS-35. [G-27, §14, §15]
+- **RS-36** Report a broken invariant as an error too. Write no `panic!`,
+  `unreachable!`, `todo!`, `unimplemented!` or `assert!`, and slice and index
+  with `.get()`. Never wrap a fallible value in
+  `unwrap_or_else(|| panic!(..))` to get past RS-35.
+  (clippy: panic, unreachable, todo, unimplemented, indexing_slicing,
+  string_slice; `assert!` by hand) [G-27, §14, §15]
   ```rust
-  let at = self.names.iter().position(|declared| *declared == name)?;      // good
-  let at = names.iter().position(|n| *n == name).unwrap_or_else(|| panic!()); // bad
+  let after = text.get(at + 1..).unwrap_or_default(); // good
+  let after = &text[at + 1..];                        // bad
   ```
 - **RS-37** Use `Option` for absence, never a sentinel such as `-1`, `0` or
   `""`. [BR-24]
@@ -169,7 +165,7 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   stop. Name the path, key or value at fault, and never a secret or a URL with
   its password: `"cannot read {path}: {source}"`. [BR-48, §14]
 - **RS-40** Implement `From<Upstream>` for an error so `?` converts it
-  (`impl From<DbErr> for Failure`). Use `map_err` to add context or for a
+  (`impl From<io::Error> for ConfigError`). Use `map_err` to add context or for a
   one-off. [BR-48]
 - **RS-41** End the process by returning `ExitCode` from `main`, never with
   `std::process::exit`. (clippy: disallowed_methods) [clippy.toml]
@@ -189,24 +185,24 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 
 ## Traits
 
-- **RS-46** In `framework/`, derive `Debug` on every public type, plus the
-  traits a caller will plausibly need. In modules and sites, add an impl when
-  code needs it. [G-30, BR-27]
+- **RS-46** Derive `Debug` on every type another crate can name, plus the
+  traits a caller will plausibly need. In an app, add an impl when code needs
+  it. (rustc: missing_debug_implementations) [G-30, BR-27]
 - **RS-47** Hand-write `Debug` for a type that holds a secret so that it prints
-  no part of it (`AppSecret(..)`), and do not implement `Clone` on it.
+  no part of it (`SignIn`'s password), and do not implement `Clone` on it.
   [BR-27, §14]
 - **RS-48** Implement the std trait when a method does its job: `impl FromStr`,
   not an inherent `from_str`. Keeping both is fine.
   (clippy: should_implement_trait, for its fixed list) [G-31]
 - **RS-49** Derive what a `#[derive]` can produce; write no such impl by hand.
   (clippy: derivable_impls, for `Default`) [G-32]
-- **RS-50** In `framework/`, prefer generic parameters (`P: Page`,
-  `impl Trait`) to `dyn Trait`, unless code size matters. [G-33]
+- **RS-50** Prefer generic parameters (`P: Page`, `impl Trait`) to
+  `dyn Trait`, unless code size matters. [G-33]
 - **RS-51** Define a trait only for generic code, for `impl Trait` or
   `dyn Trait`, or as an extension trait. Never use a trait only to group
   methods. [G-34, G-35]
 - **RS-52** Name an extension trait `…Ext`, and define it in the crate that
-  owns the extended type, unless it is a framework-wide helper.
+  owns the extended type.
   [G-36, G-37, G-58]
 - **RS-53** Give a type with public fields every trait that all its fields
   implement. [G-38]
@@ -233,7 +229,7 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-62** Implement `Deref` only on a smart pointer or an owning wrapper,
   never to borrow another type's methods. [BR-31]
 - **RS-63** Put trait bounds on the `impl` block, not on the struct:
-  `struct Context<'a, M>` with `impl<'a, M: Marker> Context<'a, M>`. [BR-32]
+  `struct Provider<U>` with `impl<U: Authenticatable> Provider<U>`. [BR-32]
 - **RS-64** Bound a closure parameter by the most general trait that works:
   `FnOnce`, then `FnMut`, then `Fn`. [BR-46]
 
@@ -273,7 +269,7 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   non_upper_case_globals; clippy: upper_case_acronyms, for an all-capital
   name) [G-54, BR-15]
 - **RS-74** Prefix a conversion by cost and ownership: `as_` borrows cheaply,
-  `to_` costs work, `into_` consumes `self` (`CommandResult::into_parts`).
+  `to_` costs work, `into_` consumes `self` (`String::into_bytes`).
   (clippy: wrong_self_convention) [G-55]
 - **RS-75** Name a lifetime on a type for what it borrows (`'store`, `'req`).
   A single letter is fine for `'_`, for very generic types, and for a method's
@@ -283,12 +279,10 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-77** Name constructors `new`, `new_with_foo` for a second one, and
   `try_new` for one that returns `Result`; name a conversion `from_foo` with
   its `From` impl; give a resource a domain verb (`Connection::open`).
-  `FromContext::try_new` and `Renderer::try_new` can fail; `Document::new` cannot.
   [G-59, G-60, BR-18]
 - **RS-78** Do not abbreviate: drop no letters from a word, and use no
   initialism an outsider would not know (`mgr`, `cnt`, `usr`). Common ones
-  stay (`id`, `url`, `http`), and so does `ctx`, the framework's name for a
-  context. [G-61]
+  stay (`id`, `url`, `http`). [G-61]
 - **RS-79** Name a Cargo feature for what it adds (`serde`), never `use-serde`
   or `no-std`. A feature only adds. [BR-22]
 
@@ -303,8 +297,8 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   never explain the language. [G-62, G-67]
   ```rust
   /// Removes an element.                                    // bad
-  /// Whether the database could not be reached: no connection within
-  /// `database.connect_timeout_seconds`, a closed pool, or a broken connection. // good
+  /// The version one second after the one `stem` starts with, carried into
+  /// the minute, hour, day, month and year.                // good
   ```
 - **RS-82** Write docs in Markdown, in sentences with capitals and full stops,
   and link items as ``[`Type`]``. [G-66, G-68]
@@ -313,18 +307,20 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   caller, the `//` for whoever edits it. Write docs in the source, not through
   a macro. [G-68, G-69]
 - **RS-84** Add `# Errors` to every public function that returns `Result`,
-  naming each error case. [BR-52]
+  naming each error case. (clippy: missing_errors_doc, for an exported one)
+  Describe a lifetime parameter only when it carries a contract the signature
+  does not show, under `# Lifetimes`. [BR-52, G-62]
 - **RS-85** Document the end state, not its history. Write no "came with
   TICKET-010" in a doc. A pending change is a `//` note that names its ticket.
   [BR-§10, G-69]
   ```rust
-  /// A plain-text document, answered as `text/plain; charset=utf-8`.
-  // TICKET-019 replaces it with a document built from a layout.
-  pub fn text(text: impl Into<String>) -> Self {
+  /// The kinds of part a recipe makes.
+  // TICKET-030 adds the event and its listener.
+  const KINDS: [&str; 5] = [..];
   ```
 - **RS-86** Write a doc example only to show use, never to test behavior:
-  gate:3 compiles and runs it, and §7 allows no test of a code path. Use `?`
-  with a hidden `# fn main() -> Result<(), E>`, never `unwrap()`, and never
+  the `pins` lane compiles and runs it, and §7 allows no test of a code path.
+  Use `?` with a hidden `# fn main() -> Result<(), E>`, never `unwrap()`, and never
   mark the block `ignore`. [G-63, BR-52, §7]
 
 ## Other Rust features
@@ -363,7 +359,8 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-96** Mark a function `#[must_use]` when ignoring its result is a mistake
   (a getter, a builder step, a pure function), and a type when every function
   returning it is such (an error, a lazy value). Do not repeat it on a
-  function whose type already has it. (clippy: double_must_use) [G-81, G-82]
+  function whose type already has it.
+  (clippy: must_use_candidate, double_must_use) [G-81, G-82]
 - **RS-97** Run no code before `main`: no `ctor`, no static with side effects.
   [G-83]
 
@@ -378,10 +375,10 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   [G-87]
   ```rust
   let Some(committed) = committed else { // good: the pattern proves it is Some
-      return Err(format!("{COMMITTED} is missing; `just surface` writes it"));
+      return Err(format!("{FILE} is missing; `ignibyte surface` writes it"));
   };
   if committed.is_none() {               // bad: a check, then a second look
-      return Err(format!("{COMMITTED} is missing"));
+      return Err(format!("{FILE} is missing"));
   }
   let committed = committed.unwrap_or_default();
   ```
@@ -394,27 +391,23 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
   [G-93, G-94]
 - **RS-103** Use a combinator when it names the logic (`any`, `position`,
   `find`), instead of a loop that sets a flag. [G-95]
-- **RS-104** Never call `panic::catch_unwind`. The middleware stack's
-  catch-panic layer is defense in depth that answers a plain 500; never rely
-  on it. [G-96]
+- **RS-104** Never call `panic::catch_unwind`, not as a last defense either.
+  [G-96]
 - **RS-105** Build a string of more than two parts with `format!` or `write!`
   and inline arguments (`"{name}: {cause}"`), never a `+` chain, and never
   `str::replace` on a template. [G-97, G-98]
 - **RS-106** Give a magic number a named `const` whose doc says where the value
-  comes from (`MIN_SECRET_BYTES`). [BR-55]
-- **RS-107** Log through `tracing`: `framework/` names it directly, and a
-  module through `rustal::log` (`rustal::log::warn!(..)`), which needs no
-  dependency of its own. `framework/` never prints; only the site's console
-  prints a command's output.
-  (semgrep: rustal-no-print-in-framework) [BR-55, .semgrep.yml]
-- **RS-108** Read the process environment only in the site binary; hand the
-  framework the values. Nothing mutates the environment, a pin included.
-  (semgrep: rustal-no-env-read-in-framework, rustal-no-env-mutation)
-  [.semgrep.yml]
+  comes from (`SAFE_INTEGER`). [BR-55]
+- **RS-107** In an app, log through `tracing` and never print; a console
+  command answers through the framework's output. `ignibyte` and
+  `ignibyte-gates` print only where the command line is run (`cli.rs`,
+  `check.rs`, `main.rs`). Leave no `dbg!`. (clippy: dbg_macro) [BR-55]
+- **RS-108** Read the process environment only in an app's configuration, and
+  never change it, a pin included. [§14]
 - **RS-109** Never let a destructor fail, panic or block. Give fallible
   teardown its own `close(self) -> Result<(), E>`. [BR-51]
-- **RS-110** Convert a number that may not fit with `TryFrom`, not `as`; use
-  `From` where the conversion cannot lose data. [BR-29]
+- **RS-110** Convert a number with `From` where nothing can be lost and
+  `TryFrom` where it can, never `as`. (clippy: as_conversions) [BR-29]
 
 ## Tests: contract pins only
 
@@ -432,41 +425,19 @@ to check. `checklist.md` beside this file is the audit form of the same rules.
 - **RS-114** Return `Result<(), String>` from a pin. Fail with an `Err` that
   names what was expected, what was found, and the command that fixes it. An
   `assert!` you keep says why the condition should hold, never the condition
-  again. [G-90, G-91]
-  ```rust
-  #[test]
-  fn the_committed_surface_is_fresh() -> Result<(), String> {
-      let root = root()?;
-      let printed = printed(&root)?;
-      let committed = std::fs::read_to_string(root.join(COMMITTED)).ok();
-      // Err: "build/surface.json is stale at line 2: it reads `..`, `site surface`
-      // prints `..`; `just surface` rewrites it"
-      compare(committed.as_deref(), &printed)
-  }
-  ```
+  again. (clippy: panic_in_result_fn, missing_assert_message) [G-90, G-91]
 - **RS-115** In a detector's pin, plant the violation and check that it is
   named red, as well as that the clean tree passes. [§0]
 - **RS-116** Keep a variable from a child process with `command.env_remove`,
-  never by changing the pin's own environment. (semgrep: rustal-no-env-mutation)
-  [§7, .semgrep.yml]
+  never by changing the pin's own environment. [§7]
 
-## In a site built with Rustal
+## In an app
 
-This file ships unchanged in every app `rustal new` creates. In a site:
-
-- Every rule above applies. Precedence item 1 is the site repository's own
-  `CONSTITUTION.md` and gate: they decide which tests exist and which lints are
-  denied. Where they differ from RS-04, RS-35, RS-80 or RS-111 to RS-116, the
-  site's documents win.
-- A marker names the framework repository's tool; check the site's own gate.
-- Module crates and the site binary are application code (RS-02, RS-03):
-  prefer concrete types, `Vec<T>` returns and `&[T]` parameters.
-- Markup lives only in the site's theme, `themes/<theme>/`. A module builds
-  components and never writes HTML (RS-17); only the framework builds an HTTP
-  response (RS-18).
-- Build every capability with its `rustal make:*` command, edit only its
-  seams, and never edit a generated file (RS-16). After editing a module's
-  `Cargo.toml`, run `rustal regenerate`.
-- Reach the framework through its public paths: `use rustal::data::sea_orm;`,
-  `ctx.service::<S>()`, `ctx.repository::<R>()`. Use none of its
+- Every rule above applies, and `ignibyte check` is the gate that holds the
+  app: its lanes decide where they differ from a marker here.
+- An app is application code (RS-02, RS-03): prefer concrete types, `Vec<T>`
+  returns and `&[T]` parameters.
+- Build every capability with its `ignibyte make:*` command, edit only its
+  seams, and never edit a generated file (RS-16).
+- Reach the framework through its public paths, and use none of its
   `#[doc(hidden)]` items (RS-91).

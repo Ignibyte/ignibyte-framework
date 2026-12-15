@@ -1,7 +1,7 @@
 # Sources of the rust-style skill
 
-`SKILL.md` and `checklist.md` draw on two published guides, under the Rustal
-constitution and workspace config. This file names the sources and their
+`SKILL.md` and `checklist.md` draw on two published guides, under the
+constitution and workspace config. `rust-review/SKILL.md` draws on the second. This file names the sources and their
 licenses, gives the precedence, and lists every rule dropped, every addition
 taken or left, every conflict, and Rustal's exceptions.
 
@@ -10,8 +10,9 @@ taken or left, every conflict, and Rustal's exceptions.
 - **Work:** Google Rust Style Guide, by Google.
   https://google.github.io/styleguide/rustguide.html
 - **Version used:** `rustguide.md` on the `gh-pages` branch of
-  `google/styleguide`, last commit `c775c0c2f7` (2026-10-24, "Automated export
-  from internal guides"), fetched 2026-10-28.
+  `google/styleguide`, last commit `6bd108a` (2026-12-11), fetched
+  2026-12-15. The skill was first made from `c775c0c2f7` (2026-10-24); "What
+  the newer versions changed", below, is the difference.
 - **License:** Creative Commons Attribution 3.0 (CC BY 3.0),
   https://creativecommons.org/licenses/by/3.0/
 - **Use made of it:** this skill paraphrases and adapts the guide's rules.
@@ -28,8 +29,10 @@ taken or left, every conflict, and Rustal's exceptions.
 
 - **Work:** BeautifulRust, by Morgan Linton.
   https://github.com/morganlinton/BeautifulRust
-- **Version used:** `main` at commit `58757ee8`, read 2026-10-28.
-- **Use made of it:** only the additions listed under "Taken" below, each cited
+- **Version used:** `main` at commit `3557764` (2026-12-10), read
+  2026-12-15; first made from `58757ee8`.
+- **Use made of it:** `rust-review/SKILL.md` adapts its `rust-review` skill
+  ("The review skill", below). In `SKILL.md`, only the additions listed under "Taken" below, each cited
   as `[BR-n]`, where `n` is the item's number in the digest's list of 62
   additions Google does not cover. `[BR-§10]` is a rule from BeautifulRust's
   §10 that the list does not number. Nothing is taken from its `references/`
@@ -73,9 +76,65 @@ The operator's instruction (2026-10-28): "Lets build skills for the coding
 agent that follow these guidelines. moreso google than the other. this will be
 for when rustal is finished and also for the bot making it."
 
-Library and application code (G-02, G-03): `framework/` is library code;
-module crates, the site binary, `cli/`, `gates/` and a site's crates are
-application code.
+Again (2026-12-15), with both guides and `google/skills` named: "Decide if we
+need both or just go with googles and add their skills." Decided: both, in one
+skill, Google first. About thirty rules here come from BeautifulRust alone,
+and two skills that disagree would leave the agent to choose between them.
+
+Library and application code (G-02, G-03): nothing is published, so every
+crate is application code, and the API rules bind on what another crate calls.
+
+## What the newer versions changed (2026-12-15)
+
+| Source | Change | Here |
+|---|---|---|
+| Google | `catch_unwind`'s exception for defense in depth is gone | RS-104 has none now |
+| Google | Document a lifetime only when it carries a contract, under `# Lifetimes` | RS-84 |
+| Google | `# Safety` docs on unsafe abstractions | none: unsafe is forbidden (RS-87) |
+| BeautifulRust | `missing_assert_message` in its table | on |
+| BeautifulRust | `exhaustive_enums` in its table | off: nothing outside the workspace uses these crates (RS-94 by hand) |
+| BeautifulRust | `unwrap()` in `main` no longer excused | RS-35 already refused it |
+| BeautifulRust | Library code returns iterators; `impl Into` not for applications | already RS-28, RS-30 |
+| BeautifulRust | A documented behavior is not a must-fix | `rust-review` |
+
+## The lint table
+
+`[workspace.lints]` holds what a machine can, from BeautifulRust's
+`lints/lints.toml` and clippy's own list. No level is a warning: the `clippy`
+lane runs with `-D warnings`.
+
+| Lint | Why it is off |
+|---|---|
+| `format_push_string`, `format_collect` | They ask for `let _ = write!(..)`, which throws a `Result` away |
+| `string_add` | Google allows a two-part `+` (C10) |
+| `exhaustive_enums` | Nothing outside the workspace matches these enums |
+| `print_stdout`, `print_stderr` | Both crates are command lines (RS-107) |
+| `arithmetic_side_effects` | 30 hits, each an index, a counter or a date that cannot overflow |
+| `undocumented_unsafe_blocks` and its kin | Unsafe is forbidden |
+| `allow_attributes_without_reason`'s escape, `#[expect(.., reason)]` | §0 refuses it: RS-04, by hand |
+| the `nursery` group | Not stable in what it reports; Google disagrees with two of them |
+| `clippy.toml`'s `max-fn-params-bools = 0`, `allow-unwrap-in-tests` | Google allows a commented `bool` (C1); a pin never unwraps |
+
+## The review skill
+
+`rust-review/SKILL.md` adapts BeautifulRust's `rust-review` (MIT, above). Kept:
+the scope step, the order of what to look for, citing a line and a rule for
+each finding, respecting a documented choice. Changed: the rules cited are
+`RS-nn`, the tools are the gate's, the severities are `checklist.md`'s.
+Dropped: Bevy, `cargo test` as a step, findings on missing tests (§7), its
+lint offer and its fix form of `expect`.
+
+## Skills looked at and not added
+
+| Skill | Why |
+|---|---|
+| BeautifulRust `rust-best-practices` | Merged above. Installed beside this one it would teach `expect("why")`, `#[expect]` and unit tests, which §0, §7 and §14 refuse |
+| BeautifulRust `rust-port` | Nothing here is ported from another language |
+| Google `migrate-to-rust` (`google/skills`, `8fd3617`, the one Rust skill in it) | The same; and it is built on `proptest` coverage, PGO benchmarks and a telemetry report |
+| The rest of `google/skills` | Google Cloud, Ads, Firebase and others; no Rust |
+
+> The tables from here to "Exceptions" were written for Rustal. Their reasons
+> name its parts (`framework/`, semgrep, gate:9); the verdicts hold here.
 
 ## Google rules dropped, replaced or narrowed
 
@@ -101,11 +160,9 @@ application code.
 | G-65, G-70, G-71 unsafe code | Replaced by one line (RS-87) | `unsafe_code = "forbid"` (§14) |
 | G-72 platform exceptions for unstable features | Dropped | Android, Chromium and Fuchsia only; the base rule is RS-88 |
 | G-88 prefer `expect` over `unwrap` | Replaced (RS-35) | Both are denied (§14) |
-| G-96 `catch_unwind` | Kept (RS-104) | Sound in general; the site runs with unwind, and tower-http's catch-panic layer is the defense in depth G-96 allows |
 | G-99 per-codebase test framework [chrome] [Fuchsia] | Replaced (RS-111 to RS-116) | §7: no unit or integration tests; contract pins are the only Rust tests. Google's naming (G-61) and assertion-message rules (G-90, G-91) carry over to pins |
 
-**Clippy and Google.** The workspace enables no `pedantic` or `nursery`
-group. So `derive_partial_eq_without_eq` and `missing_const_for_fn` (nursery)
+**Clippy and Google.** The workspace enables no `nursery` group. So `derive_partial_eq_without_eq` and `missing_const_for_fn` (nursery)
 are off, and the skill follows Google (RS-57, RS-92).
 `wildcard_in_or_patterns` is different: it is in clippy's default `complexity`
 group, so it is on. Its source returns early for any `#[non_exhaustive]`
@@ -165,7 +222,7 @@ enum, so Google's `Shape::Triangle | _ => {}` passes (RS-95). Source:
 | BR-19 iterator types named after their method | No case in the tree |
 | BR-20 verb-object-error names | The codebase names errors after their system (`ConfigError`, `MigrateError`) |
 | BR-21 no `Service`/`Manager` suffixes; no module name in the type | `Service` is a Rustal kind, and `data::DataError` is the codebase's form |
-| BR-26 `bitflags` for independent flags | A new dependency (§21 size budget); G-25 enums cover choices |
+| BR-26 `bitflags` for independent flags | A new dependency; G-25 enums cover choices |
 | BR-30 `FromIterator`, `Extend`, `IntoIterator` on collections | The framework defines no collection type yet; G-30 adds impls on need |
 | BR-35 builder thresholds and shape | Judgment thresholds; `Registry::with_commands` already follows G-73's `with_` form |
 | BR-36 group four or more constructor arguments | The generated `Registry::new` takes seven by design; clippy's `too_many_arguments` sets the line |
@@ -184,7 +241,7 @@ enum, so Google's `Shape::Triangle | _ => {}` passes (RS-95). Source:
 | BR-59 unsafe policy | `unsafe_code = "forbid"` |
 | BR-60 crate, dependency and semver rules | Fixed by the workspace config and gates 5, 6 and 11; nothing is published (D-5) |
 | BR-61 test rules | Fight §7 |
-| BR-62 performance order | Judgment; the size budget (§21) governs; G-92's example already shows `with_capacity` |
+| BR-62 performance order | Judgment; G-92's example already shows `with_capacity` |
 
 ## Conflicts between BeautifulRust and Google
 

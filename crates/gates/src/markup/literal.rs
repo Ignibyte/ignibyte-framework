@@ -9,26 +9,25 @@ use syn::Lit;
 
 /// A string literal's value, with its line.
 #[derive(Debug)]
-pub struct Literal {
+pub(super) struct Literal {
     /// The value, decoded: escapes read, and a byte or C string as UTF-8
     /// (lossy).
-    pub value: String,
+    pub(super) value: String,
     /// Its line, from 1.
-    pub line: usize,
+    pub(super) line: usize,
 }
 
 /// What one walk of a file collects.
 #[derive(Debug, Default)]
-pub struct Strings {
+pub(super) struct Strings {
     /// Every string literal outside a doc attribute.
-    pub literals: Vec<Literal>,
+    pub(super) literals: Vec<Literal>,
 }
 
 impl Strings {
     /// Walks `stream` once. A `#[doc …]` or `#![doc …]` group (a doc
     /// comment) is skipped: it describes markup and is never output.
-    #[must_use]
-    pub fn of(stream: TokenStream) -> Self {
+    pub(super) fn of(stream: TokenStream) -> Self {
         let mut strings = Self::default();
         strings.walk(stream);
         strings

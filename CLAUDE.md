@@ -342,7 +342,10 @@ documents the fields, and `build.rs` embeds them.
 
 ## Rules a session keeps
 
-- Rust follows the `rust-style` skill, `.claude/skills/rust-style/SKILL.md`.
+- Rust follows the `rust-style` skill, `.claude/skills/rust-style/SKILL.md`
+  (Google's guide, then BeautifulRust), and is reviewed by `rust-review`.
+  `[workspace.lints]` holds what clippy can: a new lint level goes there, never
+  in source, and `SOURCE.md` says why one is off.
 - Decisions go in `docs/planning/plan.md` with their date.
 - Nothing from Lotline's licensed theme enters this repository.
 - Start a server in the background with `exec`, record its PID, and stop it

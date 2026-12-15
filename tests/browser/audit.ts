@@ -31,8 +31,14 @@ export interface Violation {
   nodes: { target: unknown[]; any?: { data?: unknown }[] }[];
 }
 
-/** Runs the WCAG 2.1 A and AA rules over the page as it is now. */
+/**
+ * Runs the WCAG 2.1 A and AA rules over the page once it is still: a color on
+ * its way to another is neither, and the one it ends on is what a user reads.
+ */
 export async function scan(page: Page): Promise<Violation[]> {
+  await page.evaluate(async () => {
+    await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+  });
   const results = await new Engine({ page }).withTags(WCAG_TAGS).analyze();
   return results.violations;
 }

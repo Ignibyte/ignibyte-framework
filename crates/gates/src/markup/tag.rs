@@ -14,8 +14,7 @@ const ELEMENTS: &str = "a abbr address area article aside audio b base bdi bdo b
 /// Whether `text` holds an HTML tag: `<` or `</`, a lowercase element name
 /// (or a custom one), then `>`, `/` or whitespace; or a comment or a
 /// doctype. `Vec<u8>`, `Option<S>`, `1 < 2` and `<{name}>` hold none.
-#[must_use]
-pub fn holds_tag(text: &str) -> bool {
+pub(super) fn holds_tag(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     if lower.contains("<!--") || lower.contains("<!doctype") {
         return true;

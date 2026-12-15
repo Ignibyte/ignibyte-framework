@@ -36,13 +36,17 @@ pub(crate) fn page(lines: &[Value]) -> String {
     section(
         &mut out,
         "Modules",
-        of("module")
+        &of("module")
             .filter_map(|line| text(line, "name"))
             .map(|name| format!("- `{name}`, in `modules/{name}/`"))
-            .collect(),
+            .collect::<Vec<String>>(),
     );
     for (kind, heading) in THINGS {
-        section(&mut out, heading, of(kind).map(thing).collect());
+        section(
+            &mut out,
+            heading,
+            &of(kind).map(thing).collect::<Vec<String>>(),
+        );
     }
     let (own, framework): (Vec<&Value>, Vec<&Value>) =
         of("command").partition(|line| text(line, "path").is_some());
@@ -55,14 +59,18 @@ pub(crate) fn page(lines: &[Value]) -> String {
             .collect();
         commands.push(format!("- Laravel's and the shell's: {}", names.join(", ")));
     }
-    section(&mut out, "Commands", commands);
-    section(&mut out, "Routes", of("route").map(route).collect());
+    section(&mut out, "Commands", &commands);
+    section(
+        &mut out,
+        "Routes",
+        &of("route").map(route).collect::<Vec<String>>(),
+    );
     out
 }
 
 /// Adds the section `heading` of `items` to `out`; nothing when there is
 /// none.
-fn section(out: &mut String, heading: &str, items: Vec<String>) {
+fn section(out: &mut String, heading: &str, items: &[String]) {
     if !items.is_empty() {
         out.push_str(&format!("\n## {heading}\n\n{}\n", items.join("\n")));
     }

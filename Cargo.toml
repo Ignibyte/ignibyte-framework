@@ -27,13 +27,40 @@ serde_json = "1"
 syn = { version = "3", default-features = false, features = ["parsing"] }
 toml = { version = "0.9", default-features = false, features = ["parse", "serde", "preserve_order"] }
 
+# The rust-style rules a machine can hold (`.claude/skills/rust-style/SOURCE.md`,
+# "The lint table", says what is left out and why).
 [workspace.lints.rust]
+missing_debug_implementations = "deny"
 missing_docs = "deny"
+rust_2018_idioms = { level = "deny", priority = -1 }
+unreachable_pub = "deny"
 unsafe_code = "forbid"
 
 [workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+# Off: the form each asks for, `let _ = write!(text, ..)`, throws a `Result`
+# away to save an allocation no run of a command would notice.
+format_collect = "allow"
+format_push_string = "allow"
+# No suppression in source (CONSTITUTION §0).
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+# Nothing panics, and no value is lost in a cast (§14).
+as_conversions = "deny"
 expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+panic_in_result_fn = "deny"
+string_slice = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
 unwrap_used = "deny"
+# Shape.
+clone_on_ref_ptr = "deny"
+dbg_macro = "deny"
+missing_assert_message = "deny"
+rc_buffer = "deny"
 
 # Line tables keep backtraces usable, and dropping dependency debug info
 # shrinks target/ by about a quarter (measured on rustal-nextgen). Incremental
