@@ -4,3 +4,8 @@ pub mod welcome;
 pub mod account;
 pub mod auth;
 // @generated:end
+
+// @generated:begin ignibyte crud
+pub mod notes;
+pub mod tasks;
+// @generated:end

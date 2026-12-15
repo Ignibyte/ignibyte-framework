@@ -9,6 +9,7 @@
 
 mod catalog;
 mod cli;
+mod crud;
 mod engine;
 mod entity;
 mod error;

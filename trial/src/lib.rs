@@ -1,5 +1,6 @@
 mod app;
 pub mod config;
+pub mod crud;
 mod console;
 pub mod events;
 pub mod http;

@@ -3,6 +3,7 @@
 //! the built `ignibyte` on a copy of a small Laravel Rust app.
 
 mod catalog;
+mod crud;
 mod dry_run;
 mod golden;
 mod regenerate;

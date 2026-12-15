@@ -103,6 +103,104 @@ kind = "generated"
 note = "a page's heading, with what stands beside it"
 
 [[output]]
+id = "fields"
+path = "resources/js/types/fields.ts"
+template = "fields.ts"
+kind = "generated"
+note = "the field types a crud's pages render, and the exhaustive switch's `unreachable`"
+
+[[output]]
+id = "pagination"
+path = "resources/js/types/pagination.ts"
+template = "pagination.ts"
+kind = "generated"
+note = "a page of rows, as Laravel's paginator serializes it"
+
+[[output]]
+id = "textarea"
+path = "resources/js/components/ui/textarea.tsx"
+template = "textarea.tsx"
+kind = "generated"
+note = "shadcn's textarea"
+
+[[output]]
+id = "table"
+path = "resources/js/components/ui/table.tsx"
+template = "table.tsx"
+kind = "generated"
+note = "shadcn's table"
+
+[[output]]
+id = "select"
+path = "resources/js/components/ui/select.tsx"
+template = "select.tsx"
+kind = "generated"
+note = "the browser's select, drawn as the input is"
+
+[[output]]
+id = "checkbox"
+path = "resources/js/components/ui/checkbox.tsx"
+template = "checkbox.tsx"
+kind = "generated"
+note = "the browser's checkbox"
+
+[[output]]
+id = "field-input"
+path = "resources/js/components/ui/field-input.tsx"
+template = "field-input.tsx"
+kind = "generated"
+note = "the control of one field of an entity, by an exhaustive switch over the field types"
+
+[[output]]
+id = "field-display"
+path = "resources/js/components/ui/field-display.tsx"
+template = "field-display.tsx"
+kind = "generated"
+note = "one field's value as a person reads it, by an exhaustive switch over the field types"
+
+[[output]]
+id = "error-summary"
+path = "resources/js/components/ui/error-summary.tsx"
+template = "error-summary.tsx"
+kind = "generated"
+note = "what is wrong with a form, each line a link to its control"
+
+[[output]]
+id = "empty-state"
+path = "resources/js/components/ui/empty-state.tsx"
+template = "empty-state.tsx"
+kind = "generated"
+note = "what a list shows when it has no row"
+
+[[output]]
+id = "pager"
+path = "resources/js/components/ui/pager.tsx"
+template = "pager.tsx"
+kind = "generated"
+note = "the way to a list's other pages"
+
+[[output]]
+id = "list-view"
+path = "resources/js/components/ui/list-view.tsx"
+template = "list-view.tsx"
+kind = "generated"
+note = "a crud's list: search, the table and the pager"
+
+[[output]]
+id = "detail-view"
+path = "resources/js/components/ui/detail-view.tsx"
+template = "detail-view.tsx"
+kind = "generated"
+note = "one row of a crud, and its edit and delete actions"
+
+[[output]]
+id = "form-view"
+path = "resources/js/components/ui/form-view.tsx"
+template = "form-view.tsx"
+kind = "generated"
+note = "a crud's form: the summary, the controls, the version and the stale message"
+
+[[output]]
 id = "shared"
 path = "resources/js/types/shared.ts"
 template = "shared.ts"

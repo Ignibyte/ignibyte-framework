@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
 use crate::catalog::{self, Form, Recipe};
+use crate::crud;
 use crate::engine::Mode;
 use crate::entity;
 use crate::error::Error;
@@ -165,6 +166,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         }
         "regenerate" => entity::regenerate(&root, given.get_flag("allow-drop"), one("at"), mode),
         "make:shell" => shell::make(&root, mode),
+        "make:crud" => crud::make(&root, one("entity").unwrap_or_default(), mode),
         "make:entity" => {
             let (fields, indexes, uniques) = (many("field"), many("index"), many("unique"));
             let arguments = entity::Arguments {

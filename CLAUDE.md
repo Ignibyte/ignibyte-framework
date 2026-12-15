@@ -150,9 +150,17 @@ directory, or on `--root <dir>`.
   shared `auth.user`, `user:create`, the layout with its regions and the
   library's first components. Every file is generated. It refuses while
   `package.json` lacks a package the library imports.
+- `ignibyte make:crud <Entity>` writes the entity's crud for its owner.
+  The handlers (`src/http/handlers/<table>.rs`) and the four pages
+  (`resources/js/pages/<table>/`) are seams, written once. The inputs,
+  props and queries (`src/crud/<name>.rs`) and the field list and props
+  types (`resources/js/crud/<name>.ts`) are generated. It refuses an
+  entity with no `owner`, or with a `datetime`, `json` or non-owner
+  reference field.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
-  included once the layout exists. `--check` writes nothing and exits 1,
+  included once the layout exists and each crud's once its
+  `src/crud/<name>.rs` exists. `--check` writes nothing and exits 1,
   naming what is behind.
 - `--dry-run [--json]` on either prints the writes and makes none.
 
@@ -176,9 +184,21 @@ documents the fields, and `build.rs` embeds them.
   formatting (`npm run check` in `trial/` says so).
 - `ignibyte` enters `--root` before it works, so rustfmt reads the app's
   own `rustfmt.toml`. The pins' seed carries the starter's.
+- A crud's page changes in three places, by what is changing: a field,
+  its label or its rule in the entity's spec; how every list or form
+  looks in the shell's templates (`list-view.tsx`, `form-view.tsx`,
+  `field-input.tsx`, `field-display.tsx`); one page's own title or
+  actions in its seam. A seam page writes no markup and no `className`.
+- `FieldInput` and `FieldDisplay` switch over every field type and end in
+  `unreachable(field.type)`: a new type in
+  `resources/js/types/fields.ts` fails `tsc` until both have its case.
+- `src/crud/core.rs` is the pure core: who may see a row, a row's
+  version, whether an edit may be written. Nothing in it does I/O.
 - A migration is written once. Never edit one that exists: change the spec.
 - The trial's `Note` and `Sample` are the two commands in
-  `crates/recipes/tests/pins/golden.rs`, run in `trial/`.
+  `crates/recipes/tests/pins/golden.rs`, and its `Task` the one in
+  `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note` and
+  `make:crud Task`.
 
 ## Rules a session keeps
 

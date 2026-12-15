@@ -161,3 +161,47 @@ pub(crate) fn hold(golden: &Path, app: &Path) -> Result<(), String> {
         ))
     }
 }
+
+/// Replaces `from` with `to` in the app's file `path`.
+pub(crate) fn edit(app: &Path, path: &str, from: &str, to: &str) -> Result<(), String> {
+    let file = app.join(path);
+    let text = fs::read_to_string(&file).map_err(|error| format!("cannot read {path}: {error}"))?;
+    if !text.contains(from) {
+        return Err(format!(
+            "{path} does not hold `{from}`, which the case replaces"
+        ));
+    }
+    fs::write(&file, text.replace(from, to))
+        .map_err(|error| format!("cannot write {path}: {error}"))
+}
+
+/// Runs `arguments` in `app` and holds the run to exit 1, each of `wanted`
+/// in its reason, and no file written.
+pub(crate) fn refused(app: &Path, arguments: &[&str], wanted: &[&str]) -> Result<(), String> {
+    let before = tree(app)?;
+    let run = run(app, arguments)?;
+    let command = arguments.join(" ");
+    if run.code != Some(1) {
+        return Err(format!(
+            "`ignibyte {command}` exited {:?}, not 1: {}",
+            run.code, run.stderr
+        ));
+    }
+    for want in wanted {
+        if !run.stderr.contains(want) {
+            return Err(format!(
+                "`ignibyte {command}` does not say `{want}`; it says: {}",
+                run.stderr
+            ));
+        }
+    }
+    let written = differences(&before, &tree(app)?);
+    if written.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "`ignibyte {command}` refused and still wrote:\n  {}",
+            written.join("\n  ")
+        ))
+    }
+}

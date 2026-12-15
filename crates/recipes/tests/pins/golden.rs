@@ -24,7 +24,7 @@ pub(crate) const NOTE: &[&str] = &[
 ];
 
 /// `make:entity` for `Sample`, which has a field of every type.
-const SAMPLE: &[&str] = &[
+pub(crate) const SAMPLE: &[&str] = &[
     "make:entity",
     "Sample",
     "--field",

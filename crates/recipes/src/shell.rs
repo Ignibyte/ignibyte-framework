@@ -46,11 +46,10 @@ pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
 ///
 /// What [`plan`] returns.
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
-    let recipe = catalog::recipe("shell")?;
-    if engine::read(&root.join(&recipe.output(MARK)?.path))?.is_none() {
+    if !present(root)? {
         return Ok(Vec::new());
     }
-    plan(&recipe)
+    plan(&catalog::recipe("shell")?)
 }
 
 /// Refuses unless the app's `package.json` lists every package the recipe's
@@ -84,6 +83,16 @@ fn packages(root: &Path, recipe: &Recipe) -> Result<(), Error> {
     )))
 }
 
+/// Whether the app at `root` has the shell.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the layout's file cannot be read.
+pub(crate) fn present(root: &Path) -> Result<bool, Error> {
+    let recipe = catalog::recipe("shell")?;
+    Ok(engine::read(&root.join(&recipe.output(MARK)?.path))?.is_some())
+}
+
 /// Every output of `recipe`, planned.
 ///
 /// # Errors
@@ -98,8 +107,15 @@ fn plan(recipe: &Recipe) -> Result<Vec<Planned>, Error> {
         .collect()
 }
 
-/// One output of `recipe`, planned.
-fn planned(recipe: &Recipe, output: &Output) -> Result<Planned, Error> {
+/// One output of `recipe` that is the same for every app, planned: a
+/// template written as it is (a Rust one through rustfmt), a region's
+/// lines, or a wire's line with its anchor.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] for an output with neither a template nor a text, and
+/// what [`render::rustfmt`] returns.
+pub(crate) fn planned(recipe: &Recipe, output: &Output) -> Result<Planned, Error> {
     let fault = |what: &str| {
         Error::Recipe(format!(
             "recipes/{}/recipe.toml: the output `{}` {what}",

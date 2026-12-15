@@ -32,8 +32,9 @@ built by using it, and records what it saw. The gate is `bin/gate.sh`, and
 the guard is `.claude/hooks/guard.py`.
 
 The trial is under way (`docs/planning/roadmap.md`). The recipe engine and
-two recipes are in: `ignibyte make:entity` and `ignibyte make:shell`. The
-crud recipe with its React pages is next. Start a session with `docs/planning/handoff.md`.
+three recipes are in: `ignibyte make:entity`, `ignibyte make:shell` and
+`ignibyte make:crud`. The first detectors and the trial's exit review are
+next. Start a session with `docs/planning/handoff.md`.
 
 ## The `ignibyte` command
 
@@ -42,6 +43,8 @@ Run it in an app, or name the app with `--root`:
 ```sh
 ignibyte make:entity Note --field title:string --field body:text \
     --field owner:reference:User --owner owner
+ignibyte make:shell            # once: sign-in, the layout, the library
+ignibyte make:crud Note        # the entity's list, show, create, edit, delete
 ignibyte regenerate            # after an edit to a spec
 ignibyte regenerate --check    # exits 1 and names each file that is behind
 ```
@@ -68,6 +71,37 @@ each beside a line it expects to find, and the check names one that is
 gone. It does not run npm: it refuses, with the `npm install` line, while
 `package.json` lacks a package the library imports.
 
+`ignibyte make:crud <Entity>` writes an entity's list, show, create, edit
+and delete for the user who owns each row, in two halves.
+
+- **The app's half**, written once: the handlers in
+  `src/http/handlers/<table>.rs` and four pages in
+  `resources/js/pages/<table>/`. A page fills the layout with a pattern
+  component (`ListView`, `DetailView`, `FormView`) and writes no markup of
+  its own.
+- **The generated half**, rewritten by `regenerate`: in
+  `src/crud/<name>.rs` the `Create` and `Edit` inputs with Laravel's
+  validation rules, the props each page is given and the queries; in
+  `resources/js/crud/<name>.ts` the field list the pages render and the
+  props' TypeScript types. Add a field to the spec and the form, the list
+  and the types carry it with no handler or page edited.
+
+What it holds:
+
+- Every query is for one user, and a row another user owns is a 404.
+- An edit posts the version of the row its form read. If the row changed
+  since, nothing is written: the answer is 409 and the form opens again
+  with the row as it is.
+- A failed validation shows each error at its field and in a summary of
+  links above the form.
+- A value its column cannot hold is refused by a rule, before the
+  database: a `string` past its length, an `int` past 32 bits, a `decimal`
+  past its precision, and a `bigint` past 2^53 - 1, since a row reaches
+  the page as JSON.
+
+It refuses an entity with no `owner`, or with a `datetime`, a `json` or a
+reference other than the owner: a form cannot take those yet.
+
 A field is `<name>:<type>[:<arg>][:optional][=<default>]`. The types are
 string, text, int, bigint, decimal, bool, date, datetime, enum, reference
 and json. `--dry-run` (with `--json` for a document) prints what a command
@@ -89,9 +123,10 @@ rest.
   gate's lanes hold the tree to.
 - `trial/`: the trial app, Laravel's starter (`laravel/rust`) with
   `laravel-rust` pinned at exactly 0.3.0 and a strict content security
-  policy. The recipes write into it: its two entities, `Note` and `Sample`
-  (`trial/entities/`), are generated and committed, and the gate's `drift`
-  lane holds them to their specs. It has the shell too: sign in at
+  policy. The recipes write into it: its three entities, `Note`, `Sample`
+  and `Task` (`trial/entities/`), are generated and committed, and the
+  gate's `drift` lane holds them to their specs. `Note` and `Task` have
+  cruds, at `/notes` and `/tasks`. It has the shell too: sign in at
   `/sign-in` as a user made with `target/debug/ignibyte-trial user:create
   <email> --name <name>` in `trial/` (the password on standard input).
   `just trial-setup`, then

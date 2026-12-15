@@ -7,10 +7,18 @@ export type AuthUser = {
     email: string;
 };
 
+/** One link of the layout's nav. */
+export type NavItem = {
+    label: string;
+    href: string;
+};
+
 /** The props the app shares with every page (`HandleInertiaRequests::share`). */
 export type SharedProps = {
     name: string;
     status: string | null;
+    /** A signed-in user's links, which a crud adds to; none until the app has one. */
+    nav?: NavItem[];
     auth: {
         user: AuthUser | null;
     };

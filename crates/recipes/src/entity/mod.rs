@@ -12,10 +12,11 @@ mod spec;
 use std::path::Path;
 
 use crate::catalog::{self, Kind, Recipe};
+use crate::crud;
 use crate::engine::{self, Mode, Planned};
 use crate::entity::emit::Tables;
-pub(crate) use crate::entity::spec::Arguments;
-use crate::entity::spec::Spec;
+pub(crate) use crate::entity::emit::enum_name;
+pub(crate) use crate::entity::spec::{Arguments, Field, Spec, Type};
 use crate::error::Error;
 use crate::render;
 use crate::rules;
@@ -155,6 +156,7 @@ pub(crate) fn regenerate(
     }
     plan.extend(generated(&recipe, &entities)?);
     plan.extend(shell::current(root)?);
+    plan.extend(crud::current(root, &listed(&entities))?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
         lines.push(format!("ignibyte regenerate: {}", current(entities.len())));
@@ -182,6 +184,7 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
         .collect();
     let mut plan = generated(recipe, entities)?;
     plan.extend(shell::current(root)?);
+    plan.extend(crud::current(root, &listed(entities))?);
     match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}
         Err(Error::Drift(stale)) => lines.extend(stale),
@@ -204,6 +207,26 @@ fn current(count: usize) -> String {
         1 => "1 entity is current".to_owned(),
         count => format!("{count} entities are current"),
     }
+}
+
+/// Every spec in the app with its path, in path order.
+///
+/// # Errors
+///
+/// What [`load`] returns.
+pub(crate) fn specs(root: &Path) -> Result<Vec<(String, Spec)>, Error> {
+    Ok(load(root)?
+        .into_iter()
+        .map(|entity| (entity.path, entity.spec))
+        .collect())
+}
+
+/// `entities` as the `crud` recipe reads them.
+fn listed(entities: &[Entity]) -> Vec<crud::Listed<'_>> {
+    entities
+        .iter()
+        .map(|entity| (entity.path.as_str(), &entity.spec))
+        .collect()
 }
 
 /// The snapshot `entity`'s spec differs from; none when it matches.

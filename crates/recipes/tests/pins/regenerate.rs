@@ -2,7 +2,6 @@
 //! case plants one fault in a copy of the entity golden.
 
 use std::fs;
-use std::path::Path;
 
 use crate::golden;
 use crate::support;
@@ -10,55 +9,11 @@ use crate::support;
 /// The `Note` spec, in an app.
 const NOTE_SPEC: &str = "entities/note.entity.toml";
 
-/// Replaces `from` with `to` in the app's file `path`.
-fn edit(app: &Path, path: &str, from: &str, to: &str) -> Result<(), String> {
-    let file = app.join(path);
-    let text = fs::read_to_string(&file).map_err(|error| format!("cannot read {path}: {error}"))?;
-    if !text.contains(from) {
-        return Err(format!(
-            "{path} does not hold `{from}`, which the case replaces"
-        ));
-    }
-    fs::write(&file, text.replace(from, to))
-        .map_err(|error| format!("cannot write {path}: {error}"))
-}
-
-/// Runs `arguments` in `app` and holds the run to a refusal: exit 1, each
-/// of `wanted` in its reason, and no file written.
-fn refused(app: &Path, arguments: &[&str], wanted: &[&str]) -> Result<(), String> {
-    let before = support::tree(app)?;
-    let run = support::run(app, arguments)?;
-    let command = arguments.join(" ");
-    if run.code != Some(1) {
-        return Err(format!(
-            "`ignibyte {command}` exited {:?}, not 1: {}",
-            run.code, run.stderr
-        ));
-    }
-    for want in wanted {
-        if !run.stderr.contains(want) {
-            return Err(format!(
-                "`ignibyte {command}` does not say `{want}`; it says: {}",
-                run.stderr
-            ));
-        }
-    }
-    let written = support::differences(&before, &support::tree(app)?);
-    if written.is_empty() {
-        Ok(())
-    } else {
-        Err(format!(
-            "`ignibyte {command}` refused and still wrote:\n  {}",
-            written.join("\n  ")
-        ))
-    }
-}
-
 #[test]
 fn a_removed_field_is_refused_without_allow_drop() -> Result<(), String> {
     let app = support::scratch("refuse-drop", &golden::golden())?;
-    edit(&app, NOTE_SPEC, "body = { type = \"text\" }\n", "")?;
-    refused(
+    support::edit(&app, NOTE_SPEC, "body = { type = \"text\" }\n", "")?;
+    support::refused(
         &app,
         &["regenerate"],
         &[NOTE_SPEC, "field `body` is removed", "--allow-drop"],
@@ -68,8 +23,8 @@ fn a_removed_field_is_refused_without_allow_drop() -> Result<(), String> {
 #[test]
 fn a_renamed_table_is_refused() -> Result<(), String> {
     let app = support::scratch("refuse-rename", &golden::golden())?;
-    edit(&app, NOTE_SPEC, "table = \"notes\"", "table = \"memos\"")?;
-    refused(
+    support::edit(&app, NOTE_SPEC, "table = \"notes\"", "table = \"memos\"")?;
+    support::refused(
         &app,
         &["regenerate"],
         &[NOTE_SPEC, "`table` is `memos`", "never renames a table"],
@@ -79,13 +34,13 @@ fn a_renamed_table_is_refused() -> Result<(), String> {
 #[test]
 fn a_required_field_with_no_default_is_refused() -> Result<(), String> {
     let app = support::scratch("refuse-required", &golden::golden())?;
-    edit(
+    support::edit(
         &app,
         NOTE_SPEC,
         "[fields]\n",
         "[fields]\nrank = { type = \"int\" }\n",
     )?;
-    refused(
+    support::refused(
         &app,
         &["regenerate"],
         &[
@@ -98,13 +53,13 @@ fn a_required_field_with_no_default_is_refused() -> Result<(), String> {
 #[test]
 fn a_type_that_is_not_a_widening_is_refused() -> Result<(), String> {
     let app = support::scratch("refuse-type", &golden::golden())?;
-    edit(
+    support::edit(
         &app,
         NOTE_SPEC,
         "body = { type = \"text\" }",
         "body = { type = \"int\" }",
     )?;
-    refused(
+    support::refused(
         &app,
         &["regenerate"],
         &[NOTE_SPEC, "field `body` changes type from `text` to `int`"],
@@ -114,7 +69,7 @@ fn a_type_that_is_not_a_widening_is_refused() -> Result<(), String> {
 #[test]
 fn make_refuses_names_a_model_cannot_have() -> Result<(), String> {
     let app = support::scratch("refuse-names", &support::seed())?;
-    refused(
+    support::refused(
         &app,
         &[
             "make:entity",
@@ -147,12 +102,12 @@ fn make_refuses_names_a_model_cannot_have() -> Result<(), String> {
 #[test]
 fn make_refuses_an_entity_that_exists_and_a_reference_to_no_model() -> Result<(), String> {
     let app = support::scratch("refuse-exists", &golden::golden())?;
-    refused(
+    support::refused(
         &app,
         &["make:entity", "Note", "--field", "title:string"],
         &[NOTE_SPEC, "already exists"],
     )?;
-    refused(
+    support::refused(
         &app,
         &["make:entity", "Task", "--field", "team:reference:Team"],
         &["field `team` references `Team`", "src/models/team.rs"],
@@ -162,13 +117,13 @@ fn make_refuses_an_entity_that_exists_and_a_reference_to_no_model() -> Result<()
 #[test]
 fn make_refuses_while_a_spec_waits_on_regenerate() -> Result<(), String> {
     let app = support::scratch("refuse-pending", &golden::golden())?;
-    edit(
+    support::edit(
         &app,
         NOTE_SPEC,
         "[fields]\n",
         "[fields]\nrank = { type = \"int\", default = 0 }\n",
     )?;
-    refused(
+    support::refused(
         &app,
         &["make:entity", "Task", "--field", "title:string"],
         &[
@@ -188,21 +143,21 @@ fn check_passes_the_golden_and_names_each_drift() -> Result<(), String> {
     }
     // Planted: a generated file edited by hand, one deleted, the app's own
     // region of `mod.rs` emptied, and a spec ahead of its snapshot.
-    edit(
+    support::edit(
         &app,
         "src/models/note.rs",
         "pub title: String,",
         "pub title: String, // by hand",
     )?;
     fs::remove_file(app.join("resources/js/types/sample.ts")).map_err(|error| error.to_string())?;
-    edit(&app, "src/models/mod.rs", "mod sample;\n", "")?;
-    edit(
+    support::edit(&app, "src/models/mod.rs", "mod sample;\n", "")?;
+    support::edit(
         &app,
         NOTE_SPEC,
         "[fields]\n",
         "[fields]\nrank = { type = \"int\", default = 0 }\n",
     )?;
-    refused(
+    support::refused(
         &app,
         &["regenerate", "--check"],
         &[
@@ -217,13 +172,13 @@ fn check_passes_the_golden_and_names_each_drift() -> Result<(), String> {
 #[test]
 fn regenerate_restores_a_drifted_file_and_leaves_the_app_s_lines() -> Result<(), String> {
     let app = support::scratch("restore", &golden::golden())?;
-    edit(
+    support::edit(
         &app,
         "src/models/note.rs",
         "pub title: String,",
         "pub title: String, // by hand",
     )?;
-    edit(
+    support::edit(
         &app,
         "src/models/mod.rs",
         "mod user;\n",
