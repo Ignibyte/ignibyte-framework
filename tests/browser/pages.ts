@@ -1,8 +1,8 @@
 /**
  * The kinds of page the recipes write, each with how to reach it. The
  * `audit` and `visual` projects both walk this list, so a kind cannot be
- * audited and not drawn. There is no surface to walk yet: a recipe that
- * writes a new kind of page adds it here.
+ * audited and not drawn. The census (`census.ts`) holds the list to the
+ * trial's surface: a page with no kind here fails the suite.
  *
  * Each kind makes its own user, so it sees only the rows it made, whatever
  * ran before it. What a kind shows that changes from run to run (the user's
@@ -16,6 +16,8 @@ import { expect, gotoExpecting, type Locator, type Page } from './guard';
 export interface Kind {
   /** Its name: the test's, and the baseline's file. */
   name: string;
+  /** The page it shows, as the surface names it: `notes/Index`. */
+  component: string;
   /** Brings `page` to the kind, as a new user where it needs one. */
   open: (page: Page) => Promise<void>;
   /** What on it changes from run to run. */
@@ -37,12 +39,28 @@ async function note(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/notes\/\d+$/);
 }
 
+/** Creates the one task a kind shows, a value in every field, and lands on its page. */
+async function task(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill('Ship it');
+  await page.getByLabel('Details').fill('Before the\nweekend');
+  await page.getByLabel('Priority').fill('2');
+  await page.getByLabel('Estimate').fill('90');
+  await page.getByLabel('Budget').fill('12.50');
+  await page.getByLabel('Done').check();
+  await page.getByLabel('Due').fill('2027-01-15');
+  await page.getByLabel('Status').selectOption('doing');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+}
+
 export const KINDS: readonly Kind[] = [
-  { name: 'home', open: async (page) => void (await page.goto('/')) },
-  { name: 'not-found', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
-  { name: 'sign-in', open: async (page) => void (await page.goto('/sign-in')) },
+  { name: 'home', component: 'Welcome', open: async (page) => void (await page.goto('/')) },
+  { name: 'not-found', component: 'Error', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
+  { name: 'sign-in', component: 'auth/SignIn', open: async (page) => void (await page.goto('/sign-in')) },
   {
-    name: 'sign-in-refused',
+    name: 'sign-in-refused', component: 'auth/SignIn',
     // An address with no account is refused in the same words as a wrong
     // password, and is the same every run.
     open: async (page) => {
@@ -51,12 +69,12 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
-    name: 'account',
+    name: 'account', component: 'Account',
     open: signedIn,
     masked: (page) => [page.locator('[data-region="main"] [data-slot="card-description"]')],
   },
   {
-    name: 'page',
+    name: 'page', component: 'Reports',
     open: async (page) => {
       await signedIn(page);
       await page.goto('/reports');
@@ -64,7 +82,7 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
-    name: 'list-empty',
+    name: 'list-empty', component: 'notes/Index',
     open: async (page) => {
       await signedIn(page);
       await page.goto('/notes');
@@ -72,7 +90,7 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
-    name: 'list',
+    name: 'list', component: 'notes/Index',
     open: async (page) => {
       await note(page);
       await page.goto('/notes');
@@ -80,7 +98,7 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
-    name: 'create',
+    name: 'create', component: 'notes/Create',
     open: async (page) => {
       await signedIn(page);
       await page.goto('/notes/create');
@@ -88,7 +106,7 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
-    name: 'create-refused',
+    name: 'create-refused', component: 'notes/Create',
     open: async (page) => {
       await signedIn(page);
       await page.goto('/notes/create');
@@ -96,9 +114,9 @@ export const KINDS: readonly Kind[] = [
       await expect(page.locator('[data-slot="error-summary"]')).toBeFocused();
     },
   },
-  { name: 'show', open: note },
+  { name: 'show', component: 'notes/Show', open: note },
   {
-    name: 'edit',
+    name: 'edit', component: 'notes/Edit',
     open: async (page) => {
       await note(page);
       await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
@@ -106,7 +124,24 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
-    name: 'create-every-type',
+    name: 'list-every-type', component: 'tasks/Index',
+    open: async (page) => {
+      await task(page);
+      await page.goto('/tasks');
+      await expect(page.getByRole('link', { name: 'Ship it' })).toBeVisible();
+    },
+  },
+  { name: 'show-every-type', component: 'tasks/Show', open: task },
+  {
+    name: 'edit-every-type', component: 'tasks/Edit',
+    open: async (page) => {
+      await task(page);
+      await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('Ship it');
+    },
+  },
+  {
+    name: 'create-every-type', component: 'tasks/Create',
     open: async (page) => {
       await signedIn(page);
       await page.goto('/tasks/create');

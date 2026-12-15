@@ -51,6 +51,7 @@ ignibyte make:crud Note        # the entity's list, show, create, edit, delete
 ignibyte make:page Reports     # a page of the app's own, at /reports
 ignibyte regenerate            # after an edit to a spec
 ignibyte regenerate --check    # exits 1 and names each file that is behind
+ignibyte surface               # surface.jsonl: the app's routes, commands and pages
 ```
 
 `make:entity` writes the spec, `entities/note.entity.toml`, and from it the
@@ -80,6 +81,11 @@ It also writes the home and error pages, and the rules every page under
 `vite.config.ts`): a page imports only Inertia, the library, a layout, its
 crud's file and the generated types, renders no HTML element, and passes no
 `className` or `style`. A page comes from a recipe, never by hand.
+
+`ignibyte surface` writes `surface.jsonl`, what the app answers: one JSON
+line for each route, each console command and each page, read from the
+app's own built binary. Commit it; `--check` exits 1 naming the first
+line that is behind, and the gate's `surface` lane runs it on the trial.
 
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
@@ -161,7 +167,8 @@ rest.
   three projects: `functional`; `audit`, which holds each kind of page the
   recipes write to WCAG 2.1 A and AA with axe; and `visual`, which holds
   each kind to its baseline in `visual/__screenshots__/`. The kinds are
-  listed once, in `pages.ts`. `just visual-update` is the only writer of a
+  listed once, in `pages.ts`, and a census holds the list to the trial's
+  surface: a page with no kind fails the suite. `just visual-update` is the only writer of a
   baseline, on the server only.
 - `bin/`: the gate, the fingerprint, the environment, the upstream check,
   this project's PostgreSQL container (`db.sh`), the trial (`trial.sh`)

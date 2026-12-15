@@ -122,6 +122,15 @@ lane_detectors() {
     return "$status"
 }
 
+# The trial's surface: `trial/surface.jsonl` against what the trial's own
+# binary says of its routes and commands, and the pages on disk. A route,
+# a command or a page added without `ignibyte surface` is named. The
+# binary is built first; it needs no database to list its routes.
+lane_surface() {
+    bash bin/trial.sh binary || return 1
+    cargo run --quiet --locked -p ignibyte-recipes -- surface --check --root trial
+}
+
 # The trial app's frontend (trial/, Laravel's starter): its own type check
 # and its own `vp check` (oxlint, the formatter, type-aware), then the
 # browser suite's types.
@@ -169,11 +178,13 @@ if [ -f Cargo.toml ]; then
     fi
     if [ -d trial/src ]; then
         lane detectors lane_detectors
+        lane surface lane_surface
     else
         skip detectors "(no trial app yet)"
+        skip surface "(no trial app yet)"
     fi
 else
-    for name in fmt clippy doc pins deny drift detectors; do skip "$name" "(no Cargo.toml yet)"; done
+    for name in fmt clippy doc pins deny drift detectors surface; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
 if [ -f trial/package.json ]; then

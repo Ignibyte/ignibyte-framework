@@ -115,8 +115,10 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`), `deny`, `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
-  gone) and `detectors`: `ignibyte-gates markup` and `ignibyte-gates
-  scaffold` on the trial.
+  gone), `detectors` (`ignibyte-gates markup` and `ignibyte-gates
+  scaffold` on the trial) and `surface` (the trial's binary built, then
+  `ignibyte surface --check`: red when `trial/surface.jsonl` is behind
+  the trial's routes, commands or pages; `just surface` rewrites it).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
   census: a page with the layout has each required region of
   `trial/resources/js/layouts/regions.ts` exactly once, and no other. The
@@ -131,8 +133,11 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
 - **The suite has three projects.** `functional`; `audit`, axe with WCAG
   2.1 A and AA on each page kind, no rule disabled; and `visual`, each
   page kind against its baseline, with no pixel budget. The page kinds
-  are `tests/browser/pages.ts`: a recipe that writes a new kind of page
-  adds it there, and both projects pick it up.
+  are `tests/browser/pages.ts`, each naming the `component` it shows.
+  The census (`functional/census.spec.ts`) fails for a page of the
+  trial's surface that no kind names, and the audit fails a kind that
+  opens another page than it names. A new page needs `just surface`,
+  then a kind, then `just visual-update`.
 - **A baseline is written only by `just visual-update`**, never by a gate
   run. Open every image it writes and say in the notes what it shows.
   Mask what changes from run to run (`masked` in `pages.ts`); prefer a
@@ -187,7 +192,14 @@ directory, or on `--root <dir>`.
   `src/crud/<name>.rs` exists, and the pages' once `pages/` holds a
   spec. `--check` writes nothing and exits 1,
   naming what is behind.
-- `--dry-run [--json]` on either prints the writes and makes none.
+- `ignibyte surface [--check] [--bin <path>]` writes the app's surface,
+  `surface.jsonl`: one JSON line for each route (from the app's own
+  `route:list --json`), each console command (from its `list`) and each
+  page under `resources/js/pages/` with the recipe that wrote it. It
+  runs the app's built binary, `target/debug/<package>` unless `--bin`
+  names it, and needs no database.
+- `--dry-run [--json]` on a `make:*` or `regenerate` prints the writes
+  and makes none.
 
 A recipe is a folder, `crates/recipes/recipes/<id>/`: `recipe.toml`,
 `templates/` and its goldens. `recipes/catalog.toml` lists the folders and

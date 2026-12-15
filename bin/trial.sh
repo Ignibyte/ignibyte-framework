@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# bin/trial.sh setup | serve | build | gate-db — the trial app (trial/).
+# bin/trial.sh setup | serve | build | binary | gate-db — the trial app (trial/).
 # =============================================================================
 # - setup: the role ignibyte_trial and its two databases in this project's
 #   container (bin/db.sh), each with PUBLIC's CONNECT revoked; trial/.env
@@ -8,6 +8,7 @@
 #   app key; the npm packages from the lock; the build; the migrations.
 #   Run it again at any time: it changes nothing that is already right.
 # - build: the frontend (vp build) and the binary (cargo build --locked).
+# - binary: the binary alone, for the gate's surface lane.
 # - serve: build, then the app in the foreground on 127.0.0.1:8093, with
 #   exec, so the caller's PID is the server's: stop it with kill -TERM.
 # - gate-db: ignibyte_trial_gate dropped to empty and migrated, for the
@@ -91,6 +92,9 @@ case "${1:-}" in
     build)
         build
         ;;
+    binary)
+        (cd "$trial" && cargo build --locked)
+        ;;
     serve)
         build
         cd "$trial"
@@ -101,7 +105,7 @@ case "${1:-}" in
         (cd "$trial" && DATABASE_URL=$(url ignibyte_trial_gate) "$binary" migrate:fresh --force)
         ;;
     *)
-        echo "usage: bin/trial.sh setup | build | serve | gate-db" >&2
+        echo "usage: bin/trial.sh setup | build | binary | serve | gate-db" >&2
         exit 2
         ;;
 esac

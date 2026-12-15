@@ -1,0 +1,77 @@
+{"kind":"surface","schema":"ignibyte.surface/1"}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/sign-in","handler":"app::http::handlers::auth::show","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::RedirectIfAuthenticated"]}
+{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::RedirectIfAuthenticated"]}
+{"kind":"route","methods":["POST"],"uri":"/sign-out","handler":"app::http::handlers::auth::destroy","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/account","handler":"app::http::handlers::account::show","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/notes","handler":"app::http::handlers::notes::index","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/notes/create","handler":"app::http::handlers::notes::create","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["POST"],"uri":"/notes","handler":"app::http::handlers::notes::store","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::show","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/notes/{id}/edit","handler":"app::http::handlers::notes::edit","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["PUT"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::update","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/tasks","handler":"app::http::handlers::tasks::index","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/tasks/create","handler":"app::http::handlers::tasks::create","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["POST"],"uri":"/tasks","handler":"app::http::handlers::tasks::store","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/tasks/{id}","handler":"app::http::handlers::tasks::show","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/tasks/{id}/edit","handler":"app::http::handlers::tasks::edit","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["PUT"],"uri":"/tasks/{id}","handler":"app::http::handlers::tasks::update","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["DELETE"],"uri":"/tasks/{id}","handler":"app::http::handlers::tasks::destroy","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/reports","handler":"app::http::handlers::reports::show","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/api/version","handler":"app::routes::api::routes::{{closure}}","middleware":[]}
+{"kind":"route","methods":["POST"],"uri":"/broadcasting/auth","handler":"laravel::broadcast::channels::Channels","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware"]}
+{"kind":"route","methods":["GET","POST","HEAD"],"uri":"/_workflow/resume","handler":"laravel::workflow::url::accept","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/api/{fallback}","handler":"laravel::routing::table::not_found","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/{fallback}","handler":"app::routes::web::routes::{{closure}}","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware"]}
+{"kind":"command","name":"cache:clear","about":"Clear the application cache"}
+{"kind":"command","name":"cache:prune","about":"Prune expired cache entries"}
+{"kind":"command","name":"db:seed","about":"Seed the database"}
+{"kind":"command","name":"feature:purge","about":"Delete stored feature values"}
+{"kind":"command","name":"help","about":"Display help for a command"}
+{"kind":"command","name":"inspire","about":"Display an inspiring quote..."}
+{"kind":"command","name":"key:generate","about":"Generate an application key"}
+{"kind":"command","name":"list","about":"List the available commands"}
+{"kind":"command","name":"make:migration","about":"Create a migration"}
+{"kind":"command","name":"migrate","about":"Run the pending migrations"}
+{"kind":"command","name":"migrate:fresh","about":"Drop all tables and run every migration"}
+{"kind":"command","name":"migrate:status","about":"List migrations and their status"}
+{"kind":"command","name":"queue:clear","about":"Delete all jobs on a queue"}
+{"kind":"command","name":"queue:continue","about":"Continue a paused queue"}
+{"kind":"command","name":"queue:failed","about":"List failed queue jobs"}
+{"kind":"command","name":"queue:flush","about":"Delete failed queue jobs"}
+{"kind":"command","name":"queue:forget","about":"Delete a failed queue job"}
+{"kind":"command","name":"queue:pause","about":"Pause a queue"}
+{"kind":"command","name":"queue:prune-batches","about":"Delete old batches"}
+{"kind":"command","name":"queue:restart","about":"Restart the queue workers"}
+{"kind":"command","name":"queue:retry","about":"Retry failed queue jobs"}
+{"kind":"command","name":"queue:retry-batch","about":"Retry the failed jobs of batches"}
+{"kind":"command","name":"queue:work","about":"Process jobs on the queue"}
+{"kind":"command","name":"route:list","about":"List registered routes"}
+{"kind":"command","name":"schedule:clear-cache","about":"Clear scheduled task overlap locks"}
+{"kind":"command","name":"schedule:interrupt","about":"Interrupt the current scheduler run"}
+{"kind":"command","name":"schedule:list","about":"List scheduled tasks"}
+{"kind":"command","name":"schedule:run","about":"Run due scheduled tasks"}
+{"kind":"command","name":"schedule:work","about":"Run the scheduler every minute"}
+{"kind":"command","name":"schema:dump","about":"Dump the database schema to a file"}
+{"kind":"command","name":"serve","about":"Serve the application"}
+{"kind":"command","name":"user:create","about":"Create a user. The password is the first line of standard input"}
+{"kind":"command","name":"workflow:cancel","about":"Cancel workflow runs, by ID or by a filter"}
+{"kind":"command","name":"workflow:list","about":"List workflow runs, newest first"}
+{"kind":"command","name":"workflow:prune","about":"Delete old workflow runs"}
+{"kind":"command","name":"workflow:recover","about":"Wake overdue workflow runs"}
+{"kind":"command","name":"workflow:retry","about":"Continue failed workflow runs from the step that failed"}
+{"kind":"command","name":"workflow:show","about":"Show a workflow run with its steps"}
+{"kind":"page","component":"Account","path":"resources/js/pages/Account.tsx","recipe":"shell"}
+{"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell"}
+{"kind":"page","component":"Reports","path":"resources/js/pages/Reports.tsx","recipe":"page"}
+{"kind":"page","component":"Welcome","path":"resources/js/pages/Welcome.tsx","recipe":"shell"}
+{"kind":"page","component":"auth/SignIn","path":"resources/js/pages/auth/SignIn.tsx","recipe":"shell"}
+{"kind":"page","component":"notes/Create","path":"resources/js/pages/notes/Create.tsx","recipe":"crud"}
+{"kind":"page","component":"notes/Edit","path":"resources/js/pages/notes/Edit.tsx","recipe":"crud"}
+{"kind":"page","component":"notes/Index","path":"resources/js/pages/notes/Index.tsx","recipe":"crud"}
+{"kind":"page","component":"notes/Show","path":"resources/js/pages/notes/Show.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Create","path":"resources/js/pages/tasks/Create.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Edit","path":"resources/js/pages/tasks/Edit.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Show","path":"resources/js/pages/tasks/Show.tsx","recipe":"crud"}

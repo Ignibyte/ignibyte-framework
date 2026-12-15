@@ -1,0 +1,36 @@
+#!/bin/sh
+# Stands in for an app's binary in the surface pin: answers `route:list
+# --json` and `list` as Laravel Rust 0.3.0 prints them, cut down.
+set -eu
+
+case "${1:-}" in
+    route:list)
+        cat <<'JSON'
+[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/reports","domain":null,"handler":"app::http::handlers::reports::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
+JSON
+        ;;
+    list)
+        cat <<'TEXT'
+Laravel for Rust 0.3.0
+
+Usage: app [OPTIONS] <COMMAND>
+
+Options:
+  -q, --quiet           Show errors only
+
+Commands:
+  serve                 Serve the application
+  list                  List the available commands
+
+ user
+  user:create           Create a user
+
+ route
+  route:list            List registered routes
+TEXT
+        ;;
+    *)
+        echo "app.sh: no such command: ${1:-}" >&2
+        exit 1
+        ;;
+esac

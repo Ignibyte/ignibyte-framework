@@ -43,6 +43,10 @@ trial-serve:
 goldens:
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden
 
+# Rewrite the trial's surface from what its binary says. Review the diff.
+surface:
+    . bin/env.sh && bash bin/trial.sh binary && cargo run --quiet --locked -p ignibyte-recipes -- surface --root trial
+
 # Run the screenshot tests against their baselines.
 visual: _renderer
     . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual

@@ -4,12 +4,16 @@
  */
 
 import { report, scan } from '../audit';
+import { componentOf } from '../census';
 import { expect, test } from '../guard';
 import { KINDS } from '../pages';
 
 for (const kind of KINDS) {
   test(`${kind.name} has no WCAG 2.1 A or AA violation`, async ({ page }) => {
     await kind.open(page);
+    // The kind shows the page it says it does, so the census counts what is audited.
+    // Inertia names its page once it has mounted, so the check waits for it.
+    await expect.poll(() => componentOf(page), `the page ${kind.name} opens`).toBe(kind.component);
     expect(report(kind.name, await scan(page))).toEqual([]);
   });
 }

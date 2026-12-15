@@ -14,6 +14,7 @@ use crate::entity;
 use crate::error::Error;
 use crate::page;
 use crate::shell;
+use crate::surface;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -99,6 +100,24 @@ fn command() -> Result<Command, Error> {
         }
         command = command.subcommand(make.args(dry_run()));
     }
+    let command = command.subcommand(
+        Command::new("surface")
+            .about(
+                "Write the app's surface, `surface.jsonl`: its routes, its commands and its pages",
+            )
+            .arg(
+                Arg::new("check")
+                    .long("check")
+                    .action(ArgAction::SetTrue)
+                    .help("Write nothing, and fail when the file is behind the app"),
+            )
+            .arg(
+                Arg::new("bin")
+                    .long("bin")
+                    .value_name("PATH")
+                    .help("The app's built binary; `target/debug/<package>` if left out"),
+            ),
+    );
     Ok(command.subcommand(
         Command::new("regenerate")
             .about("Rewrite every generated file from its spec, with an alter migration for each changed spec")
@@ -141,6 +160,10 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     let Some((name, given)) = matches.subcommand() else {
         return Err(Error::Recipe("no subcommand was given".to_owned()));
     };
+    if name == "surface" {
+        let binary = given.get_one::<String>("bin").map(String::as_str);
+        return surface::make(&root, binary, given.get_flag("check"));
+    }
     let mode = match (given.get_flag("dry-run"), given.get_flag("json")) {
         (true, true) => Mode::DryRunJson,
         (true, false) => Mode::DryRun,

@@ -17,6 +17,7 @@ mod page;
 mod render;
 mod rules;
 mod shell;
+mod surface;
 mod written;
 
 pub use catalog::Kind;
