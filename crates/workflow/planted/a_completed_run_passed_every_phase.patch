@@ -1,0 +1,12 @@
+--- a/crates/workflow/src/run.rs
++++ b/crates/workflow/src/run.rs
+@@ -90,9 +90,6 @@
+ 
+     /// Passes `phase` of a run that is at `at`, on `tree` and `promise`.
+     fn pass(&mut self, at: Phase, phase: Phase, tree: &str, promise: &str) -> Result<(), Broken> {
+-        if phase != at {
+-            return Err(Broken::OutOfOrder { given: phase, at });
+-        }
+         if phase == Phase::Plan {
+             self.promise = Some(promise.to_owned());
+             self.planned = true;

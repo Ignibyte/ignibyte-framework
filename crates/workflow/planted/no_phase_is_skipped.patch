@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/run.rs
++++ b/crates/workflow/src/run.rs
+@@ -110,7 +110,7 @@
+ 
+     /// Takes a run that is at `at` back to `phase`.
+     fn reopen(&mut self, at: Phase, phase: Phase) -> Result<(), Broken> {
+-        if phase > Phase::Code || phase >= at {
++        if phase > Phase::Code {
+             return Err(Broken::NoWayBack(phase));
+         }
+         self.tree = None;

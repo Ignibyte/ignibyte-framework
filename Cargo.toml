@@ -34,6 +34,8 @@ toml = { version = "0.9", default-features = false, features = ["parse", "serde"
 [workspace.lints.rust]
 missing_debug_implementations = "deny"
 missing_docs = "deny"
+# Kani sets `kani` when it builds a crate to prove it (`bin/proofs.sh`).
+unexpected_cfgs = { level = "deny", check-cfg = ["cfg(kani)"] }
 rust_2018_idioms = { level = "deny", priority = -1 }
 unreachable_pub = "deny"
 unsafe_code = "forbid"

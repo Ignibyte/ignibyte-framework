@@ -38,7 +38,8 @@ Create one task per step below. Resolve each before you stop.
    - **Files**: where the change lands.
    - **Proofs** (§7): what Code writes for the gate to run: a recipe's
      golden and pin, the scaffolding and its detector, a detector's planted
-     cases, a page's browser spec. A ticket with none says so. No unit
+     cases, a page's browser spec, a law's proof and its planted break. A
+     ticket with none says so. No unit
      tests and no mutation testing.
    - **Verification Plan** (§3, §7): one or more checks per EARS row. Each
      names what the agent runs in Test (a command, a route with `curl`, a

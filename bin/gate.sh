@@ -169,6 +169,10 @@ lane_browser() {
     (cd tests/browser && npx --no-install playwright test)
 }
 
+# The laws, proved by Kani on the code that runs, and each proof's planted
+# break refused (bin/proofs.sh).
+lane_proofs() { bash bin/proofs.sh; }
+
 # The receipt seals the fingerprint the run started on, so the tree must
 # still have it.
 lane_receipt() {
@@ -190,6 +194,11 @@ if [ -f Cargo.toml ]; then
     lane doc lane_doc
     lane pins cargo test --workspace --locked
     lane deny cargo deny check
+    if [ "$mode" = --diff ]; then
+        lane proofs lane_proofs
+    else
+        skip proofs "(--fast)"
+    fi
     if [ -d trial/entities ]; then
         lane drift lane_drift
     else
@@ -205,7 +214,7 @@ if [ -f Cargo.toml ]; then
         skip trace "(no trial app yet)"
     fi
 else
-    for name in fmt clippy doc pins deny drift detectors surface trace; do skip "$name" "(no Cargo.toml yet)"; done
+    for name in fmt clippy doc pins deny proofs drift detectors surface trace; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
 if [ -f trial/package.json ]; then

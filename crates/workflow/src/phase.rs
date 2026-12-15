@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 /// A phase of a run. Their order is the run's.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Phase {

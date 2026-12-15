@@ -46,7 +46,8 @@ its Proofs. Resolve them all before you stop.
    - a detector's planted cases;
    - a page's Playwright functional or visual spec. Mask what changes from
      run to run; there is never a pixel budget. Look at every baseline
-     `just visual-update` writes, and record what it shows.
+     `just visual-update` writes, and record what it shows;
+   - a law's proof, and the planted break that it must refuse.
 
    No unit tests and no mutation testing.
 6. **Run the proofs to green**, each with its own command (`cargo test -p

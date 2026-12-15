@@ -264,6 +264,12 @@ In each, the skill follows Google, unless the constitution decides.
 | T2 `unwrap()` in `main` | The constitution decides: denied (RS-35) |
 | T3 test location and framework | The constitution decides: contract pins under `tests/pins/` only (RS-111, RS-112) |
 
+## Ignibyte's own
+
+| Rule | Why |
+|---|---|
+| RS-117 proofs of laws | §7 gained the category on 2026-12-15 (TICKET-030); neither guide speaks of a model checker |
+
 ## Exceptions
 
 Rustal's own exceptions to a rule, each the operator's choice over a rework

@@ -5,6 +5,10 @@
 //! asks this crate whether what it saw may be recorded, and writes the line.
 //! A record is read back through the same laws, so one that breaks them is
 //! refused whoever wrote it.
+//!
+//! The laws of a run and of who may write what are proved by Kani, in the
+//! `proofs` module beside each (`bin/proofs.sh`). [`Area::of`] and the
+//! [`Log`]'s chain are not: the recipes' pins hold those.
 
 mod area;
 mod broken;

@@ -39,6 +39,9 @@ or zsh, before any cargo or npm. On Linux it:
 - unsets `CI` and `RUSTUP_TOOLCHAIN`, so `rust-toolchain.toml` decides
   the toolchain.
 
+Kani 0.68.0 (`cargo kani`) is in `~/.cargo/bin` and `~/.kani`, with a
+toolchain of its own, `nightly-2026-08-21`, which nothing else uses.
+
 shellcheck comes from apt, node 26 and npm are in `/usr/local/bin`, and
 `just` and `psql` are in `/usr/bin`. The Mac branch of `env.sh` is kept for
 the Mac mini copy.
@@ -76,7 +79,7 @@ Visual baselines render on this server, and nowhere else.
 |---|---|
 | `/work` | pre-flight checks, the Laravel Rust pin against upstream (`bin/upstream.sh`), then hands off to plan |
 | `/pipeline:plan` | the ticket, and the spec and notes pair: scope, recipes, EARS, files, proofs, and the Verification Plan |
-| `/pipeline:code` | the change, through its recipes, with its goldens, pins, scaffolding, planted cases and browser specs, run green |
+| `/pipeline:code` | the change, through its recipes, with its goldens, pins, scaffolding, planted cases, browser specs and the proofs of laws, run green |
 | `/pipeline:test` | the agent verifies what it built by using it, records each check's command and output, then `bin/gate.sh --diff` green. No unit tests, no mutation testing |
 | `/pipeline:document` | docs brought up to date, ticket closed, pair archived |
 | `/commit` | one reviewed commit, a push to the upstream, then the planning repository's commit |
@@ -115,7 +118,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   the history) and `typos`.
 - **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
-  (`cargo test`), `deny`, `drift` (`ignibyte regenerate --check` on the
+  (`cargo test`), `deny`, `proofs` (with `--diff`: `bin/proofs.sh`, Kani on
+  the laws, then each proof's planted break refused; about two minutes), `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
   gone), `detectors` (`ignibyte-gates markup`, `scaffold`, `handbuilt`
   and `data` on the trial) and `surface` (the trial's binary built, then
@@ -294,7 +298,10 @@ directory, or on `--root <dir>`.
   gets one there. The guard asks the same question (`wall::made`) of a commit
   about to be made.
 - The laws are `crates/workflow` (`rustal_wf`): no file, clock or process in
-  it, ever. Phase 5 proves it. The shell is `crates/recipes/src/workflow/`. A
+  it, ever. Kani proves them (`src/run/proofs.rs`, `src/area/proofs.rs`). A
+  changed law changes its proof and its planted break,
+  `planted/<proof>.patch`: edit the source, take the diff, put it back. A new
+  proof needs a break of its own name. The shell is `crates/recipes/src/workflow/`. A
   new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's

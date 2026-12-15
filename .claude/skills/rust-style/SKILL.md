@@ -409,7 +409,7 @@ there: check by hand.
 - **RS-110** Convert a number with `From` where nothing can be lost and
   `TryFrom` where it can, never `as`. (clippy: as_conversions) [BR-29]
 
-## Tests: contract pins only
+## Tests: contract pins, and proofs of laws
 
 - **RS-111** Write no unit test and no integration test: no
   `#[cfg(test)] mod tests`, no `#[test]` of a code path. A behavior claim is
@@ -419,6 +419,12 @@ there: check by hand.
   detector's planted violation, or a document or config held to the gate. Put
   it in `<crate>/tests/pins/<contract>.rs` and list it in
   `tests/pins/main.rs`. [§7]
+- **RS-117** Prove a law, where pure code has one, in a `proofs` module under
+  the code it proves, behind `#[cfg(kani)]`: one `#[kani::proof]` a law, named
+  as a sentence, over every input (`kani::any`) and never an example. Say in
+  its doc what it assumes. Give it a planted break, `planted/<proof>.patch` in
+  its crate. An `assert!` there is the claim, so RS-36 and RS-114 do not apply
+  to it. (`bin/proofs.sh`) [§7]
 - **RS-113** Name a pin as a sentence of what holds
   (`the_committed_surface_is_fresh`), spelled out with no abbreviation.
   [G-61, §7]

@@ -70,11 +70,16 @@ The pipeline is `Plan → Code → Test → Document → /commit`.
   - a pin that holds a document or a config to the code;
   - a page's Playwright functional or visual spec, a visual baseline
     written only by `just visual-update` and looked at, the axe audit and
-    the route census.
+    the route census;
+  - **the proof of a law**: Kani on pure code, or a Lean theorem on a model
+    the Rust is held to. It is for a law, stated for every input, and never
+    for an example. Each proof has a planted break, which the `proofs` lane
+    applies on every run and must see refused.
 
   A baseline renders on the desktop server (`Linux x86_64`,
   `ucsos-devbox`) only.
-- **No unit tests of code paths, and no mutation testing.**
+- **No unit tests of code paths, and no mutation testing.** A proof's planted
+  break is a fixed case, as a detector's is.
 - An *app* may add Laravel's `#[laravel::test]` HTTP tests as a gate lane
   (`plan.md`, 2026-12-14). It does not apply to the core.
 - Pre-existing failures are recorded as pre-existing, and fixed only when

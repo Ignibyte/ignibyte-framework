@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/run.rs
++++ b/crates/workflow/src/run.rs
+@@ -52,7 +52,7 @@
+     pub fn after(before: Option<Self>, event: &Event) -> Result<Self, Broken> {
+         let begins = before
+             .as_ref()
+-            .is_none_or(|run| run.standing == Standing::Abandoned);
++            .is_none_or(|run| !matches!(run.standing, Standing::At(_)));
+         if let Event::Begun { run, base } = event {
+             return if begins {
+                 Ok(Self {

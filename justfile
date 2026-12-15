@@ -11,6 +11,10 @@ gate:
 gate-fast:
     bash bin/gate.sh --fast
 
+# The proofs of the laws, and their planted breaks.
+proofs:
+    bash bin/proofs.sh
+
 # The guard's contract pin.
 guard:
     bash bin/guard-selftest.sh

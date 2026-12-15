@@ -1,9 +1,13 @@
 //! What each of an app's paths is to a run, and the phases that may write
 //! it.
 
+#[cfg(kani)]
+mod proofs;
+
 use crate::phase::Phase;
 
 /// What a path of the app is to a run.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Area {
     /// The runs' own records.

@@ -17,8 +17,9 @@ Ignibyte adds the part that enforces:
   library (shadcn plus our patterns). Rust holds no markup;
 - **the gate**: the detectors, `tsc`, ESLint and the browser suite. A
   commit needs a green gate on that tree;
-- **the workflow engine**: plan, code, check and complete, with frozen
-  specs, an independent inspection and recorded evidence.
+- **the workflow engine**: plan, code, test, document and complete, with
+  frozen specs and a record of the checks it ran. Its laws are proved, not
+  only tested.
 
 Ignibyte continues Rustal (`Ignibyte/rustal-nextgen`, closed 2026-12-05),
 which is the reference and the source of parts.
@@ -206,6 +207,14 @@ rest.
   folders. `ignibyte-gates scaffold <app>` names a file no recipe wrote in a
   folder only recipes write (pages, components, layouts, cruds, specs). The
   planted cases are in `planted/` and in the pins.
+- `crates/workflow`: `rustal_wf`, the laws of a run, with no I/O. Kani proves
+  them on this code, for a record of any length: a completed run passed every
+  phase, in order, each on the promise that was planned, and each after code
+  on the tree code passed on. The proofs are in `src/run/proofs.rs` and
+  `src/area/proofs.rs`. Not proved: which area a path is in, and the record's
+  hash chain; the recipes' pins hold those. `planted/` breaks each law once,
+  and `just proofs` must see each break refused. It needs Kani 0.68.0: `cargo
+  install --locked kani-verifier --version 0.68.0 && cargo kani setup`.
 - `Cargo.toml`: the workspace, its lints (`missing_docs`, `unwrap_used` and
   `expect_used` denied, `unsafe_code` forbidden) and its MIT license.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the
@@ -230,7 +239,7 @@ rest.
   listed once, in `pages.ts`, and a census holds the list to the trial's
   surface: a page with no kind fails the suite. `just visual-update` is the only writer of a
   baseline, on the server only.
-- `bin/`: the gate, the fingerprint, the environment, the upstream check,
+- `bin/`: the gate, the proofs (`proofs.sh`), the fingerprint, the environment, the upstream check,
   this project's PostgreSQL container (`db.sh`), the trial (`trial.sh`)
   and the check that this machine draws the baselines (`renderer.sh`).
 

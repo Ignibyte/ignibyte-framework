@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/area.rs
++++ b/crates/workflow/src/area.rs
+@@ -102,7 +102,7 @@
+     #[must_use]
+     pub const fn written_at(self, phase: Phase) -> bool {
+         match self {
+-            Self::Record => false,
++            Self::Record => matches!(phase, Phase::Complete),
+             Self::Prose => true,
+             Self::Promise => matches!(phase, Phase::Plan),
+             Self::Model => matches!(phase, Phase::Plan | Phase::Code),

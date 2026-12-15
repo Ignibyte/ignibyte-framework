@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/run.rs
++++ b/crates/workflow/src/run.rs
+@@ -58,7 +58,7 @@
+                 Ok(Self {
+                     name: run.clone(),
+                     base: base.clone(),
+-                    standing: Standing::At(Phase::Plan),
++                    standing: Standing::At(Phase::Code),
+                     promise: None,
+                     tree: None,
+                     planned: false,

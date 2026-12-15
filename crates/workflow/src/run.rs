@@ -7,6 +7,9 @@
 //! 5. Going back to a phase voids its pass and each later one.
 //! 6. Nothing follows the end.
 
+#[cfg(kani)]
+mod proofs;
+
 use crate::broken::Broken;
 use crate::event::Event;
 use crate::phase::Phase;
