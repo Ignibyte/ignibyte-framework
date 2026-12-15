@@ -270,9 +270,19 @@ directory, or on `--root <dir>`.
   `specs/<name>.spec.jsonl` (generated): a line each for the spec, its
   capabilities, their scenarios as requirements, and the rules, with the
   SHA-256 of the record in its first line. A `[[requirement]]` of the spec's
-  own is held by a check of `ignibyte check`, `check:<name>`. Set `state =
-  "done"` when the change ships: the record then stays as it was, and the
+  own is held by a check of `ignibyte check`, `check:<name>`. A run sets `state =
+  "done"` when it completes: the record then stays as it was, and the
   `generated` check is red when it or the spec's fields are edited.
+- `ignibyte wf start <name>`, `pass [--because]`, `status`, `note`, `reopen
+  plan|code --because`, `abandon --because` work one change as a run, named as
+  its spec. `pass` runs the phase's own checks: plan, a current open spec and
+  nothing built; code, every check but the scenarios; test, the scenarios, on
+  the tree code passed on; document, a change to `docs/` or `README.md`, or
+  why none; complete, the spec done and code's checks again. Each step is a
+  line of `runs/<name>.run.jsonl`, chained by hash.
+- The laws are `crates/workflow` (`rustal_wf`): no file, clock or process in
+  it, ever. Phase 5 proves it. The shell is `crates/recipes/src/workflow/`. A
+  new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its

@@ -4,10 +4,12 @@
 //! product model. The two together are the record, `specs/<name>.spec.jsonl`,
 //! which is generated and carries the hash of its content.
 
+use std::fs;
 use std::path::Path;
 
+use rustal_wf::digest;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use serde_json::Value;
 
 use crate::catalog;
 use crate::check;
@@ -35,7 +37,7 @@ const SCHEMA: &str = "ignibyte.spec/1";
 const CHECK: &str = "check:";
 
 /// What opens the record's hash, in its first line.
-const HASHED: &str = "\"hash\":\"sha256:";
+const HASHED: &str = "\"hash\":\"";
 
 /// What one change to the app ships.
 #[derive(Clone, Debug, Deserialize)]
@@ -64,12 +66,22 @@ struct Spec {
 /// Whether a change is under way.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum State {
+pub(crate) enum State {
     /// It is: the record follows the spec and the model.
     Open,
     /// It shipped: the record stays as it was then, whatever the model
     /// becomes.
     Done,
+}
+
+impl State {
+    /// Its name in the spec.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Done => "done",
+        }
+    }
 }
 
 /// A requirement no scenario shows.
@@ -375,6 +387,95 @@ impl Spec {
     }
 }
 
+/// What a spec's record promises.
+#[derive(Debug)]
+pub(crate) struct Promise {
+    /// The record's hash.
+    pub(crate) hash: String,
+    /// What proves each requirement: `scenario:…` or `check:…`, each once,
+    /// in the record's order.
+    pub(crate) proofs: Vec<String>,
+}
+
+/// The spec `name` of the app at `root`; none when it has none.
+fn named(root: &Path, name: &str) -> Result<Option<Spec>, Error> {
+    let specs: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(specs
+        .into_iter()
+        .map(|(_, spec)| spec)
+        .find(|spec| spec.name == name))
+}
+
+/// The state of the spec `name`; none when the app has no such spec.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn state(root: &Path, name: &str) -> Result<Option<State>, Error> {
+    Ok(named(root, name)?.map(|spec| spec.state))
+}
+
+/// Puts the spec `name` in `state`; it is left alone when it is in it, and
+/// when there is none.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused, and [`Error::Io`] when the file
+/// cannot be written.
+pub(crate) fn set(root: &Path, name: &str, state: State) -> Result<(), Error> {
+    let Some(spec) = named(root, name)?.filter(|spec| spec.state != state) else {
+        return Ok(());
+    };
+    let path = root.join(places(&spec)?.0.path);
+    let text = engine::read(&path)?.unwrap_or_default();
+    let lines: Vec<String> = text
+        .lines()
+        .map(|line| match line.split_once('=') {
+            Some((key, _)) if key.trim() == "state" => format!("state = \"{}\"", state.name()),
+            _ => line.to_owned(),
+        })
+        .collect();
+    fs::write(&path, lines.join("\n") + "\n")
+        .map_err(Error::io(format!("write {}", path.display())))
+}
+
+/// What the record of the spec `name` promises.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no such spec or record, or the record
+/// is not what its hash was taken of.
+pub(crate) fn promise(root: &Path, name: &str) -> Result<Promise, Error> {
+    let refused = |reason: &str| Error::Refused(format!("the spec `{name}`: {reason}"));
+    let spec = named(root, name)?
+        .ok_or_else(|| refused("there is none; `ignibyte make:spec` writes it"))?;
+    let path = places(&spec)?.1.path;
+    let held = engine::read(&root.join(&path))?
+        .ok_or_else(|| refused("its record is missing; `ignibyte regenerate` writes it"))?;
+    let whole = opened(&held).is_some_and(|open| sealed(&open) == held);
+    let lines: Vec<Value> = held
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    let hash = lines.first().and_then(|line| line.get("hash")?.as_str());
+    let Some(hash) = hash.filter(|_| whole) else {
+        return Err(refused("its record is not what its hash was taken of"));
+    };
+    let mut proofs: Vec<String> = Vec::new();
+    for proof in lines
+        .iter()
+        .filter_map(|line| line.get("held_by")?.as_str())
+    {
+        if !proofs.iter().any(|one| one == proof) {
+            proofs.push(proof.to_owned());
+        }
+    }
+    Ok(Promise {
+        hash: hash.to_owned(),
+        proofs,
+    })
+}
+
 /// `line` as the record's JSON.
 fn json(line: &Line<'_>) -> Result<String, Error> {
     serde_json::to_string(line)
@@ -384,10 +485,7 @@ fn json(line: &Line<'_>) -> Result<String, Error> {
 /// `text`, a record with no hash, with the hash of it at the end of its
 /// first line.
 fn sealed(text: &str) -> String {
-    let hash: String = Sha256::digest(text.as_bytes())
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let hash = digest(text);
     let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
     let first = first.strip_suffix('}').unwrap_or(first);
     format!("{first},{HASHED}{hash}\"}}\n{rest}")

@@ -1,0 +1,15 @@
+//! `ignibyte wf`: one change worked from plan to complete. The laws are
+//! `rustal_wf`'s. This is the shell: it reads the app and its repository,
+//! runs each phase's checks, and writes the record.
+
+mod git;
+mod phases;
+mod store;
+mod work;
+
+pub(crate) use self::work::abandon;
+pub(crate) use self::work::note;
+pub(crate) use self::work::pass;
+pub(crate) use self::work::reopen;
+pub(crate) use self::work::start;
+pub(crate) use self::work::status;

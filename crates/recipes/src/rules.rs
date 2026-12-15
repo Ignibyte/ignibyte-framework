@@ -222,6 +222,18 @@ fn days_in_month(year: u32, month: u32) -> u32 {
 
 /// The current UTC second as a version.
 fn now() -> String {
+    let [year, month, day, hour, minute, second] = clock();
+    format!("{year:04}_{month:02}_{day:02}_{hour:02}{minute:02}{second:02}")
+}
+
+/// The current UTC second as RFC 3339 has it.
+pub(crate) fn moment() -> String {
+    let [year, month, day, hour, minute, second] = clock();
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+/// The current year, month, day, hour, minute and second in UTC.
+fn clock() -> [u64; 6] {
     /// The seconds of a day.
     const DAY: u64 = 86_400;
     let seconds = SystemTime::now()
@@ -229,12 +241,7 @@ fn now() -> String {
         .map_or(0, |since| since.as_secs());
     let (year, month, day) = civil(seconds / DAY);
     let rest = seconds % DAY;
-    format!(
-        "{year:04}_{month:02}_{day:02}_{:02}{:02}{:02}",
-        rest / 3_600,
-        rest % 3_600 / 60,
-        rest % 60
-    )
+    [year, month, day, rest / 3_600, rest % 3_600 / 60, rest % 60]
 }
 
 /// The proleptic Gregorian date `days` after 1970-01-01, by Howard

@@ -1,0 +1,290 @@
+//! `ignibyte wf`: what begins a run, what holds its plan, and that a record
+//! which breaks a law, or was edited, is refused whoever wrote it. The
+//! phases after plan build the app, so `bin/new-app.sh` works a whole run.
+
+use std::fs;
+use std::path::Path;
+use std::path::PathBuf;
+use std::process::Command;
+
+use rustal_wf::digest;
+
+use crate::product;
+use crate::support;
+
+/// The record of the run the pins work.
+const RECORD: &str = "runs/clear-the-list.run.jsonl";
+
+/// The name of the run, and of its spec.
+const NAME: &str = "clear-the-list";
+
+/// Runs git with `arguments` in `app`, as nobody in particular.
+fn git(app: &Path, arguments: &[&str]) -> Result<(), String> {
+    let output = Command::new("git")
+        .args([
+            "-c",
+            "user.name=pin",
+            "-c",
+            "user.email=pin@example.invalid",
+        ])
+        .args(arguments)
+        .current_dir(app)
+        .output()
+        .map_err(|error| format!("cannot run git: {error}"))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "git {}: {}",
+            arguments.join(" "),
+            String::from_utf8_lossy(&output.stderr)
+        ))
+    }
+}
+
+/// A scratch app named `name`, the product's golden, in a repository of its
+/// own with one commit.
+fn committed(name: &str) -> Result<PathBuf, String> {
+    let app = support::scratch(name, &product::golden())?;
+    git(&app, &["init", "--quiet", "--initial-branch", "main"])?;
+    git(&app, &["add", "--all"])?;
+    git(&app, &["commit", "--quiet", "--message", "as it was"])?;
+    Ok(app)
+}
+
+/// Makes the run's spec in `app`.
+fn spec(app: &Path) -> Result<(), String> {
+    let arguments = [
+        "make:spec",
+        NAME,
+        "--intent",
+        "A finished task leaves the list.",
+        "--capability",
+        "finish-task",
+    ];
+    support::done(app, &arguments).map(|_| ())
+}
+
+/// Holds `wf <arguments>` in `app` to exit 1 with `wanted` in its reason. A
+/// phase that is held writes a line, so the files are not compared.
+fn held(app: &Path, arguments: &[&str], wanted: &str) -> Result<(), String> {
+    let run = support::run(app, arguments)?;
+    if run.code == Some(1) && run.stderr.contains(wanted) {
+        Ok(())
+    } else {
+        Err(format!(
+            "`ignibyte {}` must refuse with `{wanted}`; it exited {:?}: {}{}",
+            arguments.join(" "),
+            run.code,
+            run.stdout,
+            run.stderr
+        ))
+    }
+}
+
+/// Holds `wf status` in `app` to saying `wanted`.
+fn says(app: &Path, wanted: &str) -> Result<(), String> {
+    let said = support::done(app, &["wf", "status"])?.stdout;
+    if said.contains(wanted) {
+        Ok(())
+    } else {
+        Err(format!("`wf status` must say `{wanted}`: {said}"))
+    }
+}
+
+#[test]
+fn a_run_begins_from_a_commit_and_one_at_a_time() -> Result<(), String> {
+    let app = committed("wf-start")?;
+    support::refused(
+        &app,
+        &["wf", "start", "Clear List"],
+        &["is not a run's name"],
+    )?;
+    support::refused(&app, &["wf", "pass"], &["no run is open"])?;
+    fs::write(app.join("src/left.rs"), "").map_err(|error| error.to_string())?;
+    support::refused(
+        &app,
+        &["wf", "start", NAME],
+        &["differs from its last commit", "src/left.rs"],
+    )?;
+    fs::remove_file(app.join("src/left.rs")).map_err(|error| error.to_string())?;
+    support::done(&app, &["wf", "start", NAME])?;
+    says(&app, "run `clear-the-list`, at `plan`")?;
+    held(
+        &app,
+        &["wf", "start", "another"],
+        "`clear-the-list` is open",
+    )?;
+
+    let bare = support::scratch("wf-no-commit", &product::golden())?;
+    git(&bare, &["init", "--quiet"])?;
+    held(&bare, &["wf", "start", NAME], "no commit to begin from")
+}
+
+#[test]
+fn a_plan_is_held_until_it_is_told_and_nothing_is_built() -> Result<(), String> {
+    let app = committed("wf-plan")?;
+    support::done(&app, &["wf", "start", NAME])?;
+    held(&app, &["wf", "pass"], "the spec is not written")?;
+    spec(&app)?;
+    let early = app.join("src/early.rs");
+    fs::write(&early, "").map_err(|error| error.to_string())?;
+    held(
+        &app,
+        &["wf", "pass"],
+        "src/early.rs is changed, and the plan has not passed",
+    )?;
+    fs::remove_file(&early).map_err(|error| error.to_string())?;
+    support::done(&app, &["wf", "pass"])?;
+    says(&app, "at `code`")?;
+    held(
+        &app,
+        &["wf", "pass", "--because", "x"],
+        "the run is at `code`",
+    )?;
+    held(
+        &app,
+        &["wf", "reopen", "code", "--because", "x"],
+        "a run goes back to `plan` or `code`, from a later phase",
+    )?;
+    support::done(&app, &["wf", "note", "The list is read by its owner."])?;
+    support::done(&app, &["wf", "reopen", "plan", "--because", "more to tell"])?;
+    says(&app, "`plan` opened again: more to tell")?;
+    support::done(&app, &["wf", "abandon", "--because", "not now"])?;
+    held(&app, &["wf", "note", "x"], "no run is open")?;
+    let record = fs::read_to_string(app.join(RECORD)).map_err(|error| error.to_string())?;
+    let events: Vec<&str> = record
+        .lines()
+        .filter_map(|line| line.split_once("\"event\":\"")?.1.split('"').next())
+        .collect();
+    let wanted = [
+        "begun",
+        "held",
+        "held",
+        "passed",
+        "noted",
+        "reopened",
+        "abandoned",
+    ];
+    if events == wanted {
+        Ok(())
+    } else {
+        Err(format!("the record must tell {wanted:?}: {events:?}"))
+    }
+}
+
+/// A record of `events`, each the JSON of its own fields, hashed and chained
+/// as the engine does it, whatever they say.
+fn forged(events: &[&str]) -> String {
+    let mut previous = "none".to_owned();
+    let mut out = String::new();
+    for event in events {
+        let open = format!("{{\"at\":\"2026-12-15T00:00:00Z\",{event},\"previous\":\"{previous}\"");
+        previous = digest(&format!("{open}}}"));
+        out.push_str(&format!("{open},\"hash\":\"{previous}\"}}\n"));
+    }
+    out
+}
+
+/// The fields of a pass of `phase` on `tree` and `promise`.
+fn passed(phase: &str, tree: &str, promise: &str) -> String {
+    format!(
+        "\"event\":\"passed\",\"phase\":\"{phase}\",\"tree\":\"{tree}\",\"promise\":\
+         \"{promise}\",\"proofs\":[]"
+    )
+}
+
+#[test]
+fn a_record_that_breaks_a_law_is_refused() -> Result<(), String> {
+    let app = committed("wf-laws")?;
+    let begun = "\"event\":\"begun\",\"run\":\"clear-the-list\",\"base\":\"abc\"";
+    let reopened = "\"event\":\"reopened\",\"phase\":\"code\",\"because\":\"x\"";
+    let noted = "\"event\":\"noted\",\"note\":\"x\"";
+    let held = "\"event\":\"held\",\"phase\":\"test\",\"reasons\":[]";
+    let [plan, code, test, document, complete] =
+        ["plan", "code", "test", "document", "complete"].map(|phase| passed(phase, "t", "p"));
+    let (other_tree, other_promise) = (passed("test", "u", "p"), passed("code", "t", "q"));
+    let whole: [&str; 6] = [begun, &plan, &code, &test, &document, &complete];
+    // The events, and the reason.
+    let cases: [(&[&str], &str); 10] = [
+        (&[&plan], "the run has not begun"),
+        (&[begun, begun], "the run has begun"),
+        (
+            &[begun, &code],
+            "`code` is out of order: the run is at `plan`",
+        ),
+        (
+            &[begun, &plan, &code, &document],
+            "`document` is out of order: the run is at `test`",
+        ),
+        (
+            &[begun, &plan, &code, &test, &complete],
+            "`complete` is out of order: the run is at `document`",
+        ),
+        (&[begun, &plan, held], "`test` is out of order"),
+        (
+            &[begun, &plan, &other_promise],
+            "`code` is of another promise than the one planned",
+        ),
+        (
+            &[begun, &plan, &code, &other_tree],
+            "`test` is of another tree",
+        ),
+        (
+            &[begun, &plan, &code, &test, reopened, &document],
+            "`document` is out of order: the run is at `code`",
+        ),
+        (&[&whole[..], &[noted]].concat(), "the run has ended"),
+    ];
+    fs::create_dir_all(app.join("runs")).map_err(|error| error.to_string())?;
+    let file = app.join(RECORD);
+    for (events, reason) in cases {
+        fs::write(&file, forged(events)).map_err(|error| error.to_string())?;
+        support::refused(
+            &app,
+            &["wf", "status"],
+            &[&format!("{RECORD} is not a run's record"), reason],
+        )?;
+    }
+    // The same hand writes one that keeps them, so it is the law that
+    // refused the others.
+    fs::write(&file, forged(&whole)).map_err(|error| error.to_string())?;
+    says(&app, "no run is open")
+}
+
+#[test]
+fn a_record_that_was_edited_is_refused() -> Result<(), String> {
+    let app = committed("wf-edited")?;
+    support::done(&app, &["wf", "start", NAME])?;
+    for note in ["one", "two", "three"] {
+        support::done(&app, &["wf", "note", note])?;
+    }
+    let file = app.join(RECORD);
+    let whole = fs::read_to_string(&file).map_err(|error| error.to_string())?;
+    let lines: Vec<&str> = whole.lines().collect();
+    let [begun, one, two, three] = lines.as_slice() else {
+        return Err(format!("the record must have four lines: {whole}"));
+    };
+    let cases = [
+        (whole.replace("two", "ten"), "line 3 is not"),
+        (format!("{begun}\n{one}\n{three}\n"), "line 3 is not"),
+        (format!("{begun}\n{two}\n{one}\n{three}\n"), "line 2 is not"),
+        (format!("{one}\n{two}\n{three}\n"), "the run has not begun"),
+        (
+            whole.replace("\"at\"", "\"by\":\"me\",\"at\""),
+            "line 1 is not",
+        ),
+        (whole.trim_end().to_owned(), "line 4 is not"),
+    ];
+    for (text, reason) in cases {
+        fs::write(&file, text).map_err(|error| error.to_string())?;
+        support::refused(&app, &["wf", "status"], &[reason])?;
+    }
+    fs::write(app.join("runs/other.run.jsonl"), &whole).map_err(|error| error.to_string())?;
+    fs::write(&file, &whole).map_err(|error| error.to_string())?;
+    support::refused(
+        &app,
+        &["wf", "status"],
+        &["is the record of the run `clear-the-list`"],
+    )
+}

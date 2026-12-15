@@ -22,9 +22,10 @@ path = "tests/pins/main.rs"
 [dependencies]
 clap = { workspace = true }
 minijinja = { workspace = true }
+# The laws a run keeps; `ignibyte wf` is the shell around them.
+rustal_wf = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
 toml = { workspace = true }
 
 [lints]

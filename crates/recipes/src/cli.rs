@@ -1,5 +1,5 @@
 //! The command line: one command for each recipe in the catalog, and
-//! `regenerate`, `surface`, `trace` and `check`.
+//! `regenerate`, `surface`, `trace`, `check` and `wf`.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -27,6 +27,7 @@ use crate::shell;
 use crate::specs;
 use crate::surface;
 use crate::trace;
+use crate::workflow;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -91,6 +92,7 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("scenarios").about(
             "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
+        .subcommand(workflow_command())
         .subcommand(find_command())
         .subcommand(regenerate_command()))
 }
@@ -150,6 +152,56 @@ fn surface_command() -> Command {
                 .long("bin")
                 .value_name("PATH")
                 .help("The app's built binary; `target/debug/<package>` if left out"),
+        )
+}
+
+/// `ignibyte wf`.
+fn workflow_command() -> Command {
+    let because = |help: &'static str| {
+        Arg::new("because")
+            .long("because")
+            .value_name("WHY")
+            .help(help)
+    };
+    Command::new("wf")
+        .about("Work one change from plan to complete, each phase passed on checks run here")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("start")
+                .about("Begin a run at plan, from the last commit")
+                .arg(
+                    Arg::new("name")
+                        .required(true)
+                        .value_name("NAME")
+                        .help("The run's name, and its spec's: lower-case words joined by `-`"),
+                ),
+        )
+        .subcommand(Command::new("status").about("Say where the open run stands"))
+        .subcommand(
+            Command::new("pass")
+                .about("Run the checks of the phase the run is at, and record how they went")
+                .arg(because("At `document`: why no document changed")),
+        )
+        .subcommand(
+            Command::new("reopen")
+                .about("Go back to plan or code; the passes from there on are void")
+                .arg(
+                    Arg::new("phase")
+                        .required(true)
+                        .value_name("PHASE")
+                        .help("`plan` or `code`"),
+                )
+                .arg(because("Why").required(true)),
+        )
+        .subcommand(
+            Command::new("note")
+                .about("Keep a line in the run's record")
+                .arg(Arg::new("text").required(true).value_name("TEXT")),
+        )
+        .subcommand(
+            Command::new("abandon")
+                .about("End the run unfinished, and leave the app's files as they are")
+                .arg(because("Why").required(true)),
         )
 }
 
@@ -286,6 +338,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         }
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
+        "wf" => work(&root, &given),
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root),
         "new" => {
@@ -310,6 +363,22 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             entity::regenerate(&root, drops, given.one("at"), mode)
         }
         _ => make(&root, name, &given),
+    }
+}
+
+/// Runs the subcommand of `ignibyte wf` that `given` names.
+fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
+    let Some((name, matches)) = given.0.subcommand() else {
+        return Err(Error::Recipe("no subcommand was given".to_owned()));
+    };
+    let given = Given(matches);
+    match name {
+        "start" => workflow::start(root, given.required("name")),
+        "pass" => workflow::pass(root, given.one("because")),
+        "reopen" => workflow::reopen(root, given.required("phase"), given.required("because")),
+        "note" => workflow::note(root, given.required("text")),
+        "abandon" => workflow::abandon(root, given.required("because")),
+        _ => workflow::status(root),
     }
 }
 

@@ -33,6 +33,7 @@ mod surface;
 mod tool;
 mod trace;
 mod wiki;
+mod workflow;
 mod written;
 
 pub use catalog::Kind;

@@ -2,12 +2,14 @@
 # =============================================================================
 # bin/new-app.sh — an app made and grown by recipes alone (the gate's `app` lane).
 # =============================================================================
-# Phase 2's exit and Phase 3's, run on every full gate:
+# The exits of Phases 2 and 3, and a run of Phase 4's engine, worked on every full gate:
 # 1. `ignibyte new` makes an app from Laravel's starter at the pin;
 # 2. recipes grow it, and `ignibyte check` in it is green;
 # 3. before its product model is written, and with a route or a deleted
 #    capability the model does not cover, `ignibyte trace` is red;
-# 4. a model written by hand turns `ignibyte check` red, and so does a service.
+# 4. one change is worked as a run, `ignibyte wf`, from plan to complete, held
+#    where it should be, and its record is refused once it is tampered with;
+# 5. a model written by hand turns `ignibyte check` red, and so does a service.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -191,6 +193,75 @@ if output=$("$ignibyte" scenarios 2>&1); then
 fi
 printf '%s\n' "$output" | sed -n 's/^  \([0-9]* \(passed\|failed\)\)/\1/p'
 mv tests/product/run-shop/from-home.spec.ts.bak tests/product/run-shop/from-home.spec.ts
+
+# One change worked as a run, from plan to complete.
+# saved <message>: the app's files as they are, in its own history. Without a
+# repository of its own git would find this one, above it.
+saved() {
+    [ -d .git ] || { echo "new-app: the app has no repository of its own" >&2; exit 1; }
+    git add --all
+    git -c user.name=lane -c user.email=lane@example.invalid commit --quiet --message "$1"
+}
+# held <what> <want>: the phase the run is at is held, and the run says <want>.
+held() {
+    echo "=== held: $1 ==="
+    if output=$("$ignibyte" wf pass 2>&1); then
+        echo "new-app: the run passed $1" >&2
+        exit 1
+    fi
+    case "$output" in
+        *"$2"*) echo "$2" ;;
+        *) printf '%s\n' "new-app: the run did not say: $2" "$output" >&2; exit 1 ;;
+    esac
+}
+saved "A shop"
+"$ignibyte" wf start take-returns
+"$ignibyte" make:capability take-return --about "Say how an order comes back." --use page:Returns \
+    --starts /returns --step "read the page" --outcome "it is titled Returns"
+"$ignibyte" make:spec take-returns --intent "A user reads how to send an order back." \
+    --capability take-return --recipe "make:page Returns"
+"$ignibyte" wf pass
+held "code with nothing built" "check:trace is red"
+"$ignibyte" make:page Returns
+cargo build --quiet
+"$ignibyte" surface
+prove take-return take-return "await signIn(page, createUser('Ada'));" "await page.goto('/returns');" \
+    "await expect(page.getByRole('heading', { level: 1, name: 'Returns' })).toBeVisible();"
+npx --no-install vp check --fix >/dev/null
+"$ignibyte" wf pass
+printf '\n// Looked at once more.\n' >> tests/product/take-return/take-return.spec.ts
+held "a change after code passed" "the app is not as code passed on it"
+"$ignibyte" wf reopen code --because "a comment came after it"
+"$ignibyte" wf pass
+"$ignibyte" wf pass
+held "no document" "write what a reader needs"
+printf '\nReturns are told on their own page.\n' >> README.md
+"$ignibyte" wf pass
+"$ignibyte" wf pass
+grep -q '^state = "done"$' specs/take-returns.spec.toml
+saved "Say how an order comes back"
+
+# The record with a phase taken out, and with a line edited.
+record=runs/take-returns.run.jsonl
+cp "$record" "$home/record"
+# broken <what> <want>: no command of the run's works on the record as it is.
+broken() {
+    echo "=== planted: a record with $1 ==="
+    if output=$("$ignibyte" wf status 2>&1); then
+        echo "new-app: the engine took a record with $1" >&2
+        exit 1
+    fi
+    cp "$home/record" "$record"
+    case "$output" in
+        *"$2"*) echo "$2" ;;
+        *) printf '%s\n' "new-app: the engine did not say: $2" "$output" >&2; exit 1 ;;
+    esac
+}
+grep -v '"event":"passed","phase":"test"' "$home/record" > "$record"
+broken "test taken out" "is out of order: the run is at \`test\`"
+sed 's/a comment came after it/nothing came after it/' "$home/record" > "$record"
+broken "a line edited" "is not what the engine wrote there"
+"$ignibyte" wf status
 
 # What the app has and what makes one, from the surface just written.
 "$ignibyte" find invoice --kind entity

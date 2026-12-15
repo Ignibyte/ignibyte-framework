@@ -1,0 +1,22 @@
+//! The workflow engine's core: the laws a run of one change keeps, and the
+//! chained record that shows it kept them.
+//!
+//! Nothing here reads a file, a clock or a process. `ignibyte wf` does that,
+//! asks this crate whether what it saw may be recorded, and writes the line.
+//! A record is read back through the same laws, so one that breaks them is
+//! refused whoever wrote it.
+
+mod broken;
+mod digest;
+mod event;
+mod log;
+mod phase;
+mod run;
+
+pub use self::broken::Broken;
+pub use self::digest::digest;
+pub use self::event::Event;
+pub use self::log::Log;
+pub use self::phase::Phase;
+pub use self::run::Run;
+pub use self::run::Standing;

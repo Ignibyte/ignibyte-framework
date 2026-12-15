@@ -55,6 +55,24 @@ pub(crate) fn names() -> impl Iterator<Item = &'static str> {
         .chain(iter::once("scenarios"))
 }
 
+/// Which checks to run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Scope {
+    /// Every one.
+    All,
+    /// Those that need no database: all but the scenarios.
+    Static,
+}
+
+/// How the checks went, by name, in the order they ran.
+#[derive(Debug, Default)]
+pub(crate) struct Judged {
+    /// Those that passed.
+    pub(crate) green: Vec<String>,
+    /// Those that did not. Each said why as it ran.
+    pub(crate) red: Vec<String>,
+}
+
 /// Runs every check on the app at `root`, which is the current folder, and
 /// prints each as it goes.
 ///
@@ -63,22 +81,38 @@ pub(crate) fn names() -> impl Iterator<Item = &'static str> {
 /// [`Error::Check`] naming each red check. A check that cannot run, its
 /// program missing say, is red.
 pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
-    let mut red = Vec::new();
-    let mut count = 0_usize;
+    let Judged { green, red } = judged(root, Scope::All);
+    if red.is_empty() {
+        Ok(vec![format!(
+            "ignibyte check: green ({} passed)",
+            green.len()
+        )])
+    } else {
+        Err(Error::Check {
+            count: green.len() + red.len(),
+            red,
+        })
+    }
+}
+
+/// Runs the checks of `scope` on the app at `root`, which is the current
+/// folder, each to its end, and prints each as it goes.
+pub(crate) fn judged(root: &Path, scope: Scope) -> Judged {
+    let mut out = Judged::default();
     let mut judge = |name: &str, check: &dyn Fn() -> Result<Vec<String>, Error>| {
         println!("=== {name} ===");
-        count += 1;
         match check() {
             Ok(lines) => {
                 for line in lines {
                     println!("{line}");
                 }
                 println!("check-result: {name} passed");
+                out.green.push(name.to_owned());
             }
             Err(error) => {
                 println!("{error}");
                 println!("check-result: {name} failed");
-                red.push(name.to_owned());
+                out.red.push(name.to_owned());
             }
         }
     };
@@ -101,12 +135,10 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));
     }
-    judge("scenarios", &|| scenarios::run(root));
-    if red.is_empty() {
-        Ok(vec![format!("ignibyte check: green ({count} passed)")])
-    } else {
-        Err(Error::Check { red, count })
+    if scope == Scope::All {
+        judge("scenarios", &|| scenarios::run(root));
     }
+    out
 }
 
 /// Runs `program` in the app; it says what it has to say itself.

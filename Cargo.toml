@@ -17,6 +17,7 @@ repository = "https://github.com/Ignibyte/ignibyte_framework"
 
 [workspace.dependencies]
 ignibyte-recipes = { path = "crates/recipes" }
+rustal_wf = { path = "crates/workflow" }
 clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "string"] }
 minijinja = "2.24"
 # The markup detector reads a Rust file's tokens; a literal's line needs

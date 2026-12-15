@@ -120,6 +120,14 @@ capabilities it is for. From it and the model the recipe writes a record,
 it, the rules, and a SHA-256 of the whole. The record follows the model while
 the spec is `open` and is frozen once it is `done`.
 
+`ignibyte wf` works that change as a run: plan, code, test, document,
+complete. `wf start <name>` begins one from the last commit, and `wf pass`
+runs the checks of the phase it is at and records how they went, in
+`runs/<name>.run.jsonl`. It never takes a result from its caller. Code that
+changes after it passed holds every later phase until `wf reopen code`, and a
+record with a phase missing or a line edited is refused. The laws are the
+crate `crates/workflow` (`rustal_wf`), which does no I/O.
+
 
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
