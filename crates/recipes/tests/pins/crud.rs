@@ -227,7 +227,7 @@ fn check_names_an_edited_generated_crud_file() -> Result<(), String> {
     support::edit(
         &app,
         "src/crud/mod.rs",
-        "route.delete(\"/notes/{id}\", notes::destroy);\n",
+        "route.delete(\"/notes/{id}\", handlers::notes::destroy);\n",
         "",
     )?;
     support::refused(

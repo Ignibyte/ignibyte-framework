@@ -3,6 +3,15 @@
 
 use crate::entity::spec::{Field, Index, Spec, Type};
 
+/// Whether an alter may drop a column, with what it holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Drops {
+    /// A removed field is refused.
+    Refused,
+    /// A removed field drops its column.
+    Allowed,
+}
+
 /// One step of an alter migration. The steps come in the order the
 /// migration runs them: indexes dropped, columns dropped, columns added,
 /// columns changed, indexes made.
@@ -26,15 +35,16 @@ pub(crate) enum Change {
 /// # Errors
 ///
 /// One line for each difference an alter refuses, each starting with
-/// `path`: a renamed table, a removed field without `allow_drop`, a field
+/// `path`: a renamed table, a removed field unless `allowed`, a field
 /// added as required with no default, a type changed to one that is not a
-/// widening of it, a reference pointed elsewhere, or an optional field made
-/// required.
+/// widening of it, a column made to hold less, a reference pointed elsewhere,
+/// an optional field made required, or a field added with the column of one
+/// removed.
 pub(crate) fn changes(
     path: &str,
     old: &Spec,
     new: &Spec,
-    allow_drop: bool,
+    allowed: Drops,
 ) -> Result<Vec<Change>, Vec<String>> {
     let mut problems = Vec::new();
     if old.table != new.table {
@@ -51,7 +61,7 @@ pub(crate) fn changes(
         if new.field(name).is_some() {
             continue;
         }
-        if !allow_drop {
+        if allowed == Drops::Refused {
             problems.push(format!(
                 "{path}: field `{name}` is removed; `ignibyte regenerate --allow-drop` writes \
                  a migration that drops its column and the column's data"
@@ -66,7 +76,21 @@ pub(crate) fn changes(
                  `default = …` or `optional = true`, since PostgreSQL cannot add a NOT NULL \
                  column to a table with rows"
             )),
-            None => adds.push(Change::AddField(name.clone(), field.clone())),
+            None => {
+                // An alter adds before it drops, whatever order it is written in.
+                let column = field.column(name);
+                let held = old.fields.iter().find(|(other, field)| {
+                    new.field(other).is_none() && field.column(other) == column
+                });
+                if let Some((other, _)) = held {
+                    problems.push(format!(
+                        "{path}: field `{name}` is added with the column `{column}`, which the \
+                         removed field `{other}` still holds; take `{other}` out, regenerate, and \
+                         then add `{name}`"
+                    ));
+                }
+                adds.push(Change::AddField(name.clone(), field.clone()));
+            }
             Some(before) if before == field => {}
             Some(before) => match refusal(before, field) {
                 Some(reason) => problems.push(format!("{path}: field `{name}` {reason}")),
@@ -119,6 +143,11 @@ fn refusal(before: &Field, after: &Field) -> Option<String> {
                 .to_owned(),
         );
     }
+    if let Some(reason) = narrowing(before, after) {
+        return Some(format!(
+            "{reason}, which a row may not fit; write a data migration"
+        ));
+    }
     if before.optional && !after.optional {
         return Some(
             "becomes required, which a row holding NULL would refuse; write a data migration"
@@ -126,4 +155,39 @@ fn refusal(before: &Field, after: &Field) -> Option<String> {
         );
     }
     None
+}
+
+/// How the column of `after` holds less than that of `before`, to follow
+/// ``field `<name>` ``; none when it holds as much.
+fn narrowing(before: &Field, after: &Field) -> Option<String> {
+    match (before.ty, after.ty) {
+        (Type::Text, Type::String) => Some(format!(
+            "becomes a `string` of at most {} characters",
+            after.longest()
+        )),
+        (Type::String, Type::String) if after.longest() < before.longest() => Some(format!(
+            "has its `max` cut from {} to {}",
+            before.longest(),
+            after.longest()
+        )),
+        (Type::Decimal, Type::Decimal) => {
+            let digits = |field: &Field| {
+                let (precision, scale) = (field.precision?, field.scale?);
+                Some((precision.checked_sub(scale)?, scale))
+            };
+            let ((whole, scale), (new_whole, new_scale)) = (digits(before)?, digits(after)?);
+            (new_whole < whole || new_scale < scale)
+                .then(|| "has fewer digits on one side of its point".to_owned())
+        }
+        (Type::Enum, Type::Enum) => {
+            let kept = after.values.as_deref().unwrap_or_default();
+            let lost = before
+                .values
+                .iter()
+                .flatten()
+                .find(|value| !kept.contains(value))?;
+            Some(format!("loses the value `{lost}`"))
+        }
+        _ => None,
+    }
 }

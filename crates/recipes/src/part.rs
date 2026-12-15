@@ -140,15 +140,11 @@ impl Part {
     /// What the templates are given.
     fn view(&self) -> View<'_> {
         let file = rules::snake(&self.name);
-        let mut subject = file.replace('_', " ");
-        if let Some(first) = subject.get_mut(..1) {
-            first.make_ascii_uppercase();
-        }
         View {
             name: &self.name,
             kebab: file.replace('_', "-"),
+            subject: rules::sentence(&file),
             file,
-            subject,
             about: &self.about,
             command: self.command.as_deref().unwrap_or_default(),
         }
@@ -273,7 +269,7 @@ fn moved(root: &Path, recipe: &Recipe, parts: &[(String, Part)]) -> Result<(), E
 fn taken(root: &Path, recipe: &Recipe, part: &Part) -> Result<Vec<String>, Error> {
     let name = part.name.as_str();
     let mut out = Vec::new();
-    if rules::is_prelude(name) || recipe.imports().any(|import| import == name) {
+    if rules::is_prelude(name) || recipe.names().any(|import| import == name) {
         out.push(format!("`{name}` is a type its own file uses"));
     }
     let file = rules::snake(name);

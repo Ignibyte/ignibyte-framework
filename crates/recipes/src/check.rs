@@ -11,7 +11,7 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::engine::Mode;
-use crate::entity;
+use crate::entity::{self, Drops};
 use crate::error::Error;
 use crate::surface;
 
@@ -71,7 +71,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
         }
     };
     judge("generated", &|| {
-        entity::regenerate(root, false, None, Mode::Check)
+        entity::regenerate(root, Drops::Refused, None, Mode::Check)
     });
     for detector in DETECTORS {
         judge(detector, &|| {

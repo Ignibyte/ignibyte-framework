@@ -10,9 +10,27 @@ const KEYWORDS: &str = "abstract as async await become box break const continue 
      override priv pub ref return self static struct super trait true try type typeof unsafe \
      unsized use virtual where while yield";
 
-/// The associated functions `#[model]` generates, which no field may be
-/// named (Laravel Rust's `docs/models.md`, "Table and column names").
-const MODEL_METHODS: &str = "query find create update delete";
+/// The functions `#[model]` generates, which no field may be named: Laravel
+/// Rust 0.3.0's `GENERATED`, in `macros/model/src/model.rs`. The list moves
+/// with the pin.
+const MODEL_METHODS: &str = "query all find find_or_fail find_many first_where create destroy \
+     first_or_create update_or_create insert upsert update increment decrement delete fresh \
+     refresh is is_not load load_missing load_count load_exists load_sum load_max load_min \
+     load_avg without_relations replicate delete_quietly fill quietly factory";
+
+/// The tables Laravel Rust 0.3.0's own migrations make, which are no
+/// entity's: `macros/database/src/tables.rs`, its `migrations`, and the
+/// starter's `users`. The list moves with the pin.
+const LARAVEL_TABLES: &str = "users migrations sessions cache cache_locks jobs failed_jobs \
+     job_batches job_batch_jobs features workflow_attributes workflow_resumes workflow_runs \
+     workflow_steps workflow_waits";
+
+/// The types a generated file names when a field needs one.
+const FIELD_TYPES: &str = "BelongsTo Date Decimal Deserialize Enum Serialize Timestamp Value";
+
+/// The widest line the app's formatter leaves alone (`vite.config.ts`,
+/// `fmt.printWidth`).
+pub(crate) const TS_WIDTH: usize = 120;
 
 /// The names of Rust's prelude that generated code writes bare.
 const PRELUDE: &str = "Box Err None Ok Option Result Self Some String Vec";
@@ -33,6 +51,26 @@ pub(crate) fn is_prelude(name: &str) -> bool {
 /// Whether `name` is an associated function `#[model]` generates.
 pub(crate) fn is_model_method(name: &str) -> bool {
     MODEL_METHODS.split(' ').any(|method| method == name)
+}
+
+/// Whether `table` is one of Laravel's own.
+pub(crate) fn is_laravel_table(table: &str) -> bool {
+    LARAVEL_TABLES.split(' ').any(|own| own == table)
+}
+
+/// Whether `name` is a type a generated file names for a field.
+pub(crate) fn is_field_type(name: &str) -> bool {
+    FIELD_TYPES.split(' ').any(|ty| ty == name)
+}
+
+/// `words`, in snake case, as a line of text: `sales_report` is `Sales
+/// report`.
+pub(crate) fn sentence(words: &str) -> String {
+    let mut spaced = words.replace('_', " ");
+    if let Some(first) = spaced.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    spaced
 }
 
 /// Whether `text` is a snake case name: `[a-z][a-z0-9_]*`.

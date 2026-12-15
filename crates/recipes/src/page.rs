@@ -50,7 +50,7 @@ struct Spec {
 /// Who may open a page.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum Access {
+pub(crate) enum Access {
     /// A signed-in user; a guest is sent to sign in.
     User,
     /// Anyone, signed in or not.
@@ -75,7 +75,7 @@ pub(crate) struct Arguments<'given> {
 }
 
 /// What the templates are given for one page.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct Page {
     /// The React component.
     pub(crate) name: String,
@@ -136,7 +136,7 @@ impl Spec {
                 .map_or_else(|| format!("/{}", words.replace('_', "-")), str::to_owned),
             label: arguments
                 .label
-                .map_or_else(|| sentence(&words), str::to_owned),
+                .map_or_else(|| rules::sentence(&words), str::to_owned),
             access,
             list: arguments.list.clone(),
             form: arguments.form.clone(),
@@ -235,16 +235,6 @@ impl Record for Spec {
     }
 }
 
-/// `words`, in snake case, as a sentence: `sales_report` is `Sales report`.
-fn sentence(words: &str) -> String {
-    let spaced = words.replace('_', " ");
-    let mut chars = spaced.chars();
-    chars
-        .next()
-        .map(|first| first.to_ascii_uppercase().to_string() + chars.as_str())
-        .unwrap_or_default()
-}
-
 /// `ignibyte make:page`, `make:list` and `make:form`: the page `arguments`
 /// describe. `all` are the app's entities.
 ///
@@ -290,17 +280,81 @@ pub(crate) fn make(
 }
 
 /// What `regenerate` writes for the pages: the whole plan of every spec in
-/// `pages/`, and nothing when there is none.
+/// `pages/`, and nothing in an app that never had one.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming each spec that is refused.
 pub(crate) fn current(root: &Path, all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+    given(root, all, &crud::with(root, all)?)
+}
+
+/// [`current`], for an app whose `cruds` are these.
+///
+/// # Errors
+///
+/// What [`current`] returns.
+pub(crate) fn given(
+    root: &Path,
+    all: &[Listed<'_>],
+    cruds: &[Listed<'_>],
+) -> Result<Vec<Planned>, Error> {
     let pages = record::load(root, SPECS, SUFFIX)?;
-    if pages.is_empty() {
-        return Ok(Vec::new());
+    let mut out = plan(&pages, all, cruds)?;
+    // Where the last list, form or page is gone, what declared them is
+    // rewritten empty.
+    for id in ["list", "form", "page"] {
+        let recipe = catalog::recipe(id)?;
+        let output = recipe.output(if id == "page" { "routes" } else { "module" })?;
+        let has = pages
+            .iter()
+            .any(|(_, spec)| id == "page" || spec.recipe() == id);
+        if !has && engine::read(&root.join(&output.path))?.is_some() {
+            out.extend(listing(id, &[])?);
+        }
     }
-    plan(&pages, all, &crud::with(root, all)?)
+    Ok(out)
+}
+
+/// What declares the pages `shown`, when `id` is `page`, or the generated
+/// halves of the lists or the forms among them, and the lines that call it.
+fn listing(id: &str, shown: &[Page]) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe(id)?;
+    let files: Vec<String> = shown.iter().map(|page| page.file.clone()).collect();
+    if id != "page" {
+        let module = recipe.output("module")?;
+        return Ok(vec![
+            crud::rendered(&recipe, module, &[], &Halves { files: &files })?,
+            shell::planned(&recipe, recipe.output("module-wire")?)?,
+        ]);
+    }
+    let (signed, open): (Vec<&Page>, Vec<&Page>) = shown.iter().partition(|page| page.signed);
+    let mut out = vec![crud::rendered(
+        &recipe,
+        recipe.output("routes")?,
+        &[],
+        &Routes {
+            open,
+            signed,
+            handlers: files.join(", "),
+        },
+    )?];
+    let region = recipe.output("handlers-module")?;
+    out.push(Planned {
+        path: region.path.clone(),
+        kind: region.kind,
+        recipe: recipe.id.clone(),
+        text: files
+            .iter()
+            .map(|file| format!("pub mod {file};\n"))
+            .collect(),
+        region: region.region.clone(),
+        anchor: None,
+    });
+    for id in ["routes-module", "routes-wire", "nav-wire"] {
+        out.push(shell::planned(&recipe, recipe.output(id)?)?);
+    }
+    Ok(out)
 }
 
 /// Why a page of `pages` cannot be, given the app's entities `all`, one
@@ -327,7 +381,7 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>]) -> Vec<String> {
             out.push(format!("{at}: the path `{path}` is {other}'s"));
         }
         if let Some(list) = &spec.list {
-            let problems = list.problems(spec.access == Access::Anyone, all);
+            let problems = list.problems(spec.access, all);
             out.extend(problems.into_iter().map(|line| format!("{at}: {line}")));
         }
     }
@@ -350,7 +404,6 @@ fn plan(
         return Err(Error::Specs(refused));
     }
     let mut out = Vec::new();
-    let mut modules = String::new();
     let mut shown = Vec::new();
     let (mut lists, mut forms) = (Vec::new(), Vec::new());
     for (at, spec) in pages {
@@ -393,46 +446,16 @@ fn plan(
             });
         }
         if list.is_some() {
-            lists.push(page.file.clone());
+            lists.push(page.clone());
         } else if form.is_some() {
-            forms.push(page.file.clone());
+            forms.push(page.clone());
         }
-        modules.push_str(&format!("pub mod {};\n", page.file));
         shown.push(page);
     }
-    for (id, files) in [("list", &lists), ("form", &forms)] {
-        if files.is_empty() {
-            continue;
+    for (id, pages) in [("list", &lists), ("form", &forms), ("page", &shown)] {
+        if !pages.is_empty() {
+            out.extend(listing(id, pages)?);
         }
-        let recipe = catalog::recipe(id)?;
-        let module = recipe.output("module")?;
-        out.push(crud::rendered(&recipe, module, &[], &Halves { files })?);
-        out.push(shell::planned(&recipe, recipe.output("module-wire")?)?);
-    }
-    let recipe = catalog::recipe("page")?;
-    let (signed, open): (Vec<&Page>, Vec<&Page>) = shown.iter().partition(|page| page.signed);
-    let handlers: Vec<&str> = shown.iter().map(|page| page.file.as_str()).collect();
-    out.push(crud::rendered(
-        &recipe,
-        recipe.output("routes")?,
-        &[],
-        &Routes {
-            open,
-            signed,
-            handlers: handlers.join(", "),
-        },
-    )?);
-    let region = recipe.output("handlers-module")?;
-    out.push(Planned {
-        path: region.path.clone(),
-        kind: region.kind,
-        recipe: recipe.id.clone(),
-        text: modules,
-        region: region.region.clone(),
-        anchor: None,
-    });
-    for id in ["routes-module", "routes-wire", "nav-wire"] {
-        out.push(shell::planned(&recipe, recipe.output(id)?)?);
     }
     Ok(out)
 }

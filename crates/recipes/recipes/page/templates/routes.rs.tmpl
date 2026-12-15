@@ -9,11 +9,13 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+{% if handlers %}
 use crate::http::handlers::{ {{ handlers }} };
+{% endif %}
 
 /// Every page's route: a page anyone may open, then each for a signed-in
 /// user.
-pub fn routes(route: &mut Router) {
+pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 {% for page in open %}
     route.get("{{ page.path }}", {{ page.file }}::show);
 {% if page.form %}

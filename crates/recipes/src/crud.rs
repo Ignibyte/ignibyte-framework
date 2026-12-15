@@ -16,7 +16,10 @@ use crate::engine::{self, Mode, Planned};
 use crate::entity::{self, Field, Spec, Type};
 use crate::error::Error;
 use crate::module;
+use crate::page;
+use crate::record;
 use crate::render;
+use crate::rules;
 use crate::shell;
 
 /// The output whose file says an entity has a crud.
@@ -26,11 +29,11 @@ const MARK: &str = "queries";
 /// may have.
 const VERSION: &str = "version";
 
+/// The file the cruds share, which is no entity's.
+const CORE: &str = "core";
+
 /// The model a crud's owner is.
 const USER: &str = "User";
-
-/// A `string`'s longest length when its spec gives none: the column's.
-const STRING_MAX: u32 = 255;
 
 /// The largest whole number a page's JavaScript holds exactly, 2^53 - 1. A
 /// row reaches the page as JSON, so a `bigint` past it would come back
@@ -40,10 +43,6 @@ const SAFE_INTEGER: i64 = 9_007_199_254_740_991;
 /// The most digits of a `decimal` whose bound an `f64` still tells from
 /// the next value up.
 const EXACT_DIGITS: u32 = 15;
-
-/// The widest line the app's formatter leaves alone (`vite.config.ts`,
-/// `fmt.printWidth`).
-const TS_WIDTH: usize = 120;
 
 /// An entity as the recipe reads it: its spec's path, and the spec.
 pub(crate) type Listed<'specs> = (&'specs str, &'specs Spec);
@@ -133,8 +132,6 @@ pub(crate) struct Input {
 struct Module<'cruds> {
     /// Each entity that has a crud.
     cruds: &'cruds [Crud],
-    /// The handler modules, as a `use` list.
-    handlers: String,
 }
 
 /// `ignibyte make:crud`: the crud of the entity named `name`.
@@ -173,8 +170,12 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
     with.sort_by_key(|(path, _)| *path);
     let entities: Vec<&str> = listed.iter().map(|(path, _)| *path).collect();
     let cruds: Vec<&str> = with.iter().map(|(path, _)| *path).collect();
+    let alone = plan(&recipe, &[(path.as_str(), spec)], &listed)?;
+    record::absent(root, &format!("make:crud {name}"), &alone)?;
     let mut plan = plan(&recipe, &with, &listed)?;
     plan.extend(module::current(root, &entities, &cruds)?);
+    // A list of these rows now links each to its page.
+    plan.extend(page::given(root, &listed, &with)?);
     engine::apply(root, &plan, mode)
 }
 
@@ -198,13 +199,26 @@ pub(crate) fn with<'specs>(
 }
 
 /// What `regenerate` writes for the cruds: the whole plan of every entity
-/// that has one, and nothing when none has.
+/// that has one, and nothing in an app that never had one.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] when an entity that has a crud can no longer have one.
 pub(crate) fn current(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
-    plan(&catalog::recipe("crud")?, &with(root, entities)?, entities)
+    let recipe = catalog::recipe("crud")?;
+    let with = with(root, entities)?;
+    let mut out = plan(&recipe, &with, entities)?;
+    // Where the last crud is gone, what declared them is rewritten empty.
+    let modules = module::names(root)?;
+    for within in std::iter::once(None).chain(modules.iter().map(|name| Some(name.as_str()))) {
+        let listing = module::place(within, &recipe.output("module")?.path);
+        let emptied = !with.iter().any(|(path, _)| module::of(path) == within)
+            && engine::read(&root.join(listing))?.is_some();
+        if emptied {
+            out.extend(half(&recipe, within, &[], entities)?);
+        }
+    }
+    Ok(out)
 }
 
 /// The path of the file that says the `spec` at `path` has a crud.
@@ -244,6 +258,11 @@ fn problems(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
             field.to.as_deref().unwrap_or_default()
         )),
         Some(_) => {}
+    }
+    if spec.file() == CORE {
+        out.push(format!(
+            "{path}: its crud would be `src/crud/{CORE}.rs`, which every crud shares"
+        ));
     }
     for (name, field) in &spec.fields {
         if name == VERSION {
@@ -296,16 +315,21 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<
     }
     let mut out = Vec::new();
     for side in with.chunk_by(|(left, _), (right, _)| module::of(left) == module::of(right)) {
-        out.extend(half(recipe, side, all)?);
+        let within = side.first().and_then(|(path, _)| module::of(path));
+        out.extend(half(recipe, within, side, all)?);
     }
     Ok(out)
 }
 
-/// [`plan`], for the entities `with` of the app or of one module. A
+/// [`plan`], for the entities `with` of the app or of the module `within`. A
 /// module's provider calls its cruds' routes and the app's `modules` prop
 /// lists them, so the wires are the app's alone.
-fn half(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
-    let within = with.first().and_then(|(path, _)| module::of(path));
+fn half(
+    recipe: &Recipe,
+    within: Option<&str>,
+    with: &[Listed<'_>],
+    all: &[Listed<'_>],
+) -> Result<Vec<Planned>, Error> {
     let cruds: Vec<Crud> = with
         .iter()
         .map(|(path, spec)| crud(path, spec, all))
@@ -328,15 +352,11 @@ fn half(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<
         modules.push_str(&format!("pub mod {};\n", crud.table));
     }
     out.push(shell::planned(recipe, recipe.output("core")?)?);
-    let handlers: Vec<&str> = cruds.iter().map(|crud| crud.table.as_str()).collect();
     out.push(rendered(
         recipe,
         recipe.output("module")?,
         &[],
-        &Module {
-            cruds: &cruds,
-            handlers: handlers.join(", "),
-        },
+        &Module { cruds: &cruds },
     )?);
     let region = recipe.output("handlers-module")?;
     out.push(Planned {
@@ -456,8 +476,8 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     Crud {
         spec: path.to_owned(),
         name: spec.name.clone(),
-        list: capitalized(&lower_list),
-        one: capitalized(&lower),
+        list: rules::sentence(&lower_list),
+        one: rules::sentence(&lower),
         lower,
         lower_list,
         owner: format!("{relation}_id"),
@@ -487,16 +507,6 @@ pub(crate) const fn used(ty: Type) -> Option<&'static str> {
     }
 }
 
-/// `text` with its first letter a capital: `purchase orders` is `Purchase
-/// orders`.
-pub(crate) fn capitalized(text: &str) -> String {
-    let mut chars = text.chars();
-    chars
-        .next()
-        .map(|first| first.to_ascii_uppercase().to_string() + chars.as_str())
-        .unwrap_or_default()
-}
-
 /// The field `name` of `spec` as a form posts it and a page shows it, with
 /// the `reference` it is when it is one.
 pub(crate) fn input(
@@ -515,7 +525,7 @@ pub(crate) fn input(
     let mut extra = Vec::new();
     let base = match field.ty {
         Type::String => {
-            let max = field.max.unwrap_or(STRING_MAX);
+            let max = field.longest();
             rules.push(format!("max_length({max})"));
             extra.push(format!("max: {max},"));
             "String".to_owned()
@@ -567,7 +577,7 @@ pub(crate) fn input(
     }
     Input {
         name: field.column(name),
-        label: capitalized(&name.replace('_', " ")),
+        label: rules::sentence(name),
         ty: field.ty.name(),
         required,
         list: !matches!(field.ty, Type::Text | Type::Json),
@@ -606,14 +616,27 @@ fn bound(precision: u32, scale: u32) -> Option<String> {
 /// form opens with.
 fn default(field: &Field) -> Option<String> {
     match &field.default {
-        Some(toml::Value::String(text)) => Some(format!(
-            "default: '{}',",
-            text.replace('\\', "\\\\").replace('\'', "\\'")
-        )),
+        Some(toml::Value::String(text)) => Some(format!("default: {},", literal(text))),
         Some(toml::Value::Integer(number)) => Some(format!("default: {number},")),
         Some(toml::Value::Boolean(flag)) => Some(format!("default: {flag},")),
         _ => None,
     }
+}
+
+/// `text` as a TypeScript string, in the quotes the app's formatter would
+/// give it: single ones, unless double ones need fewer escapes.
+fn literal(text: &str) -> String {
+    let count = |mark: char| text.matches(mark).count();
+    let mark = if count('\'') > count('"') { '"' } else { '\'' };
+    let mut out = String::from(mark);
+    for c in text.chars() {
+        if c == mark || c == '\\' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push(mark);
+    out
 }
 
 /// The `values` property of an enum's field, as the app's formatter lays it
@@ -625,7 +648,7 @@ fn values(values: &[String]) -> Vec<String> {
 
     let quoted: Vec<String> = values.iter().map(|value| format!("'{value}'")).collect();
     let line = format!("values: [{}],", quoted.join(", "));
-    if INDENT + line.len() <= TS_WIDTH {
+    if INDENT + line.len() <= rules::TS_WIDTH {
         return vec![line];
     }
     let mut out = vec!["values: [".to_owned()];

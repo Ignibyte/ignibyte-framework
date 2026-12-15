@@ -10,10 +10,6 @@ use crate::entity::diff::Change;
 use crate::entity::spec::{Field, Index, OnDelete, Spec, Type};
 use crate::rules;
 
-/// The widest line the app's formatter leaves alone (`vite.config.ts`,
-/// `fmt.printWidth`).
-const TS_WIDTH: usize = 120;
-
 /// The table of each model a reference may point at, by the model's name.
 pub(crate) type Tables = BTreeMap<String, String>;
 
@@ -240,6 +236,15 @@ pub(crate) fn alter(
             }
             Change::DropField(name, _) => format!("table.drop_column({name:?})"),
             Change::AddField(name, field) => column(name, field, tables),
+            // Only whether it may be empty changes of a reference, and its
+            // foreign key stands: a change restates no constraint.
+            Change::AlterField(name, field) if field.ty == Type::Reference => {
+                let nullable = if field.optional { ".nullable()" } else { "" };
+                format!(
+                    "table.foreign_id({:?}){nullable}.change()",
+                    field.column(name)
+                )
+            }
             Change::AlterField(name, field) => format!("{}.change()", column(name, field, tables)),
             Change::AddIndex(index) => index_statement(spec, index, ""),
         })
@@ -286,6 +291,10 @@ fn column(name: &str, field: &Field, tables: &Tables) -> String {
     }
     match &field.default {
         Some(toml::Value::String(text)) => out.push_str(&format!(".default({text:?})")),
+        // Rust reads a bare number as an `i32`.
+        Some(toml::Value::Integer(number)) if i32::try_from(*number).is_err() => {
+            out.push_str(&format!(".default({number}_i64)"));
+        }
         Some(toml::Value::Integer(number)) => out.push_str(&format!(".default({number})")),
         Some(toml::Value::Boolean(flag)) => out.push_str(&format!(".default({flag})")),
         _ => {}
@@ -358,7 +367,7 @@ pub(crate) fn interface(path: &str, spec: &Spec) -> Interface {
 fn union(name: &str, values: &[String]) -> String {
     let quoted: Vec<String> = values.iter().map(|value| format!("'{value}'")).collect();
     let line = format!("export type {name} = {};", quoted.join(" | "));
-    if line.len() <= TS_WIDTH {
+    if line.len() <= rules::TS_WIDTH {
         return line;
     }
     let rows: Vec<String> = quoted

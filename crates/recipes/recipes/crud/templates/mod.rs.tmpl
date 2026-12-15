@@ -8,25 +8,31 @@ pub mod core;
 pub mod {{ crud.file }};
 {% endfor %}
 
+{% if cruds %}
 use laravel::auth::Authenticate;
+{% endif %}
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::{ {{ handlers }} };
+{% if cruds %}
+use crate::http::handlers;
+{% endif %}
 
 /// Every crud's routes, each for a signed-in user.
-pub fn routes(route: &mut Router) {
+pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
+{% if cruds %}
     route.middleware(Authenticate).group(|route| {
 {% for crud in cruds %}
-        route.get("/{{ crud.table }}", {{ crud.table }}::index);
-        route.get("/{{ crud.table }}/create", {{ crud.table }}::create);
-        route.post("/{{ crud.table }}", {{ crud.table }}::store);
-        route.get("/{{ crud.table }}/{id}", {{ crud.table }}::show);
-        route.get("/{{ crud.table }}/{id}/edit", {{ crud.table }}::edit);
-        route.put("/{{ crud.table }}/{id}", {{ crud.table }}::update);
-        route.delete("/{{ crud.table }}/{id}", {{ crud.table }}::destroy);
+        route.get("/{{ crud.table }}", handlers::{{ crud.table }}::index);
+        route.get("/{{ crud.table }}/create", handlers::{{ crud.table }}::create);
+        route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
+        route.get("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::show);
+        route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
+        route.put("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::update);
+        route.delete("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::destroy);
 {% endfor %}
     });
+{% endif %}
 }
 
 /// The `nav` prop every page is given: a link to each crud's list.

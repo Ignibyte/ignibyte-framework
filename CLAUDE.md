@@ -326,6 +326,14 @@ documents the fields, and `build.rs` embeds them.
 - `src/crud/core.rs` is the pure core: who may see a row, a row's
   version, whether an edit may be written. Nothing in it does I/O.
 - A migration is written once. Never edit one that exists: change the spec.
+- `regenerate` refuses a change that makes a column hold less (a shorter
+  `max`, fewer digits, an enum value gone, `text` to `string`): a row may
+  not fit. Write that migration by hand, as the app's.
+- An entity may not have a name the templates use, a name or a table of
+  Laravel's, or a file that exists. The names are read from the templates'
+  own `use`, `import` and type lines.
+- A recipe writes all its files or none: each beside its place first, then
+  moved. A region whose last line is gone is refused, never guessed at.
 - The trial's `Note` and `Sample` are the two commands in
   `crates/recipes/tests/pins/golden.rs`, and its `Task` the one in
   `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note`,

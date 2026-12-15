@@ -12,8 +12,7 @@ use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
 use crate::engine::Mode;
-use crate::entity;
-use crate::entity::Spec;
+use crate::entity::{self, Drops, Spec};
 use crate::error::Error;
 use crate::find;
 use crate::form;
@@ -285,13 +284,19 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             };
             app::make(&root, &arguments)
         }
-        "regenerate" if given.flag("check") => entity::regenerate(&root, false, None, Mode::Check),
-        "regenerate" => entity::regenerate(
-            &root,
-            given.flag("allow-drop"),
-            given.one("at"),
-            given.mode(),
-        ),
+        "regenerate" => {
+            let drops = if given.flag("allow-drop") {
+                Drops::Allowed
+            } else {
+                Drops::Refused
+            };
+            let mode = if given.flag("check") {
+                Mode::Check
+            } else {
+                given.mode()
+            };
+            entity::regenerate(&root, drops, given.one("at"), mode)
+        }
         _ => make(&root, name, &given),
     }
 }

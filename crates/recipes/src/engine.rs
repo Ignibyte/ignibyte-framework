@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
@@ -93,7 +93,8 @@ struct Entry<'plan> {
 /// # Errors
 ///
 /// [`Error::Io`] when a file cannot be read or written; [`Error::Refused`],
-/// before any write, when a wire's file or its anchor line is missing; and
+/// before any write, when a region has lost its last line, or a wire's file
+/// or its anchor line is missing; and
 /// in [`Mode::Check`], [`Error::Drift`] naming each file that would change.
 pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<String>, Error> {
     let mut due = Vec::new();
@@ -108,14 +109,19 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
             .cloned()
             .or_else(|| on_disk.clone());
         let text = match planned.kind {
-            Kind::Region => Some(region(planned, current.as_deref().unwrap_or_default())),
+            Kind::Region => Some(
+                region(planned, current.as_deref().unwrap_or_default()).map_err(Error::Refused)?,
+            ),
             Kind::Generated if current.as_deref() == Some(planned.text.as_str()) => None,
             Kind::Once | Kind::Seam if current.is_some() => None,
             Kind::Generated | Kind::Once | Kind::Seam => Some(planned.text.clone()),
             Kind::Wire => match wire(planned, current.as_deref()) {
                 Ok(text) => text,
                 // A check names the wire as gone; any other mode refuses.
-                Err(_) if mode == Mode::Check => Some(String::new()),
+                Err(_) if mode == Mode::Check => {
+                    due.push((planned, path, on_disk.is_some()));
+                    continue;
+                }
                 Err(reason) => return Err(Error::Refused(reason)),
             },
         };
@@ -169,21 +175,48 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
             .map(|(planned, ..)| format!("would {}", label(planned, "write", "wire")))
             .collect()),
         Mode::Write => {
-            let mut lines = Vec::new();
-            for (planned, path, _) in &due {
-                // A file with two parts is written whole at its first.
-                if let Some(text) = texts.remove(planned.path.as_str()) {
-                    if let Some(parent) = path.parent() {
-                        fs::create_dir_all(parent)
-                            .map_err(Error::io(format!("create {}", parent.display())))?;
-                    }
-                    fs::write(path, text).map_err(Error::io(format!("write {}", planned.path)))?;
-                }
-                lines.push(label(planned, "wrote", "wired"));
-            }
-            Ok(lines)
+            write(root, &texts)?;
+            Ok(due
+                .iter()
+                .map(|(planned, ..)| label(planned, "wrote", "wired"))
+                .collect())
         }
     }
+}
+
+/// Writes each of `texts`, by its path in the app. Every file is written
+/// beside its place first and moved there after the last one is, so a full
+/// disk or a folder that cannot be written leaves the app as it was.
+fn write(root: &Path, texts: &BTreeMap<&str, String>) -> Result<(), Error> {
+    let mut beside = Vec::new();
+    let mut written = Ok(());
+    for (name, text) in texts {
+        let path = root.join(name);
+        let mut new = path.clone().into_os_string();
+        new.push(".ignibyte-new");
+        let new = PathBuf::from(new);
+        written = path
+            .parent()
+            .map_or(Ok(()), fs::create_dir_all)
+            .and_then(|()| fs::write(&new, text))
+            .map_err(Error::io(format!("write {name}")));
+        beside.push((new, path, name));
+        if written.is_err() {
+            break;
+        }
+    }
+    if written.is_err() {
+        for (new, ..) in beside {
+            // The reason for the refusal is the one above; a file that was
+            // never made is not there to remove.
+            let _ = fs::remove_file(new);
+        }
+        return written;
+    }
+    for (new, path, name) in beside {
+        fs::rename(new, path).map_err(Error::io(format!("write {name}")))?;
+    }
+    Ok(())
 }
 
 /// A planned file's line: `wrote` or `wired`, its path, and its kind when
@@ -255,10 +288,15 @@ fn wire(planned: &Planned, current: Option<&str>) -> Result<Option<String>, Stri
 /// The file `current` with `planned`'s lines between its markers: replaced
 /// when the markers are there, and added at the end, after a blank line,
 /// when they are not.
-fn region(planned: &Planned, current: &str) -> String {
+///
+/// # Errors
+///
+/// The reason, when the file has the first marker and not the last: what
+/// follows may be the app's.
+fn region(planned: &Planned, current: &str) -> Result<String, String> {
     let name = planned.region.as_deref().unwrap_or_default();
-    let begin = format!("{REGION_BEGIN}{name}");
-    let block = format!("{begin}\n{}{REGION_END}\n", planned.text);
+    let begin = format!("{REGION_BEGIN}{name}\n");
+    let block = format!("{begin}{}{REGION_END}\n", planned.text);
     let Some(start) = current.find(&begin) else {
         let gap = match current {
             "" => "",
@@ -266,15 +304,23 @@ fn region(planned: &Planned, current: &str) -> String {
             text if text.ends_with('\n') => "\n",
             _ => "\n\n",
         };
-        return format!("{current}{gap}{block}");
+        return Ok(format!("{current}{gap}{block}"));
     };
     let (before, rest) = current.split_at(start);
-    let after = rest
-        .find(REGION_END)
-        .and_then(|end| rest.get(end + REGION_END.len()..))
-        .map(|tail| tail.strip_prefix('\n').unwrap_or(tail))
-        .unwrap_or_default();
-    format!("{before}{block}{after}")
+    let held = rest.strip_prefix(&begin).unwrap_or(rest);
+    let (_, after) = held
+        .split_once(REGION_END)
+        .filter(|(own, _)| !own.contains(REGION_BEGIN))
+        .ok_or_else(|| {
+            format!(
+                "`{}` has the line `{}` and no `{REGION_END}` after it; put that line back where \
+                 the recipe's lines end",
+                planned.path,
+                begin.trim_end()
+            )
+        })?;
+    let after = after.strip_prefix('\n').unwrap_or(after);
+    Ok(format!("{before}{block}{after}"))
 }
 
 /// Whether the app at `root` still holds `planned`: its generated file, or

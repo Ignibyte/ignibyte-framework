@@ -11,25 +11,25 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::{books, loans};
+use crate::http::handlers;
 
 /// Every crud's routes, each for a signed-in user.
 pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
-        route.get("/books", books::index);
-        route.get("/books/create", books::create);
-        route.post("/books", books::store);
-        route.get("/books/{id}", books::show);
-        route.get("/books/{id}/edit", books::edit);
-        route.put("/books/{id}", books::update);
-        route.delete("/books/{id}", books::destroy);
-        route.get("/loans", loans::index);
-        route.get("/loans/create", loans::create);
-        route.post("/loans", loans::store);
-        route.get("/loans/{id}", loans::show);
-        route.get("/loans/{id}/edit", loans::edit);
-        route.put("/loans/{id}", loans::update);
-        route.delete("/loans/{id}", loans::destroy);
+        route.get("/books", handlers::books::index);
+        route.get("/books/create", handlers::books::create);
+        route.post("/books", handlers::books::store);
+        route.get("/books/{id}", handlers::books::show);
+        route.get("/books/{id}/edit", handlers::books::edit);
+        route.put("/books/{id}", handlers::books::update);
+        route.delete("/books/{id}", handlers::books::destroy);
+        route.get("/loans", handlers::loans::index);
+        route.get("/loans/create", handlers::loans::create);
+        route.post("/loans", handlers::loans::store);
+        route.get("/loans/{id}", handlers::loans::show);
+        route.get("/loans/{id}/edit", handlers::loans::edit);
+        route.put("/loans/{id}", handlers::loans::update);
+        route.delete("/loans/{id}", handlers::loans::destroy);
     });
 }
 

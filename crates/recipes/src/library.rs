@@ -18,10 +18,6 @@ use crate::rules;
 use crate::shell;
 use crate::surface::Item;
 
-/// The widest line the app's formatter leaves alone (`vite.config.ts`,
-/// `fmt.printWidth`).
-const TS_WIDTH: usize = 120;
-
 /// The longest name a component, a layout or a region has.
 const LONGEST: usize = 30;
 
@@ -385,7 +381,7 @@ fn opening(spec: &Layout) -> Vec<String> {
     props.push("children");
     let function = format!("export default function {}Layout({{", spec.name);
     let line = format!("{function} {} }}: Props) {{", props.join(", "));
-    if line.len() <= TS_WIDTH {
+    if line.len() <= rules::TS_WIDTH {
         return vec![line];
     }
     let mut out = vec![function];

@@ -246,14 +246,18 @@ impl Recipe {
             })
     }
 
-    /// Every type the recipe's Rust templates import. What a template is
-    /// rendered for declares its own name beside them.
-    pub(crate) fn imports(&self) -> impl Iterator<Item = &'static str> {
+    /// Every type and component the recipe's templates import or declare by
+    /// a name of their own. What a template is rendered for stands beside
+    /// them, so it may have none of these names.
+    pub(crate) fn names(&self) -> impl Iterator<Item = &'static str> {
+        const OPENS: [&str; 5] = ["use ", "import ", "pub struct ", "pub enum ", "pub type "];
         self.templates
             .iter()
-            .filter(|(name, _)| name.ends_with(".rs.tmpl"))
             .flat_map(|(_, text)| text.lines())
-            .filter_map(|line| line.trim_start().strip_prefix("use "))
+            .filter_map(|line| {
+                let line = line.trim_start();
+                OPENS.iter().find_map(|opens| line.strip_prefix(opens))
+            })
             .flat_map(|line| line.split(|c: char| !c.is_ascii_alphanumeric() && c != '_'))
             .filter(|word| word.starts_with(|c: char| c.is_ascii_uppercase()))
     }

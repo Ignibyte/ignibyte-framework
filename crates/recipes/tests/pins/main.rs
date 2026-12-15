@@ -11,6 +11,7 @@ mod list;
 mod module;
 mod page;
 mod part;
+mod recheck;
 mod regenerate;
 mod shell;
 mod support;

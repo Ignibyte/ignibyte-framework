@@ -81,6 +81,14 @@ cd "$home/shop"
     --field reference:string:40 --field amount:decimal:10,2 \
     --field owner:reference:User --owner owner --at 2026_01_01_000100
 "$ignibyte" make:crud Payment
+# A table named as its entity, and an alter of a reference and of a whole number past 32 bits.
+"$ignibyte" make:entity News --table news --field title:string:80 --field source:reference:Category \
+    --field owner:reference:User --owner owner --at 2026_01_01_000200
+"$ignibyte" make:crud News
+sed -i.bak -e 's/^source = { \(.*\) }$/source = { \1, optional = true }/' \
+    -e 's/^title = .*$/&\nviews = { type = "bigint", default = 5000000000 }/' entities/news.entity.toml
+rm entities/news.entity.toml.bak
+"$ignibyte" regenerate --at 2026_01_01_000300
 cargo build --quiet
 "$ignibyte" surface
 "$ignibyte" check

@@ -15,6 +15,15 @@ const IMPLIED: [&str; 3] = ["id", "created_at", "updated_at"];
 /// The longest identifier PostgreSQL keeps whole.
 const MAX_IDENTIFIER: usize = 63;
 
+/// The longest `varchar` PostgreSQL has.
+const MAX_STRING: u32 = 10_485_760;
+
+/// The most digits Laravel Rust's schema builder takes, as a `u8`.
+const MAX_PRECISION: u32 = 255;
+
+/// A `string`'s longest length when its spec gives none.
+pub(crate) const STRING_MAX: u32 = 255;
+
 /// One entity: a model and its table.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -204,6 +213,11 @@ impl Field {
         }
     }
 
+    /// A `string`'s longest length.
+    pub(crate) fn longest(&self) -> u32 {
+        self.max.unwrap_or(STRING_MAX)
+    }
+
     /// What a reference does on delete: `restrict` when left out.
     pub(crate) fn on_delete(&self) -> OnDelete {
         self.on_delete.unwrap_or(OnDelete::Restrict)
@@ -233,6 +247,7 @@ impl Spec {
     pub(crate) fn parse(path: &str, text: &str) -> Result<Self, Vec<String>> {
         let spec: Self =
             toml::from_str(text).map_err(|error| vec![format!("{path}: {}", error.message())])?;
+        let spec = spec.explicit();
         let problems = spec.problems();
         if problems.is_empty() {
             Ok(spec)
@@ -244,6 +259,17 @@ impl Spec {
         }
     }
 
+    /// The spec with each reference's `on_delete` written out, as its
+    /// snapshot has it: one left out is not a change.
+    fn explicit(mut self) -> Self {
+        for (_, field) in &mut self.fields {
+            if field.ty == Type::Reference {
+                field.on_delete = Some(field.on_delete());
+            }
+        }
+        self
+    }
+
     /// What in the spec cannot be a model or a table, one line each.
     pub(crate) fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -251,6 +277,19 @@ impl Spec {
             out.push(format!(
                 "`name` is `{}`, which is not Pascal case, such as `Note`",
                 self.name
+            ));
+        }
+        if rules::is_keyword(&self.file()) {
+            out.push(format!(
+                "`name` is `{}`, whose module `{}` is a Rust keyword",
+                self.name,
+                self.file()
+            ));
+        }
+        if rules::is_laravel_table(&self.table) {
+            out.push(format!(
+                "`table` is `{}`, which Laravel's own migrations make",
+                self.table
             ));
         }
         if !rules::is_snake(&self.table) || self.table.len() > MAX_IDENTIFIER {
@@ -301,9 +340,24 @@ impl Spec {
                 ));
             }
         }
-        for index in &self.indexes {
+        for (nth, index) in self.indexes.iter().enumerate() {
+            let named = index.fields.join(", ");
             if index.fields.is_empty() {
                 out.push("an index has no field".to_owned());
+            }
+            let mut earlier = self.indexes.iter().take(nth);
+            if earlier.any(|other| other.fields == index.fields) {
+                out.push(format!("two indexes are over `{named}`"));
+            }
+            for (at, name) in index.fields.iter().enumerate() {
+                if index.fields.iter().take(at).any(|other| other == name) {
+                    out.push(format!("an index names `{name}` twice"));
+                }
+                if self.field(name).is_some_and(|field| field.ty == Type::Json) {
+                    out.push(format!(
+                        "an index names `{name}`, a `json`, which PostgreSQL cannot order"
+                    ));
+                }
             }
             let unknown = index
                 .fields
@@ -364,13 +418,19 @@ impl Spec {
         belongs(field.to.is_some(), "to", Type::Reference);
         belongs(field.on_delete.is_some(), "on_delete", Type::Reference);
         match ty {
-            Type::String if field.max == Some(0) => out.push("has `max = 0`".to_owned()),
+            Type::String if !(1..=MAX_STRING).contains(&field.longest()) => {
+                out.push(format!(
+                    "has `max = {}`, which is not 1 to {MAX_STRING}",
+                    field.longest()
+                ));
+            }
             Type::Decimal => match (field.precision, field.scale) {
-                (Some(precision), Some(scale)) if precision >= 1 && scale <= precision => {}
-                _ => out.push(
-                    "is a decimal, which needs `precision` of at least 1 and a `scale` no larger"
-                        .to_owned(),
-                ),
+                (Some(precision), Some(scale))
+                    if (1..=MAX_PRECISION).contains(&precision) && scale <= precision => {}
+                _ => out.push(format!(
+                    "is a decimal, which needs `precision` of 1 to {MAX_PRECISION} and a `scale` \
+                     no larger"
+                )),
             },
             Type::Enum => out.extend(value_problems(field.values.as_deref().unwrap_or_default())),
             Type::Reference => {
@@ -449,7 +509,8 @@ impl Spec {
                 .map(|fields| index(fields, false))
                 .chain(arguments.uniques.iter().map(|fields| index(fields, true)))
                 .collect(),
-        };
+        }
+        .explicit();
         problems.extend(spec.problems());
         if problems.is_empty() {
             Ok(spec)
@@ -599,6 +660,9 @@ fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
     let fits = match (field.ty, default) {
         (Type::String | Type::Text, toml::Value::String(text)) => {
             !text.chars().any(char::is_control)
+                && (field.ty == Type::Text
+                    || u32::try_from(text.chars().count())
+                        .is_ok_and(|length| length <= field.longest()))
         }
         (Type::Enum, toml::Value::String(text)) => field
             .values
@@ -610,8 +674,8 @@ fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
     };
     (!fits).then(|| {
         format!(
-            "has a `default` that a {} cannot take: a string, text or enum takes text (an \
-             enum, one of its values), an int or bigint a whole number, a bool `true` or \
+            "has a `default` that a {} cannot take: a string, text or enum takes text (a \
+             string, no longer than its `max`; an enum, one of its values), an int or bigint a whole number, a bool `true` or \
              `false`, and no other type a default",
             field.ty.name()
         )
