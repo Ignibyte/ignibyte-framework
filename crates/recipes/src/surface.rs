@@ -1,11 +1,11 @@
 //! The surface: what an app answers, as one committed document. `ignibyte
 //! surface` asks the app's own binary for its routes and its commands,
-//! lists its modules and its pages, and writes `surface.jsonl`; `--check` holds the file
-//! to the app.
+//! adds what the recipes made, and writes `surface.jsonl` and, from it, the
+//! wiki; `--check` holds both files to the app.
 //!
 //! The document is JSON Lines: the schema's line, then one line for each
-//! route, command, module and page. A change to the app is then one line of the
-//! diff, and an app's formatter, which has its own layout for a `.json`
+//! route, command, module, page, entity, part, component and layout. A
+//! change to the app is then one line of the diff, and an app's formatter, which has its own layout for a `.json`
 //! file, leaves the file alone.
 
 use std::fs;
@@ -13,10 +13,15 @@ use std::path::Path;
 use std::process::Command;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::engine;
+use crate::entity;
 use crate::error::Error;
+use crate::library;
 use crate::module;
+use crate::part;
+use crate::wiki;
 use crate::written;
 
 /// The document's file in the app.
@@ -62,6 +67,9 @@ struct Route {
     uri: String,
     /// The handler's path, or `Closure`.
     handler: String,
+    /// The handler's file in the app; none for Laravel's own and a closure.
+    #[serde(default, rename = "path", skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
     /// The middleware it runs through, outermost first.
     middleware: Vec<String>,
 }
@@ -73,6 +81,44 @@ struct Console {
     name: String,
     /// What `list` says it does.
     about: String,
+    /// Its file, when `make:command` made it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+}
+
+/// A thing a recipe made and recorded: an entity, a service, a job, a
+/// notification, a middleware, a component or a layout.
+#[derive(Debug, Default, Serialize)]
+pub(crate) struct Item {
+    /// Its name.
+    pub(crate) name: String,
+    /// What it is for; none for an entity that does not say.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) about: Option<String>,
+    /// An entity's table.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) table: Option<String>,
+    /// The module an entity is in; none for the app's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) module: Option<String>,
+    /// An entity's fields, each `<name>: <type>`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) fields: Vec<String>,
+    /// A layout's regions.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) regions: Vec<String>,
+    /// Its file: an entity's is its spec.
+    pub(crate) path: String,
+}
+
+/// An [`Item`]'s line, with its kind.
+#[derive(Debug, Serialize)]
+struct Made<'item> {
+    /// `entity`, `service`, `layout`, ….
+    kind: &'static str,
+    /// The thing.
+    #[serde(flatten)]
+    item: &'item Item,
 }
 
 /// One page.
@@ -102,35 +148,130 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, check: bool) -> Result<Vec
         None => built(root)?,
     };
     let routes = asked(root, &binary, &["route:list", "--json"])?;
-    let routes: Vec<Route> = serde_json::from_str(&routes).map_err(|error| {
+    let mut routes: Vec<Route> = serde_json::from_str(&routes).map_err(|error| {
         Error::Refused(format!(
             "`{binary} route:list --json` is not read as routes: {error}"
         ))
     })?;
+    let modules = module::names(root)?;
+    for route in &mut routes {
+        route.file = handled(root, &route.handler, &modules);
+    }
+    let mut listed = commands(&asked(root, &binary, &["list"])?);
+    let mut made = entities(root)?;
+    for (kind, item) in part::items(root)? {
+        if kind != "command" {
+            made.push((kind, item));
+        } else if let Some(command) = listed.iter_mut().find(|one| one.name == item.name) {
+            command.path = Some(item.path);
+        }
+    }
+    made.extend(library::items(root)?);
     let mut lines = vec![Line::Surface { schema: SCHEMA }];
     lines.extend(routes.into_iter().map(Line::Route));
-    let listed = commands(&asked(root, &binary, &["list"])?);
     lines.extend(listed.into_iter().map(Line::Command));
-    let modules = module::names(root)?;
     lines.extend(modules.into_iter().map(|name| Line::Module { name }));
     lines.extend(pages(root)?.into_iter().map(Line::Page));
-    let mut text = String::new();
+    let mut values = Vec::new();
     for line in &lines {
-        let json = serde_json::to_string(line).map_err(|error| {
-            Error::Recipe(format!("the surface is not written as JSON: {error}"))
-        })?;
-        text.push_str(&json);
-        text.push('\n');
+        values.push(json(line)?);
     }
-    let committed = engine::read(&root.join(FILE))?;
-    if committed.as_deref() == Some(text.as_str()) {
-        return Ok(vec![format!("ignibyte surface: `{FILE}` is current")]);
+    for (kind, item) in &made {
+        values.push(json(&Made { kind, item })?);
+    }
+    let text: String = values.iter().map(|line| format!("{line}\n")).collect();
+    let page = wiki::page(&parsed(&text));
+    let mut out = Vec::new();
+    for (file, text) in [(FILE, &text), (wiki::FILE, &page)] {
+        out.push(hold(root, file, text, check)?);
+    }
+    Ok(out)
+}
+
+/// `line` as the surface's JSON.
+fn json(line: &impl Serialize) -> Result<String, Error> {
+    serde_json::to_string(line)
+        .map_err(|error| Error::Recipe(format!("the surface is not written as JSON: {error}")))
+}
+
+/// Writes `text` to `file`, or with `check` refuses when it differs.
+fn hold(root: &Path, file: &str, text: &str, check: bool) -> Result<String, Error> {
+    let path = root.join(file);
+    let committed = engine::read(&path)?;
+    if committed.as_deref() == Some(text) {
+        return Ok(format!("ignibyte surface: `{file}` is current"));
     }
     if check {
-        return Err(Error::Refused(behind(committed.as_deref(), &text)));
+        return Err(Error::Refused(behind(file, committed.as_deref(), text)));
     }
-    fs::write(root.join(FILE), &text).map_err(Error::io(format!("write {FILE}")))?;
-    Ok(vec![format!("wrote {FILE}")])
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder).map_err(Error::io(format!("create {}", folder.display())))?;
+    }
+    fs::write(&path, text).map_err(Error::io(format!("write {file}")))?;
+    Ok(format!("wrote {file}"))
+}
+
+/// Each line of a surface's `text` that is JSON.
+fn parsed(text: &str) -> Vec<Value> {
+    text.lines()
+        .flat_map(serde_json::from_str::<Value>)
+        .collect()
+}
+
+/// The lines of the app's committed surface.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has none, and [`Error::Io`] when it
+/// cannot be read.
+pub(crate) fn committed(root: &Path) -> Result<Vec<Value>, Error> {
+    engine::read(&root.join(FILE))?
+        .map(|text| parsed(&text))
+        .ok_or_else(|| Error::Refused(format!("`{FILE}` is missing; `ignibyte surface` writes it")))
+}
+
+/// The app's entities and its modules', each with its table, its fields and
+/// its spec.
+fn entities(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
+    Ok(entity::specs(root)?
+        .into_iter()
+        .map(|(path, spec)| {
+            let item = Item {
+                module: module::of(&path).map(str::to_owned),
+                fields: spec
+                    .fields
+                    .iter()
+                    .map(|(name, field)| match &field.to {
+                        Some(to) => format!("{name}: {} to {to}", field.ty.name()),
+                        None => format!("{name}: {}", field.ty.name()),
+                    })
+                    .collect(),
+                name: spec.name,
+                about: spec.about,
+                table: Some(spec.table),
+                path,
+                ..Item::default()
+            };
+            ("entity", item)
+        })
+        .collect())
+}
+
+/// The file of the route's `handler`: `app::http::handlers::notes::index`
+/// is in `src/http/handlers/notes.rs`, or in that module's `mod.rs`, and
+/// `billing::http::handlers::invoices::index` is in `modules/billing/`.
+/// None for Laravel's own handlers and for a closure.
+fn handled(root: &Path, handler: &str, modules: &[String]) -> Option<String> {
+    let (module, _function) = handler.rsplit_once("::")?;
+    let (of, inner) = module.split_once("::").unwrap_or((module, "lib"));
+    if of == "laravel" {
+        return None;
+    }
+    let within = modules.iter().find(|name| *name == of).map(String::as_str);
+    let stem = module::place(within, &format!("src/{}", inner.replace("::", "/")));
+    [format!("{stem}.rs"), format!("{stem}/mod.rs")]
+        .into_iter()
+        .find(|path| root.join(path).is_file())
 }
 
 /// The app's binary where cargo builds it, `<target>/debug/<name>`: the
@@ -190,11 +331,10 @@ fn asked(root: &Path, binary: &str, arguments: &[&str]) -> Result<String, Error>
 /// [`Error::Io`] when the file cannot be read.
 pub(crate) fn known(root: &Path) -> Result<Vec<String>, Error> {
     let text = engine::read(&root.join(FILE))?.unwrap_or_default();
-    let lines = text.lines().map(serde_json::from_str::<serde_json::Value>);
-    Ok(lines
-        .flatten()
-        .filter(|line| line.get("kind").and_then(|kind| kind.as_str()) == Some("command"))
-        .filter_map(|line| line.get("name")?.as_str().map(str::to_owned))
+    Ok(parsed(&text)
+        .iter()
+        .filter(|line| wiki::text(line, "kind") == Some("command"))
+        .filter_map(|line| wiki::text(line, "name").map(str::to_owned))
         .collect())
 }
 
@@ -211,6 +351,7 @@ fn commands(listing: &str) -> Vec<Console> {
             (!name.is_empty()).then(|| Console {
                 name: name.to_owned(),
                 about: about.trim().to_owned(),
+                path: None,
             })
         })
         .collect();
@@ -256,18 +397,18 @@ fn pages(root: &Path) -> Result<Vec<Page>, Error> {
     Ok(out)
 }
 
-/// Why the check fails: the first line of `committed` that is not the
-/// app's.
-fn behind(committed: Option<&str>, text: &str) -> String {
+/// Why the check of `file` fails: the first line of `committed` that is not
+/// the app's.
+fn behind(file: &str, committed: Option<&str>, text: &str) -> String {
     let Some(committed) = committed else {
-        return format!("`{FILE}` is missing; `ignibyte surface` writes it");
+        return format!("`{file}` is missing; `ignibyte surface` writes it");
     };
     let mut theirs = committed.lines();
     for (nth, ours) in text.lines().enumerate() {
         let found = theirs.next();
         if found != Some(ours) {
             return format!(
-                "`{FILE}` is behind the app at line {}: it reads `{}`, and the app gives `{}`; \
+                "`{file}` is behind the app at line {}: it reads `{}`, and the app gives `{}`; \
                  `ignibyte surface` rewrites it",
                 nth + 1,
                 found.unwrap_or_default().trim(),
@@ -276,7 +417,7 @@ fn behind(committed: Option<&str>, text: &str) -> String {
         }
     }
     format!(
-        "`{FILE}` is behind the app: it has lines after line {} that the app does not give; \
+        "`{file}` is behind the app: it has lines after line {} that the app does not give; \
          `ignibyte surface` rewrites it",
         text.lines().count()
     )

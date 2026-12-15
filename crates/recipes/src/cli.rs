@@ -14,6 +14,7 @@ use crate::crud;
 use crate::engine::Mode;
 use crate::entity;
 use crate::error::Error;
+use crate::find;
 use crate::form;
 use crate::library;
 use crate::list::{self, List};
@@ -118,7 +119,7 @@ fn command() -> Result<Command, Error> {
     let command = command.subcommand(
         Command::new("surface")
             .about(
-                "Write the app's surface, `surface.jsonl`: its routes, its commands, its modules and its pages",
+                "Write the app's surface, `surface.jsonl`, and its wiki, `docs/wiki.md`: its routes, its commands and all the recipes made",
             )
             .arg(
                 Arg::new("check")
@@ -131,6 +132,22 @@ fn command() -> Result<Command, Error> {
                     .long("bin")
                     .value_name("PATH")
                     .help("The app's built binary; `target/debug/<package>` if left out"),
+            ),
+    );
+    let command = command.subcommand(
+        Command::new("find")
+            .about("Say what the app has of a thing, with its file, and which recipe makes one")
+            .arg(
+                Arg::new("text")
+                    .required(true)
+                    .value_name("TEXT")
+                    .help("Words the thing's name, file or description has, in any case"),
+            )
+            .arg(
+                Arg::new("kind")
+                    .long("kind")
+                    .value_name("KIND")
+                    .help("One kind alone: `entity`, `page`, `route`, `component`, `recipe`, …"),
             ),
     );
     Ok(command.subcommand(
@@ -178,6 +195,10 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     if name == "surface" {
         let binary = given.get_one::<String>("bin").map(String::as_str);
         return surface::make(&root, binary, given.get_flag("check"));
+    }
+    if name == "find" {
+        let option = |id: &str| given.get_one::<String>(id).map(String::as_str);
+        return find::run(&root, option("text").unwrap_or_default(), option("kind"));
     }
     if name == "check" {
         return check::run(&root);

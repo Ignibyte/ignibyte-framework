@@ -129,7 +129,7 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
   oxlint, the formatter, type-aware), and with `--diff` two more: `app`
   (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
-  `ignibyte check` green, then a hand-written model refused; the starter is
+  `ignibyte check` green, then a hand-written model and service refused; the starter is
   kept in `var/starter/`, the build in `target/new-app-target`) and
   `browser`: the
   trial built (`bin/trial.sh build`), `ignibyte_trial_gate` emptied and
@@ -241,9 +241,15 @@ directory, or on `--root <dir>`.
 - `ignibyte surface [--check] [--bin <path>]` writes the app's surface,
   `surface.jsonl`: one JSON line for each route (from the app's own
   `route:list --json`), each console command (from its `list`) and each
-  page under `resources/js/pages/` with the recipe that wrote it. It
-  runs the app's built binary, `target/debug/<package>` unless `--bin`
+  page under `resources/js/pages/` with the recipe that wrote it, then each
+  entity, part, component and layout with its file and what it is for. From
+  it the command writes `docs/wiki.md`, the same for a reader; `--check`
+  holds both. It runs the app's built binary, `target/debug/<package>` unless `--bin`
   names it, and needs no database.
+- `ignibyte find <text> [--kind <kind>]` says what the app has of a thing,
+  with its file, and which recipe makes one. It reads the committed surface
+  and the recipes, and needs no build. Run it before building: exit 1 means
+  neither the app nor a recipe has it.
 - `--dry-run [--json]` on a `make:*` or `regenerate` prints the writes
   and makes none.
 

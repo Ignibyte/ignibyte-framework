@@ -1,14 +1,52 @@
 {"kind":"surface","schema":"ignibyte.surface/1"}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/reports","handler":"app::http::handlers::reports::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/open_tasks.rs","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/{fallback}","handler":"Closure","middleware":[]}
 {"kind":"command","name":"list","about":"List the available commands"}
+{"kind":"command","name":"notes:prune","about":"Prunes","path":"src/console/pruner.rs"}
 {"kind":"command","name":"route:list","about":"List registered routes"}
 {"kind":"command","name":"serve","about":"Serve the application"}
 {"kind":"command","name":"user:create","about":"Create a user"}
-{"kind":"page","component":"AboutUs","path":"resources/js/pages/AboutUs.tsx","recipe":"page"}
 {"kind":"page","component":"Account","path":"resources/js/pages/Account.tsx","recipe":"shell"}
 {"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell"}
-{"kind":"page","component":"Reports","path":"resources/js/pages/Reports.tsx","recipe":"page"}
+{"kind":"page","component":"Feedback","path":"resources/js/pages/Feedback.tsx","recipe":"form"}
+{"kind":"page","component":"OpenTasks","path":"resources/js/pages/OpenTasks.tsx","recipe":"list"}
 {"kind":"page","component":"Welcome","path":"resources/js/pages/Welcome.tsx","recipe":"shell"}
 {"kind":"page","component":"auth/SignIn","path":"resources/js/pages/auth/SignIn.tsx","recipe":"shell"}
+{"kind":"page","component":"notes/Create","path":"resources/js/pages/notes/Create.tsx","recipe":"crud"}
+{"kind":"page","component":"notes/Edit","path":"resources/js/pages/notes/Edit.tsx","recipe":"crud"}
+{"kind":"page","component":"notes/Index","path":"resources/js/pages/notes/Index.tsx","recipe":"crud"}
+{"kind":"page","component":"notes/Show","path":"resources/js/pages/notes/Show.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Create","path":"resources/js/pages/tasks/Create.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Edit","path":"resources/js/pages/tasks/Edit.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud"}
+{"kind":"page","component":"tasks/Show","path":"resources/js/pages/tasks/Show.tsx","recipe":"crud"}
+{"kind":"entity","name":"Note","about":"A note a user keeps.","table":"notes","fields":["title: string","body: text","owner: reference to User"],"path":"entities/note.entity.toml"}
+{"kind":"entity","name":"Sample","about":"One field of every type.","table":"samples","fields":["label: string","notes: text","quantity: int","total_cents: bigint","amount: decimal","active: bool","due: date","sent_at: datetime","status: enum","note: reference to Note","data: json"],"path":"entities/sample.entity.toml"}
+{"kind":"entity","name":"Task","about":"A task a user tracks.","table":"tasks","fields":["title: string","details: text","priority: int","estimate: bigint","budget: decimal","done: bool","due: date","status: enum","owner: reference to User"],"path":"entities/task.entity.toml"}
+{"kind":"service","name":"Digest","about":"Finds what is left.","path":"src/services/digest.rs"}
+{"kind":"layout","name":"AppLayout","about":"the layout every page stands in: it sets the document's title and the heading, and renders the regions; a page gives `title`, `children` (the `main` region) and may give `actions`. Its presence says the app has the shell","path":"resources/js/layouts/app-layout.tsx"}
+{"kind":"component","name":"Button","about":"shadcn's button","path":"resources/js/components/ui/button.tsx"}
+{"kind":"component","name":"Input","about":"shadcn's input","path":"resources/js/components/ui/input.tsx"}
+{"kind":"component","name":"Label","about":"shadcn's label","path":"resources/js/components/ui/label.tsx"}
+{"kind":"component","name":"Card","about":"shadcn's card","path":"resources/js/components/ui/card.tsx"}
+{"kind":"component","name":"Alert","about":"shadcn's alert","path":"resources/js/components/ui/alert.tsx"}
+{"kind":"component","name":"Badge","about":"shadcn's badge","path":"resources/js/components/ui/badge.tsx"}
+{"kind":"component","name":"Field","about":"a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one","path":"resources/js/components/ui/field.tsx"}
+{"kind":"component","name":"Stack","about":"its children in a column: a form's fields and its button","path":"resources/js/components/ui/stack.tsx"}
+{"kind":"component","name":"PageHeader","about":"a page's heading, with what stands beside it","path":"resources/js/components/ui/page-header.tsx"}
+{"kind":"component","name":"Textarea","about":"shadcn's textarea","path":"resources/js/components/ui/textarea.tsx"}
+{"kind":"component","name":"Table","about":"shadcn's table","path":"resources/js/components/ui/table.tsx"}
+{"kind":"component","name":"Select","about":"the browser's select, drawn as the input is","path":"resources/js/components/ui/select.tsx"}
+{"kind":"component","name":"Checkbox","about":"the browser's checkbox","path":"resources/js/components/ui/checkbox.tsx"}
+{"kind":"component","name":"DateTimeInput","about":"a moment's control, in the browser's time zone; it posts UTC","path":"resources/js/components/ui/date-time-input.tsx"}
+{"kind":"component","name":"FieldInput","about":"the control of one field of an entity, by an exhaustive switch over the field types","path":"resources/js/components/ui/field-input.tsx"}
+{"kind":"component","name":"FieldDisplay","about":"one field's value as a person reads it, by an exhaustive switch over the field types","path":"resources/js/components/ui/field-display.tsx"}
+{"kind":"component","name":"ErrorSummary","about":"what is wrong with a form, each line a link to its control","path":"resources/js/components/ui/error-summary.tsx"}
+{"kind":"component","name":"EmptyState","about":"what a list shows when it has no row","path":"resources/js/components/ui/empty-state.tsx"}
+{"kind":"component","name":"Pager","about":"the way to a list's other pages","path":"resources/js/components/ui/pager.tsx"}
+{"kind":"component","name":"ListView","about":"a crud's list: search, the table and the pager","path":"resources/js/components/ui/list-view.tsx"}
+{"kind":"component","name":"DetailView","about":"one row of a crud, and its edit and delete actions","path":"resources/js/components/ui/detail-view.tsx"}
+{"kind":"component","name":"FormView","about":"a crud's form: the summary, the controls, the version and the stale message","path":"resources/js/components/ui/form-view.tsx"}
+{"kind":"component","name":"Callout","about":"A short note set apart from the text around it.","path":"resources/js/components/app/callout.tsx"}
+{"kind":"layout","name":"FocusLayout","about":"A page with one thing to do, and no nav.","regions":["header","main","aside:optional"],"path":"resources/js/layouts/focus-layout.tsx"}

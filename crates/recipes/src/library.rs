@@ -16,6 +16,7 @@ use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
 use crate::shell;
+use crate::surface::Item;
 
 /// The widest line the app's formatter leaves alone (`vite.config.ts`,
 /// `fmt.printWidth`).
@@ -231,6 +232,64 @@ fn make<R: Record + Clone>(
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     let mut out = components(&record::load(root, "components", ".component.toml")?)?;
     out.extend(layouts(&record::load(root, "layouts", ".layout.toml")?)?);
+    Ok(out)
+}
+
+/// The library as the surface names it: the shell's components and layout,
+/// then the app's own.
+///
+/// # Errors
+///
+/// What [`current`] returns.
+pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
+    let mut out = Vec::new();
+    if shell::present(root)? {
+        for output in catalog::recipe("shell")?.outputs {
+            let of = |folder: &str| output.path.strip_prefix(folder)?.strip_suffix(".tsx");
+            let named = of("resources/js/components/ui/")
+                .map(|stem| ("component", stem))
+                .or_else(|| of("resources/js/layouts/").map(|stem| ("layout", stem)));
+            if let Some((kind, stem)) = named {
+                out.push((
+                    kind,
+                    Item {
+                        name: rules::pascal(&stem.replace('-', "_")),
+                        about: Some(output.note.clone()),
+                        path: output.path.clone(),
+                        ..Item::default()
+                    },
+                ));
+            }
+        }
+    }
+    let path = |id: &str, name: &str| {
+        let recipe = catalog::recipe(id)?;
+        let kebab = rules::snake(name).replace('_', "-");
+        render::path(&recipe, &recipe.output(id)?.path, &[("kebab", &kebab)])
+    };
+    for (_, spec) in record::load::<Component>(root, "components", ".component.toml")? {
+        out.push((
+            "component",
+            Item {
+                path: path("component", &spec.name)?,
+                name: spec.name,
+                about: Some(spec.about),
+                ..Item::default()
+            },
+        ));
+    }
+    for (_, spec) in record::load::<Layout>(root, "layouts", ".layout.toml")? {
+        out.push((
+            "layout",
+            Item {
+                path: path("layout", &spec.name)?,
+                name: format!("{}Layout", spec.name),
+                about: Some(spec.about),
+                regions: spec.regions,
+                ..Item::default()
+            },
+        ));
+    }
     Ok(out)
 }
 

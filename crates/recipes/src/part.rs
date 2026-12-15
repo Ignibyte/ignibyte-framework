@@ -18,7 +18,7 @@ use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
 use crate::shell;
-use crate::surface;
+use crate::surface::{self, Item};
 
 /// The folder of the specs.
 const FOLDER: &str = "parts";
@@ -223,6 +223,32 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
         let all = parts(root, kind)?;
         if !all.is_empty() {
             out.extend(plan(&catalog::recipe(kind)?, &all)?);
+        }
+    }
+    Ok(out)
+}
+
+/// Every part of the app as the surface names it, by kind, with the name a
+/// command is run by.
+///
+/// # Errors
+///
+/// What [`current`] returns.
+pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
+    let mut out = Vec::new();
+    for kind in KINDS {
+        let recipe = catalog::recipe(kind)?;
+        for (_, part) in parts(root, kind)? {
+            let file = rules::snake(&part.name);
+            out.push((
+                kind,
+                Item {
+                    path: render::path(&recipe, &recipe.output("file")?.path, &[("file", &file)])?,
+                    name: part.command.unwrap_or(part.name),
+                    about: Some(part.about),
+                    ..Item::default()
+                },
+            ));
         }
     }
     Ok(out)

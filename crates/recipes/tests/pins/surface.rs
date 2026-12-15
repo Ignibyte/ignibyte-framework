@@ -1,6 +1,7 @@
-//! `ignibyte surface`: the document it writes from an app's routes,
-//! commands and pages, what `--check` names, and its refusal of an app
-//! that is not built.
+//! `ignibyte surface`: the document and the wiki it writes from an app's
+//! routes, its commands and what the recipes made, what `--check` names,
+//! and its refusal of an app that is not built; and `ignibyte find`, which
+//! answers from the document.
 
 use std::fs;
 use std::path::PathBuf;
@@ -14,30 +15,88 @@ fn binary() -> String {
         .into_owned()
 }
 
-/// The document the command writes for the page golden and [`binary`].
-fn golden() -> PathBuf {
-    support::folder("tests/pins/fixtures/surface/surface.jsonl")
+/// The files the command writes for [`app`] and [`binary`].
+const FILES: [&str; 2] = ["surface.jsonl", "docs/wiki.md"];
+
+/// The golden of the file `name`.
+fn golden(name: &str) -> PathBuf {
+    support::folder("tests/pins/fixtures/surface").join(name.trim_start_matches("docs/"))
+}
+
+/// An app with an entity, a component, a layout, a service and a command
+/// that [`binary`] lists.
+fn app(name: &str) -> Result<PathBuf, String> {
+    let app = support::scratch(name, &support::folder("recipes/list/golden"))?;
+    let service = ["make:service", "Digest", "--about", "Finds what is left."];
+    support::done(&app, &service)?;
+    let command = ["make:command", "Pruner", "--command", "notes:prune"];
+    support::done(&app, &[&command[..], &["--about", "Prunes."]].concat())?;
+    Ok(app)
 }
 
 #[test]
 fn the_surface_matches_its_golden() -> Result<(), String> {
-    let app = support::scratch("surface-golden", &support::folder("recipes/page/golden"))?;
+    let app = app("surface-golden")?;
     support::done(&app, &["surface", "--bin", &binary()])?;
-    let found = fs::read_to_string(app.join("surface.jsonl"))
-        .map_err(|error| format!("cannot read surface.jsonl: {error}"))?;
-    if std::env::var("IGNIBYTE_GOLDEN").as_deref() == Ok("write") {
-        return fs::write(golden(), found).map_err(|error| error.to_string());
-    }
-    let wanted = fs::read_to_string(golden())
-        .map_err(|error| format!("cannot read the golden: {error}; `just goldens` writes it"))?;
-    if wanted != found {
-        return Err(format!(
-            "{} is not what `ignibyte surface` writes; `just goldens` rewrites it, and the diff \
-             is the review",
-            golden().display()
-        ));
+    for file in FILES {
+        let golden = golden(file);
+        let found = fs::read_to_string(app.join(file))
+            .map_err(|error| format!("cannot read {file}: {error}"))?;
+        if std::env::var("IGNIBYTE_GOLDEN").as_deref() == Ok("write") {
+            fs::write(&golden, found).map_err(|error| error.to_string())?;
+            continue;
+        }
+        let wanted = fs::read_to_string(&golden).map_err(|error| {
+            format!("cannot read the golden: {error}; `just goldens` writes it")
+        })?;
+        if wanted != found {
+            return Err(format!(
+                "{} is not what `ignibyte surface` writes; `just goldens` rewrites it, and the \
+                 diff is the review",
+                golden.display()
+            ));
+        }
     }
     support::done(&app, &["surface", "--check", "--bin", &binary()]).map(|_| ())
+}
+
+#[test]
+fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
+    let app = app("surface-find")?;
+    support::refused(
+        &app,
+        &["find", "digest"],
+        &["`surface.jsonl` is missing; `ignibyte surface` writes it"],
+    )?;
+    support::done(&app, &["surface", "--bin", &binary()])?;
+    let cases: [(&[&str], &[&str]); 4] = [
+        (
+            &["find", "what LEFT"],
+            &[
+                "service `Digest`: Finds what is left.",
+                "  src/services/digest.rs",
+            ],
+        ),
+        (&["find", "notes", "--kind", "entity"], &["entity `Note`"]),
+        (&["find", "callout"], &["component `Callout`: A short note"]),
+        (
+            &["find", "queued job", "--kind", "recipe"],
+            &["recipe `ignibyte make:job <Name>`: Make a queued job"],
+        ),
+    ];
+    for (command, wants) in cases {
+        let printed = support::done(&app, command)?.stdout;
+        for want in wants {
+            if !printed.contains(want) {
+                return Err(format!("{command:?} does not print `{want}`: {printed}"));
+            }
+        }
+    }
+    support::refused(
+        &app,
+        &["find", "zebra"],
+        &["nothing in the app or the recipes has `zebra`"],
+    )
 }
 
 #[test]

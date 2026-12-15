@@ -31,8 +31,7 @@ pub(crate) struct Recipe {
     #[serde(rename = "goal")]
     pub(crate) _goal: String,
     /// What the recipe makes, for a reader choosing one.
-    #[serde(rename = "capability")]
-    pub(crate) _capability: String,
+    pub(crate) capability: String,
     /// The command line, as help shows it.
     pub(crate) command: String,
     /// One line of help.
@@ -155,8 +154,7 @@ pub(crate) struct Output {
     /// A wire goes after the line holding this.
     pub(crate) after: Option<String>,
     /// What the file holds.
-    #[serde(rename = "note")]
-    pub(crate) _note: String,
+    pub(crate) note: String,
 }
 
 /// Who owns a file a recipe wrote.

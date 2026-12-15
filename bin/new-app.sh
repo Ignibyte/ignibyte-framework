@@ -5,7 +5,7 @@
 # Phase 2's exit, run on every full gate:
 # 1. `ignibyte new` makes an app from Laravel's starter at the pin;
 # 2. recipes grow it, and `ignibyte check` in it is green;
-# 3. a model written by hand turns `ignibyte check` red.
+# 3. a model written by hand turns `ignibyte check` red, and so does a service.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -82,17 +82,31 @@ cargo build --quiet
 "$ignibyte" surface
 "$ignibyte" check
 
-echo "=== planted: a model written by hand ==="
+# What the app has and what makes one, from the surface just written.
+"$ignibyte" find invoice --kind entity
+"$ignibyte" find "queued job" --kind recipe
+
+# refused <what> <file> <want>: the app's own check is red for the file just
+# planted, and says the finding <want>.
+refused() {
+    echo "=== planted: a $1 written by hand ==="
+    if output=$("$ignibyte" check 2>&1); then
+        echo "new-app: the check passed a hand-written $1" >&2
+        exit 1
+    fi
+    rm "$2"
+    case "$output" in
+        *"$3"*) printf '%s\n' "$output" | sed -n 's/^\(elsewhere .*\)/\1/p; s/^\(ignibyte: check is red.*\)/\1/p' ;;
+        *) echo "new-app: the check did not say: $3" >&2; exit 1 ;;
+    esac
+}
+
 planted=src/models/hand.rs
 printf 'use laravel::prelude::*;\n\n#[model]\npub struct Hand {\n    pub id: u64,\n}\n' > "$planted"
-if output=$("$ignibyte-gates" handbuilt . 2>&1); then
-    echo "new-app: the hand-written model passed: $output" >&2
-    exit 1
-fi
-rm "$planted"
-echo "$output"
-case "$output" in
-    *"elsewhere $planted:3: a \`model\`"*"ignibyte make:entity"*) ;;
-    *) echo "new-app: the detector did not name $planted" >&2; exit 1 ;;
-esac
-echo "new-app: an app made, grown and checked; the hand-written model refused"
+refused model "$planted" "elsewhere $planted:3: a \`model\` in a file no recipe wrote for one; \`ignibyte make:entity\` makes one"
+
+planted=src/hand.rs
+printf 'use laravel::container::singleton;\n\npub struct Hand;\n\n#[singleton]\nasync fn hand() -> laravel::Result<Hand> {\n    Ok(Hand)\n}\n' > "$planted"
+refused service "$planted" "elsewhere $planted:5: a \`service\` in a file no recipe wrote for one; \`ignibyte make:service\` makes one"
+
+echo "new-app: an app made, grown and checked; a hand-written model and service refused"

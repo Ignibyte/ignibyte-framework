@@ -1,0 +1,81 @@
+//! `ignibyte find`: what the app has of a thing, and which recipe makes
+//! one. It reads the committed surface and the recipes, so it needs no
+//! build and no database.
+
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::catalog;
+use crate::error::Error;
+use crate::surface;
+use crate::wiki;
+
+/// The keys of a surface line that name the thing; the rest of a line, a
+/// route's middleware say, would match nearly every search.
+const NAMED: [&str; 9] = [
+    "name",
+    "component",
+    "about",
+    "path",
+    "uri",
+    "handler",
+    "table",
+    "module",
+    "fields",
+];
+
+/// The kind a recipe is found as.
+const RECIPE: &str = "recipe";
+
+/// The lines for everything that has each word of `asked`, in any case:
+/// the app's things, then the recipes. `kind` keeps one kind alone.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no surface, and when nothing is
+/// found; [`Error::Io`] when the surface cannot be read.
+pub(crate) fn run(root: &Path, asked: &str, kind: Option<&str>) -> Result<Vec<String>, Error> {
+    let words: Vec<String> = asked.split_whitespace().map(str::to_lowercase).collect();
+    let has = |text: &str| {
+        let text = text.to_lowercase();
+        words.iter().all(|word| text.contains(word))
+    };
+    let wanted = |found: &str| kind.is_none_or(|kind| kind == found);
+    let mut out = Vec::new();
+    for line in surface::committed(root)? {
+        let found = wiki::text(&line, "kind").unwrap_or_default();
+        let said: Vec<String> = NAMED
+            .iter()
+            .filter_map(|key| line.get(key))
+            .map(Value::to_string)
+            .collect();
+        if wanted(found) && has(&said.join(" ")) {
+            out.extend(thing(found, &line));
+        }
+    }
+    for recipe in catalog::recipes()? {
+        let said = format!("{} {} {}", recipe.command, recipe.capability, recipe.about);
+        if wanted(RECIPE) && has(&said) {
+            out.push(format!("{RECIPE} `{}`: {}", recipe.command, recipe.about));
+        }
+    }
+    if out.is_empty() {
+        return Err(Error::Refused(format!(
+            "nothing in the app or the recipes has `{asked}`"
+        )));
+    }
+    Ok(out)
+}
+
+/// What is printed of one line of the surface: the thing, and its file.
+fn thing(kind: &str, line: &Value) -> Vec<String> {
+    let name = wiki::name(line);
+    let about = wiki::text(line, "about").or_else(|| wiki::text(line, "handler"));
+    let mut out = vec![match about {
+        Some(about) => format!("{kind} `{name}`: {about}"),
+        None => format!("{kind} `{name}`"),
+    }];
+    out.extend(wiki::text(line, "path").map(|path| format!("  {path}")));
+    out
+}

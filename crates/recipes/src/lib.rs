@@ -15,6 +15,7 @@ mod crud;
 mod engine;
 mod entity;
 mod error;
+mod find;
 mod form;
 mod library;
 mod list;
@@ -26,6 +27,7 @@ mod render;
 mod rules;
 mod shell;
 mod surface;
+mod wiki;
 mod written;
 
 pub use catalog::Kind;

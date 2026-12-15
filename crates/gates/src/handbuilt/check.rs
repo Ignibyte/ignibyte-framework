@@ -18,12 +18,6 @@ use super::starter;
 use crate::error::Error;
 use crate::files;
 
-/// The folder of the app's Rust.
-const SOURCE: &str = "src";
-
-/// The folder of the app's modules.
-const MODULES: &str = "modules";
-
 /// The app's surface, which names each route's handler.
 const SURFACE: &str = "surface.jsonl";
 
@@ -112,11 +106,8 @@ fn judged(path: &Path, marks: &[Mark], writer: Option<&str>, makers: &[Maker]) -
     findings
 }
 
-/// The functions the app's routes name as handlers, by the file each is
-/// in: `app::http::handlers::notes::index` is `index` in
-/// `src/http/handlers/notes.rs`, or in that module's `mod.rs`, and
-/// `billing::http::handlers::invoices::index` is in `modules/billing/`.
-/// None when the app has no surface file.
+/// The functions the app's routes name as handlers, by the file the
+/// surface says each is in. None when the app has no surface file.
 fn handlers(root: &Path) -> Result<BTreeMap<PathBuf, Vec<String>>, Error> {
     let path = root.join(SURFACE);
     let text = match std::fs::read_to_string(&path) {
@@ -129,44 +120,20 @@ fn handlers(root: &Path) -> Result<BTreeMap<PathBuf, Vec<String>>, Error> {
             });
         }
     };
-    let crates = files::modules(root)?;
     let mut out: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
     for line in text.lines() {
         let Ok(entry) = serde_json::from_str::<serde_json::Value>(line) else {
             continue;
         };
-        let handler = entry.get("handler").and_then(serde_json::Value::as_str);
-        let mut segments: Vec<&str> = handler.unwrap_or_default().split("::").collect();
-        let Some(function) = segments.pop() else {
+        let named = |key: &str| entry.get(key).and_then(serde_json::Value::as_str);
+        // Laravel's own handlers and a closure have no file.
+        let (Some(handler), Some(file)) = (named("handler"), named("path")) else {
             continue;
         };
-        // The first segment is the app's crate or a module's; a handler of
-        // Laravel's own, and a closure, have no file here.
-        let Some((of, inner)) = segments.split_first() else {
-            continue;
-        };
-        if *of == "laravel" {
-            continue;
-        }
-        let source = if crates.iter().any(|module| module == of) {
-            Path::new(MODULES).join(of).join(SOURCE)
-        } else {
-            PathBuf::from(SOURCE)
-        };
-        // A handler in the crate's root has no module between.
-        let module = if inner.is_empty() {
-            source.join("lib")
-        } else {
-            source.join(inner.join("/"))
-        };
-        let file = [module.with_extension("rs"), module.join("mod.rs")]
-            .into_iter()
-            .find(|candidate| root.join(candidate).is_file());
-        if let Some(file) = file {
-            let functions = out.entry(file).or_default();
-            if !functions.iter().any(|name| name == function) {
-                functions.push(function.to_owned());
-            }
+        let function = handler.rsplit("::").next().unwrap_or(handler).to_owned();
+        let functions = out.entry(PathBuf::from(file)).or_default();
+        if !functions.contains(&function) {
+            functions.push(function);
         }
     }
     Ok(out)

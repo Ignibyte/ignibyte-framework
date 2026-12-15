@@ -6,7 +6,7 @@ set -eu
 case "${1:-}" in
     route:list)
         cat <<'JSON'
-[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/reports","domain":null,"handler":"app::http::handlers::reports::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
+[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/open-tasks","domain":null,"handler":"app::http::handlers::open_tasks::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
 JSON
         ;;
     list)
@@ -24,6 +24,9 @@ Commands:
 
  user
   user:create           Create a user
+
+ notes
+  notes:prune           Prunes
 
  route
   route:list            List registered routes
