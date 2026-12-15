@@ -42,3 +42,15 @@ trial-serve:
 # Rewrite the recipes' goldens from what the recipes write now. Review the diff.
 goldens:
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden
+
+# Run the screenshot tests against their baselines.
+visual: _renderer
+    . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual
+
+# Rewrite the screenshot baselines that changed; the only writer of one. Look at each.
+visual-update: _renderer
+    . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual --update-snapshots=changed
+
+# Refuse unless this machine draws the baselines (CONSTITUTION §7).
+_renderer:
+    @bash bin/renderer.sh

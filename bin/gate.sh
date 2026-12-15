@@ -132,7 +132,10 @@ lane_tsc() {
 lane_lint() { (cd trial && npm run --silent check); }
 # The browser suite against the trial, built here (the suite's web server
 # never runs cargo), on ignibyte_trial_gate emptied and migrated first.
+# The suite's visual specs compare against baselines one machine drew, so
+# the lane refuses any other before it builds.
 lane_browser() {
+    bash bin/renderer.sh || return 1
     bash bin/trial.sh build || return 1
     bash bin/trial.sh gate-db || return 1
     (cd tests/browser && npx --no-install playwright test)

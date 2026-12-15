@@ -146,9 +146,15 @@ rest.
 - `tests/browser/`: the Playwright suite the gate's browser lane runs
   against the trial, under a guard that fails a page on a CSP violation, a
   console error, an uncaught error or a missing strict policy, and that
-  counts the layout's regions on every page a test leaves open.
+  counts the layout's regions on every page a test leaves open. It has
+  three projects: `functional`; `audit`, which holds each kind of page the
+  recipes write to WCAG 2.1 A and AA with axe; and `visual`, which holds
+  each kind to its baseline in `visual/__screenshots__/`. The kinds are
+  listed once, in `pages.ts`. `just visual-update` is the only writer of a
+  baseline, on the server only.
 - `bin/`: the gate, the fingerprint, the environment, the upstream check,
-  this project's PostgreSQL container (`db.sh`) and the trial (`trial.sh`).
+  this project's PostgreSQL container (`db.sh`), the trial (`trial.sh`)
+  and the check that this machine draws the baselines (`renderer.sh`).
 
 Source `bin/env.sh` before any cargo command. The toolchain is
 `rust-toolchain.toml`'s.

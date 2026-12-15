@@ -126,7 +126,19 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   oxlint, the formatter, type-aware), and with `--diff` `browser`: the
   trial built (`bin/trial.sh build`), `ignibyte_trial_gate` emptied and
   migrated, then `tests/browser/`'s Playwright suite on 8094. The browser
-  lane needs the database container up.
+  lane needs the database container up, and refuses any machine but this
+  server (`bin/renderer.sh`).
+- **The suite has three projects.** `functional`; `audit`, axe with WCAG
+  2.1 A and AA on each page kind, no rule disabled; and `visual`, each
+  page kind against its baseline, with no pixel budget. The page kinds
+  are `tests/browser/pages.ts`: a recipe that writes a new kind of page
+  adds it there, and both projects pick it up.
+- **A baseline is written only by `just visual-update`**, never by a gate
+  run. Open every image it writes and say in the notes what it shows.
+  Mask what changes from run to run (`masked` in `pages.ts`); prefer a
+  fixed value to a mask.
+- **An audit fault in the library is fixed in the shell's template**,
+  then `ignibyte regenerate` and `just goldens`.
 
 `--diff` revokes the old receipt before any lane. It writes a new one only
 when every lane passed and the tree's fingerprint at the end equals the one
