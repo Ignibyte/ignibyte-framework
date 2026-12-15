@@ -16,11 +16,17 @@ use crate::http::handlers::{ {{ handlers }} };
 pub fn routes(route: &mut Router) {
 {% for page in open %}
     route.get("{{ page.path }}", {{ page.file }}::show);
+{% if page.form %}
+    route.post("{{ page.path }}", {{ page.file }}::submit);
+{% endif %}
 {% endfor %}
 {% if signed %}
     route.middleware(Authenticate).group(|route| {
 {% for page in signed %}
         route.get("{{ page.path }}", {{ page.file }}::show);
+{% if page.form %}
+        route.post("{{ page.path }}", {{ page.file }}::submit);
+{% endif %}
 {% endfor %}
     });
 {% endif %}

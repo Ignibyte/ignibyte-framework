@@ -7,12 +7,15 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::reports;
+use crate::http::handlers::{feedback, open_tasks, reports};
 
 /// Every page's route: a page anyone may open, then each for a signed-in
 /// user.
 pub fn routes(route: &mut Router) {
+    route.get("/feedback", feedback::show);
+    route.post("/feedback", feedback::submit);
     route.middleware(Authenticate).group(|route| {
+        route.get("/open-tasks", open_tasks::show);
         route.get("/reports", reports::show);
     });
 }
@@ -22,6 +25,7 @@ pub fn routes(route: &mut Router) {
 #[must_use]
 pub fn nav() -> Value {
     json!([
+        { "label": "Open tasks", "href": "/open-tasks" },
         { "label": "Reports", "href": "/reports" },
     ])
 }

@@ -1,0 +1,43 @@
+// The `{{ name }}` layout. This file is the app's: `ignibyte make:layout` wrote it once.
+
+import { Head } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+import { PageHeader } from '@/components/ui/page-header';
+import { region } from '@/layouts/{{ kebab }}-layout.regions';
+
+interface Props {
+    /** The page's title: the document's, and the page's heading. */
+    title: string;
+{% for region in regions %}
+{% if region.name != "main" %}
+    /** The `{{ region.name }}` region. */
+    {{ region.name }}{% if not region.required %}?{% endif %}: ReactNode;
+{% endif %}
+{% endfor %}
+    /** The `main` region. */
+    children: ReactNode;
+}
+
+/** {{ about }} */
+{% for line in opening %}
+{{ line }}
+{% endfor %}
+    return (
+        <div data-layout="{{ kebab }}" className="flex min-h-screen flex-col bg-background text-foreground">
+            <Head title={title} />
+{% for region in regions %}
+{% if region.name == "main" %}
+            <main data-region={region('main')} className="flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-8">
+                <PageHeader title={title} />
+                {children}
+            </main>
+{% else %}
+{% for line in region.element %}
+            {{ line }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+        </div>
+    );
+}

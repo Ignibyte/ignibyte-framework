@@ -39,9 +39,12 @@ trial-setup:
 trial-serve:
     bash bin/trial.sh serve
 
-# Rewrite the recipes' goldens from what the recipes write now. Review the diff.
+# Rewrite the recipes' goldens from what the recipes write now, in order: the
+# app's reads the shell's, and the list's starts from the crud's. Review the
+# diff.
 goldens:
-    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden
+    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-recipes --test pins shell_recipe_matches_its_golden
+    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden -- --test-threads=1
 
 # Rewrite the trial's surface from what its binary says. Review the diff.
 surface:

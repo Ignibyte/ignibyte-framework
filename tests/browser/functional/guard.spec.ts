@@ -187,6 +187,19 @@ test("the layout's regions pass, and a page without the layout is not counted", 
   expect(takeRegionFaults()).toEqual([]);
 });
 
+test("a page with a layout `make:layout` made is held to that layout's regions", async ({ page }) => {
+  const focus = (names: string[]) => `<!doctype html><title>f</title><div data-layout="focus">${withRegions(names)}</div>`;
+  await plant(page, 'focus', focus(['header', 'main']), { 'Content-Security-Policy': STRICT });
+  await checkRegions(page);
+  expect(takeRegionFaults()).toEqual([]);
+  await plant(page, 'focus-nav', focus(['nav', 'main', 'footer']), { 'Content-Security-Policy': STRICT });
+  const faults = await regionFaultsOf(page);
+  expect(faults).toHaveLength(3);
+  expect(faults[0]).toContain('/__planted/focus-nav: the required region `header` is missing');
+  expect(faults[1]).toContain('`nav` is not a region of the layout');
+  expect(faults[2]).toContain('`footer` is not a region of the layout');
+});
+
 test('every spec takes test from the guard', () => {
   const root = path.resolve(__dirname, '..');
   // Files only: a baseline's directory is named after its spec file.

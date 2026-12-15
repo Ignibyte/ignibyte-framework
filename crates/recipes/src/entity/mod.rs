@@ -16,9 +16,12 @@ use crate::catalog::{self, Kind, Recipe};
 use crate::crud;
 use crate::engine::{self, Mode, Planned};
 use crate::entity::emit::Tables;
-pub(crate) use crate::entity::emit::enum_name;
-pub(crate) use crate::entity::spec::{Arguments, Field, Spec, Type};
+pub(crate) use crate::entity::emit::{Enumeration, enum_name, enumeration};
+pub(crate) use crate::entity::spec::{
+    Arguments, Field, Spec, Type, field_lines, fields, fields_text, list, quote,
+};
 use crate::error::Error;
+use crate::library;
 use crate::module;
 use crate::page;
 use crate::render;
@@ -217,12 +220,10 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
 fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = generated(recipe, entities)?;
     plan.extend(shell::current(root)?);
-    plan.extend(crud::current(root, &listed(entities))?);
-    let tables: Vec<String> = entities
-        .iter()
-        .map(|entity| entity.spec.table.clone())
-        .collect();
-    plan.extend(page::current(root, &tables)?);
+    let listed = listed(entities);
+    plan.extend(crud::current(root, &listed)?);
+    plan.extend(page::current(root, &listed)?);
+    plan.extend(library::current(root)?);
     plan.extend(modules(root, entities)?);
     Ok(plan)
 }
@@ -282,18 +283,6 @@ pub(crate) fn specs(root: &Path) -> Result<Vec<(String, Spec)>, Error> {
     Ok(load(root)?
         .into_iter()
         .map(|entity| (entity.path, entity.spec))
-        .collect())
-}
-
-/// The table of every entity in the app.
-///
-/// # Errors
-///
-/// What [`load`] returns.
-pub(crate) fn table_names(root: &Path) -> Result<Vec<String>, Error> {
-    Ok(load(root)?
-        .into_iter()
-        .map(|entity| entity.spec.table)
         .collect())
 }
 

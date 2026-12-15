@@ -7,8 +7,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FieldDisplay } from '@/components/ui/field-display';
 import { Input } from '@/components/ui/input';
 import { Pager } from '@/components/ui/pager';
+import { Select } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { shownOf } from '@/types/fields';
+import { humanize, shownOf, textOf, valueOf } from '@/types/fields';
 import type { FieldSpec, Row } from '@/types/fields';
 import type { Paginated } from '@/types/pagination';
 
@@ -17,33 +18,57 @@ interface Props {
     fields: readonly FieldSpec[];
     /** The page of rows. */
     rows: Paginated<Row>;
-    /** The crud's path, `/notes`: a row's page is `<path>/<id>`. */
+    /** The list's path, which a search or a filter is sent to. */
     path: string;
+    /** The path a row's page is under, `<item>/<id>`: `path` if left out, and no page when `null`. */
+    item?: string | null;
     /** What the list was searched for; `null` when the entity has nothing to search. */
     search: string | null;
+    /** The fields the list may be narrowed by, each an `enum` or a `bool`. */
+    filters?: readonly FieldSpec[];
+    /** What each filter is set to. */
+    values?: object;
     /** What to say when there is no row. */
     empty: string;
 }
 
 /**
- * A crud's list: a search box, a table whose first column links to each
+ * A list of rows: a search box, the filters, a table whose first column links to each
  * row's page, and the way to the other pages.
  */
-function ListView({ fields, rows, path, search, empty }: Props) {
+function ListView({ fields, rows, path, item = path, search, filters = [], values = {}, empty }: Props) {
     const columns = fields.filter((field) => field.list);
+    const filtered = filters.some((field) => textOf(valueOf(values, field.name)) !== '');
 
     return (
         <div data-slot="list-view" className="grid gap-4">
-            {search === null ? null : (
+            {search === null && filters.length === 0 ? null : (
                 <Form action={path} method="get" className="flex gap-2">
-                    <Input name="search" type="search" aria-label="Search" defaultValue={search} />
+                    {search === null ? null : (
+                        <Input name="search" type="search" aria-label="Search" defaultValue={search} />
+                    )}
+                    {filters.map((field) => (
+                        <Select
+                            key={field.name}
+                            name={field.name}
+                            aria-label={field.label}
+                            defaultValue={textOf(valueOf(values, field.name))}
+                        >
+                            <option value="">{field.label}: any</option>
+                            {(field.values ?? ['true', 'false']).map((value) => (
+                                <option key={value} value={value}>
+                                    {field.type === 'bool' ? (value === 'true' ? 'Yes' : 'No') : humanize(value)}
+                                </option>
+                            ))}
+                        </Select>
+                    ))}
                     <Button type="submit" variant="outline">
-                        Search
+                        {search === null ? 'Filter' : 'Search'}
                     </Button>
                 </Form>
             )}
             {rows.data.length === 0 ? (
-                <EmptyState title={search ? `Nothing matches “${search}”.` : empty} />
+                <EmptyState title={search ? `Nothing matches “${search}”.` : filtered ? 'Nothing matches.' : empty} />
             ) : (
                 <Table>
                     <TableHeader>
@@ -58,8 +83,8 @@ function ListView({ fields, rows, path, search, empty }: Props) {
                             <TableRow key={row.id}>
                                 {columns.map((field, at) => (
                                     <TableCell key={field.name}>
-                                        {at === 0 ? (
-                                            <Link href={`${path}/${row.id}`} className="font-medium underline">
+                                        {at === 0 && item !== null ? (
+                                            <Link href={`${item}/${row.id}`} className="font-medium underline">
                                                 <FieldDisplay field={field} value={shownOf(row, field)} />
                                             </Link>
                                         ) : (

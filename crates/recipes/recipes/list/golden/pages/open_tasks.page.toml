@@ -1,0 +1,11 @@
+name = "OpenTasks"
+path = "/open-tasks"
+label = "Open tasks"
+access = "user"
+
+[list]
+entity = "Task"
+columns = ["title", "due", "status"]
+filters = ["status", "done"]
+order = "due"
+per_page = 5

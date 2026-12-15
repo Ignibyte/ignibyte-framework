@@ -14,6 +14,9 @@ use crate::crud;
 use crate::engine::Mode;
 use crate::entity;
 use crate::error::Error;
+use crate::form;
+use crate::library;
+use crate::list::{self, List};
 use crate::module;
 use crate::page;
 use crate::shell;
@@ -233,15 +236,48 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         }
         "make:shell" => shell::make(&root, mode),
         "make:crud" => crud::make(&root, one("entity").unwrap_or_default(), mode),
-        "make:page" => {
+        "make:page" | "make:list" | "make:form" => {
+            let specs = entity::specs(&root)?;
+            let all: Vec<crud::Listed<'_>> = specs
+                .iter()
+                .map(|(path, spec)| (path.as_str(), spec))
+                .collect();
+            let list = list::Arguments {
+                entity: one("entity"),
+                columns: many("column"),
+                filters: many("filter"),
+                order: one("order"),
+                per_page: one("per-page"),
+            };
             let arguments = page::Arguments {
                 name: one("name").unwrap_or_default(),
                 path: one("path"),
                 label: one("label"),
                 access: one("access"),
+                list: (name == "make:list")
+                    .then(|| List::from_arguments(&list, &all))
+                    .transpose()
+                    .map_err(Error::Specs)?,
+                form: (name == "make:form")
+                    .then(|| form::Form::from_lines(&many("field")))
+                    .transpose()
+                    .map_err(Error::Specs)?,
             };
-            page::make(&root, &arguments, &entity::table_names(&root)?, mode)
+            page::make(&root, &arguments, &all, mode)
         }
+        "make:component" => library::component(
+            &root,
+            one("name").unwrap_or_default(),
+            one("about").unwrap_or_default(),
+            mode,
+        ),
+        "make:layout" => library::layout(
+            &root,
+            one("name").unwrap_or_default(),
+            one("about").unwrap_or_default(),
+            many("region"),
+            mode,
+        ),
         "make:entity" => {
             let (fields, indexes, uniques) = (many("field"), many("index"), many("unique"));
             let arguments = entity::Arguments {

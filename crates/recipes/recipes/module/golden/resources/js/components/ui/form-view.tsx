@@ -19,13 +19,13 @@ interface Props {
     /** `post` to create, `put` to save an edit. */
     method: 'post' | 'put';
     /** The row an edit opens with; `null` for a new one. */
-    row: object | null;
+    row?: object | null;
     /** The version of the row the form read, which an edit posts back. */
-    version: string | null;
+    version?: string | null;
     /** Whether the row changed after the form the user posted was opened. */
-    stale: boolean;
+    stale?: boolean;
     /** What each reference may be set to. */
-    choices: Choices;
+    choices?: Choices;
     /** The submit button's text. */
     submit: string;
     /** Where "Cancel" goes. */
@@ -33,11 +33,21 @@ interface Props {
 }
 
 /**
- * A crud's form: a summary of what is wrong, each field's control with its
+ * A form, a crud's or a page's own: a summary of what is wrong, each field's control with its
  * error, and the version an edit read. When the server answers that the
  * row has changed, the form opens again with the row as it is now.
  */
-function FormView({ fields, action, method, row, version, stale, choices, submit, cancel }: Props) {
+function FormView({
+    fields,
+    action,
+    method,
+    row = null,
+    version = null,
+    stale = false,
+    choices = {},
+    submit,
+    cancel,
+}: Props) {
     return (
         <Card data-slot="form-view">
             <CardContent>

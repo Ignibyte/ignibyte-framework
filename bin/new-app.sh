@@ -54,6 +54,17 @@ cd "$home/shop"
     --field at:datetime --field owner:reference:User --owner owner --at 2026_01_01_000020
 "$ignibyte" make:crud Reminder
 "$ignibyte" make:page Help
+# A list with no crud behind it, one with no text to search, a form with no
+# entity, and a component and a layout of the app's own.
+"$ignibyte" make:list Categories --entity Category --order name --path /all-categories
+"$ignibyte" make:list Unpaid --entity Invoice --column number --column total --filter paid
+"$ignibyte" make:list Upcoming --entity Reminder --order at
+"$ignibyte" make:form Contact --access anyone \
+    --field subject:enum:sales,support --field message:text --field budget:decimal:8,2:optional
+"$ignibyte" make:form Pause --field until:date
+"$ignibyte" make:component Notice --about "A line the visitor must not miss."
+"$ignibyte" make:layout Wide --about "A page as wide as the screen." \
+    --region nav --region main --region sidebarnavigationcolumn:optional --region footer
 "$ignibyte" make:module Billing
 "$ignibyte" make:entity Payment --module billing \
     --field reference:string:40 --field amount:decimal:10,2 \

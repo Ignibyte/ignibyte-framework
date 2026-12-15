@@ -120,8 +120,10 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   `ignibyte surface --check`: red when `trial/surface.jsonl` is behind
   the trial's routes, commands or pages; `just surface` rewrites it).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
-  census: a page with the layout has each required region of
-  `trial/resources/js/layouts/regions.ts` exactly once, and no other. The
+  census: a page with a layout has each required region of it exactly once,
+  and no other. The regions are in `trial/resources/js/layouts/regions.ts`,
+  or in `<name>-layout.regions.ts` for a layout that names itself in
+  `data-layout`. The
   suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
@@ -205,6 +207,21 @@ directory, or on `--root <dir>`.
   (`src/routes/pages.rs`) are generated from every spec in `pages/`. It
   refuses a path with a parameter, a path the shell, another page or an
   entity's table has, and a file that exists.
+- `ignibyte make:list <Name> --entity <Entity> [--column <field>]…
+  [--filter <field>]… [--order <field>[:desc]] [--per-page <n>]` writes a
+  page that lists an entity's rows: the user's own, or all of them when the
+  entity has no owner. `ignibyte make:form <Name> --field …` writes a page
+  with a form of its own fields. Both take `make:page`'s options. Each is a
+  `[list]` or `[form.fields]` table in the page's spec: edit it, then
+  regenerate. `src/lists/`, `src/forms/`, `resources/js/lists/` and
+  `resources/js/forms/` are generated; the handler (a form's is `submit`)
+  and the page are seams. A list takes no module's entity.
+- `ignibyte make:component <Name> --about <text>` writes a component of the
+  app's own in `resources/js/components/app/`, and `ignibyte make:layout
+  <Name> --about <text> --region <name>[:optional]…` a layout in
+  `resources/js/layouts/<name>-layout.tsx`. Both are seams; their specs are
+  in `components/` and `layouts/`. A layout has a required `main`, and its
+  list of regions, `<name>-layout.regions.ts`, is generated.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
@@ -255,12 +272,13 @@ documents the fields, and `build.rs` embeds them.
   `unreachable(field.type)`: a new type in
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
 - A page comes from a recipe, never by hand. The scaffold detector names
-  a file no recipe wrote under `entities/`, `pages/`, `src/crud/` or
-  `resources/js/{pages,components,layouts,crud}/` as `unwritten`, and a
+  a file no recipe wrote under `entities/`, `pages/`, `components/`,
+  `layouts/`, `src/{crud,lists,forms}/` or
+  `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. The lint holds a page to
   the page rules: imports only from `@inertiajs/react`,
-  `@/components/ui/`, `@/layouts/`, `@/crud/` and `@/types/`, no HTML
-  element, no `className` or `style`.
+  `@/components/`, `@/layouts/`, `@/crud/`, `@/lists/`, `@/forms/` and
+  `@/types/`, no HTML element, no `className` or `style`.
 - Rust holds no markup: the markup detector names an HTML tag in a string
   literal under `src/`, a `.tsx` outside `resources/js/` and a `.html`
   outside `resources/views/`.
@@ -293,6 +311,8 @@ documents the fields, and `build.rs` embeds them.
   `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note`,
   `make:crud Task`, `make:page Reports`, and from `tests/pins/module.rs`
   `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
+  Its `OpenTasks`, `Feedback`, `Callout` and `Focus` are the four commands
+  in `tests/pins/list.rs`; `Feedback.tsx` then uses the other two.
 - The nav has three props: `nav`, the app's cruds' lists, `modules`, the
   modules', and `pages`, the app's own pages for a signed-in user. The
   layout renders one after the other. A page for anyone has no link.

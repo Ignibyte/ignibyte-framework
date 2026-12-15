@@ -42,7 +42,7 @@ pub(crate) struct Model {
 
 /// One enum a field needs.
 #[derive(Debug, Serialize)]
-struct Enumeration {
+pub(crate) struct Enumeration {
     /// The enum's name: the model's, then the field's.
     name: String,
     /// The field.
@@ -102,6 +102,23 @@ pub(crate) fn enum_name(spec: &Spec, field: &str) -> String {
     format!("{}{}", spec.name, rules::pascal(field))
 }
 
+/// The enum `spec` needs for its field `name`, which is `field`.
+pub(crate) fn enumeration(spec: &Spec, name: &str, field: &Field) -> Enumeration {
+    Enumeration {
+        name: enum_name(spec, name),
+        field: name.to_owned(),
+        variants: field
+            .values
+            .iter()
+            .flatten()
+            .map(|value| Variant {
+                name: rules::pascal(value),
+                value: value.clone(),
+            })
+            .collect(),
+    }
+}
+
 /// The model of `spec`, read from `path`. A reference to a model the spec's
 /// crate does not see (`seen`) is its column alone.
 pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Model {
@@ -128,21 +145,8 @@ pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Mod
                 "Date".to_owned()
             }
             Type::Enum => {
-                let ty = enum_name(spec, name);
-                enums.push(Enumeration {
-                    name: ty.clone(),
-                    field: name.clone(),
-                    variants: field
-                        .values
-                        .iter()
-                        .flatten()
-                        .map(|value| Variant {
-                            name: rules::pascal(value),
-                            value: value.clone(),
-                        })
-                        .collect(),
-                });
-                ty
+                enums.push(enumeration(spec, name, field));
+                enum_name(spec, name)
             }
         };
         let wrap = |ty: &str| {

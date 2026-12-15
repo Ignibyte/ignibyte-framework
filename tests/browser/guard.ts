@@ -15,10 +15,12 @@
  * - each document answered without a `content-security-policy` header, or
  *   with one that allows `'unsafe-inline'` or `'unsafe-eval'`;
  * - the region census: each page still open when the test ends, and each
- *   page a spec hands to `checkRegions`, that has the app's layout (any
- *   `data-region` element) must have every required region of
- *   `trial/resources/js/layouts/regions.ts` exactly once, an optional one at
- *   most once, and no region that file does not name.
+ *   page a spec hands to `checkRegions`, that has a layout (any
+ *   `data-region` element) must have every required region of that layout
+ *   exactly once, an optional one at most once, and no other. A layout
+ *   `make:layout` made names itself in `data-layout`, and its regions are in
+ *   `trial/resources/js/layouts/<name>-layout.regions.ts`; the shell's has no
+ *   name, and its regions are in `regions.ts` beside them.
  *
  * So no page can grow an inline script or a foreign asset that the browser
  * refuses while the page looks fine, throw while its screenshot matches, or
@@ -63,11 +65,12 @@ const regionFaults: string[] = [];
 const contexts: BrowserContext[] = [];
 
 /**
- * The layout's regions and whether each is required, read from the file the
- * shell recipe generates, which the layout's own markup is typed by.
+ * The regions of the layout named `layout`, or of the shell's when it is
+ * null, and whether each is required, read from the generated file the
+ * layout's own markup is typed by.
  */
-function layoutRegions(): Map<string, boolean> {
-  const file = path.join(trial, 'resources/js/layouts/regions.ts');
+function layoutRegions(layout: string | null): Map<string, boolean> {
+  const file = path.join(trial, 'resources/js/layouts', layout === null ? 'regions.ts' : `${layout}-layout.regions.ts`);
   const regions = new Map<string, boolean>();
   for (const [, name, required] of readFileSync(file, 'utf8').matchAll(/^\s+(\w+): \{ required: (true|false) \},$/gm)) {
     regions.set(name, required === 'true');
@@ -79,12 +82,13 @@ function layoutRegions(): Map<string, boolean> {
 }
 
 /**
- * What is wrong with the regions `found` on the page at `url`, one line
- * each. A page with no region does not have the layout, and is not counted.
+ * What is wrong with the regions `found` on the page at `url`, whose layout
+ * is named `layout`, one line each. A page with neither a name nor a region
+ * has no layout, and is not counted.
  */
-function censusFaults(url: string, found: string[]): string[] {
-  if (found.length === 0) return [];
-  const regions = layoutRegions();
+function censusFaults(url: string, layout: string | null, found: string[]): string[] {
+  if (layout === null && found.length === 0) return [];
+  const regions = layoutRegions(layout);
   const faults: string[] = [];
   for (const [name, required] of regions) {
     const count = found.filter((region) => region === name).length;
@@ -107,7 +111,9 @@ export async function checkRegions(page: Page): Promise<void> {
   const found = await page
     .locator('[data-region]')
     .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-region') ?? ''));
-  regionFaults.push(...censusFaults(page.url(), found));
+  const named = page.locator('[data-layout]');
+  const layout = (await named.count()) === 0 ? null : await named.first().getAttribute('data-layout');
+  regionFaults.push(...censusFaults(page.url(), layout, found));
 }
 
 /** The region faults recorded so far, taken as `takeViolations` takes. */

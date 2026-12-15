@@ -11,5 +11,7 @@ pub mod tasks;
 // @generated:end
 
 // @generated:begin ignibyte pages
+pub mod feedback;
+pub mod open_tasks;
 pub mod reports;
 // @generated:end

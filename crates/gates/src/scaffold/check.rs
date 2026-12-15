@@ -17,14 +17,20 @@ use crate::files;
 
 /// The folders the detector judges, relative to the root: the ones in which
 /// every file is a recipe's output.
-const FOLDERS: [&str; 7] = [
+const FOLDERS: [&str; 13] = [
+    "components",
     "entities",
+    "layouts",
     "pages",
     "resources/js/components",
     "resources/js/crud",
+    "resources/js/forms",
     "resources/js/layouts",
+    "resources/js/lists",
     "resources/js/pages",
     "src/crud",
+    "src/forms",
+    "src/lists",
 ];
 
 /// What in a module's folder the detector judges, relative to it.
@@ -43,11 +49,10 @@ const MARKERS: [&str; 3] = ["//", "#", "/*"];
 /// What follows a marker on a header line.
 const HEADER: &str = " @generated";
 
-/// Judges every file in the folders only recipes write (`entities/`,
-/// `pages/`, `src/crud/`, and `components/`, `crud/`, `layouts/` and `pages/` under
-/// `resources/js/`) of the app at `root` against the
-/// files the recipes write into it, and the same parts of each module, with
-/// its manifest, its build script and its provider. Answers the findings in path order; an empty answer is a pass. A
+/// Judges every file in the folders only recipes write (`FOLDERS`) of the
+/// app at `root` against the files the recipes write into it, and the same
+/// parts of each module, with its manifest, its build script and its
+/// provider. Answers the findings in path order; an empty answer is a pass. A
 /// file whose name starts with `.` is not judged, but a folder's is walked.
 /// A folder that does not exist has nothing to judge.
 ///

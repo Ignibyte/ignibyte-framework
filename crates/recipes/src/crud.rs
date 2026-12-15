@@ -89,18 +89,18 @@ struct Crud {
 
 /// One reference of a crud, whose choices are the rows of another entity.
 #[derive(Debug, Serialize)]
-struct Reference {
+pub(crate) struct Reference {
     /// The relationship: `book`.
-    relation: String,
+    pub(crate) relation: String,
     /// The column, which is the form's key: `book_id`.
-    column: String,
+    pub(crate) column: String,
     /// The other entity's model: `Book`.
-    model: String,
+    pub(crate) model: String,
     /// The field of its rows that names one: `title`.
     shows: String,
     /// The column naming a row's owner, whose rows alone are choices; none
     /// when every row is one.
-    owner: Option<String>,
+    pub(crate) owner: Option<String>,
     /// Whether the form may leave it out.
     optional: bool,
     /// The reference inside a sentence: `book`.
@@ -109,9 +109,9 @@ struct Reference {
 
 /// One field of a crud.
 #[derive(Debug, Serialize)]
-struct Input {
+pub(crate) struct Input {
     /// The column, which is the form's key and the row's.
-    name: String,
+    pub(crate) name: String,
     /// The label.
     label: String,
     /// The spec's type.
@@ -119,11 +119,11 @@ struct Input {
     /// Whether a form must give a value.
     required: bool,
     /// Whether the list shows it.
-    list: bool,
+    pub(crate) list: bool,
     /// Further lines of the TypeScript field: `max`, `values`.
     extra: Vec<String>,
     /// The type of the input struct's field.
-    rust: String,
+    pub(crate) rust: String,
     /// The attributes above it.
     attributes: Vec<String>,
 }
@@ -396,7 +396,7 @@ pub(crate) fn rendered(
 
 /// The reference `name` of an entity, which is `field`; none for a field
 /// that is no reference to one of `all`.
-fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option<Reference> {
+pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option<Reference> {
     let (spec, shows) = named(field.to.as_deref()?, all)?;
     Some(Reference {
         relation: name.to_owned(),
@@ -429,16 +429,14 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     let posted = spec.fields.iter().filter(|(name, _)| *name != relation);
     for (name, field) in posted {
         match field.ty {
-            Type::Decimal => uses.push("use laravel::numeric::Decimal;".to_owned()),
-            Type::Date => uses.push("use laravel::time::civil::Date;".to_owned()),
             Type::Enum => models.push(entity::enum_name(spec, name)),
             Type::String | Type::Text => {
                 searched.push(format!("{}::{name}.contains(&term)", spec.name));
             }
-            Type::Datetime => uses.push("use laravel::time::Timestamp;".to_owned()),
             Type::Reference => references.extend(reference(name, field, all)),
-            Type::Int | Type::Bigint | Type::Bool | Type::Json => {}
+            _ => {}
         }
+        uses.extend(used(field.ty).map(str::to_owned));
         fields.push(input(spec, name, field, references.last()));
     }
     // A list needs a column: an entity whose fields are all long text shows
@@ -479,9 +477,19 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     }
 }
 
+/// The `use` line the Rust type of a form's field of type `ty` needs.
+pub(crate) const fn used(ty: Type) -> Option<&'static str> {
+    match ty {
+        Type::Decimal => Some("use laravel::numeric::Decimal;"),
+        Type::Date => Some("use laravel::time::civil::Date;"),
+        Type::Datetime => Some("use laravel::time::Timestamp;"),
+        _ => None,
+    }
+}
+
 /// `text` with its first letter a capital: `purchase orders` is `Purchase
 /// orders`.
-fn capitalized(text: &str) -> String {
+pub(crate) fn capitalized(text: &str) -> String {
     let mut chars = text.chars();
     chars
         .next()
@@ -491,7 +499,12 @@ fn capitalized(text: &str) -> String {
 
 /// The field `name` of `spec` as a form posts it and a page shows it, with
 /// the `reference` it is when it is one.
-fn input(spec: &Spec, name: &str, field: &Field, reference: Option<&Reference>) -> Input {
+pub(crate) fn input(
+    spec: &Spec,
+    name: &str,
+    field: &Field,
+    reference: Option<&Reference>,
+) -> Input {
     // A checkbox always answers: ticked, or left out and so false.
     let answered = field.ty == Type::Bool;
     let required = !field.optional && !answered;

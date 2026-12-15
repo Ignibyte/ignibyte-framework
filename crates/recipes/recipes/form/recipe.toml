@@ -1,0 +1,110 @@
+# The `form` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "form"
+goal = "build"
+marks = ["handler", "input"]
+beside = ["handler"]
+capability = "A page with a form of its own fields, which are no entity's: what it posts and each field's rule are generated from the page's spec, and what the app does with a post is its handler"
+command = "ignibyte make:form <Name>"
+about = "Make a page with a form: its spec, its handlers and its React page, and from the spec what it posts"
+golden = "crates/recipes/recipes/list/golden"
+pin = "crates/recipes/tests/pins/list.rs::the_list_form_component_and_layout_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The page, in Pascal case: its React component, and in snake case its handler module"
+value_name = "Name"
+
+[[argument]]
+id = "field"
+form = "many"
+help = "A field, `<name>:<type>[:<arg>][:optional][=<default>]` as `make:entity` takes one, but no `reference` or `json`; given once for each in order"
+value_name = "FIELD"
+
+[[argument]]
+id = "path"
+form = "option"
+help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+value_name = "PATH"
+
+[[argument]]
+id = "label"
+form = "option"
+help = "The page's title and its nav link's text; the name in words if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "access"
+form = "option"
+help = "Who may open the page: `user`, a signed-in user, or `anyone`; `user` if left out"
+value_name = "WHO"
+
+[[output]]
+id = "spec"
+path = "pages/{{ file }}.page.toml"
+kind = "seam"
+note = "the page's spec with its `[form.fields]`"
+
+[[output]]
+id = "handler"
+path = "src/http/handlers/{{ file }}.rs"
+template = "handler.rs.tmpl"
+kind = "seam"
+note = "the page's handlers: `show`, which renders the form, and `submit`, which is given a post that holds every rule"
+
+[[output]]
+id = "page"
+path = "resources/js/pages/{{ name }}.tsx"
+template = "page.tsx.tmpl"
+kind = "seam"
+note = "the React page: the layout and `FormView`"
+
+[[output]]
+id = "half"
+path = "src/forms/{{ file }}.rs"
+template = "form.rs.tmpl"
+kind = "generated"
+note = "what the form posts, with Laravel's validation rules"
+
+[[output]]
+id = "fields"
+path = "resources/js/forms/{{ file }}.ts"
+template = "form.ts.tmpl"
+kind = "generated"
+note = "the form's fields and its path, as `FormView` takes them"
+
+[[output]]
+id = "module"
+path = "src/forms/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the forms' modules"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod forms;"
+after = "pub mod events;"
+note = "the app declares the generated module"
+
+[[seam]]
+place = "pages/<file>.page.toml"
+edit = "the `[form.fields]` table; `ignibyte regenerate` then rewrites what the form posts and the field list, and no handler or page"
+
+[[seam]]
+place = "src/http/handlers/<file>.rs"
+edit = "`submit`: what the app does with a post, and where it sends the visitor"
+
+[[seam]]
+place = "resources/js/pages/<Name>.tsx"
+edit = "the page's title, the submit button's text, where Cancel goes; a page writes no markup of its own"
+
+[[detector]]
+path = "crates/recipes/tests/pins/list.rs"
+rule = "a generated form that differs from its spec is named by `ignibyte regenerate --check`"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `src/forms/` or `resources/js/forms/` that no recipe wrote is `unwritten`"

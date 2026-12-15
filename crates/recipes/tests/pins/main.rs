@@ -7,6 +7,7 @@ mod catalog;
 mod crud;
 mod dry_run;
 mod golden;
+mod list;
 mod module;
 mod page;
 mod regenerate;

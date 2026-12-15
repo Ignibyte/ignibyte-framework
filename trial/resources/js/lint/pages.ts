@@ -14,7 +14,8 @@ const ELEMENTS =
 /**
  * The rules for the pages in `resources/js/pages/`, as an override of the
  * app's lint in `vite.config.ts`. A page imports only Inertia, the library,
- * a layout, its crud's file and the generated types; it renders no HTML
+ * a component of the app's, a layout, its crud's, form's or list's file and
+ * the generated types; it renders no HTML
  * element; and it passes no `className` or `style`.
  */
 export const pages: OxlintOverride = {
@@ -30,12 +31,15 @@ export const pages: OxlintOverride = {
                             '**',
                             '!@inertiajs/react',
                             '!@/components/ui/*',
+                            '!@/components/app/*',
                             '!@/layouts/*',
                             '!@/crud/*',
+                            '!@/forms/*',
+                            '!@/lists/*',
                             '!@/types/*',
                         ],
                         message:
-                            'A page imports only @inertiajs/react, @/components/ui/, @/layouts/, @/crud/ and @/types/.',
+                            'A page imports only @inertiajs/react, @/components/, @/layouts/, @/crud/, @/forms/, @/lists/ and @/types/.',
                     },
                 ],
             },

@@ -161,7 +161,7 @@ pub(crate) struct Index {
 }
 
 /// Reads `[fields]` in the order the spec writes it.
-fn fields<'de, D>(deserializer: D) -> Result<Vec<(String, Field)>, D::Error>
+pub(crate) fn fields<'de, D>(deserializer: D) -> Result<Vec<(String, Field)>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -410,36 +410,7 @@ impl Spec {
             out.push_str(&format!("owner = {}\n", quote(owner)));
         }
         out.push_str("\n[fields]\n");
-        for (name, field) in &self.fields {
-            let mut parts = vec![format!("type = {}", quote(field.ty.name()))];
-            if let Some(max) = field.max {
-                parts.push(format!("max = {max}"));
-            }
-            if let Some(precision) = field.precision {
-                parts.push(format!("precision = {precision}"));
-            }
-            if let Some(scale) = field.scale {
-                parts.push(format!("scale = {scale}"));
-            }
-            if let Some(values) = &field.values {
-                parts.push(format!("values = {}", list(values)));
-            }
-            if let Some(to) = &field.to {
-                parts.push(format!("to = {}", quote(to)));
-                parts.push(format!("on_delete = {}", quote(field.on_delete().name())));
-            }
-            if field.optional {
-                parts.push("optional = true".to_owned());
-            }
-            match &field.default {
-                Some(toml::Value::String(text)) => parts.push(format!("default = {}", quote(text))),
-                Some(toml::Value::Integer(number)) => parts.push(format!("default = {number}")),
-                Some(toml::Value::Boolean(flag)) => parts.push(format!("default = {flag}")),
-                _ => {}
-            }
-            // Writing to a String cannot fail.
-            let _ = writeln!(out, "{name} = {{ {} }}", parts.join(", "));
-        }
+        out.push_str(&fields_text(&self.fields));
         for index in &self.indexes {
             let _ = write!(
                 out,
@@ -458,14 +429,7 @@ impl Spec {
     /// One line for each argument that is not its form, and each of what
     /// [`Spec::problems`] finds.
     pub(crate) fn from_arguments(arguments: &Arguments<'_>) -> Result<Self, Vec<String>> {
-        let mut problems = Vec::new();
-        let mut fields = Vec::new();
-        for line in arguments.fields {
-            match field_line(line) {
-                Ok(field) => fields.push(field),
-                Err(problem) => problems.push(format!("--field {line}: {problem}")),
-            }
-        }
+        let (fields, mut problems) = field_lines(arguments.fields);
         let index = |fields: &String, unique| Index {
             fields: fields.split(',').map(str::to_owned).collect(),
             unique,
@@ -512,6 +476,20 @@ pub(crate) struct Arguments<'given> {
     pub(crate) owner: Option<&'given str>,
     /// `--about`.
     pub(crate) about: Option<&'given str>,
+}
+
+/// The fields the `--field` `lines` describe, and one line for each that is
+/// not its form.
+pub(crate) fn field_lines(lines: &[String]) -> (Vec<(String, Field)>, Vec<String>) {
+    let mut fields = Vec::new();
+    let mut problems = Vec::new();
+    for line in lines {
+        match field_line(line) {
+            Ok(field) => fields.push(field),
+            Err(problem) => problems.push(format!("--field {line}: {problem}")),
+        }
+    }
+    (fields, problems)
 }
 
 /// The field a `--field` line describes:
@@ -640,13 +618,49 @@ fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
     })
 }
 
+/// `fields` as the lines of a TOML table, the same for any spelling of them.
+pub(crate) fn fields_text(fields: &[(String, Field)]) -> String {
+    let mut out = String::new();
+    for (name, field) in fields {
+        let mut parts = vec![format!("type = {}", quote(field.ty.name()))];
+        if let Some(max) = field.max {
+            parts.push(format!("max = {max}"));
+        }
+        if let Some(precision) = field.precision {
+            parts.push(format!("precision = {precision}"));
+        }
+        if let Some(scale) = field.scale {
+            parts.push(format!("scale = {scale}"));
+        }
+        if let Some(values) = &field.values {
+            parts.push(format!("values = {}", list(values)));
+        }
+        if let Some(to) = &field.to {
+            parts.push(format!("to = {}", quote(to)));
+            parts.push(format!("on_delete = {}", quote(field.on_delete().name())));
+        }
+        if field.optional {
+            parts.push("optional = true".to_owned());
+        }
+        match &field.default {
+            Some(toml::Value::String(text)) => parts.push(format!("default = {}", quote(text))),
+            Some(toml::Value::Integer(number)) => parts.push(format!("default = {number}")),
+            Some(toml::Value::Boolean(flag)) => parts.push(format!("default = {flag}")),
+            _ => {}
+        }
+        // Writing to a String cannot fail.
+        let _ = writeln!(out, "{name} = {{ {} }}", parts.join(", "));
+    }
+    out
+}
+
 /// `text` as a TOML basic string.
-fn quote(text: &str) -> String {
+pub(crate) fn quote(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 /// `items` as a TOML array of strings.
-fn list(items: &[String]) -> String {
+pub(crate) fn list(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|item| quote(item)).collect();
     format!("[{}]", quoted.join(", "))
 }

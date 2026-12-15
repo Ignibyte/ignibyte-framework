@@ -78,6 +78,16 @@ async function loan(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/loans\/\d+$/);
 }
 
+/** Creates a task through the form, and lands on its page. */
+async function taskDue(page: Page, title: string, due: string, status: string): Promise<void> {
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Due').fill(due);
+  await page.getByLabel('Status').selectOption(status);
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+}
+
 export const KINDS: readonly Kind[] = [
   { name: 'home', component: 'Welcome', open: async (page) => void (await page.goto('/')) },
   { name: 'not-found', component: 'Error', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
@@ -229,6 +239,32 @@ export const KINDS: readonly Kind[] = [
       await page.getByRole('link', { name: 'Emma' }).click();
       await page.locator('[data-region="actions"]').getByRole('button', { name: 'Delete' }).click();
       await expect(page.locator('[data-region="actions"]').getByRole('alert')).toBeVisible();
+    },
+  },
+  {
+    name: 'list-filtered', component: 'OpenTasks',
+    open: async (page) => {
+      await signedIn(page);
+      await taskDue(page, 'Water the plants', '2027-01-20', 'todo');
+      await taskDue(page, 'File the taxes', '2027-01-15', 'todo');
+      await taskDue(page, 'Mend the gate', '2027-01-10', 'done');
+      await page.goto('/open-tasks?status=todo');
+      await expect(page.getByRole('link', { name: 'File the taxes' })).toBeVisible();
+    },
+  },
+  {
+    name: 'form', component: 'Feedback',
+    open: async (page) => {
+      await page.goto('/feedback');
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
+  {
+    name: 'form-refused', component: 'Feedback',
+    open: async (page) => {
+      await page.goto('/feedback');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.locator('[data-slot="error-summary"]')).toBeVisible();
     },
   },
 ];
