@@ -114,6 +114,12 @@ the trace is red for a step nobody wrote. `ignibyte scenarios` builds the
 app, empties the database `SCENARIO_DATABASE_URL` names (never the app's
 own) and runs them all; `ignibyte check` ends with it.
 
+`ignibyte make:spec <name>` says what one change ships and names the
+capabilities it is for. From it and the model the recipe writes a record,
+`specs/<name>.spec.jsonl`: each scenario as a requirement with what proves
+it, the rules, and a SHA-256 of the whole. The record follows the model while
+the spec is `open` and is frozen once it is `done`.
+
 
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the

@@ -1,0 +1,12 @@
+name = "send-digest"
+about = "Mail each user what is left."
+actor = "system"
+uses = ["command:digests:send", "job:SendDigest"]
+rules = []
+
+[[scenario]]
+id = "send-digest"
+kind = "primary"
+starts = "a user has an open task"
+steps = ["run digests:send"]
+outcome = "the user has a mail naming the task"

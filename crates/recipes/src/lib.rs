@@ -28,6 +28,7 @@ mod render;
 mod rules;
 mod scenarios;
 mod shell;
+mod specs;
 mod surface;
 mod tool;
 mod trace;

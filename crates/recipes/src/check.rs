@@ -7,6 +7,7 @@
 //! is a child process. Both are built or installed from one source.
 
 use std::env;
+use std::iter;
 use std::path::Path;
 
 use crate::engine::Mode;
@@ -44,6 +45,15 @@ const TOOLS: [(&str, &str, &[&str]); 4] = [
     ("types", "npm", &["run", "--silent", "types:check"]),
     ("lint", "npm", &["run", "--silent", "check"]),
 ];
+
+/// Each check's name, in the order they run.
+pub(crate) fn names() -> impl Iterator<Item = &'static str> {
+    iter::once("generated")
+        .chain(DETECTORS)
+        .chain(["surface", "trace"])
+        .chain(TOOLS.iter().map(|(name, _, _)| *name))
+        .chain(iter::once("scenarios"))
+}
 
 /// Runs every check on the app at `root`, which is the current folder, and
 /// prints each as it goes.

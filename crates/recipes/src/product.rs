@@ -146,7 +146,7 @@ pub(crate) struct Rule {
     /// Its noun: `own-tasks`.
     pub(crate) name: String,
     /// The rule.
-    says: String,
+    pub(crate) says: String,
     /// The scenario that shows it: `scenario:<capability>/<id>`.
     pub(crate) held_by: String,
 }
@@ -198,7 +198,7 @@ pub(crate) struct CapabilityArguments<'given> {
 }
 
 /// Whether `text` is one line that says something.
-fn says(text: &str) -> bool {
+pub(crate) fn says(text: &str) -> bool {
     !text.trim().is_empty() && !text.chars().any(char::is_control)
 }
 
@@ -209,7 +209,7 @@ fn fits(text: &str) -> bool {
 
 /// Whether `text` is words of lower-case letters and digits joined by `-`,
 /// the first starting with a letter, and at least `words` of them.
-fn is_kebab(text: &str, words: usize) -> bool {
+pub(crate) fn is_kebab(text: &str, words: usize) -> bool {
     let word = |word: &str| {
         !word.is_empty()
             && word

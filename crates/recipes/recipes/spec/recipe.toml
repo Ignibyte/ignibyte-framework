@@ -1,0 +1,59 @@
+# The `spec` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+
+id = "spec"
+goal = "build"
+capability = "The spec of one change to the app: what it ships, the capabilities it is for, the recipes it runs, and a typed record of what it must do with a hash of its content"
+command = "ignibyte make:spec <name>"
+about = "Write the spec of a change, from the capabilities it is for"
+golden = "crates/recipes/recipes/spec/golden"
+pin = "crates/recipes/tests/pins/specs.rs::the_spec_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The change, lower-case words joined by `-`: `finish-from-the-list`"
+value_name = "name"
+
+[[argument]]
+id = "intent"
+form = "option"
+help = "One line saying what it ships"
+value_name = "TEXT"
+
+[[argument]]
+id = "capability"
+form = "many"
+help = "A capability of the product it is for, by name; its scenarios are what the change must do"
+value_name = "NAME"
+
+[[argument]]
+id = "recipe"
+form = "many"
+help = "A command it makes a part with: `make:crud Note`"
+value_name = "COMMAND"
+
+[[argument]]
+id = "out"
+form = "many"
+help = "One line saying what it leaves out"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "specs/{{ file }}.spec.toml"
+kind = "seam"
+note = "the spec: `state` (`open` or `done`), `intent`, `capabilities`, `recipes`, `out`, and a `[[requirement]]` (`id`, `when`, `shall`, `held_by = \"check:<name>\"`) for what no scenario shows"
+
+[[output]]
+id = "record"
+path = "specs/{{ file }}.spec.jsonl"
+kind = "generated"
+note = "the record: the spec's fields and the hash of the whole, then each capability, each requirement with what proves it, and each rule, one line of JSON each; it stays as it was once the spec is `done`"
+
+[[seam]]
+place = "specs/<name>.spec.toml"
+edit = "all of it while it is `open`; `state = \"done\"` when the change ships, and nothing after"
+
+[[detector]]
+path = "crates/recipes/src/specs.rs"
+rule = "`ignibyte regenerate --check`: an open spec's record is what the spec and the model say now, and a done one's is what its hash was taken of"

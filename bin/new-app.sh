@@ -158,6 +158,9 @@ prove run-shop from-home "await page.goto('/');" "await signIn(page, createUser(
 npx --no-install vp check --fix >/dev/null
 "$ignibyte" make:rule own-rows --says "A clerk sees their own rows." \
     --held-by scenario:send-invoice/send-invoice
+# The change as its spec has it, from the model.
+"$ignibyte" make:spec send-invoices --intent "The shop sends an invoice." \
+    --capability send-invoice --recipe "make:crud Invoice"
 "$ignibyte" surface
 "$ignibyte" check
 

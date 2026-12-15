@@ -1,0 +1,6 @@
+name = "lend-books"
+state = "done"
+intent = "A user lends a book, and a lent book is kept."
+capabilities = ["lend-books"]
+recipes = ["make:entity Loan --module library", "make:crud Loan"]
+out = ["Reminding a borrower."]

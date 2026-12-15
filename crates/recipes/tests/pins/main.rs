@@ -15,6 +15,7 @@ mod product;
 mod recheck;
 mod regenerate;
 mod shell;
+mod specs;
 mod support;
 mod surface;
 mod trace;

@@ -1,0 +1,4 @@
+{"kind":"spec","schema":"ignibyte.spec/1","name":"clear-the-list","intent":"A finished task leaves the list.","capabilities":["finish-task"],"recipes":["make:crud Task"],"out":["The digest mail."],"hash":"sha256:eac6567b932ecf007acdde80afab107a8da45f8a7871c309226f03997e4a47ee"}
+{"kind":"capability","name":"finish-task","uses":["entity:Task","page:tasks/Index","route:DELETE /tasks/{id}"]}
+{"kind":"requirement","id":"finish-task/from-the-list","when":"/tasks","steps":["open the task \"Call home\"","delete it"],"shall":"the task is no longer listed","held_by":"scenario:finish-task/from-the-list"}
+{"kind":"rule","name":"own-tasks","says":"A user sees and changes only their own tasks.","held_by":"scenario:finish-task/from-the-list"}

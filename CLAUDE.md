@@ -264,6 +264,15 @@ directory, or on `--root <dir>`.
   `SCENARIO_DATABASE_URL` names (the environment's or `.env`'s; refused when
   it has the name of `DATABASE_URL`'s), and runs the specs on a free port.
   On the trial: `bash bin/trial.sh scenarios`.
+- `ignibyte make:spec <name> --intent --capability <name>… [--recipe
+  <command>]… [--out <text>]…` writes the spec of one change,
+  `specs/<name>.spec.toml` (a seam), and its record,
+  `specs/<name>.spec.jsonl` (generated): a line each for the spec, its
+  capabilities, their scenarios as requirements, and the rules, with the
+  SHA-256 of the record in its first line. A `[[requirement]]` of the spec's
+  own is held by a check of `ignibyte check`, `check:<name>`. Set `state =
+  "done"` when the change ships: the record then stays as it was, and the
+  `generated` check is red when it or the spec's fields are edited.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
@@ -329,7 +338,7 @@ documents the fields, and `build.rs` embeds them.
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `pages/`, `components/`,
-  `layouts/`, `parts/`, `product/`,
+  `layouts/`, `parts/`, `product/`, `specs/`,
   `src/{crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. The lint holds a page to

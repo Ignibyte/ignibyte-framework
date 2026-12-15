@@ -1,0 +1,500 @@
+//! The `spec` recipe: what one change to the app ships, as a record a
+//! program reads. The spec, `specs/<name>.spec.toml`, names the
+//! capabilities the change is for; what they promise is read from the
+//! product model. The two together are the record, `specs/<name>.spec.jsonl`,
+//! which is generated and carries the hash of its content.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::catalog;
+use crate::check;
+use crate::engine;
+use crate::engine::Mode;
+use crate::engine::Planned;
+use crate::entity;
+use crate::error::Error;
+use crate::product;
+use crate::product::Model;
+use crate::record;
+use crate::record::Record;
+use crate::render;
+
+/// The folder of the specs.
+const SPECS: &str = "specs";
+
+/// What a spec's file name ends in.
+const SUFFIX: &str = ".spec.toml";
+
+/// The record's schema.
+const SCHEMA: &str = "ignibyte.spec/1";
+
+/// What opens the name of a check in a requirement's `held_by`.
+const CHECK: &str = "check:";
+
+/// What opens the record's hash, in its first line.
+const HASHED: &str = "\"hash\":\"sha256:";
+
+/// What one change to the app ships.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Spec {
+    /// Its name, words joined by `-`.
+    name: String,
+    /// Whether the change is under way.
+    state: State,
+    /// One line saying what it ships.
+    intent: String,
+    /// The capabilities it is for.
+    #[serde(default)]
+    capabilities: Vec<String>,
+    /// The commands it makes its parts with, without `ignibyte`.
+    #[serde(default)]
+    recipes: Vec<String>,
+    /// What it leaves out, one line each.
+    #[serde(default)]
+    out: Vec<String>,
+    /// What it must do beside its capabilities' scenarios.
+    #[serde(default, rename = "requirement")]
+    requirements: Vec<Extra>,
+}
+
+/// Whether a change is under way.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum State {
+    /// It is: the record follows the spec and the model.
+    Open,
+    /// It shipped: the record stays as it was then, whatever the model
+    /// becomes.
+    Done,
+}
+
+/// A requirement no scenario shows.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Extra {
+    /// Its name.
+    id: String,
+    /// The trigger.
+    when: String,
+    /// What the app then does.
+    shall: String,
+    /// The check of `ignibyte check` that holds it: `check:data`.
+    held_by: String,
+}
+
+/// One line of the record.
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+enum Line<'of> {
+    /// The first: the spec's own fields.
+    Spec {
+        /// [`SCHEMA`].
+        schema: &'static str,
+        /// The spec's name.
+        name: &'of str,
+        /// What it ships.
+        intent: &'of str,
+        /// The capabilities it is for.
+        capabilities: &'of [String],
+        /// The commands it runs.
+        recipes: &'of [String],
+        /// What it leaves out.
+        out: &'of [String],
+    },
+    /// A capability, as the model has it.
+    Capability {
+        /// Its name.
+        name: &'of str,
+        /// What of the app it uses.
+        uses: &'of [String],
+    },
+    /// A rule a capability keeps.
+    Rule {
+        /// Its name.
+        name: &'of str,
+        /// The rule.
+        says: &'of str,
+        /// The scenario that shows it.
+        held_by: &'of str,
+    },
+    /// What the change must do.
+    Requirement {
+        /// Its name: a scenario's is `<capability>/<id>`.
+        id: String,
+        /// Where it starts, or its trigger.
+        when: &'of str,
+        /// What is then done, in order.
+        #[serde(skip_serializing_if = "<[String]>::is_empty")]
+        steps: &'of [String],
+        /// What is then true.
+        shall: &'of str,
+        /// What proves it: a scenario or a check.
+        held_by: String,
+    },
+}
+
+/// What `make:spec` was given.
+#[derive(Debug)]
+pub(crate) struct Arguments<'given> {
+    /// The spec's name.
+    pub(crate) name: &'given str,
+    /// `--intent`.
+    pub(crate) intent: &'given str,
+    /// Each `--capability`.
+    pub(crate) capabilities: Vec<String>,
+    /// Each `--recipe`.
+    pub(crate) recipes: Vec<String>,
+    /// Each `--out`.
+    pub(crate) out: Vec<String>,
+}
+
+impl Record for Spec {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !product::is_kebab(&self.name, 1) {
+            out.push(format!(
+                "`{}` is not a spec's name: lower-case words joined by `-`",
+                self.name
+            ));
+        }
+        if !product::says(&self.intent) {
+            out.push("a spec needs `intent`, one line saying what it ships".to_owned());
+        }
+        if !self.out.iter().all(|line| product::says(line)) {
+            out.push("each `out` is one line saying what the spec leaves out".to_owned());
+        }
+        if self.capabilities.is_empty() && self.requirements.is_empty() {
+            out.push(
+                "a spec names the `capabilities` it is for, or has a `[[requirement]]`".to_owned(),
+            );
+        }
+        for (nth, one) in self.capabilities.iter().enumerate() {
+            if self.capabilities.iter().take(nth).any(|other| other == one) {
+                out.push(format!("the capability `{one}` is given twice"));
+            }
+        }
+        for (nth, one) in self.requirements.iter().enumerate() {
+            let mut earlier = self.requirements.iter().take(nth);
+            if !product::is_kebab(&one.id, 1) || earlier.any(|other| other.id == one.id) {
+                out.push(format!(
+                    "`{}` is not a requirement's `id`: lower-case words joined by `-`, which no \
+                     other has",
+                    one.id
+                ));
+            }
+            if !product::says(&one.when) || !product::says(&one.shall) {
+                out.push(format!(
+                    "the requirement `{}` needs `when` and `shall`, one line each",
+                    one.id
+                ));
+            }
+            let held = one.held_by.strip_prefix(CHECK);
+            if !held.is_some_and(|name| check::names().any(|check| check == name)) {
+                out.push(format!(
+                    "the requirement `{}` is held by `{}`, which is no check of `ignibyte \
+                     check`: {}; what a page does is a scenario of a capability",
+                    one.id,
+                    one.held_by,
+                    check::names()
+                        .map(|name| format!("`{CHECK}{name}`"))
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                ));
+            }
+        }
+        out
+    }
+}
+
+impl Spec {
+    /// Each of the spec's `recipes` that is no command that makes a part,
+    /// one line each.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Recipe`] when the catalog does not parse.
+    fn unmade(&self) -> Result<Vec<String>, Error> {
+        let makers = catalog::makers()?;
+        Ok(self
+            .recipes
+            .iter()
+            .filter(|given| {
+                let command = given.split(' ').next().unwrap_or_default();
+                !makers
+                    .iter()
+                    .any(|maker| maker.command == format!("ignibyte {command}"))
+            })
+            .map(|given| {
+                format!(
+                    "`{given}` is not a recipe's command, as `make:crud Note` is; `ignibyte find \
+                     <text> --kind recipe` says which there are"
+                )
+            })
+            .collect())
+    }
+
+    /// The file's text.
+    fn text(&self) -> String {
+        let mut out = format!(
+            "name = {}\nstate = \"open\"\nintent = {}\n{}{}{}",
+            entity::quote(&self.name),
+            entity::quote(&self.intent),
+            entity::array("capabilities", &self.capabilities),
+            entity::array("recipes", &self.recipes),
+            entity::array("out", &self.out)
+        );
+        for one in &self.requirements {
+            out.push_str(&format!(
+                "\n[[requirement]]\nid = {}\nwhen = {}\nshall = {}\nheld_by = {}\n",
+                entity::quote(&one.id),
+                entity::quote(&one.when),
+                entity::quote(&one.shall),
+                entity::quote(&one.held_by)
+            ));
+        }
+        out
+    }
+
+    /// The record's first line, without its hash.
+    fn first(&self) -> Line<'_> {
+        Line::Spec {
+            schema: SCHEMA,
+            name: &self.name,
+            intent: &self.intent,
+            capabilities: &self.capabilities,
+            recipes: &self.recipes,
+            out: &self.out,
+        }
+    }
+
+    /// The record: the spec with what `model` says of its capabilities.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Specs`], from `path`, when the model lacks a capability, or a rule one
+    /// of them keeps.
+    fn record(&self, path: &str, model: &Model) -> Result<String, Error> {
+        let mut lines = vec![self.first()];
+        let mut missing = Vec::new();
+        let mut rules: Vec<&str> = Vec::new();
+        for name in &self.capabilities {
+            let found = model.capabilities.iter().find(|(_, one)| one.name == *name);
+            let Some((_, capability)) = found else {
+                missing.push(format!(
+                    "{path}: the product model has no capability `{name}`; `ignibyte \
+                     make:capability {name}` writes it"
+                ));
+                continue;
+            };
+            lines.push(Line::Capability {
+                name: &capability.name,
+                uses: &capability.uses,
+            });
+            for rule in &capability.rules {
+                if !model.rules.iter().any(|(_, one)| one.name == *rule) {
+                    missing.push(format!(
+                        "{path}: the capability `{name}` keeps the rule `{rule}`, which the \
+                         product model does not have; `ignibyte make:rule {rule}` writes it"
+                    ));
+                }
+                if !rules.contains(&rule.as_str()) {
+                    rules.push(rule);
+                }
+            }
+            lines.extend(capability.scenarios.iter().map(|one| {
+                let id = format!("{}/{}", capability.name, one.id);
+                Line::Requirement {
+                    held_by: format!("{}{id}", product::SCENARIO),
+                    id,
+                    when: &one.starts,
+                    steps: &one.steps,
+                    shall: &one.outcome,
+                }
+            }));
+        }
+        if !missing.is_empty() {
+            return Err(Error::Specs(missing));
+        }
+        lines.extend(self.requirements.iter().map(|one| Line::Requirement {
+            id: one.id.clone(),
+            when: &one.when,
+            steps: &[],
+            shall: &one.shall,
+            held_by: one.held_by.clone(),
+        }));
+        lines.extend(
+            model
+                .rules
+                .iter()
+                .filter(|(_, rule)| rules.contains(&rule.name.as_str()))
+                .map(|(_, rule)| Line::Rule {
+                    name: &rule.name,
+                    says: &rule.says,
+                    held_by: &rule.held_by,
+                }),
+        );
+        let mut text = String::new();
+        for line in &lines {
+            text.push_str(&json(line)?);
+            text.push('\n');
+        }
+        Ok(sealed(&text))
+    }
+
+    /// What is wrong with the record `held` of this spec, which is done:
+    /// none when it is as it was written, and the spec's own.
+    fn broken(&self, held: Option<&str>) -> Result<Option<&'static str>, Error> {
+        let Some(held) = held else {
+            return Ok(Some(
+                "it is done, and its record is missing; take the record from the history",
+            ));
+        };
+        let Some(open) = opened(held) else {
+            return Ok(Some("its record has no hash in its first line"));
+        };
+        if sealed(&open) != held {
+            return Ok(Some(
+                "its record is not what its hash was taken of; take the record from the history",
+            ));
+        }
+        if open.lines().next() != Some(json(&self.first())?.as_str()) {
+            return Ok(Some(
+                "it is done, and it no longer says what its record does; open a new spec for a \
+                 new change",
+            ));
+        }
+        Ok(None)
+    }
+}
+
+/// `line` as the record's JSON.
+fn json(line: &Line<'_>) -> Result<String, Error> {
+    serde_json::to_string(line)
+        .map_err(|error| Error::Recipe(format!("a spec's record is not written as JSON: {error}")))
+}
+
+/// `text`, a record with no hash, with the hash of it at the end of its
+/// first line.
+fn sealed(text: &str) -> String {
+    let hash: String = Sha256::digest(text.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
+    let first = first.strip_suffix('}').unwrap_or(first);
+    format!("{first},{HASHED}{hash}\"}}\n{rest}")
+}
+
+/// The record `text` without its hash; none when it has none.
+fn opened(text: &str) -> Option<String> {
+    let (first, rest) = text.split_once('\n')?;
+    let (first, _) = first.rsplit_once(&format!(",{HASHED}"))?;
+    Some(format!("{first}}}\n{rest}"))
+}
+
+/// `ignibyte make:spec`.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when the spec is refused or names what the
+/// model lacks, [`Error::Refused`] when the app has the spec or has no
+/// product model, and what [`engine::apply`] returns.
+pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let spec = Spec {
+        name: given.name.to_owned(),
+        state: State::Open,
+        intent: given.intent.to_owned(),
+        capabilities: given.capabilities,
+        recipes: given.recipes,
+        out: given.out,
+        requirements: Vec::new(),
+    };
+    let mut problems = spec.problems();
+    problems.extend(spec.unmade()?);
+    if !problems.is_empty() {
+        return Err(Error::Specs(problems));
+    }
+    let plan = planned(&spec, &product::model(root)?)?;
+    record::absent(root, &format!("make:spec {}", spec.name), &plan)?;
+    engine::apply(root, &plan, mode)
+}
+
+/// What `regenerate` writes for the app's specs: each open one's record.
+/// A done one's record is only held to its hash and to its spec.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused, and each done one
+/// whose record is not as it was.
+pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
+    let specs: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    if specs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let model = product::model(root)?;
+    let mut out = Vec::new();
+    let mut problems = Vec::new();
+    for (path, spec) in &specs {
+        problems.extend(
+            spec.unmade()?
+                .into_iter()
+                .map(|line| format!("{path}: {line}")),
+        );
+        if spec.state == State::Open {
+            match planned(spec, &model) {
+                Ok(plan) => out.extend(plan),
+                Err(Error::Specs(lines)) => problems.extend(lines),
+                Err(error) => return Err(error),
+            }
+            continue;
+        }
+        let (seam, at) = places(spec)?;
+        let held = engine::read(&root.join(&at.path))?;
+        if let Some(reason) = spec.broken(held.as_deref())? {
+            problems.push(format!("{path}: {reason}"));
+        }
+        // Both are the recipe's files, and neither is rewritten.
+        out.push(seam);
+        out.push(Planned {
+            text: held.unwrap_or_default(),
+            ..at
+        });
+    }
+    if problems.is_empty() {
+        Ok(out)
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// The two files of `spec`: itself, and its record without a text.
+fn places(spec: &Spec) -> Result<(Planned, Planned), Error> {
+    let recipe = catalog::recipe("spec")?;
+    let file = |id: &str, text: String| {
+        let output = recipe.output(id)?;
+        Ok(Planned {
+            path: render::path(&recipe, &output.path, &[("file", &spec.name)])?,
+            kind: output.kind,
+            recipe: recipe.id.clone(),
+            text,
+            region: None,
+            anchor: None,
+        })
+    };
+    Ok((file("spec", spec.text())?, file("record", String::new())?))
+}
+
+/// The files of `spec`, its record as `model` makes it.
+fn planned(spec: &Spec, model: &Model) -> Result<Vec<Planned>, Error> {
+    let (seam, record) = places(spec)?;
+    let text = spec.record(&seam.path, model)?;
+    Ok(vec![seam, Planned { text, ..record }])
+}

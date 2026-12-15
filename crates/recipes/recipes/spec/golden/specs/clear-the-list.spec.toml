@@ -1,0 +1,6 @@
+name = "clear-the-list"
+state = "open"
+intent = "A finished task leaves the list."
+capabilities = ["finish-task"]
+recipes = ["make:crud Task"]
+out = ["The digest mail."]

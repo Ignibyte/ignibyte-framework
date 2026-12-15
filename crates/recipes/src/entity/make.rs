@@ -25,6 +25,7 @@ use crate::product;
 use crate::render;
 use crate::rules;
 use crate::shell;
+use crate::specs;
 
 /// The folder of the specs.
 const SPECS: &str = "entities";
@@ -255,6 +256,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
     plan.extend(product::current(root)?);
+    plan.extend(specs::current(root)?);
     plan.extend(modules(root, entities)?);
     Ok(plan)
 }

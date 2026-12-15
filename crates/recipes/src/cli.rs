@@ -24,6 +24,7 @@ use crate::part;
 use crate::product;
 use crate::scenarios;
 use crate::shell;
+use crate::specs;
 use crate::surface;
 use crate::trace;
 
@@ -317,6 +318,17 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
     let mode = given.mode();
     match name {
         "make:product" | "make:capability" | "make:rule" => make_product(root, name, given, mode),
+        "make:spec" => specs::make(
+            root,
+            specs::Arguments {
+                name: given.required("name"),
+                intent: given.required("intent"),
+                capabilities: given.many("capability"),
+                recipes: given.many("recipe"),
+                out: given.many("out"),
+            },
+            mode,
+        ),
         "make:module" => make_module(root, given, mode),
         "make:shell" => shell::make(root, mode),
         "make:crud" => crud::make(root, given.required("entity"), mode),

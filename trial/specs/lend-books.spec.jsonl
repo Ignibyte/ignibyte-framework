@@ -1,0 +1,6 @@
+{"kind":"spec","schema":"ignibyte.spec/1","name":"lend-books","intent":"A user lends a book, and a lent book is kept.","capabilities":["lend-books"],"recipes":["make:entity Loan --module library","make:crud Loan"],"out":["Reminding a borrower."],"hash":"sha256:6092d74c9af5a93c4d3b7a3d9b1fb74bd9644d410e2faad19d2720b5f98ac49b"}
+{"kind":"capability","name":"lend-books","uses":["entity:Loan","page:loans/Index","page:loans/Create","page:loans/Show","page:loans/Edit","route:DELETE /loans/{id}"]}
+{"kind":"requirement","id":"lend-books/lend-a-book","when":"the user has a book","steps":["lend it to a person with a due date"],"shall":"the loan's page has the book, the borrower and the date","held_by":"scenario:lend-books/lend-a-book"}
+{"kind":"requirement","id":"lend-books/lent-book-is-kept","when":"a book is lent","steps":["delete the book"],"shall":"the book is still there, and its page says why","held_by":"scenario:lend-books/lent-book-is-kept"}
+{"kind":"rule","name":"lent-books","says":"A book that is lent is not deleted.","held_by":"scenario:lend-books/lent-book-is-kept"}
+{"kind":"rule","name":"own-rows","says":"A user sees and changes only their own rows.","held_by":"scenario:keep-notes/another-users-note"}
