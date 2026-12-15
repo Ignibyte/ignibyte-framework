@@ -2,6 +2,7 @@
 //! recipe's output, a refusal or the catalog to what is committed. They run
 //! the built `ignibyte` on a copy of a small Laravel Rust app.
 
+mod app;
 mod catalog;
 mod crud;
 mod dry_run;

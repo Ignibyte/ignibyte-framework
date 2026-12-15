@@ -60,12 +60,44 @@ pub(crate) struct Recipe {
     /// hand-built detector names them.
     #[serde(default)]
     pub(crate) marks: Vec<String>,
+    /// Where the app recipe's starter is; the other recipes have none.
+    pub(crate) starter: Option<Starter>,
+    /// The folders of the starter an app does not keep.
+    #[serde(default)]
+    pub(crate) remove: Vec<String>,
+    /// What the app recipe changes in the starter, in order.
+    #[serde(default, rename = "edit")]
+    pub(crate) edits: Vec<Edit>,
     /// The checks that hold the recipe's output.
     #[serde(default, rename = "detector")]
     pub(crate) _detectors: Vec<toml::Table>,
     /// The templates, by name.
     #[serde(skip)]
     pub(crate) templates: &'static [(&'static str, &'static str)],
+}
+
+/// Laravel's starter, at the pin.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Starter {
+    /// Its repository.
+    pub(crate) url: String,
+    /// The hash it is fetched at.
+    pub(crate) hash: String,
+}
+
+/// One change to a file of the starter.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Edit {
+    /// The file.
+    pub(crate) path: String,
+    /// The text it holds exactly once.
+    pub(crate) from: String,
+    /// What replaces it; `{{ name }}` is the app's name.
+    pub(crate) to: String,
+    /// What the change is for.
+    pub(crate) note: String,
 }
 
 /// One argument of a recipe's command.
@@ -94,6 +126,8 @@ pub(crate) enum Form {
     Option,
     /// `--name value`, any number of times.
     Many,
+    /// `--name`, with no value.
+    Flag,
 }
 
 /// One file a recipe writes.

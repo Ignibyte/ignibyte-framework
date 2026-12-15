@@ -7,7 +7,9 @@
 //! `recipes/`, embedded in the binary: its `recipe.toml`, its templates and,
 //! for the pins, its golden output.
 
+mod app;
 mod catalog;
+mod check;
 mod cli;
 mod crud;
 mod engine;

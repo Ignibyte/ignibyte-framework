@@ -90,7 +90,7 @@ id = "module-wire"
 path = "src/lib.rs"
 kind = "wire"
 text = "pub mod crud;"
-after = "pub mod config;"
+after = "mod console;"
 note = "the app declares the generated module"
 
 [[output]]

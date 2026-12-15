@@ -1,0 +1,129 @@
+# The `app` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+#
+# The app is Laravel's starter at the pin with the edits below, one file of
+# its own, and then the shell. Moving the pin moves `[starter]`, the edits
+# and the toolchain together.
+
+id = "app"
+goal = "build"
+capability = "An app: Laravel's starter at the pin, changed so the strict content security policy holds, with the shell and its committed surface"
+command = "ignibyte new <name>"
+about = "Make an app in `<name>/`: Laravel's starter at the pin, the strict policy and the shell, built and ready for `ignibyte check`"
+golden = "crates/recipes/recipes/app/golden"
+pin = "crates/recipes/tests/pins/app.rs::a_new_app_matches_its_golden"
+
+remove = [".github", "resources/js/welcome"]
+
+[starter]
+url = "https://github.com/laravel/rust"
+# laravel/rust, 2026-12-12, which requires `laravel-rust 0.3`.
+hash = "dba6abd42c380021c57457c77e37c9b1178c62de"
+
+[[argument]]
+id = "name"
+help = "The app's package and folder: lower-case letters, digits and `-`"
+value_name = "name"
+
+[[argument]]
+id = "starter"
+form = "option"
+help = "A checkout of Laravel's starter at the pin, copied in place of the download"
+value_name = "DIR"
+
+[[argument]]
+id = "no-install"
+form = "flag"
+help = "Write the app's files and stop: no npm, no cargo, no key, no surface, no repository"
+
+[[output]]
+id = "toolchain"
+path = "rust-toolchain.toml"
+template = "rust-toolchain.toml"
+kind = "seam"
+note = "the toolchain Laravel Rust needs, which the starter leaves to the machine"
+
+[[edit]]
+path = "Cargo.toml"
+from = '''[package]
+name = "laravel-rust-skeleton"
+'''
+to = '''# The app is its own workspace, wherever its folder is.
+[workspace]
+
+[package]
+name = "{{ name }}"
+'''
+note = "the app's package and its binary, in a workspace of its own"
+
+[[edit]]
+path = "Cargo.toml"
+from = 'laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs"] }'
+to = '''
+# Pinned exactly: `ignibyte` knows this version, and the two move together.
+laravel-rust = { version = "=0.3.0", features = ["database-postgres"] }'''
+note = "the framework, at the version the recipes write for"
+
+[[edit]]
+path = ".env.example"
+from = "APP_NAME=Laravel"
+to = "APP_NAME={{ name }}"
+note = "the app's name, which its header and its titles show"
+
+[[edit]]
+path = "package.json"
+from = '''        "react": "^19.3.0",
+'''
+to = '''        "class-variance-authority": "^0.7.1",
+        "cn": "^0.5.2",
+        "radix-ui": "^1.8.4",
+        "react": "^19.3.0",
+'''
+note = "what the shell's library imports"
+
+[[edit]]
+path = "resources/js/app.tsx"
+from = '''void createInertiaApp({
+'''
+to = '''// The nonce of the response's content security policy, which Laravel puts on
+// the scripts `vite(...)` emits: Inertia gives it to the elements it injects,
+// such as the progress bar's stylesheet, so the strict policy allows them.
+const nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce || undefined;
+
+void createInertiaApp({
+    nonce,
+'''
+note = "Inertia's injected style carries the policy's nonce"
+
+[[edit]]
+path = "resources/views/app.html"
+from = '''        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
+'''
+to = ""
+note = "the strict policy loads nothing from another origin"
+
+[[edit]]
+path = "AGENTS.md"
+from = '''## Project Layout
+'''
+to = '''## Building with Ignibyte
+
+This app grows through `ignibyte`, and this section comes before the rest of this file and before every skill: they say how Laravel Rust works, and `ignibyte` says how this app is built.
+
+- Build a capability with its command, never by hand: `ignibyte --help` lists them. Then edit only the files the command calls a `seam`.
+- Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
+- After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.
+- Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it.
+
+## Project Layout
+'''
+note = "an agent reads the recipes' rule before the starter's"
+
+[[seam]]
+place = "the whole tree"
+edit = "the starter's files are the app's from here on; a later recipe adds its own files, regions and wires"
+
+[[detector]]
+path = "bin/gate.sh"
+rule = "the `app` lane makes an app, grows it by recipes and runs `ignibyte check` in it"

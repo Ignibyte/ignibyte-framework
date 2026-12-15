@@ -125,7 +125,11 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
-  oxlint, the formatter, type-aware), and with `--diff` `browser`: the
+  oxlint, the formatter, type-aware), and with `--diff` two more: `app`
+  (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
+  `ignibyte check` green, then a hand-written model refused; the starter is
+  kept in `var/starter/`, the build in `target/new-app-target`) and
+  `browser`: the
   trial built (`bin/trial.sh build`), `ignibyte_trial_gate` emptied and
   migrated, then `tests/browser/`'s Playwright suite on 8094. The browser
   lane needs the database container up, and refuses any machine but this
@@ -161,6 +165,15 @@ first; never kill it. Never run two cargo commands at once.
 <command>`, or `target/debug/ignibyte` once built. It works on the current
 directory, or on `--root <dir>`.
 
+- `ignibyte new <name> [--starter <dir>] [--no-install]` makes an app in
+  `<name>/`: Laravel's starter fetched at the hash in
+  `recipes/app/recipe.toml`, the recipe's `[[edit]]`s (each names the exact
+  text it replaces, and refuses another starter), the shell, npm, cargo, the
+  key, the surface and an empty git repository.
+- `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
+  `handbuilt`, `surface`, `fmt`, `clippy`, `types` and `lint`, each run to
+  its end with a `check-result:` line. It needs `ignibyte-gates` beside
+  `ignibyte`: build both.
 - `ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:optional][=<default>]…`
   writes `entities/<name>.entity.toml` and, from it, the model in
   `src/models/`, the create migration, the row's TypeScript type in

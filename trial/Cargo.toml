@@ -1,3 +1,6 @@
+# The app is its own workspace, wherever its folder is.
+[workspace]
+
 [package]
 name = "ignibyte-trial"
 version = "0.1.0"

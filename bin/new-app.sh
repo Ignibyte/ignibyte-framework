@@ -1,0 +1,68 @@
+#!/bin/bash
+# =============================================================================
+# bin/new-app.sh — an app made and grown by recipes alone (the gate's `app` lane).
+# =============================================================================
+# Phase 2's exit, run on every full gate:
+# 1. `ignibyte new` makes an app from Laravel's starter at the pin;
+# 2. recipes grow it, and `ignibyte check` in it is green;
+# 3. a model written by hand turns `ignibyte check` red.
+#
+# The app is target/new-app/shop, made afresh each run. Its build is kept in
+# target/new-app-target, so Laravel Rust compiles once. The starter is
+# fetched once for each pin into var/starter/<hash>; both are ignored by git.
+# Written for /bin/bash 3.2.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+# shellcheck source=bin/env.sh
+. "$root/bin/env.sh"
+
+cargo build --quiet --locked -p ignibyte-recipes -p ignibyte-gates
+ignibyte="$root/target/debug/ignibyte"
+
+recipe="$root/crates/recipes/recipes/app/recipe.toml"
+url=$(sed -n 's/^url = "\(.*\)"$/\1/p' "$recipe")
+hash=$(sed -n 's/^hash = "\(.*\)"$/\1/p' "$recipe")
+starter="$root/var/starter/$hash"
+if [ ! -f "$starter/Cargo.toml" ]; then
+    rm -rf "$starter"
+    mkdir -p "$starter"
+    git -C "$starter" init --quiet
+    git -C "$starter" fetch --quiet --depth 1 "$url" "$hash"
+    git -C "$starter" checkout --quiet --detach FETCH_HEAD
+fi
+
+home="$root/target/new-app"
+rm -rf "$home"
+mkdir -p "$home"
+export CARGO_TARGET_DIR="$root/target/new-app-target"
+export npm_config_prefer_offline=true
+
+"$ignibyte" new shop --root "$home" --starter "$starter"
+cd "$home/shop"
+
+# Every kind of capability a recipe makes, and nothing by hand.
+"$ignibyte" make:entity Invoice \
+    --field number:string:40 --field total:decimal:10,2 --field paid:bool=false \
+    --field owner:reference:User --owner owner --at 2026_01_01_000000
+"$ignibyte" make:crud Invoice
+"$ignibyte" make:page Help
+cargo build --quiet
+"$ignibyte" surface
+"$ignibyte" check
+
+echo "=== planted: a model written by hand ==="
+planted=src/models/hand.rs
+printf 'use laravel::prelude::*;\n\n#[model]\npub struct Hand {\n    pub id: u64,\n}\n' > "$planted"
+if output=$("$ignibyte-gates" handbuilt . 2>&1); then
+    echo "new-app: the hand-written model passed: $output" >&2
+    exit 1
+fi
+rm "$planted"
+echo "$output"
+case "$output" in
+    *"elsewhere $planted:3: a \`model\`"*"ignibyte make:entity"*) ;;
+    *) echo "new-app: the detector did not name $planted" >&2; exit 1 ;;
+esac
+echo "new-app: an app made, grown and checked; the hand-written model refused"

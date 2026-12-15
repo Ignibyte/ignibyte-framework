@@ -125,7 +125,8 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, check: bool) -> Result<Vec
     Ok(vec![format!("wrote {FILE}")])
 }
 
-/// The app's binary where cargo builds it, `target/debug/<name>`.
+/// The app's binary where cargo builds it, `<target>/debug/<name>`: the
+/// folder `CARGO_TARGET_DIR` names, or the app's own `target/`.
 fn built(root: &Path) -> Result<String, Error> {
     let manifest = engine::read(&root.join("Cargo.toml"))?.unwrap_or_default();
     let name = toml::from_str::<toml::Value>(&manifest)
@@ -143,7 +144,8 @@ fn built(root: &Path) -> Result<String, Error> {
                 .to_owned(),
         ));
     };
-    let path = format!("target/debug/{name}");
+    let target = std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "target".to_owned());
+    let path = format!("{target}/debug/{name}");
     if root.join(&path).is_file() {
         Ok(path)
     } else {

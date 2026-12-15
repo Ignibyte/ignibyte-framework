@@ -1,5 +1,5 @@
-//! The command line: one `make:<id>` for each recipe in the catalog, and
-//! `regenerate`.
+//! The command line: one command for each recipe in the catalog, and
+//! `regenerate`, `surface` and `check`.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -7,7 +7,9 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
+use crate::app;
 use crate::catalog::{self, Form, Recipe};
+use crate::check;
 use crate::crud;
 use crate::engine::Mode;
 use crate::entity;
@@ -92,14 +94,22 @@ fn command() -> Result<Command, Error> {
                 Form::Positional => arg.required(true),
                 Form::Option => arg.long(argument.id.clone()),
                 Form::Many => arg.long(argument.id.clone()).action(ArgAction::Append),
+                Form::Flag => arg.long(argument.id.clone()).action(ArgAction::SetTrue),
             };
             make = make.arg(match &argument.value_name {
                 Some(name) => arg.value_name(name.clone()),
                 None => arg,
             });
         }
-        command = command.subcommand(make.args(dry_run()));
+        // An app has no tree to plan against before the starter is there.
+        if recipe.starter.is_none() {
+            make = make.args(dry_run());
+        }
+        command = command.subcommand(make);
     }
+    let command = command.subcommand(Command::new("check").about(
+        "Run the app's gate: what is generated, the detectors, the surface, and the app's own format, lints and types",
+    ));
     let command = command.subcommand(
         Command::new("surface")
             .about(
@@ -163,6 +173,18 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     if name == "surface" {
         let binary = given.get_one::<String>("bin").map(String::as_str);
         return surface::make(&root, binary, given.get_flag("check"));
+    }
+    if name == "check" {
+        return check::run(&root);
+    }
+    if name == "new" {
+        let option = |id: &str| given.get_one::<String>(id).map(String::as_str);
+        let arguments = app::Arguments {
+            name: option("name").unwrap_or_default(),
+            starter: option("starter"),
+            install: !given.get_flag("no-install"),
+        };
+        return app::make(&root, &arguments);
     }
     let mode = match (given.get_flag("dry-run"), given.get_flag("json")) {
         (true, true) => Mode::DryRunJson,
