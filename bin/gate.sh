@@ -112,13 +112,15 @@ lane_doc() {
 # ahead of its snapshot. `ignibyte regenerate` in trial/ is the fix.
 lane_drift() { cargo run --quiet --locked -p ignibyte-recipes -- regenerate --check --root trial; }
 
-# The detectors over the trial: markup outside the React frontend, then a
-# file no recipe wrote in a folder only recipes write. Both run, so one red
-# does not hide the other.
+# The detectors over the trial: markup outside the React frontend, a file
+# no recipe wrote in a folder only recipes write, and a capability (a
+# model, a handler, a middleware) in a file no recipe wrote for it. All
+# run, so one red does not hide another.
 lane_detectors() {
     status=0
     cargo run --quiet --locked -p ignibyte-gates -- markup trial || status=1
     cargo run --quiet --locked -p ignibyte-gates -- scaffold trial || status=1
+    cargo run --quiet --locked -p ignibyte-gates -- handbuilt trial || status=1
     return "$status"
 }
 

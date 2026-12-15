@@ -21,6 +21,8 @@ mod surface;
 mod written;
 
 pub use catalog::Kind;
+pub use catalog::Maker;
+pub use catalog::makers;
 pub use catalog::problems;
 pub use cli::run;
 pub use engine::Mode;

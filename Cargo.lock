@@ -51,6 +51,7 @@ version = "0.1.0"
 dependencies = [
  "ignibyte-recipes",
  "proc-macro2",
+ "serde_json",
  "syn",
 ]
 

@@ -56,6 +56,10 @@ pub(crate) struct Recipe {
     /// `package.json` must list.
     #[serde(default)]
     pub(crate) packages: Vec<String>,
+    /// The capabilities the recipe's `.rs` files may hold, as the
+    /// hand-built detector names them.
+    #[serde(default)]
+    pub(crate) marks: Vec<String>,
     /// The checks that hold the recipe's output.
     #[serde(default, rename = "detector")]
     pub(crate) _detectors: Vec<toml::Table>,
@@ -213,6 +217,43 @@ impl Recipe {
             .find(|(template, _)| *template == name)
             .map(|(_, text)| *text)
     }
+}
+
+/// A recipe as the hand-built detector reads it: what its files may hold,
+/// and the command that makes one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Maker {
+    /// The recipe's id.
+    pub recipe: String,
+    /// The recipe's command, up to its first argument: `ignibyte make:crud`.
+    pub command: String,
+    /// The capabilities its `.rs` files may hold.
+    pub marks: Vec<String>,
+    /// Whether the command takes a name, and so makes something of the
+    /// app's own each time; `make:shell` does not.
+    pub asks: bool,
+}
+
+/// Every recipe as a [`Maker`], in the catalog's order.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when the catalog or a `recipe.toml` does not parse.
+pub fn makers() -> Result<Vec<Maker>, Error> {
+    Ok(recipes()?
+        .into_iter()
+        .map(|recipe| Maker {
+            command: recipe
+                .command
+                .split(' ')
+                .take(2)
+                .collect::<Vec<_>>()
+                .join(" "),
+            asks: recipe.command.contains('<'),
+            recipe: recipe.id,
+            marks: recipe.marks,
+        })
+        .collect())
 }
 
 /// What is wrong with the embedded recipes, one line each; none when they

@@ -3,6 +3,7 @@
 
 id = "entity"
 goal = "build"
+marks = ["model"]
 capability = "An entity: its spec, and from it the Laravel model in src/models/, the create migration, the schema snapshot and the TypeScript type of its rows; a changed spec becomes an alter migration"
 command = "ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:optional][=<default>] [--index <fields>] [--unique <fields>] [--table <table>] [--owner <field>] [--about <text>] [--at <version>]"
 about = "Make an entity: its spec in `entities/`, and from it the model, the create migration, the snapshot and the TypeScript type"

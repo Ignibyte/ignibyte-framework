@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, content_security_policy, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
 
@@ -22,9 +22,7 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            // Global, so the policy also covers what the web group never
-            // sees: a CSRF refusal, a 405 for an unmatched method, static files.
-            middleware.prepend(content_security_policy);
+            middleware.prepend(crate::http::middleware::content_security_policy);
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);

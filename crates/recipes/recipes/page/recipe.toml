@@ -3,6 +3,7 @@
 
 id = "page"
 goal = "build"
+marks = ["handler"]
 capability = "A page of the app's own, in the layout: its handler and its React page are the app's, and its route and its link in the nav are generated from its spec"
 command = "ignibyte make:page <Name>"
 about = "Make a page: its spec, its handler and its React page, and from the spec its route and its nav link"

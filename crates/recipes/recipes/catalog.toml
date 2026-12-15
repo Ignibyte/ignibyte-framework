@@ -4,6 +4,8 @@
 #
 # A `recipe.toml` holds:
 #   id, goal (`build` or `extend`), capability, command, about, golden, pin;
+#   marks:        the capabilities its `.rs` files may hold, as the
+#                 hand-built detector names them (`model`, `handler`, …);
 #   packages:     the npm packages its files import; the command refuses
 #                 while the app's `package.json` lacks one;
 #   [[argument]]: id, help, form (`positional`, `option` or `many`), value_name;

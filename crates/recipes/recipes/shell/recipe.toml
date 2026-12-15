@@ -3,6 +3,7 @@
 
 id = "shell"
 goal = "build"
+marks = ["handler", "input", "command", "middleware"]
 capability = "The app shell: sign-in and sign-out through Laravel's auth, the signed-in user as a shared prop, one layout with named regions, and the first components of the library"
 command = "ignibyte make:shell"
 about = "Make the app shell: sign-in, the shared user, the layout with its regions and the library's first components"
@@ -310,6 +311,29 @@ kind = "wire"
 text = "            auth => crate::http::handlers::auth::shared(request).await?,"
 after = "Ok(props! {"
 note = "the shared props carry `auth`"
+
+[[output]]
+id = "csp"
+path = "src/http/middleware/csp.rs"
+template = "csp.rs"
+kind = "generated"
+note = "the strict content security policy: a nonce a request, no `unsafe-inline`, no `unsafe-eval`, nothing from another origin"
+
+[[output]]
+id = "csp-module"
+path = "src/http/middleware/mod.rs"
+kind = "region"
+region = "middleware"
+text = "mod csp;\npub use csp::content_security_policy;\n"
+note = "the policy's module and its name in `crate::http::middleware`"
+
+[[output]]
+id = "csp-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "            middleware.prepend(crate::http::middleware::content_security_policy);"
+after = ".with_middleware(|middleware, _| {"
+note = "the policy is global, so it also covers what the web group never sees: a CSRF refusal, a 405, a static file"
 
 [[output]]
 id = "user-create"

@@ -3,6 +3,7 @@
 
 id = "crud"
 goal = "build"
+marks = ["handler", "input"]
 capability = "An entity's crud for its owner: list with search and pages, show, create, edit with a version check, and delete; the handlers and the four React pages are the app's, and the inputs, queries, props and field list are generated from the entity's spec"
 command = "ignibyte make:crud <Entity>"
 about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, queries, props and field list"

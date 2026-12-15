@@ -4,10 +4,10 @@
 
 use std::fs;
 use std::path::Path;
-use std::path::PathBuf;
 
-use ignibyte_gates::files;
 use ignibyte_gates::scaffold;
+
+use crate::support;
 
 /// The app only recipes wrote.
 const GOLDEN: &str = concat!(
@@ -27,24 +27,6 @@ const EXPECTED: [&str; 2] = [
     "marked resources/js/pages/notes/Index.tsx",
 ];
 
-/// A fresh copy of the golden app, in cargo's scratch folder.
-fn copy() -> Result<PathBuf, String> {
-    let golden = Path::new(GOLDEN);
-    let scratch = Path::new(env!("CARGO_TARGET_TMPDIR")).join("scaffold");
-    let fault = |path: &Path, error: std::io::Error| format!("{}: {error}", path.display());
-    if scratch.exists() {
-        fs::remove_dir_all(&scratch).map_err(|error| fault(&scratch, error))?;
-    }
-    for path in files::files(golden).map_err(|error| error.to_string())? {
-        let target = scratch.join(path.strip_prefix(golden).unwrap_or(&path));
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|error| fault(parent, error))?;
-        }
-        fs::copy(&path, &target).map_err(|error| fault(&target, error))?;
-    }
-    Ok(scratch)
-}
-
 /// What the detector prints for the app at `root`, up to each finding's
 /// first `:` or `;`.
 fn findings(root: &Path) -> Result<Vec<String>, String> {
@@ -61,7 +43,7 @@ fn findings(root: &Path) -> Result<Vec<String>, String> {
 
 #[test]
 fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), String> {
-    let root = copy()?;
+    let root = support::copy(Path::new(GOLDEN), "scaffold")?;
     let clean = findings(&root)?;
     if !clean.is_empty() {
         return Err(format!(

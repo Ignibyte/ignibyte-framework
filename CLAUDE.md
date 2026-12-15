@@ -115,8 +115,8 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`), `deny`, `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
-  gone), `detectors` (`ignibyte-gates markup` and `ignibyte-gates
-  scaffold` on the trial) and `surface` (the trial's binary built, then
+  gone), `detectors` (`ignibyte-gates markup`, `scaffold` and
+  `handbuilt` on the trial) and `surface` (the trial's binary built, then
   `ignibyte surface --check`: red when `trial/surface.jsonl` is behind
   the trial's routes, commands or pages; `just surface` rewrites it).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
@@ -239,9 +239,20 @@ documents the fields, and `build.rs` embeds them.
 - Rust holds no markup: the markup detector names an HTML tag in a string
   literal under `src/`, a `.tsx` outside `resources/js/` and a `.html`
   outside `resources/views/`.
+- A capability in `src/` comes from its recipe. The hand-built detector
+  names a Laravel mark (`#[model]`, `#[command]`, `#[middleware]`,
+  `#[job]`, …, or a function a route names) as `elsewhere` in a file no
+  recipe wrote for it, and as `extra` when a starter file holds more of it
+  than Laravel's starter does. A recipe says what its files may hold in
+  `marks` (`recipe.toml`). A region or a wire gives the file around it no
+  leave. Handlers are read from `surface.jsonl`, so run `just surface`
+  first. The starter's marks are in `crates/gates/src/handbuilt/starter.rs`
+  and move with the pin.
+- The strict content security policy is the shell recipe's
+  (`src/http/middleware/csp.rs`, generated, and a wire in `src/app.rs`).
 - A detector's planted cases live with it: `crates/gates/planted/markup/`
-  (each violating line marked `caught: <rule>`), and the crud golden
-  planted in `crates/gates/tests/pins/scaffold.rs`.
+  and `planted/handbuilt/` (each violating line marked `caught: <rule>`),
+  and the crud golden planted in `crates/gates/tests/pins/`.
 - `src/crud/core.rs` is the pure core: who may see a row, a row's
   version, whether an edit may be written. Nothing in it does I/O.
 - A migration is written once. Never edit one that exists: change the spec.
