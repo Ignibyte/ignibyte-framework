@@ -222,6 +222,43 @@ kind = "generated"
 note = "the signed-in user's page"
 
 [[output]]
+id = "welcome-page"
+path = "resources/js/pages/Welcome.tsx"
+template = "welcome.tsx"
+kind = "generated"
+note = "the home page, in place of the starter's hand-built one"
+
+[[output]]
+id = "error-page"
+path = "resources/js/pages/Error.tsx"
+template = "error.tsx"
+kind = "generated"
+note = "the page Laravel renders for an error status, in place of the starter's hand-built one"
+
+[[output]]
+id = "page-rules"
+path = "resources/js/lint/pages.ts"
+template = "pages.ts"
+kind = "generated"
+note = "the lint rules for `resources/js/pages/`: the closed imports, no HTML element, no `className` or `style`"
+
+[[output]]
+id = "page-rules-import"
+path = "vite.config.ts"
+kind = "wire"
+text = "import { pages } from './resources/js/lint/pages';"
+after = "import { defineConfig"
+note = "the app's Vite config imports the page rules"
+
+[[output]]
+id = "page-rules-wire"
+path = "vite.config.ts"
+kind = "wire"
+text = "        overrides: [pages],"
+after = "lint: {"
+note = "the app's lint holds its pages to the page rules"
+
+[[output]]
 id = "auth"
 path = "src/http/handlers/auth.rs"
 template = "auth.rs"
@@ -290,8 +327,8 @@ text = "mod user_create;\n"
 note = "the shell's command module"
 
 [[seam]]
-place = "resources/js/pages/"
-edit = "a page of the app's own stands in the layout: `<AppLayout title=…>`"
+place = "vite.config.ts"
+edit = "the app's build and lint config; the recipe owns only its two wires, and a page comes from a recipe, never by hand"
 
 [[detector]]
 path = "bin/gate.sh"
@@ -300,3 +337,11 @@ rule = "the `drift` lane names a shell file that differs from the recipe's, and 
 [[detector]]
 path = "tests/browser/guard.ts"
 rule = "the region census: every page with the layout has each required region exactly once, and no region `regions.ts` does not name"
+
+[[detector]]
+path = "crates/recipes/recipes/shell/templates/pages.ts"
+rule = "the page rules, run by the `lint` lane: a page imports only Inertia, the library, a layout, its crud file and the generated types, renders no HTML element and passes no `className` or `style`"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a file no recipe writes under the library, the layouts or the pages is named `unwritten`"

@@ -16,9 +16,12 @@ mod error;
 mod render;
 mod rules;
 mod shell;
+mod written;
 
 pub use catalog::Kind;
 pub use catalog::problems;
 pub use cli::run;
 pub use engine::Mode;
 pub use error::Error;
+pub use written::Written;
+pub use written::written;

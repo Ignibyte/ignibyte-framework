@@ -112,6 +112,16 @@ lane_doc() {
 # ahead of its snapshot. `ignibyte regenerate` in trial/ is the fix.
 lane_drift() { cargo run --quiet --locked -p ignibyte-recipes -- regenerate --check --root trial; }
 
+# The detectors over the trial: markup outside the React frontend, then a
+# file no recipe wrote in a folder only recipes write. Both run, so one red
+# does not hide the other.
+lane_detectors() {
+    status=0
+    cargo run --quiet --locked -p ignibyte-gates -- markup trial || status=1
+    cargo run --quiet --locked -p ignibyte-gates -- scaffold trial || status=1
+    return "$status"
+}
+
 # The trial app's frontend (trial/, Laravel's starter): its own type check
 # and its own `vp check` (oxlint, the formatter, type-aware), then the
 # browser suite's types.
@@ -154,8 +164,13 @@ if [ -f Cargo.toml ]; then
     else
         skip drift "(the trial has no entities yet)"
     fi
+    if [ -d trial/src ]; then
+        lane detectors lane_detectors
+    else
+        skip detectors "(no trial app yet)"
+    fi
 else
-    for name in fmt clippy doc pins deny drift; do skip "$name" "(no Cargo.toml yet)"; done
+    for name in fmt clippy doc pins deny drift detectors; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
 if [ -f trial/package.json ]; then

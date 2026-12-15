@@ -1,0 +1,69 @@
+//! What the markup detector reports: a [`Finding`] and its [`Rule`].
+
+use std::fmt;
+use std::path::Path;
+use std::path::PathBuf;
+
+/// The markup rule a finding breaks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Rule {
+    /// A string literal in the app's Rust holds an HTML tag.
+    Tag,
+    /// A TSX or JSX file outside `resources/js/`.
+    Tsx,
+    /// An HTML file outside `resources/views/`.
+    Template,
+}
+
+impl Rule {
+    /// The rule's name, as a finding prints it and a planted case marks it,
+    /// and the way instead.
+    #[must_use]
+    pub fn parts(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Tag => (
+                "tag",
+                "Rust holds no markup; pass props to a page built from the library",
+            ),
+            Self::Tsx => ("tsx", "the frontend lives under resources/js/"),
+            Self::Template => (
+                "template",
+                "a page is TSX from a recipe; only Laravel's document lives in resources/views/",
+            ),
+        }
+    }
+}
+
+/// One markup rule broken, at a line of a file.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Finding {
+    /// The file, under the root the detector was given.
+    pub path: PathBuf,
+    /// The line, from 1.
+    pub line: usize,
+    /// The rule.
+    pub rule: Rule,
+    /// What was found.
+    pub message: String,
+}
+
+impl Finding {
+    /// A finding of `rule` at `line` of `path`.
+    #[must_use]
+    pub fn new(path: &Path, line: usize, rule: Rule, message: &str) -> Self {
+        Self {
+            path: path.to_path_buf(),
+            line,
+            rule,
+            message: message.to_owned(),
+        }
+    }
+}
+
+impl fmt::Display for Finding {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (rule, instead) = self.rule.parts();
+        let (path, line, message) = (self.path.display(), self.line, &self.message);
+        write!(f, "{path}:{line}: {rule}: {message}; {instead}")
+    }
+}

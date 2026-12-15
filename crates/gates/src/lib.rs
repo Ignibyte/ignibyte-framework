@@ -1,10 +1,19 @@
 //! The detectors the gate runs on an app's tree.
 //!
-//! Each detector reads the tree and names what the recipes did not make or no
-//! longer match: hand-built code where a recipe exists, markup outside the
-//! React frontend, a folder the scaffolding does not know. It reports; it
-//! never writes. The crate holds none yet.
+//! Each detector reads the tree and names what the recipes did not make:
+//! [`markup`] names markup outside the React frontend, and [`scaffold`] a
+//! file no recipe wrote in a folder only recipes write. A detector reports;
+//! it never writes. The `ignibyte-gates` binary runs either over a root.
 //!
-//! It may read `ignibyte-recipes`; the recipes never read it.
+//! Each keeps its planted violations in the tree (CONSTITUTION §0):
+//! `planted/markup/` for the first, and for the second the crud recipe's
+//! golden app, planted in the pin. The `pins` target runs both.
+//!
+//! The crate reads `ignibyte-recipes`; the recipes never read it.
 
-// TICKET-005 brings the walk, the markup and scaffold detectors.
+mod error;
+pub mod files;
+pub mod markup;
+pub mod scaffold;
+
+pub use self::error::Error;

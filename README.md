@@ -33,8 +33,10 @@ the guard is `.claude/hooks/guard.py`.
 
 The trial is under way (`docs/planning/roadmap.md`). The recipe engine and
 three recipes are in: `ignibyte make:entity`, `ignibyte make:shell` and
-`ignibyte make:crud`. The first detectors and the trial's exit review are
-next. Start a session with `docs/planning/handoff.md`.
+`ignibyte make:crud`. So are the first detectors (`ignibyte-gates`) and the
+rules a page is held to. The trial's exit review is
+`docs/planning/research/trial-exit.md`. Start a session with
+`docs/planning/handoff.md`.
 
 ## The `ignibyte` command
 
@@ -70,6 +72,12 @@ app owns, such as the call to its routes in `src/routes/web.rs`; it puts
 each beside a line it expects to find, and the check names one that is
 gone. It does not run npm: it refuses, with the `npm install` line, while
 `package.json` lacks a package the library imports.
+
+It also writes the home and error pages, and the rules every page under
+`resources/js/pages/` is held to (`resources/js/lint/pages.ts`, wired into
+`vite.config.ts`): a page imports only Inertia, the library, a layout, its
+crud's file and the generated types, renders no HTML element, and passes no
+`className` or `style`. A page comes from a recipe, never by hand.
 
 `ignibyte make:crud <Entity>` writes an entity's list, show, create, edit
 and delete for the user who owns each row, in two halves.
@@ -116,7 +124,11 @@ rest.
   `tests/pins/` hold each recipe to its golden; `just goldens` rewrites
   them.
 - `crates/gates`: `ignibyte-gates`, the detectors the gate runs. It may read
-  the recipes crate; the recipes never read it. Empty for now.
+  the recipes crate; the recipes never read it. `ignibyte-gates markup <app>`
+  names an HTML tag in a Rust string, and TSX or HTML outside the frontend's
+  folders. `ignibyte-gates scaffold <app>` names a file no recipe wrote in a
+  folder only recipes write (pages, components, layouts, cruds, specs). The
+  planted cases are in `planted/` and in the pins.
 - `Cargo.toml`: the workspace, its lints (`missing_docs`, `unwrap_used` and
   `expect_used` denied, `unsafe_code` forbidden) and its MIT license.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the

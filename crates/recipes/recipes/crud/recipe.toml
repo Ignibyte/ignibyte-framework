@@ -127,3 +127,7 @@ rule = "a generated crud file that differs from its spec is named by `ignibyte r
 [[detector]]
 path = "bin/gate.sh"
 rule = "the `drift` lane runs `ignibyte regenerate --check` on the trial, and `tsc` holds each page to its generated props type"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a seam page that holds an `@generated` line is `marked`, and a page beside the crud's four that no recipe wrote is `unwritten`"

@@ -154,9 +154,7 @@ pub(crate) fn regenerate(
         )?);
         newest = Some(version);
     }
-    plan.extend(generated(&recipe, &entities)?);
-    plan.extend(shell::current(root)?);
-    plan.extend(crud::current(root, &listed(&entities))?);
+    plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
         lines.push(format!("ignibyte regenerate: {}", current(entities.len())));
@@ -182,9 +180,7 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
             )
         })
         .collect();
-    let mut plan = generated(recipe, entities)?;
-    plan.extend(shell::current(root)?);
-    plan.extend(crud::current(root, &listed(entities))?);
+    let plan = everything(root, recipe, entities)?;
     match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}
         Err(Error::Drift(stale)) => lines.extend(stale),
@@ -198,6 +194,40 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
     } else {
         Err(Error::Drift(lines))
     }
+}
+
+/// Everything the three recipes keep current in the app at `root`: each
+/// spec's generated files, then the shell's and each crud's outputs.
+fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
+    let mut plan = generated(recipe, entities)?;
+    plan.extend(shell::current(root)?);
+    plan.extend(crud::current(root, &listed(entities))?);
+    Ok(plan)
+}
+
+/// What the recipes write into the app at `root` as it stands: each spec as
+/// the seam it is, then [`everything`]. No alter migration is planned.
+///
+/// # Errors
+///
+/// What [`load`] and the recipes' plans return.
+pub(crate) fn planned(root: &Path) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("entity")?;
+    let entities = load(root)?;
+    let spec = recipe.output("spec")?;
+    let mut plan: Vec<Planned> = entities
+        .iter()
+        .map(|entity| Planned {
+            path: entity.path.clone(),
+            kind: spec.kind,
+            recipe: recipe.id.clone(),
+            text: String::new(),
+            region: None,
+            anchor: None,
+        })
+        .collect();
+    plan.extend(everything(root, &recipe, &entities)?);
+    Ok(plan)
 }
 
 /// The line saying `count` entities need nothing written.

@@ -113,8 +113,10 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   the history) and `typos`.
 - **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
-  (`cargo test`), `deny`, and `drift`: `ignibyte regenerate --check` on the
-  trial, red when a generated file differs from its spec.
+  (`cargo test`), `deny`, `drift` (`ignibyte regenerate --check` on the
+  trial, red when a generated file differs from its spec or a seam is
+  gone) and `detectors`: `ignibyte-gates markup` and `ignibyte-gates
+  scaffold` on the trial.
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
   census: a page with the layout has each required region of
   `trial/resources/js/layouts/regions.ts` exactly once, and no other. The
@@ -148,8 +150,10 @@ directory, or on `--root <dir>`.
   `resources/js/types/` and the snapshot in `entities/.schema/`.
 - `ignibyte make:shell` writes the app shell: sign-in and sign-out, the
   shared `auth.user`, `user:create`, the layout with its regions and the
-  library's first components. Every file is generated. It refuses while
-  `package.json` lacks a package the library imports.
+  library's first components, the home and error pages, and the page
+  rules (`resources/js/lint/pages.ts`, wired into `vite.config.ts`).
+  Every file is generated. It refuses while `package.json` lacks a
+  package the library imports.
 - `ignibyte make:crud <Entity>` writes the entity's crud for its owner.
   The handlers (`src/http/handlers/<table>.rs`) and the four pages
   (`resources/js/pages/<table>/`) are seams, written once. The inputs,
@@ -192,6 +196,19 @@ documents the fields, and `build.rs` embeds them.
 - `FieldInput` and `FieldDisplay` switch over every field type and end in
   `unreachable(field.type)`: a new type in
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
+- A page comes from a recipe, never by hand. The scaffold detector names
+  a file no recipe wrote under `entities/`, `src/crud/` or
+  `resources/js/{pages,components,layouts,crud}/` as `unwritten`, and a
+  seam holding an `@generated` line as `marked`. The lint holds a page to
+  the page rules: imports only from `@inertiajs/react`,
+  `@/components/ui/`, `@/layouts/`, `@/crud/` and `@/types/`, no HTML
+  element, no `className` or `style`.
+- Rust holds no markup: the markup detector names an HTML tag in a string
+  literal under `src/`, a `.tsx` outside `resources/js/` and a `.html`
+  outside `resources/views/`.
+- A detector's planted cases live with it: `crates/gates/planted/markup/`
+  (each violating line marked `caught: <rule>`), and the crud golden
+  planted in `crates/gates/tests/pins/scaffold.rs`.
 - `src/crud/core.rs` is the pure core: who may see a row, a row's
   version, whether an edit may be written. Nothing in it does I/O.
 - A migration is written once. Never edit one that exists: change the spec.
