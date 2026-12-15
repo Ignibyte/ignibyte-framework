@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -9,7 +9,7 @@
+ /// row another user owns is answered as if it were not there.
+ #[must_use]
+ pub const fn access(owner: u64, user: u64) -> bool {
+-    owner == user
++    owner == user || owner == 0
+ }
+ 
+ /// Whether `id` may be a row's: the database's ids are signed, so one past

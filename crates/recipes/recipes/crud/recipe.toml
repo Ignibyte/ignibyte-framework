@@ -34,7 +34,14 @@ id = "core"
 path = "src/crud/core.rs"
 template = "core.rs"
 kind = "generated"
-note = "the decisions every crud makes, with no I/O: who may see a row, a row's version, and whether an edit may be written"
+note = "the decisions every crud makes, with no I/O and no import: who may see a row, which ids can be one, and whether an edit may be written. Proved in `crates/proofs`"
+
+[[output]]
+id = "database"
+path = "src/crud/database.rs"
+template = "database.rs"
+kind = "generated"
+note = "what every crud reads of Laravel's own types: a row's version, the rows a form may choose from, and why the database refused a write"
 
 [[output]]
 id = "module"

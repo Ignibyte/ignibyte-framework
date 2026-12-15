@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -16,7 +16,7 @@
+ /// half of a `u64` is no row's, and cannot be asked for.
+ #[must_use]
+ pub fn held(id: u64) -> bool {
+-    i64::try_from(id).is_ok()
++    id <= 1 << 63
+ }
+ 
+ /// What a list is searched for, without the one character PostgreSQL keeps

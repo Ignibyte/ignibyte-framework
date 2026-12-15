@@ -215,6 +215,13 @@ rest.
   hash chain; the recipes' pins hold those. `planted/` breaks each law once,
   and `just proofs` must see each break refused. It needs Kani 0.68.0: `cargo
   install --locked kani-verifier --version 0.68.0 && cargo kani setup`.
+- `crates/proofs`: Kani's proofs of the pure code the recipes write into an
+  app. It takes in the crud's `core.rs` template as it is: a row is its
+  owner's alone and an id fits its column, for every number; an edit is
+  written only to the version its form read, and a search loses its NULs
+  alone, for text up to two bytes. An app proves nothing again: its
+  `generated` check holds its copy to the template. The queries around these
+  decisions are not proved; the scenarios and the browser suite hold those.
 - `Cargo.toml`: the workspace, its lints (`missing_docs`, `unwrap_used` and
   `expect_used` denied, `unsafe_code` forbidden) and its MIT license.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the

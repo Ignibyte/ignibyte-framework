@@ -13,7 +13,8 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::crud::core::{self, Choice, Choices, Save};
+use crate::crud::core::{self, Save};
+use crate::crud::database::{self, Choice, Choices};
 use crate::models::{Book, Loan};
 use crate::provider::Owner;
 
@@ -227,7 +228,7 @@ pub async fn edit(user: &Owner, id: u64) -> laravel::Result<FormProps> {
 /// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &Owner, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
-    if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
+    if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(stale(form(user, row).await?));
     }
     chosen(user, input.book_id).await?;
@@ -249,7 +250,7 @@ pub async fn save(user: &Owner, id: u64, input: Edit) -> laravel::Result<Saved> 
 /// The page's error when other rows refer to it, and it is kept.
 pub async fn delete(user: &Owner, id: u64) -> laravel::Result<()> {
     match find(user, id).await?.delete().await {
-        Err(error) if core::referred(&error) => {
+        Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this loan, so it was not deleted.");
         }
         done => done,
@@ -264,7 +265,7 @@ fn stale(form: FormProps) -> Saved {
 /// The edit form's props for `row`, which is `user`'s.
 async fn form(user: &Owner, row: Loan) -> laravel::Result<FormProps> {
     Ok(FormProps {
-        version: Some(core::version(row.updated_at)),
+        version: Some(database::version(row.updated_at)),
         row: Some(row),
         stale: false,
         choices: choices(user).await?,

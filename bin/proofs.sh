@@ -19,7 +19,7 @@ cd "$root" || exit 2
 . bin/env.sh
 
 kani=0.68.0
-crates="crates/workflow"
+crates="crates/workflow crates/proofs"
 
 found=$(cargo kani --version 2>/dev/null | head -n 1)
 case "$found" in
@@ -45,6 +45,10 @@ proofs_of() {
             sub(/^[ \t]*(pub )?fn /, ""); sub(/[^a-z0-9_].*/, ""); print; marked = 0
         }' {} + | sort
 }
+
+# The server runs other stacks: a proof that asks for more than 32 GB fails,
+# and does not take the machine with it.
+ulimit -v 33554432 || { echo "proofs: no limit on memory"; exit 2; }
 
 copy=$(mktemp -d "${TMPDIR:-/tmp}/ignibyte-proofs.XXXXXX") || exit 2
 trap 'rm -rf "$copy"' EXIT

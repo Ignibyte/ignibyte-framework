@@ -11,7 +11,8 @@ use laravel::pagination::Paginator;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::crud::core::{self, Choices, Save};
+use crate::crud::core::{self, Save};
+use crate::crud::database::{self, Choices};
 use crate::models::{Note, User};
 
 /// The rows on one page of the list.
@@ -200,7 +201,7 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
 /// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
-    if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
+    if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(stale(form(row)));
     }
     let read = Note::query().filter(Note::id.eq(row.id) & Note::updated_at.eq(row.updated_at));
@@ -221,7 +222,7 @@ pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
 /// The page's error when other rows refer to it, and it is kept.
 pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
     match find(user, id).await?.delete().await {
-        Err(error) if core::referred(&error) => {
+        Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this note, so it was not deleted.");
         }
         done => done,
@@ -236,7 +237,7 @@ fn stale(form: FormProps) -> Saved {
 /// The edit form's props for `row`.
 fn form(row: Note) -> FormProps {
     FormProps {
-        version: Some(core::version(row.updated_at)),
+        version: Some(database::version(row.updated_at)),
         row: Some(row),
         stale: false,
         choices: Choices::new(),

@@ -400,8 +400,12 @@ documents the fields, and `build.rs` embeds them.
 - A detector's planted cases live with it: `crates/gates/planted/markup/`
   `planted/handbuilt/` and `planted/data/` (each violating line marked `caught: <rule>`),
   and the crud golden planted in `crates/gates/tests/pins/`.
-- `src/crud/core.rs` is the pure core: who may see a row, a row's
-  version, whether an edit may be written. Nothing in it does I/O.
+- `src/crud/core.rs` is the pure core: who may see a row, which ids can be
+  one, whether an edit may be written. It does no I/O and imports nothing, and
+  Kani proves its template (`crates/proofs/src/crud.rs`). What reads a Laravel
+  type (a row's version, a form's choices, why a write was refused) is in
+  `src/crud/database.rs`. Keep a new decision in the first, with a proof and a
+  planted break.
 - A migration is written once. Never edit one that exists: change the spec.
 - `regenerate` refuses a change that makes a column hold less (a shorter
   `max`, fewer digits, an enum value gone, `text` to `string`): a row may

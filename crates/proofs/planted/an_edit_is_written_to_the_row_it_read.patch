@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -42,7 +42,7 @@
+ /// row whose version is `current`.
+ #[must_use]
+ pub fn save(current: &str, read: Option<&str>) -> Save {
+-    if read == Some(current) {
++    if read.is_none_or(|read| read == current) {
+         Save::Write
+     } else {
+         Save::Stale

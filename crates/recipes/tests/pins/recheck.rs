@@ -353,26 +353,31 @@ fn an_entity_whose_plural_is_its_name_has_a_crud() -> Result<(), String> {
 }
 
 #[test]
-fn the_crud_of_an_entity_named_core_is_refused() -> Result<(), String> {
-    let app = shell("recheck-core")?;
-    support::done(
-        &app,
-        &[
-            "make:entity",
-            "Core",
-            "--field",
-            "title:string",
-            "--field",
-            "owner:reference:User",
-            "--owner",
-            "owner",
-        ],
-    )?;
-    support::refused(
-        &app,
-        &["make:crud", "Core"],
-        &["its crud would be `src/crud/core.rs`, which every crud shares"],
-    )
+fn the_crud_of_an_entity_named_as_a_shared_file_is_refused() -> Result<(), String> {
+    let app = shell("recheck-shared")?;
+    for (entity, file) in [("Core", "core"), ("Database", "database")] {
+        support::done(
+            &app,
+            &[
+                "make:entity",
+                entity,
+                "--field",
+                "title:string",
+                "--field",
+                "owner:reference:User",
+                "--owner",
+                "owner",
+            ],
+        )?;
+        support::refused(
+            &app,
+            &["make:crud", entity],
+            &[&format!(
+                "its crud would be `src/crud/{file}.rs`, which every crud shares"
+            )],
+        )?;
+    }
+    Ok(())
 }
 
 #[test]

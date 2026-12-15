@@ -10,7 +10,8 @@
 {{ line }}
 {% endfor %}
 
-use crate::crud::core::{self, {% if references %}Choice, {% endif %}Choices, Save};
+use crate::crud::core::{self, Save};
+use crate::crud::database::{self, {% if references %}Choice, {% endif %}Choices};
 use crate::models::{{ models }};
 {% if module %}
 use crate::provider::Owner;
@@ -264,7 +265,7 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 /// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
-    if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
+    if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(stale(form({% if references %}user, {% endif %}row){% if references %}.await?{% endif %}));
     }
 {% if references %}
@@ -288,7 +289,7 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
 /// The page's error when other rows refer to it, and it is kept.
 pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<()> {
     match find(user, id).await?.delete().await {
-        Err(error) if core::referred(&error) => {
+        Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this {{ lower }}, so it was not deleted.");
         }
         done => done,
@@ -307,7 +308,7 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
         Err(error) => error,
         done => return done,
     };
-    match core::unique(&error) {
+    match database::unique(&error) {
 {% for unique in uniques %}
         Some("{{ unique.index }}") => {
             invalid!({{ unique.field }} => "{{ unique.message }}");
@@ -321,7 +322,7 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
 /// The edit form's props for `row`{% if references %}, which is `user`'s{% endif %}.
 {% if references %}async {% endif %}fn form({% if references %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {{ name }}) -> {% if references %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
     {% if references %}Ok({% endif %}FormProps {
-        version: Some(core::version(row.updated_at)),
+        version: Some(database::version(row.updated_at)),
         row: Some(row),
         stale: false,
         choices: {% if references %}choices(user).await?{% else %}Choices::new(){% endif %},

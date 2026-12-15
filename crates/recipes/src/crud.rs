@@ -30,8 +30,8 @@ const MARK: &str = "queries";
 /// may have.
 const VERSION: &str = "version";
 
-/// The file the cruds share, which is no entity's.
-const CORE: &str = "core";
+/// The files the cruds share, which are no entity's.
+const SHARED: [&str; 2] = ["core", "database"];
 
 /// The model a crud's owner is.
 const USER: &str = "User";
@@ -313,9 +313,10 @@ fn problems(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
         )),
         Some(_) => {}
     }
-    if spec.file() == CORE {
+    let file = spec.file();
+    if SHARED.contains(&file.as_str()) {
         out.push(format!(
-            "{path}: its crud would be `src/crud/{CORE}.rs`, which every crud shares"
+            "{path}: its crud would be `src/crud/{file}.rs`, which every crud shares"
         ));
     }
     for (name, field) in &spec.fields {
@@ -405,7 +406,9 @@ fn half(
         }
         modules.push_str(&format!("pub mod {};\n", crud.table));
     }
-    out.push(shell::planned(recipe, recipe.output("core")?)?);
+    for id in SHARED {
+        out.push(shell::planned(recipe, recipe.output(id)?)?);
+    }
     out.push(rendered(
         recipe,
         recipe.output("module")?,

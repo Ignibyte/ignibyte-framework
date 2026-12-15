@@ -4,6 +4,7 @@
 //! decisions they share, their routes and their links in the nav.
 
 pub mod core;
+pub mod database;
 {% for crud in cruds %}
 pub mod {{ crud.file }};
 {% endfor %}

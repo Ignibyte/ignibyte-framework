@@ -1,0 +1,72 @@
+//! What Kani proves of the decisions every crud makes, for every app.
+
+#[path = "../../recipes/recipes/crud/templates/core.rs"]
+pub mod core;
+
+use self::core::Save;
+
+/// A row is its owner's, and no other user's.
+#[kani::proof]
+fn a_row_is_its_owners_alone() {
+    let owner: u64 = kani::any();
+    let user: u64 = kani::any();
+    assert!(
+        core::access(owner, user) == (owner == user),
+        "a row was shown to another, or kept from its owner"
+    );
+}
+
+/// An id is let through exactly when a signed column can hold it, so the
+/// number the database is asked for is the number the user gave.
+#[kani::proof]
+fn an_id_let_through_fits_its_column() {
+    let id: u64 = kani::any();
+    assert!(
+        core::held(id) == (id >> 63 == 0),
+        "an id no column holds was let through, or one it holds was not"
+    );
+}
+
+/// Text of at most two bytes, each of them any of ASCII's.
+fn any_text(bytes: &[u8; 2]) -> &str {
+    let length: usize = kani::any();
+    kani::assume(length <= bytes.len());
+    kani::assume(bytes.is_ascii());
+    std::str::from_utf8(&bytes[..length]).unwrap_or_default()
+}
+
+/// An edit is written only when its form read the version the row has. It is
+/// proved of versions up to two bytes; the comparison is `str`'s own.
+#[kani::proof]
+#[kani::unwind(4)]
+fn an_edit_is_written_to_the_row_it_read() {
+    let (one, other): ([u8; 2], [u8; 2]) = (kani::any(), kani::any());
+    let (current, read) = (any_text(&one), any_text(&other));
+    let written = core::save(current, Some(read)) == Save::Write;
+    assert!(
+        written == (current.as_bytes() == read.as_bytes()),
+        "an edit overwrote a version it had not read, or was refused its own"
+    );
+    assert!(
+        core::save(current, None) == Save::Stale,
+        "an edit that names no version was written"
+    );
+}
+
+/// A search holds no NUL, and every other character of it stays, in order. It
+/// is proved of searches up to two bytes of ASCII.
+#[kani::proof]
+#[kani::unwind(4)]
+fn a_search_loses_its_nuls_alone() {
+    let bytes: [u8; 2] = kani::any();
+    let given = any_text(&bytes);
+    let asked = core::term(Some(given.to_owned()));
+    let mut kept = given.bytes().filter(|one| *one != 0);
+    for one in asked.bytes() {
+        assert!(
+            Some(one) == kept.next(),
+            "a search kept a NUL, or lost or gained a character"
+        );
+    }
+    assert!(kept.next().is_none(), "a search lost its end");
+}

@@ -1,0 +1,8 @@
+//! Kani's proofs of the pure code the recipes write into an app.
+//!
+//! Each module takes in a recipe's template as it is, so what is proved is
+//! what every app is given: an app's own copy is held to the template by its
+//! `generated` check. Nothing here is built but by `bin/proofs.sh`.
+
+#[cfg(kani)]
+pub mod crud;

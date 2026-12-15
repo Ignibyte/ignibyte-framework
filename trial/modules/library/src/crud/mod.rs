@@ -5,6 +5,7 @@
 
 pub mod book;
 pub mod core;
+pub mod database;
 pub mod loan;
 
 use laravel::auth::Authenticate;

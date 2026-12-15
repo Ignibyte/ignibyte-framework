@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -24,7 +24,7 @@
+ #[must_use]
+ pub fn term(search: Option<String>) -> String {
+     let mut term = search.unwrap_or_default();
+-    term.retain(|one| one != '\0');
++    term.retain(|one| !one.is_control());
+     term
+ }
+ 
