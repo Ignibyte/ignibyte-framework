@@ -26,8 +26,8 @@ pub async fn show(user: {% if module %}Owner{% else %}Authenticated<User>{% endi
 }
 
 /// The form for a new row.
-pub async fn create() -> Page {
-    inertia::render("{{ table }}/Create", {{ file }}::blank())
+pub async fn create(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}) -> laravel::Result<Page> {
+    Ok(inertia::render("{{ table }}/Create", {{ file }}::blank(&user).await?))
 }
 
 /// Creates a row, and goes to its page.
@@ -56,7 +56,8 @@ pub async fn update(
     })
 }
 
-/// Deletes a row, and goes to the list.
+/// Deletes a row, and goes to the list. A row others refer to is kept, and
+/// its page is shown again with the reason.
 pub async fn destroy(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Params(id): Params<u64>) -> laravel::Result<Redirect> {
     {{ file }}::delete(&user, id).await?;
 

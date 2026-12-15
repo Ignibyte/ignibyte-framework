@@ -8,7 +8,7 @@ import { FieldDisplay } from '@/components/ui/field-display';
 import { Input } from '@/components/ui/input';
 import { Pager } from '@/components/ui/pager';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { valueOf } from '@/types/fields';
+import { shownOf } from '@/types/fields';
 import type { FieldSpec, Row } from '@/types/fields';
 import type { Paginated } from '@/types/pagination';
 
@@ -60,10 +60,10 @@ function ListView({ fields, rows, path, search, empty }: Props) {
                                     <TableCell key={field.name}>
                                         {at === 0 ? (
                                             <Link href={`${path}/${row.id}`} className="font-medium underline">
-                                                <FieldDisplay field={field} value={valueOf(row, field.name)} />
+                                                <FieldDisplay field={field} value={shownOf(row, field)} />
                                             </Link>
                                         ) : (
-                                            <FieldDisplay field={field} value={valueOf(row, field.name)} />
+                                            <FieldDisplay field={field} value={shownOf(row, field)} />
                                         )}
                                     </TableCell>
                                 ))}

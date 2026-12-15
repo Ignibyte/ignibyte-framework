@@ -20,8 +20,8 @@ pub async fn show(user: Authenticated<User>, Params(id): Params<u64>) -> laravel
 }
 
 /// The form for a new row.
-pub async fn create() -> Page {
-    inertia::render("notes/Create", note::blank())
+pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render("notes/Create", note::blank(&user).await?))
 }
 
 /// Creates a row, and goes to its page.
@@ -50,7 +50,8 @@ pub async fn update(
     })
 }
 
-/// Deletes a row, and goes to the list.
+/// Deletes a row, and goes to the list. A row others refer to is kept, and
+/// its page is shown again with the reason.
 pub async fn destroy(user: Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Redirect> {
     note::delete(&user, id).await?;
 

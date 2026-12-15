@@ -5,7 +5,7 @@ import { Form, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FieldDisplay } from '@/components/ui/field-display';
-import { valueOf } from '@/types/fields';
+import { shownOf } from '@/types/fields';
 import type { FieldSpec } from '@/types/fields';
 
 interface Props {
@@ -25,7 +25,7 @@ function DetailView({ fields, row }: Props) {
                         <div key={field.name} className="grid gap-1">
                             <dt className="text-sm text-muted-foreground">{field.label}</dt>
                             <dd data-field={field.name}>
-                                <FieldDisplay field={field} value={valueOf(row, field.name)} />
+                                <FieldDisplay field={field} value={shownOf(row, field)} />
                             </dd>
                         </div>
                     ))}
@@ -42,17 +42,26 @@ interface ActionsProps {
     destroy: string;
 }
 
-/** What a row's page offers beside its heading: its edit page, and its deletion. */
+/** What a row's page offers beside its heading: its edit page, and its deletion, or why it was refused. */
 function DetailActions({ edit, destroy }: ActionsProps) {
     return (
         <div data-slot="detail-actions" className="flex items-center gap-2">
             <Button asChild variant="outline" size="sm">
                 <Link href={edit}>Edit</Link>
             </Button>
-            <Form action={destroy} method="delete">
-                <Button type="submit" variant="destructive" size="sm">
-                    Delete
-                </Button>
+            <Form action={destroy} method="delete" className="flex items-center gap-2">
+                {({ errors, processing }) => (
+                    <>
+                        {errors.id ? (
+                            <p role="alert" className="text-sm text-destructive">
+                                {errors.id}
+                            </p>
+                        ) : null}
+                        <Button type="submit" variant="destructive" size="sm" disabled={processing}>
+                            Delete
+                        </Button>
+                    </>
+                )}
             </Form>
         </div>
     );

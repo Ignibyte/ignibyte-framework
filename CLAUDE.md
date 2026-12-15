@@ -195,8 +195,8 @@ directory, or on `--root <dir>`.
   (`resources/js/pages/<table>/`) are seams, written once. The inputs,
   props and queries (`src/crud/<name>.rs`) and the field list and props
   types (`resources/js/crud/<name>.ts`) are generated. It refuses an
-  entity with no `owner`, or with a `datetime`, `json` or non-owner
-  reference field.
+  entity with no `owner`, or with a `json` field, or with a reference whose
+  target is no entity or has no required `string` field to name a row by.
 - `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
   user|anyone]` writes a page of the app's own. Its spec
   (`pages/<name>.page.toml`), its handler
@@ -245,6 +245,12 @@ documents the fields, and `build.rs` embeds them.
   looks in the shell's templates (`list-view.tsx`, `form-view.tsx`,
   `field-input.tsx`, `field-display.tsx`); one page's own title or
   actions in its seam. A seam page writes no markup and no `className`.
+- A reference's choices are the target's rows the user owns, or all of them
+  when the target has no owner; the server holds a post to the same rows.
+  A row others refer to is kept on delete, and its page says why.
+- A `datetime` is posted and stored in UTC, and typed and shown in the
+  browser's zone. The suite's browser is in `America/Chicago`, so a moment
+  that skips its conversion fails.
 - `FieldInput` and `FieldDisplay` switch over every field type and end in
   `unreachable(field.type)`: a new type in
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
@@ -277,7 +283,7 @@ documents the fields, and `build.rs` embeds them.
 - The strict content security policy is the shell recipe's
   (`src/http/middleware/csp.rs`, generated, and a wire in `src/app.rs`).
 - A detector's planted cases live with it: `crates/gates/planted/markup/`
-  and `planted/handbuilt/`, `planted/data/` (each violating line marked `caught: <rule>`),
+  `planted/handbuilt/` and `planted/data/` (each violating line marked `caught: <rule>`),
   and the crud golden planted in `crates/gates/tests/pins/`.
 - `src/crud/core.rs` is the pure core: who may see a row, a row's
   version, whether an edit may be written. Nothing in it does I/O.
@@ -286,7 +292,7 @@ documents the fields, and `build.rs` embeds them.
   `crates/recipes/tests/pins/golden.rs`, and its `Task` the one in
   `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note`,
   `make:crud Task`, `make:page Reports`, and from `tests/pins/module.rs`
-  `make:module Library`, its `Book`, and `make:crud Book`.
+  `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
 - The nav has three props: `nav`, the app's cruds' lists, `modules`, the
   modules', and `pages`, the app's own pages for a signed-in user. The
   layout renders one after the other. A page for anyone has no link.

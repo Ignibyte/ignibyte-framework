@@ -32,9 +32,19 @@ export type FieldSpec = {
     max?: number;
     /** An `enum`'s values. */
     values?: readonly string[];
+    /** A `reference`'s key in a row, under which the row it points at is loaded. */
+    relation?: string;
+    /** The field of that row which names it. */
+    shows?: string;
     /** What a create form opens with: the spec's `default`. */
     default?: string | number | boolean;
 };
+
+/** One row a reference may be set to. */
+export type Choice = { value: number; label: string };
+
+/** What each reference of a form may be set to, by its field's name. */
+export type Choices = Readonly<Record<string, readonly Choice[]>>;
 
 /** What every row of a crud has. */
 export type Row = { id: number };
@@ -42,6 +52,37 @@ export type Row = { id: number };
 /** The value of the field `name` in `row`; `undefined` when there is no row. */
 export function valueOf(row: object | null | undefined, name: string): unknown {
     return row ? (row as Record<string, unknown>)[name] : undefined;
+}
+
+/** What a page shows for `field` of `row`: its value, or for a reference the name of the row it points at. */
+export function shownOf(row: object, field: FieldSpec): unknown {
+    if (field.relation === undefined || field.shows === undefined) {
+        return valueOf(row, field.name);
+    }
+    const related = valueOf(row, field.relation);
+
+    return typeof related === 'object' ? valueOf(related, field.shows) : undefined;
+}
+
+/**
+ * The moment `iso` as the browser's clock reads it, in the form a
+ * `datetime-local` input takes: `2027-01-15T09:30`. Empty for a text that is
+ * no moment.
+ */
+export function localTime(iso: string): string {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) {
+        return '';
+    }
+    const digits = (value: number, width = 2) => String(value).padStart(width, '0');
+    const day = `${digits(at.getFullYear(), 4)}-${digits(at.getMonth() + 1)}-${digits(at.getDate())}`;
+
+    return `${day}T${digits(at.getHours())}:${digits(at.getMinutes())}`;
+}
+
+/** The moment the browser's clock reads as `local`, in UTC as the server takes it; empty for an empty input. */
+export function moment(local: string): string {
+    return local === '' ? '' : new Date(local).toISOString();
 }
 
 /** A value as text: a string as it is, a number in digits, and anything else empty. */

@@ -9,7 +9,7 @@ import { ErrorSummary } from '@/components/ui/error-summary';
 import { FieldInput } from '@/components/ui/field-input';
 import { Stack } from '@/components/ui/stack';
 import { valueOf } from '@/types/fields';
-import type { FieldSpec } from '@/types/fields';
+import type { Choices, FieldSpec } from '@/types/fields';
 
 interface Props {
     /** The entity's fields, in the form's order. */
@@ -24,6 +24,8 @@ interface Props {
     version: string | null;
     /** Whether the row changed after the form the user posted was opened. */
     stale: boolean;
+    /** What each reference may be set to. */
+    choices: Choices;
     /** The submit button's text. */
     submit: string;
     /** Where "Cancel" goes. */
@@ -35,7 +37,7 @@ interface Props {
  * error, and the version an edit read. When the server answers that the
  * row has changed, the form opens again with the row as it is now.
  */
-function FormView({ fields, action, method, row, version, stale, submit, cancel }: Props) {
+function FormView({ fields, action, method, row, version, stale, choices, submit, cancel }: Props) {
     return (
         <Card data-slot="form-view">
             <CardContent>
@@ -59,6 +61,7 @@ function FormView({ fields, action, method, row, version, stale, submit, cancel 
                                     field={field}
                                     value={row ? valueOf(row, field.name) : field.default}
                                     error={errors[field.name]}
+                                    choices={choices[field.name] ?? []}
                                 />
                             ))}
                             <div className="flex items-center gap-2">

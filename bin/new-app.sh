@@ -47,6 +47,12 @@ cd "$home/shop"
     --field number:string:40 --field total:decimal:10,2 --field paid:bool=false \
     --field owner:reference:User --owner owner --at 2026_01_01_000000
 "$ignibyte" make:crud Invoice
+"$ignibyte" make:entity Category --field name:string:40 --at 2026_01_01_000010
+# A reference to the user's own rows, an optional one to everybody's, and a moment.
+"$ignibyte" make:entity Reminder \
+    --field invoice:reference:Invoice --field category:reference:Category:optional \
+    --field at:datetime --field owner:reference:User --owner owner --at 2026_01_01_000020
+"$ignibyte" make:crud Reminder
 "$ignibyte" make:page Help
 "$ignibyte" make:module Billing
 "$ignibyte" make:entity Payment --module billing \

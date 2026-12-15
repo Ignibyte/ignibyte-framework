@@ -19,8 +19,8 @@ pub async fn show(user: Owner, Params(id): Params<u64>) -> laravel::Result<Page>
 }
 
 /// The form for a new row.
-pub async fn create() -> Page {
-    inertia::render("books/Create", book::blank())
+pub async fn create(user: Owner) -> laravel::Result<Page> {
+    Ok(inertia::render("books/Create", book::blank(&user).await?))
 }
 
 /// Creates a row, and goes to its page.
@@ -45,7 +45,8 @@ pub async fn update(user: Owner, Params(id): Params<u64>, Valid(input): Valid<Ed
     })
 }
 
-/// Deletes a row, and goes to the list.
+/// Deletes a row, and goes to the list. A row others refer to is kept, and
+/// its page is shown again with the reason.
 pub async fn destroy(user: Owner, Params(id): Params<u64>) -> laravel::Result<Redirect> {
     book::delete(&user, id).await?;
 

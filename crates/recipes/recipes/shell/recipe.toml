@@ -146,6 +146,13 @@ kind = "generated"
 note = "the browser's checkbox"
 
 [[output]]
+id = "date-time-input"
+path = "resources/js/components/ui/date-time-input.tsx"
+template = "date-time-input.tsx"
+kind = "generated"
+note = "a moment's control, in the browser's time zone; it posts UTC"
+
+[[output]]
 id = "field-input"
 path = "resources/js/components/ui/field-input.tsx"
 template = "field-input.tsx"

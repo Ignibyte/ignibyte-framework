@@ -8,9 +8,10 @@
 
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
+use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::crud::core::{self, Save};
+use crate::crud::core::{self, Choices, Save};
 use crate::models::{Book, BookStatus};
 use crate::provider::Owner;
 
@@ -74,6 +75,8 @@ pub struct FormProps {
     pub version: Option<String>,
     /// Whether the row changed after the form the user posted was opened.
     pub stale: bool,
+    /// What each reference may be set to, by its field.
+    pub choices: Choices,
 }
 
 /// What became of an edit.
@@ -133,14 +136,14 @@ pub async fn show(user: &Owner, id: u64) -> laravel::Result<ShowProps> {
     })
 }
 
-/// The props of an empty form.
-#[must_use]
-pub fn blank() -> FormProps {
-    FormProps {
+/// The props of an empty form for `user`.
+pub async fn blank(_user: &Owner) -> laravel::Result<FormProps> {
+    Ok(FormProps {
         row: None,
         version: None,
         stale: false,
-    }
+        choices: Choices::new(),
+    })
 }
 
 /// Creates a row that `user` owns.
@@ -177,8 +180,17 @@ pub async fn save(user: &Owner, id: u64, input: Edit) -> laravel::Result<Saved> 
 }
 
 /// Deletes `user`'s row `id`.
+///
+/// # Errors
+///
+/// The page's error when other rows refer to it, and it is kept.
 pub async fn delete(user: &Owner, id: u64) -> laravel::Result<()> {
-    find(user, id).await?.delete().await
+    match find(user, id).await?.delete().await {
+        Err(error) if core::referred(&error) => {
+            invalid!(id => "Other rows refer to this book, so it was not deleted.");
+        }
+        done => done,
+    }
 }
 
 /// The edit form's props for `row`.
@@ -187,5 +199,6 @@ fn form(row: Book, stale: bool) -> FormProps {
         version: Some(core::version(row.updated_at)),
         row: Some(row),
         stale,
+        choices: Choices::new(),
     }
 }

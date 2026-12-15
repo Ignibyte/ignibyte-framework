@@ -29,8 +29,33 @@ const BOOK: &[&str] = &[
     "2026_12_14_140000",
 ];
 
+/// `make:entity` for `Loan`, beside `Book`: a reference inside the module,
+/// and moments.
+const LOAN: &[&str] = &[
+    "make:entity",
+    "Loan",
+    "--module",
+    "library",
+    "--field",
+    "borrower:string:120",
+    "--field",
+    "book:reference:Book",
+    "--field",
+    "due_at:datetime",
+    "--field",
+    "returned_at:datetime:optional",
+    "--field",
+    "owner:reference:User",
+    "--owner",
+    "owner",
+    "--about",
+    "A book a user lent, and to whom.",
+    "--at",
+    "2026_12_14_140100",
+];
+
 /// An app with the shell, an entity of its own, and the module `Library`
-/// with `Book` and its crud.
+/// with `Book`, `Loan` and their cruds.
 fn golden() -> PathBuf {
     support::folder("recipes/module/golden")
 }
@@ -51,6 +76,8 @@ fn the_module_recipe_matches_its_golden() -> Result<(), String> {
     let app = made("module-golden")?;
     support::done(&app, BOOK)?;
     support::done(&app, &["make:crud", "Book"])?;
+    support::done(&app, LOAN)?;
+    support::done(&app, &["make:crud", "Loan"])?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)
 }
@@ -81,7 +108,7 @@ fn make_module_refuses_a_name_it_cannot_give_a_crate() -> Result<(), String> {
 fn a_reference_across_a_modules_boundary_is_refused() -> Result<(), String> {
     let app = support::scratch("module-boundary", &golden())?;
     let refused = |arguments: &[&str], reasons: &[&str]| {
-        let mut all = vec!["make:entity", "Loan"];
+        let mut all = vec!["make:entity", "Shelf"];
         all.extend(arguments);
         support::refused(&app, &all, reasons)
     };
@@ -109,7 +136,7 @@ fn a_reference_across_a_modules_boundary_is_refused() -> Result<(), String> {
         &app,
         &[
             "make:entity",
-            "Loan",
+            "Shelf",
             "--module",
             "library",
             "--field",

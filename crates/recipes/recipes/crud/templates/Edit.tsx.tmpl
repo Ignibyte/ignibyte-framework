@@ -5,7 +5,7 @@ import { fields, labels, path } from '@/crud/{{ file }}';
 import type { FormProps } from '@/crud/{{ file }}';
 import AppLayout from '@/layouts/app-layout';
 
-export default function Edit({ row, version, stale }: FormProps) {
+export default function Edit({ row, version, stale, choices }: FormProps) {
     const page = row ? `${path}/${row.id}` : path;
 
     return (
@@ -17,6 +17,7 @@ export default function Edit({ row, version, stale }: FormProps) {
                 row={row}
                 version={version}
                 stale={stale}
+                choices={choices}
                 submit={labels.save}
                 cancel={page}
             />

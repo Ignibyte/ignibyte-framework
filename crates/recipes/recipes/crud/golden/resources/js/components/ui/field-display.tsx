@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
-import { humanize, textOf, unreachable } from '@/types/fields';
+import { humanize, localTime, textOf, unreachable } from '@/types/fields';
 import type { FieldSpec } from '@/types/fields';
 
 interface Props {
     field: FieldSpec;
-    /** The value as the row holds it. */
+    /** The value as the row holds it, or the name of the row a reference points at. */
     value: unknown;
 }
 
@@ -27,9 +27,10 @@ function FieldDisplay({ field, value }: Props): ReactNode {
         case 'bigint':
         case 'decimal':
         case 'date':
-        case 'datetime':
         case 'reference':
             return textOf(value);
+        case 'datetime':
+            return <time dateTime={textOf(value)}>{localTime(textOf(value)).replace('T', ' ')}</time>;
         case 'text':
             return <span className="whitespace-pre-wrap">{textOf(value)}</span>;
         case 'bool':

@@ -5,12 +5,13 @@
 
 pub mod book;
 pub mod core;
+pub mod loan;
 
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::books;
+use crate::http::handlers::{books, loans};
 
 /// Every crud's routes, each for a signed-in user.
 pub fn routes(route: &mut Router) {
@@ -22,6 +23,13 @@ pub fn routes(route: &mut Router) {
         route.get("/books/{id}/edit", books::edit);
         route.put("/books/{id}", books::update);
         route.delete("/books/{id}", books::destroy);
+        route.get("/loans", loans::index);
+        route.get("/loans/create", loans::create);
+        route.post("/loans", loans::store);
+        route.get("/loans/{id}", loans::show);
+        route.get("/loans/{id}/edit", loans::edit);
+        route.put("/loans/{id}", loans::update);
+        route.delete("/loans/{id}", loans::destroy);
     });
 }
 
@@ -30,5 +38,6 @@ pub fn routes(route: &mut Router) {
 pub fn nav() -> Value {
     json!([
         { "label": "Books", "href": "/books" },
+        { "label": "Loans", "href": "/loans" },
     ])
 }

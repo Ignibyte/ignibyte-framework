@@ -5,7 +5,7 @@ import { fields, labels, path } from '@/crud/book';
 import type { FormProps } from '@/crud/book';
 import AppLayout from '@/layouts/app-layout';
 
-export default function Create({ row, version, stale }: FormProps) {
+export default function Create({ row, version, stale, choices }: FormProps) {
     return (
         <AppLayout title={labels.create}>
             <FormView
@@ -15,6 +15,7 @@ export default function Create({ row, version, stale }: FormProps) {
                 row={row}
                 version={version}
                 stale={stale}
+                choices={choices}
                 submit={labels.store}
                 cancel={path}
             />

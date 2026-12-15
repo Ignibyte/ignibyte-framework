@@ -81,6 +81,30 @@ struct Crud {
     searched: Option<String>,
     /// The fields a form posts, in the spec's order.
     fields: Vec<Input>,
+    /// Those of them that are references.
+    references: Vec<Reference>,
+    /// Whether the choices of one are the user's own rows.
+    scoped: bool,
+}
+
+/// One reference of a crud, whose choices are the rows of another entity.
+#[derive(Debug, Serialize)]
+struct Reference {
+    /// The relationship: `book`.
+    relation: String,
+    /// The column, which is the form's key: `book_id`.
+    column: String,
+    /// The other entity's model: `Book`.
+    model: String,
+    /// The field of its rows that names one: `title`.
+    shows: String,
+    /// The column naming a row's owner, whose rows alone are choices; none
+    /// when every row is one.
+    owner: Option<String>,
+    /// Whether the form may leave it out.
+    optional: bool,
+    /// The reference inside a sentence: `book`.
+    lower: String,
 }
 
 /// One field of a crud.
@@ -149,7 +173,7 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
     with.sort_by_key(|(path, _)| *path);
     let entities: Vec<&str> = listed.iter().map(|(path, _)| *path).collect();
     let cruds: Vec<&str> = with.iter().map(|(path, _)| *path).collect();
-    let mut plan = plan(&recipe, &with)?;
+    let mut plan = plan(&recipe, &with, &listed)?;
     plan.extend(module::current(root, &entities, &cruds)?);
     engine::apply(root, &plan, mode)
 }
@@ -180,7 +204,7 @@ pub(crate) fn with<'specs>(
 ///
 /// [`Error::Specs`] when an entity that has a crud can no longer have one.
 pub(crate) fn current(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
-    plan(&catalog::recipe("crud")?, &with(root, entities)?)
+    plan(&catalog::recipe("crud")?, &with(root, entities)?, entities)
 }
 
 /// The path of the file that says the `spec` at `path` has a crud.
@@ -193,9 +217,21 @@ fn mark(recipe: &Recipe, path: &str, spec: &Spec) -> Result<String, Error> {
     Ok(module::place(module::of(path), &file))
 }
 
+/// The entity a reference to `to` is of, with the field that names one of
+/// its rows: its first `string` every row has. None when `to` is no entity,
+/// or has no such field.
+fn named<'specs>(to: &str, all: &[Listed<'specs>]) -> Option<(&'specs Spec, &'specs str)> {
+    let (_, spec) = all.iter().find(|(_, spec)| spec.name == to)?;
+    let shows = spec
+        .fields
+        .iter()
+        .find(|(_, field)| field.ty == Type::String && !field.optional)?;
+    Some((spec, shows.0.as_str()))
+}
+
 /// Why the entity at `path` cannot have a crud, one line each; none when it
-/// can.
-fn problems(path: &str, spec: &Spec) -> Vec<String> {
+/// can. `all` are the app's entities.
+fn problems(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
     let mut out = Vec::new();
     let owner = spec.owner.as_deref();
     match owner.and_then(|name| spec.field(name)) {
@@ -216,10 +252,13 @@ fn problems(path: &str, spec: &Spec) -> Vec<String> {
             ));
         }
         let reason = match field.ty {
-            Type::Datetime => "a form needs the user's time zone to read one",
             Type::Json => "a form has no control for one",
-            Type::Reference if Some(name.as_str()) != owner => {
-                "a form needs the rows the user may choose from"
+            Type::Reference
+                if Some(name.as_str()) != owner
+                    && named(field.to.as_deref().unwrap_or_default(), all).is_none() =>
+            {
+                "its choices are named by a `string` field that every row of an entity has, and \
+                 what it references has none or is no entity"
             }
             Type::String
             | Type::Text
@@ -228,11 +267,12 @@ fn problems(path: &str, spec: &Spec) -> Vec<String> {
             | Type::Decimal
             | Type::Bool
             | Type::Date
+            | Type::Datetime
             | Type::Enum
             | Type::Reference => continue,
         };
         out.push(format!(
-            "{path}: field `{name}` is a `{}`, which a crud cannot take yet: {reason}",
+            "{path}: field `{name}` is a `{}`, which a crud cannot take: {reason}",
             field.ty.name()
         ));
     }
@@ -240,22 +280,23 @@ fn problems(path: &str, spec: &Spec) -> Vec<String> {
 }
 
 /// Everything the recipe writes for the entities `with`, in path order,
-/// which each have a crud or are being given one.
+/// which each have a crud or are being given one. `all` are the app's
+/// entities, which a reference may be of.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming each entity that cannot have a crud.
-fn plan(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+fn plan(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
     let refused: Vec<String> = with
         .iter()
-        .flat_map(|(path, spec)| problems(path, spec))
+        .flat_map(|(path, spec)| problems(path, spec, all))
         .collect();
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
     let mut out = Vec::new();
     for side in with.chunk_by(|(left, _), (right, _)| module::of(left) == module::of(right)) {
-        out.extend(half(recipe, side)?);
+        out.extend(half(recipe, side, all)?);
     }
     Ok(out)
 }
@@ -263,9 +304,12 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
 /// [`plan`], for the entities `with` of the app or of one module. A
 /// module's provider calls its cruds' routes and the app's `modules` prop
 /// lists them, so the wires are the app's alone.
-fn half(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+fn half(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
     let within = with.first().and_then(|(path, _)| module::of(path));
-    let cruds: Vec<Crud> = with.iter().map(|(path, spec)| crud(path, spec)).collect();
+    let cruds: Vec<Crud> = with
+        .iter()
+        .map(|(path, spec)| crud(path, spec, all))
+        .collect();
     let mut out = Vec::new();
     let mut modules = String::new();
     for crud in &cruds {
@@ -350,12 +394,28 @@ pub(crate) fn rendered(
     })
 }
 
-/// What the templates are given for the entity at `path`.
-fn crud(path: &str, spec: &Spec) -> Crud {
+/// The reference `name` of an entity, which is `field`; none for a field
+/// that is no reference to one of `all`.
+fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option<Reference> {
+    let (spec, shows) = named(field.to.as_deref()?, all)?;
+    Some(Reference {
+        relation: name.to_owned(),
+        column: field.column(name),
+        model: spec.name.clone(),
+        shows: shows.to_owned(),
+        owner: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
+        optional: field.optional,
+        lower: name.replace('_', " "),
+    })
+}
+
+/// What the templates are given for the entity at `path`, one of `all`.
+fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     let relation = spec.owner.clone().unwrap_or_default();
     let mut uses = vec![
         "use laravel::model::{create, update};".to_owned(),
         "use laravel::pagination::Paginator;".to_owned(),
+        "use laravel::validation::invalid;".to_owned(),
         "use serde::Serialize;".to_owned(),
     ];
     let within = module::of(path).is_some();
@@ -364,6 +424,7 @@ fn crud(path: &str, spec: &Spec) -> Crud {
         models.push(USER.to_owned());
     }
     let mut fields = Vec::new();
+    let mut references = Vec::new();
     let mut searched = Vec::new();
     let posted = spec.fields.iter().filter(|(name, _)| *name != relation);
     for (name, field) in posted {
@@ -374,14 +435,11 @@ fn crud(path: &str, spec: &Spec) -> Crud {
             Type::String | Type::Text => {
                 searched.push(format!("{}::{name}.contains(&term)", spec.name));
             }
-            Type::Int
-            | Type::Bigint
-            | Type::Bool
-            | Type::Datetime
-            | Type::Reference
-            | Type::Json => {}
+            Type::Datetime => uses.push("use laravel::time::Timestamp;".to_owned()),
+            Type::Reference => references.extend(reference(name, field, all)),
+            Type::Int | Type::Bigint | Type::Bool | Type::Json => {}
         }
-        fields.push(input(spec, name, field));
+        fields.push(input(spec, name, field, references.last()));
     }
     // A list needs a column: an entity whose fields are all long text shows
     // its first.
@@ -391,7 +449,9 @@ fn crud(path: &str, spec: &Spec) -> Crud {
     }
     uses.sort();
     uses.dedup();
+    models.extend(references.iter().map(|reference| reference.model.clone()));
     models.sort();
+    models.dedup();
     let file = spec.file();
     let lower = file.replace('_', " ");
     let lower_list = spec.table.replace('_', " ");
@@ -412,6 +472,8 @@ fn crud(path: &str, spec: &Spec) -> Crud {
         },
         searched: (!searched.is_empty()).then(|| searched.join(" | ")),
         fields,
+        scoped: references.iter().any(|reference| reference.owner.is_some()),
+        references,
         table: spec.table.clone(),
         file,
     }
@@ -427,8 +489,9 @@ fn capitalized(text: &str) -> String {
         .unwrap_or_default()
 }
 
-/// The field `name` of `spec` as a form posts it and a page shows it.
-fn input(spec: &Spec, name: &str, field: &Field) -> Input {
+/// The field `name` of `spec` as a form posts it and a page shows it, with
+/// the `reference` it is when it is one.
+fn input(spec: &Spec, name: &str, field: &Field, reference: Option<&Reference>) -> Input {
     // A checkbox always answers: ticked, or left out and so false.
     let answered = field.ty == Type::Bool;
     let required = !field.optional && !answered;
@@ -469,8 +532,18 @@ fn input(spec: &Spec, name: &str, field: &Field) -> Input {
             extra.extend(values(field.values.as_deref().unwrap_or_default()));
             entity::enum_name(spec, name)
         }
-        // `problems` refuses these before a plan is made.
-        Type::Datetime | Type::Reference | Type::Json => "String".to_owned(),
+        // The type reads a moment with its offset, and refuses any other.
+        Type::Datetime => "Timestamp".to_owned(),
+        Type::Reference => {
+            rules.push(format!("label = \"{}\"", name.replace('_', " ")));
+            if let Some(reference) = reference {
+                extra.push(format!("relation: '{}',", reference.relation));
+                extra.push(format!("shows: '{}',", reference.shows));
+            }
+            "u64".to_owned()
+        }
+        // `problems` refuses one before a plan is made.
+        Type::Json => "serde_json::Value".to_owned(),
     };
     let mut attributes = Vec::new();
     if answered {
@@ -480,7 +553,7 @@ fn input(spec: &Spec, name: &str, field: &Field) -> Input {
         attributes.push(format!("#[validate({})]", rules.join(", ")));
     }
     Input {
-        name: name.to_owned(),
+        name: field.column(name),
         label: capitalized(&name.replace('_', " ")),
         ty: field.ty.name(),
         required,

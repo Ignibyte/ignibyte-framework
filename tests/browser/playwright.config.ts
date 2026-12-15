@@ -41,6 +41,9 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: `http://${ADDR}`,
+    // Not UTC, the server's: a moment shown or posted without its conversion
+    // then differs from the one a spec typed.
+    timezoneId: 'America/Chicago',
     screenshot: 'only-on-failure',
     trace: 'off',
   },

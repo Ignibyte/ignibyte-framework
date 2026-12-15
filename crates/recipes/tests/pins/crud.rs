@@ -105,9 +105,42 @@ fn make_crud_refuses_an_entity_with_no_owner_and_names_each_field_it_cannot_take
         &["make:crud", "Sample"],
         &[
             "entities/sample.entity.toml: it has no `owner`",
-            "field `sent_at` is a `datetime`",
-            "field `note` is a `reference`",
             "field `data` is a `json`",
+        ],
+    )
+}
+
+#[test]
+fn make_crud_refuses_a_reference_whose_choices_have_no_name() -> Result<(), String> {
+    let app = support::scratch("crud-choices", &golden())?;
+    let owner = ["--field", "owner:reference:User", "--owner", "owner"];
+    let entity = |arguments: &[&str]| {
+        let mut all = vec!["make:entity"];
+        all.extend(arguments);
+        support::done(&app, &all)
+    };
+    entity(&[
+        "Day",
+        "--field",
+        "on:date",
+        "--field",
+        "note:string:optional",
+    ])?;
+    let mut meeting = vec![
+        "Meeting",
+        "--field",
+        "day:reference:Day",
+        "--field",
+        "guest:reference:User",
+    ];
+    meeting.extend(owner);
+    entity(&meeting)?;
+    support::refused(
+        &app,
+        &["make:crud", "Meeting"],
+        &[
+            "field `day` is a `reference`, which a crud cannot take",
+            "field `guest` is a `reference`, which a crud cannot take",
         ],
     )
 }
@@ -236,18 +269,16 @@ fn a_seam_the_app_edited_is_left_as_it_is() -> Result<(), String> {
 
 #[test]
 fn regenerate_refuses_a_field_its_crud_cannot_take() -> Result<(), String> {
-    let app = support::scratch("crud-datetime", &golden())?;
+    let app = support::scratch("crud-json", &golden())?;
     support::edit(
         &app,
         "entities/note.entity.toml",
         "body = { type = \"text\" }\n",
-        "body = { type = \"text\" }\nread_at = { type = \"datetime\", optional = true }\n",
+        "body = { type = \"text\" }\nextra = { type = \"json\", optional = true }\n",
     )?;
     support::refused(
         &app,
         &["regenerate", "--at", "2026_12_14_140000"],
-        &[
-            "entities/note.entity.toml: field `read_at` is a `datetime`, which a crud cannot take yet",
-        ],
+        &["entities/note.entity.toml: field `extra` is a `json`, which a crud cannot take"],
     )
 }

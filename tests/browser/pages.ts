@@ -66,6 +66,18 @@ async function book(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/books\/\d+$/);
 }
 
+/** Lends the one book, with both moments, through the form, and lands on the loan's page. */
+async function loan(page: Page): Promise<void> {
+  await book(page);
+  await page.goto('/loans/create');
+  await page.getByLabel('Borrower').fill('Grace');
+  await page.getByLabel('Book').selectOption({ label: 'Emma' });
+  await page.getByLabel('Due at').fill('2027-01-15T09:30');
+  await page.getByLabel('Returned at').fill('2027-01-12T18:05');
+  await page.getByRole('button', { name: 'Create loan' }).click();
+  await expect(page).toHaveURL(/\/loans\/\d+$/);
+}
+
 export const KINDS: readonly Kind[] = [
   { name: 'home', component: 'Welcome', open: async (page) => void (await page.goto('/')) },
   { name: 'not-found', component: 'Error', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
@@ -182,6 +194,41 @@ export const KINDS: readonly Kind[] = [
       await book(page);
       await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
       await expect(page.getByLabel('Title')).toHaveValue('Emma');
+    },
+  },
+  {
+    name: 'list-reference', component: 'loans/Index',
+    open: async (page) => {
+      await loan(page);
+      await page.goto('/loans');
+      await expect(page.getByRole('link', { name: 'Grace' })).toBeVisible();
+    },
+  },
+  {
+    name: 'create-reference', component: 'loans/Create',
+    open: async (page) => {
+      await book(page);
+      await page.goto('/loans/create');
+      await expect(page.getByLabel('Book')).toHaveValue('');
+    },
+  },
+  { name: 'show-reference', component: 'loans/Show', open: loan },
+  {
+    name: 'edit-reference', component: 'loans/Edit',
+    open: async (page) => {
+      await loan(page);
+      await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Due at')).toHaveValue('2027-01-15T09:30');
+    },
+  },
+  {
+    name: 'delete-refused', component: 'books/Show',
+    open: async (page) => {
+      await loan(page);
+      await page.goto('/books');
+      await page.getByRole('link', { name: 'Emma' }).click();
+      await page.locator('[data-region="actions"]').getByRole('button', { name: 'Delete' }).click();
+      await expect(page.locator('[data-region="actions"]').getByRole('alert')).toBeVisible();
     },
   },
 ];
