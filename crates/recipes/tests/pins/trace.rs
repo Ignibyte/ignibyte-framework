@@ -74,6 +74,46 @@ fn a_deleted_capability_is_named_by_what_it_used() -> Result<(), String> {
 }
 
 #[test]
+fn a_spec_that_proves_nothing_is_named() -> Result<(), String> {
+    let spec = "tests/product/finish-task/from-the-list.spec.ts";
+    // The text replaced, what replaces it, and the reason.
+    let cases = [
+        (
+            "async ({ page }) => page.getByText('Delete').click()",
+            "unwritten",
+            "a step is not written",
+        ),
+        (
+            "async ({ page }) => page.getByText('Delete').click()",
+            "async () => {\n            // Later.\n        }",
+            "a step does nothing",
+        ),
+        (
+            "expect(page.getByText('Call home')).toHaveCount(0)",
+            "page.reload()",
+            "its outcome expects nothing",
+        ),
+        (
+            "scenario('finish-task/from-the-list'",
+            "scenario('finish-task/another'",
+            "it does not call `scenario('finish-task/from-the-list', …)`",
+        ),
+    ];
+    for (from, to, reason) in cases {
+        let app = told("trace-unproved")?;
+        support::edit(&app, spec, from, to)?;
+        support::refused(&app, &["trace"], &[&format!("unproved {spec}: {reason}")])?;
+    }
+    let app = told("trace-no-spec")?;
+    fs::remove_file(app.join(spec)).map_err(|error| format!("{spec}: {error}"))?;
+    support::refused(
+        &app,
+        &["trace"],
+        &[&format!("unproved {spec}: it is missing")],
+    )
+}
+
+#[test]
 fn each_planted_difference_is_named() -> Result<(), String> {
     let finish = "product/capabilities/finish-task.toml";
     // The file, the text replaced, what replaces it, and the finding.

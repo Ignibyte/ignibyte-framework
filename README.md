@@ -107,6 +107,13 @@ that no capability uses, unless `product/product.toml` lists it as
 does not have, and for a rule no scenario shows. `ignibyte check` runs it,
 so an app with no model is red. The trial's model is `trial/product/`.
 
+Each scenario is a browser spec in the app, `tests/product/<capability>/<scenario>.spec.ts`,
+written once with the model's step names for the app to fill in. The names
+are typed from the model, so a spec that falls behind does not compile, and
+the trace is red for a step nobody wrote. `ignibyte scenarios` builds the
+app, empties the database `SCENARIO_DATABASE_URL` names (never the app's
+own) and runs them all; `ignibyte check` ends with it.
+
 
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the

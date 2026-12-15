@@ -22,6 +22,7 @@ use crate::module;
 use crate::page;
 use crate::part;
 use crate::product;
+use crate::scenarios;
 use crate::shell;
 use crate::surface;
 use crate::trace;
@@ -80,11 +81,14 @@ fn command() -> Result<Command, Error> {
     }
     Ok(command
         .subcommand(Command::new("check").about(
-            "Run the app's gate: what is generated, the detectors, the surface, the product model, and the app's own format, lints and types",
+            "Run the app's gate: what is generated, the detectors, the surface, the product model, the app's own format, lints and types, and the scenarios",
         ))
         .subcommand(surface_command())
         .subcommand(Command::new("trace").about(
             "Hold the product model in `product/` to the app's surface, both ways",
+        ))
+        .subcommand(Command::new("scenarios").about(
+            "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
         .subcommand(find_command())
         .subcommand(regenerate_command()))
@@ -282,6 +286,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
         "trace" => trace::run(&root),
+        "scenarios" => scenarios::run(&root),
         "new" => {
             let arguments = app::Arguments {
                 name: given.required("name"),

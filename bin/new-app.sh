@@ -43,6 +43,9 @@ rm -rf "$home"
 mkdir -p "$home"
 export CARGO_TARGET_DIR="$root/target/new-app-target"
 export npm_config_prefer_offline=true
+# The app's scenarios run on a database of this project's own container.
+SCENARIO_DATABASE_URL=$(bash "$root/bin/trial.sh" url ignibyte_new_app)
+export SCENARIO_DATABASE_URL
 
 "$ignibyte" new shop --root "$home" --starter "$starter"
 cd "$home/shop"
@@ -116,7 +119,7 @@ crud() {
     "$ignibyte" make:capability "$1" --about "Keep them in order." --use "entity:$2" \
         --use "page:$3/Index" --use "page:$3/Create" --use "page:$3/Show" --use "page:$3/Edit" \
         --use "route:DELETE /$3/{id}" --rule own-rows \
-        --starts "/$3" --step "add one" --outcome "it is listed"
+        --starts "/$3" --step "look at it" --outcome "it says there is none yet"
 }
 crud send-invoice Invoice invoices
 crud set-reminder Reminder reminders
@@ -128,6 +131,31 @@ crud read-news News news
     --use page:Unpaid --use page:Upcoming --use page:Contact --use page:Pause \
     --use command:month:close --use job:ChargeInvoice \
     --starts / --step "sign in" --outcome "the account page has the name"
+red "a scenario nobody wrote" "unproved tests/product/run-shop/from-home.spec.ts: a step is not written"
+# prove <capability> <scenario> <starts> <step> <outcome>: the spec's three
+# `unwritten`s, in order, written as these bodies.
+prove() {
+    python3 - "$@" <<'PY'
+import sys
+capability, scenario, *bodies = sys.argv[1:]
+path = f"tests/product/{capability}/{scenario}.spec.ts"
+text = open(path).read()
+for body in bodies:
+    text = text.replace(", unwritten]", f", async ({{ page }}) => {{\n{body}\n}}]", 1)
+text = text.replace("import { scenario, unwritten } from '../scenario';", "import { expect } from '@playwright/test';\n\nimport { createUser, signIn } from '../app';\nimport { scenario } from '../scenario';")
+text = text.replace("Write what each step does in place of `unwritten`; the names are the model's.", "")
+open(path, "w").write(text)
+PY
+}
+for pair in send-invoice:invoices set-reminder:reminders take-payment:payments read-news:news; do
+    table=${pair#*:}
+    prove "${pair%%:*}" "${pair%%:*}" \
+        "await signIn(page, createUser('Ada'));" "await page.goto('/$table');" \
+        "await expect(page.locator('[data-slot=\"empty-state\"]')).toContainText('yet.');"
+done
+prove run-shop from-home "await page.goto('/');" "await signIn(page, createUser('Ada'));" \
+    "await expect(page.locator('[data-region=\"main\"]')).toContainText('Ada');"
+npx --no-install vp check --fix >/dev/null
 "$ignibyte" make:rule own-rows --says "A clerk sees their own rows." \
     --held-by scenario:send-invoice/send-invoice
 "$ignibyte" surface
@@ -150,6 +178,16 @@ red "a capability deleted" "untold entity:News:"
 mv "$home/read-news.toml" product/capabilities/
 "$ignibyte" surface
 "$ignibyte" trace
+
+# A scenario that no longer holds.
+sed -i.bak "s/toContainText('Ada')/toContainText('Grace')/" tests/product/run-shop/from-home.spec.ts
+echo "=== planted: an outcome that is false ==="
+if output=$("$ignibyte" scenarios 2>&1); then
+    echo "new-app: the scenarios passed a false outcome" >&2
+    exit 1
+fi
+printf '%s\n' "$output" | sed -n 's/^  \([0-9]* \(passed\|failed\)\)/\1/p'
+mv tests/product/run-shop/from-home.spec.ts.bak tests/product/run-shop/from-home.spec.ts
 
 # What the app has and what makes one, from the surface just written.
 "$ignibyte" find invoice --kind entity

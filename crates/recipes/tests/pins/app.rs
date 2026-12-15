@@ -10,7 +10,7 @@ use crate::support;
 
 /// The files the recipe edits and the one it writes, which its golden
 /// holds.
-const EDITED: [&str; 7] = [
+const EDITED: [&str; 8] = [
     ".env.example",
     "AGENTS.md",
     "Cargo.toml",
@@ -18,6 +18,7 @@ const EDITED: [&str; 7] = [
     "resources/js/app.tsx",
     "resources/views/app.html",
     "rust-toolchain.toml",
+    "tsconfig.json",
 ];
 
 /// A folder named `name` with a starter in `starter/`.

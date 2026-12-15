@@ -720,27 +720,11 @@ fn bound(precision: u32, scale: u32) -> Option<String> {
 /// form opens with.
 fn default(field: &Field) -> Option<String> {
     match &field.default {
-        Some(toml::Value::String(text)) => Some(format!("default: {},", literal(text))),
+        Some(toml::Value::String(text)) => Some(format!("default: {},", rules::literal(text))),
         Some(toml::Value::Integer(number)) => Some(format!("default: {number},")),
         Some(toml::Value::Boolean(flag)) => Some(format!("default: {flag},")),
         _ => None,
     }
-}
-
-/// `text` as a TypeScript string, in the quotes the app's formatter would
-/// give it: single ones, unless double ones need fewer escapes.
-fn literal(text: &str) -> String {
-    let count = |mark: char| text.matches(mark).count();
-    let mark = if count('\'') > count('"') { '"' } else { '\'' };
-    let mut out = String::from(mark);
-    for c in text.chars() {
-        if c == mark || c == '\\' {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push(mark);
-    out
 }
 
 /// The `values` property of an enum's field, as the app's formatter lays it

@@ -58,7 +58,7 @@ ddev container. This project's own is the docker container
 `ignibyte_framework-db-data`), managed only by `bin/db.sh` (`just db-up`,
 `db-down`, `db-psql`). Its databases start with `ignibyte_`:
 `ignibyte_trial` for `just trial-serve`, and `ignibyte_trial_gate`, which
-the browser lane empties and migrates on every run. Both belong to the
+the scenarios and browser lanes each empty and migrate on every run. Both belong to the
 role `ignibyte_trial`, and `PUBLIC` may not connect to either. The
 passwords are generated on this machine into `var/db/` (ignored by git,
 mode 600); `trial/.env` holds the trial's URL and app key, also ignored.
@@ -123,7 +123,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   the trial's routes, commands or pages; `just surface` rewrites it)
   and `trace` (`ignibyte trace` on the trial: red when a page, route,
   entity, job or command is told by no capability of `trial/product/`, or
-  the model tells what the trial has not).
+  the model tells what the trial has not, or a scenario's spec proves
+  nothing).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
   census: a page with a layout has each required region of it exactly once,
   and no other. The regions are in `trial/resources/js/layouts/regions.ts`,
@@ -132,11 +133,12 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
-  oxlint, the formatter, type-aware), and with `--diff` two more: `app`
+  oxlint, the formatter, type-aware), and with `--diff` three more: `app`
   (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
   `ignibyte check` green, then a hand-written model and service refused; the starter is
-  kept in `var/starter/`, the build in `target/new-app-target`) and
-  `browser`: the
+  kept in `var/starter/`, the build in `target/new-app-target`; its scenarios run on
+  `ignibyte_new_app`), `scenarios` (`bin/trial.sh scenarios`: the trial's
+  product scenarios on `ignibyte_trial_gate`) and `browser`: the
   trial built (`bin/trial.sh build`), `ignibyte_trial_gate` emptied and
   migrated, then `tests/browser/`'s Playwright suite on 8094. The browser
   lane needs the database container up, and refuses any machine but this
@@ -178,7 +180,7 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types` and `lint`, each run to
+  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint` and `scenarios`, each run to
   its end with a `check-result:` line. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
 - `ignibyte make:module <Name>` makes a module: a Laravel package in
@@ -250,6 +252,18 @@ directory, or on `--root <dir>`.
   no capability uses is an `[[untold]]` of `product/product.toml`, with a
   reason. So a new page, route, entity, job or command needs a capability,
   then `just surface`.
+- Each `[[scenario]]` is a seam, `tests/product/<capability>/<id>.spec.ts`:
+  its start, its steps and its outcome by the model's names, each
+  `unwritten` until someone writes what it does. Add a scenario in the
+  capability's file, `ignibyte regenerate`, then write the spec; rename a
+  step in both. The rest of `tests/product/` is generated: `app.ts` has
+  `createUser`, `signIn` and `run` (a command of the app's), and
+  `guard.ts` `expectAnswer` for an error answer a step asks for. No line of
+  a scenario is over 90 characters.
+- `ignibyte scenarios` builds the app, empties and migrates the database
+  `SCENARIO_DATABASE_URL` names (the environment's or `.env`'s; refused when
+  it has the name of `DATABASE_URL`'s), and runs the specs on a free port.
+  On the trial: `bash bin/trial.sh scenarios`.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
@@ -316,7 +330,7 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`,
-  `src/{crud,lists,forms,services,jobs,notifications}/` or
+  `src/{crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. The lint holds a page to
   the page rules: imports only from `@inertiajs/react`,

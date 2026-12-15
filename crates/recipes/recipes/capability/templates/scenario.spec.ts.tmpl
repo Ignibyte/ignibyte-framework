@@ -1,0 +1,12 @@
+// The scenario `{{ scenario }}` of `product/capabilities/{{ capability }}.toml`. This file is the app's: it was
+// written once. Write what each step does in place of `unwritten`; the names are the model's.
+
+import { scenario, unwritten } from '../scenario';
+
+scenario('{{ capability }}/{{ scenario }}', {
+    starts: [{{ starts }}, unwritten],
+{% for line in steps %}
+{{ line }}
+{% endfor %}
+    outcome: [{{ outcome }}, unwritten],
+});

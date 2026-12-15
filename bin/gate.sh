@@ -143,6 +143,13 @@ lane_trace() { cargo run --quiet --locked -p ignibyte-recipes -- trace --root tr
 # `ignibyte check`, then a hand-written model refused (bin/new-app.sh).
 lane_app() { bash bin/new-app.sh; }
 
+# The trial's scenarios, one browser spec each (`trial/tests/product/`), on
+# ignibyte_trial_gate: what the product model promises, run.
+lane_scenarios() {
+    cargo build --quiet --locked -p ignibyte-recipes || return 1
+    bash bin/trial.sh scenarios
+}
+
 # The trial app's frontend (trial/, Laravel's starter): its own type check
 # and its own `vp check` (oxlint, the formatter, type-aware), then the
 # browser suite's types.
@@ -206,13 +213,15 @@ if [ -f trial/package.json ]; then
     lane lint lane_lint
     if [ "$mode" = --diff ]; then
         lane app lane_app
+        lane scenarios lane_scenarios
         lane browser lane_browser
     else
         skip app "(--fast)"
+        skip scenarios "(--fast)"
         skip browser "(--fast)"
     fi
 else
-    for name in tsc lint app browser; do skip "$name" "(no trial app yet)"; done
+    for name in tsc lint app scenarios browser; do skip "$name" "(no trial app yet)"; done
 fi
 
 if [ "$mode" = --fast ]; then

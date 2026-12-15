@@ -349,7 +349,7 @@ fn handled(root: &Path, handler: &str, modules: &[String]) -> Option<String> {
 
 /// The app's binary where cargo builds it, `<target>/debug/<name>`: the
 /// folder `CARGO_TARGET_DIR` names, or the app's own `target/`.
-fn built(root: &Path) -> Result<String, Error> {
+pub(crate) fn built(root: &Path) -> Result<String, Error> {
     let manifest = engine::read(&root.join("Cargo.toml"))?.unwrap_or_default();
     let name = toml::from_str::<toml::Value>(&manifest)
         .ok()

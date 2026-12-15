@@ -115,9 +115,71 @@ fn a_product_is_refused_for_what_it_does_not_say() -> Result<(), String> {
 }
 
 #[test]
+fn a_product_is_refused_without_the_package_its_scenarios_run_on() -> Result<(), String> {
+    let app = support::scratch("product-package", &support::seed())?;
+    support::edit(&app, "package.json", "@playwright/test", "playwright")?;
+    support::refused(
+        &app,
+        &["make:product", "--promise", "x", "--audience", "y"],
+        &["lacks `@playwright/test`, which the recipe `product` imports"],
+    )
+}
+
+#[test]
+fn the_scenarios_are_refused_a_database_that_is_not_their_own() -> Result<(), String> {
+    let app = support::scratch("scenarios-refused", &golden())?;
+    support::refused(
+        &app,
+        &["scenarios"],
+        &["`SCENARIO_DATABASE_URL` is not set"],
+    )?;
+    let own = "postgres://clerk:hidden@127.0.0.1/shop";
+    let settings = format!("DATABASE_URL=\"{own}\"\nSCENARIO_DATABASE_URL={own}?sslmode=disable\n");
+    fs::write(app.join(".env"), settings).map_err(|error| format!(".env: {error}"))?;
+    support::refused(
+        &app,
+        &["scenarios"],
+        &["names the database `shop`, which is the app's own"],
+    )?;
+    let said = support::run(&app, &["scenarios"])?.stderr;
+    if said.contains("hidden") {
+        Err(format!("the refusal prints the URL's password: {said}"))
+    } else {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_scenario_added_to_a_capability_gets_its_spec_once() -> Result<(), String> {
+    let app = support::scratch("scenario-added", &golden())?;
+    let spec = "tests/product/send-digest/nothing-left.spec.ts";
+    let file = app.join("product/capabilities/send-digest.toml");
+    let held = fs::read_to_string(&file).map_err(|error| error.to_string())?;
+    let added = "\n[[scenario]]\nid = \"nothing-left\"\nkind = \"edge\"\nstarts = \"no task is \
+                 open\"\nsteps = [\"run digests:send\"]\noutcome = \"the user has no mail\"\n";
+    fs::write(&file, held + added).map_err(|error| error.to_string())?;
+    let first = support::done(&app, &["regenerate"])?.stdout;
+    let text = fs::read_to_string(app.join(spec)).map_err(|error| format!("{spec}: {error}"))?;
+    fs::write(app.join(spec), "// The app's.\n").map_err(|error| error.to_string())?;
+    support::done(&app, &["regenerate"])?;
+    let kept = fs::read_to_string(app.join(spec)).map_err(|error| error.to_string())?;
+    let wrote = first.contains(&format!("wrote {spec} (seam)"))
+        && first.contains("wrote tests/product/scenarios.ts")
+        && text.contains("['no task is open', unwritten]");
+    if wrote && kept == "// The app's.\n" {
+        Ok(())
+    } else {
+        Err(format!(
+            "the spec must be written once, and then kept: {first}{text}{kept}"
+        ))
+    }
+}
+
+#[test]
 fn a_capability_is_refused_for_what_it_lacks() -> Result<(), String> {
     let app = support::scratch("capability-refused", &golden())?;
-    let cases: [(&[&str], &[&str]); 4] = [
+    let long = "x".repeat(91);
+    let cases: [(&[&str], &[&str]); 5] = [
         (
             &["make:capability", "Tasks", "--use", "tasks"],
             &[
@@ -133,6 +195,10 @@ fn a_capability_is_refused_for_what_it_lacks() -> Result<(), String> {
         (
             &["make:capability", "add-task", "--about", "x"],
             &["a capability needs `uses`"],
+        ),
+        (
+            &["make:capability", "add-task", "--step", &long],
+            &["needs `steps`, each one line of at most 90 characters"],
         ),
         (
             &["make:capability", "add-task", "--actor", "robot"],

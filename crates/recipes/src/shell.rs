@@ -100,7 +100,7 @@ pub(crate) fn command(root: &Path) -> Result<Option<(&'static str, String)>, Err
 
 /// Refuses unless the app's `package.json` lists every package the recipe's
 /// files import.
-fn packages(root: &Path, recipe: &Recipe) -> Result<(), Error> {
+pub(crate) fn packages(root: &Path, recipe: &Recipe) -> Result<(), Error> {
     let text = engine::read(&root.join(PACKAGES))?.unwrap_or_default();
     let listed: serde_json::Value = serde_json::from_str(&text)
         .map_err(|error| Error::Refused(format!("`{PACKAGES}` is not read: {error}")))?;
@@ -108,10 +108,12 @@ fn packages(root: &Path, recipe: &Recipe) -> Result<(), Error> {
         .packages
         .iter()
         .filter(|name| {
-            listed
-                .get("dependencies")
-                .and_then(|all| all.get(name.as_str()))
-                .is_none()
+            !["dependencies", "devDependencies"].iter().any(|key| {
+                listed
+                    .get(key)
+                    .and_then(|all| all.get(name.as_str()))
+                    .is_some()
+            })
         })
         .map(String::as_str)
         .collect();
@@ -119,12 +121,13 @@ fn packages(root: &Path, recipe: &Recipe) -> Result<(), Error> {
         return Ok(());
     }
     Err(Error::Refused(format!(
-        "`{PACKAGES}` lacks {}, which the library imports; run `npm install {}` first",
+        "`{PACKAGES}` lacks {}, which the recipe `{}` imports; run `npm install {}` first",
         missing
             .iter()
             .map(|name| format!("`{name}`"))
             .collect::<Vec<_>>()
             .join(", "),
+        recipe.id,
         missing.join(" ")
     )))
 }

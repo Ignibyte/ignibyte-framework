@@ -14,6 +14,8 @@ use crate::entity;
 use crate::error::Error;
 use crate::record::{self, Record};
 use crate::render;
+use crate::scenarios;
+use crate::shell;
 use crate::surface::Item;
 
 /// The file that says what the product is for.
@@ -118,11 +120,11 @@ pub(crate) struct Scenario {
     /// What it shows.
     kind: Case,
     /// Where it starts: a path, or a state of the app.
-    starts: String,
+    pub(crate) starts: String,
     /// What is done, in order.
-    steps: Vec<String>,
+    pub(crate) steps: Vec<String>,
     /// What is then true.
-    outcome: String,
+    pub(crate) outcome: String,
 }
 
 /// What a scenario shows.
@@ -198,6 +200,11 @@ pub(crate) struct CapabilityArguments<'given> {
 /// Whether `text` is one line that says something.
 fn says(text: &str) -> bool {
     !text.trim().is_empty() && !text.chars().any(char::is_control)
+}
+
+/// Whether `text` is one line a scenario may have.
+fn fits(text: &str) -> bool {
+    says(text) && text.chars().count() <= scenarios::LINE
 }
 
 /// Whether `text` is words of lower-case letters and digits joined by `-`,
@@ -319,13 +326,18 @@ impl Scenario {
             ));
         }
         for (key, text) in [("starts", &self.starts), ("outcome", &self.outcome)] {
-            if !says(text) {
-                out.push(format!("the scenario `{id}` needs `{key}`, one line"));
+            if !fits(text) {
+                out.push(format!(
+                    "the scenario `{id}` needs `{key}`, one line of at most {} characters",
+                    scenarios::LINE
+                ));
             }
         }
-        if self.steps.is_empty() || !self.steps.iter().all(|step| says(step)) {
+        if self.steps.is_empty() || !self.steps.iter().all(|step| fits(step)) {
             out.push(format!(
-                "the scenario `{id}` needs `steps`, each one line saying what is done"
+                "the scenario `{id}` needs `steps`, each one line of at most {} characters \
+                 saying what is done",
+                scenarios::LINE
             ));
         }
         out
@@ -449,7 +461,7 @@ impl Rule {
 /// # Errors
 ///
 /// [`Error::Specs`] when the product is refused, [`Error::Refused`] when the
-/// app has one, and what [`engine::apply`] returns.
+/// app has one or lacks the package that runs its scenarios, and what [`engine::apply`] returns.
 pub(crate) fn product(
     root: &Path,
     given: &ProductArguments<'_>,
@@ -467,8 +479,10 @@ pub(crate) fn product(
             .to_vec(),
     };
     refuse(product.problems())?;
-    let plan = [planned("product", "", product.text())?];
+    shell::packages(root, &catalog::recipe("product")?)?;
+    let mut plan = vec![planned("product", "", product.text())?];
     record::absent(root, "make:product", &plan)?;
+    plan.extend(scenarios::planned(&[])?);
     engine::apply(root, &plan, mode)
 }
 
@@ -504,8 +518,18 @@ pub(crate) fn capability(
         }],
     };
     refuse(capability.problems())?;
-    let text = capability.text();
-    make(root, "capability", given.name, text, mode)
+    let seam = planned("capability", given.name, capability.text())?;
+    let mut all = record::load(root, CAPABILITIES, SUFFIX)?;
+    all.push((seam.path.clone(), capability));
+    all.sort_by(|(left, _), (right, _)| left.cmp(right));
+    make(
+        root,
+        "capability",
+        given.name,
+        seam,
+        scenarios::planned(&all)?,
+        mode,
+    )
 }
 
 /// `ignibyte make:rule`: the rule `name`, which says `says` and is shown by
@@ -527,7 +551,8 @@ pub(crate) fn rule(
         held_by: held_by.to_owned(),
     };
     refuse(rule.problems())?;
-    make(root, "rule", name, rule.text(), mode)
+    let seam = planned("rule", name, rule.text())?;
+    make(root, "rule", name, seam, Vec::new(), mode)
 }
 
 /// Refuses when `problems` has a line.
@@ -539,14 +564,22 @@ fn refuse(problems: Vec<String>) -> Result<(), Error> {
     }
 }
 
-/// Writes the capability or the rule `name`, as `id` says, whose file holds
-/// `text`.
-fn make(root: &Path, id: &str, name: &str, text: String, mode: Mode) -> Result<Vec<String>, Error> {
+/// Writes `seam`, the file the recipe `id` writes for `name`, and what
+/// follows from it.
+fn make(
+    root: &Path,
+    id: &str,
+    name: &str,
+    seam: Planned,
+    rest: Vec<Planned>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
     if read(root)?.is_none() {
         return Err(missing());
     }
-    let plan = [planned(id, name, text)?];
+    let mut plan = vec![seam];
     record::absent(root, &format!("make:{id} {name}"), &plan)?;
+    plan.extend(rest);
     engine::apply(root, &plan, mode)
 }
 
@@ -607,23 +640,26 @@ pub(crate) fn model(root: &Path) -> Result<Model, Error> {
     })
 }
 
-/// What the recipes have written of the app's model, every file a seam;
-/// nothing in an app that has none.
+/// What `regenerate` writes for the app's model: its files, the runner of
+/// its scenarios and their specs; nothing in an app that has none.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming each file that is refused.
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
-    let mut out = Vec::new();
-    if let Some(product) = read(root)? {
-        out.push(planned("product", "", product.text())?);
-    }
-    for (_, one) in record::load::<Capability>(root, CAPABILITIES, SUFFIX)? {
+    let Some(product) = read(root)? else {
+        return Ok(Vec::new());
+    };
+    let capabilities: Vec<(String, Capability)> = record::load(root, CAPABILITIES, SUFFIX)?;
+    let rules: Vec<(String, Rule)> = record::load(root, RULES, SUFFIX)?;
+    let mut out = vec![planned("product", "", product.text())?];
+    for (_, one) in &capabilities {
         out.push(planned("capability", &one.name, one.text())?);
     }
-    for (_, one) in record::load::<Rule>(root, RULES, SUFFIX)? {
+    for (_, one) in &rules {
         out.push(planned("rule", &one.name, one.text())?);
     }
+    out.extend(scenarios::planned(&capabilities)?);
     Ok(out)
 }
 

@@ -8,12 +8,13 @@
 
 use std::env;
 use std::path::Path;
-use std::process::Command;
 
 use crate::engine::Mode;
 use crate::entity::{self, Drops};
 use crate::error::Error;
+use crate::scenarios;
 use crate::surface;
+use crate::tool;
 use crate::trace;
 
 /// The detectors' binary, without the platform's suffix.
@@ -90,6 +91,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));
     }
+    judge("scenarios", &|| scenarios::run(root));
     if red.is_empty() {
         Ok(vec![format!("ignibyte check: green ({count} passed)")])
     } else {
@@ -97,17 +99,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     }
 }
 
-/// Runs `program` in the app, its output to this process's.
+/// Runs `program` in the app; it says what it has to say itself.
 fn ran(root: &Path, program: &str, arguments: &[&str]) -> Result<Vec<String>, Error> {
-    let command = format!("{program} {}", arguments.join(" "));
-    let status = Command::new(program)
-        .args(arguments)
-        .current_dir(root)
-        .status()
-        .map_err(|error| Error::Refused(format!("`{command}` cannot be run: {error}")))?;
-    if status.success() {
-        Ok(Vec::new())
-    } else {
-        Err(Error::Refused(format!("`{command}` failed ({status})")))
-    }
+    tool::run(root, program, arguments, &[]).map(|()| Vec::new())
 }

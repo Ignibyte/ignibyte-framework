@@ -147,7 +147,7 @@
 {"kind":"capability","name":"open-home","about":"See what the app is before signing in.","uses":["page:Welcome"],"path":"product/capabilities/open-home.toml"}
 {"kind":"capability","name":"open-session","about":"Sign in, see whose account it is, and sign out.","uses":["page:auth/SignIn","page:Account","route:POST /sign-out"],"path":"product/capabilities/open-session.toml"}
 {"kind":"capability","name":"read-reports","about":"Open the reports.","uses":["page:Reports"],"path":"product/capabilities/read-reports.toml"}
-{"kind":"capability","name":"see-open-tasks","about":"See what is left to do, and nothing else.","uses":["page:OpenTasks"],"path":"product/capabilities/see-open-tasks.toml"}
+{"kind":"capability","name":"see-open-tasks","about":"See the tasks by when they are due, and narrow them to what is left.","uses":["page:OpenTasks"],"path":"product/capabilities/see-open-tasks.toml"}
 {"kind":"capability","name":"track-tasks","about":"Note what there is to do, by when and how much it matters.","uses":["entity:Task","page:tasks/Index","page:tasks/Create","page:tasks/Show","page:tasks/Edit","route:DELETE /tasks/{id}"],"path":"product/capabilities/track-tasks.toml"}
 {"kind":"rule","name":"lent-books","about":"A book that is lent is not deleted.","path":"product/rules/lent-books.toml"}
 {"kind":"rule","name":"own-rows","about":"A user sees and changes only their own rows.","path":"product/rules/own-rows.toml"}

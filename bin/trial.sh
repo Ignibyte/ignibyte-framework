@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# bin/trial.sh setup | serve | build | binary | gate-db — the trial app (trial/).
+# bin/trial.sh setup | serve | build | binary | gate-db | scenarios — the trial app (trial/).
 # =============================================================================
 # - setup: the role ignibyte_trial and its two databases in this project's
 #   container (bin/db.sh), each with PUBLIC's CONNECT revoked; trial/.env
@@ -13,6 +13,10 @@
 #   exec, so the caller's PID is the server's: stop it with kill -TERM.
 # - gate-db: ignibyte_trial_gate dropped to empty and migrated, for the
 #   browser lane.
+# - scenarios: the product's scenarios (`ignibyte scenarios`, which must be
+#   built) on ignibyte_trial_gate, which it empties.
+# - url <database>: the URL of one of this project's databases, made when it
+#   is missing; bin/new-app.sh's app has its own.
 #
 # The role's password is generated into var/db/ignibyte_trial.password
 # (mode 600, ignored by git); trial/.env is ignored too.
@@ -104,8 +108,24 @@ case "${1:-}" in
         databases
         (cd "$trial" && DATABASE_URL=$(url ignibyte_trial_gate) "$binary" migrate:fresh --force)
         ;;
+    scenarios)
+        databases
+        cd "$trial"
+        SCENARIO_DATABASE_URL=$(url ignibyte_trial_gate) exec "$root/target/debug/ignibyte" scenarios
+        ;;
+    url)
+        case "${2:-}" in
+            ignibyte_[a-z_]*) ;;
+            *) echo "trial: a database's name starts with ignibyte_" >&2; exit 2 ;;
+        esac
+        bash "$root/bin/db.sh" psql -q >/dev/null <<SQL
+SELECT 'CREATE DATABASE $2 OWNER $role' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$2')\gexec
+REVOKE CONNECT, TEMPORARY ON DATABASE $2 FROM PUBLIC;
+SQL
+        url "$2"
+        ;;
     *)
-        echo "usage: bin/trial.sh setup | build | binary | serve | gate-db" >&2
+        echo "usage: bin/trial.sh setup | build | binary | serve | gate-db | scenarios | url <database>" >&2
         exit 2
         ;;
 esac

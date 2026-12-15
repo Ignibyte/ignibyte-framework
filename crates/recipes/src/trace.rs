@@ -1,6 +1,7 @@
 //! `ignibyte trace`: the product model held to the app's committed surface,
 //! both ways. What the app has and the model does not tell is named, and so
-//! is what the model tells and the app does not have.
+//! is what the model tells and the app does not have, and a scenario whose spec
+//! proves nothing.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -9,6 +10,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::product::{self, KINDS, Model};
+use crate::scenarios;
 use crate::surface;
 use crate::wiki;
 
@@ -41,6 +43,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     let mut faults = unbuilt(&model, &things);
     faults.extend(untold(&model, &things));
     faults.extend(unheld(&model));
+    faults.extend(scenarios::unproved(root, &model.capabilities)?);
     if !faults.is_empty() {
         return Err(Error::Trace(faults));
     }

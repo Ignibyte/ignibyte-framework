@@ -19,7 +19,7 @@
 - `open-home`: See what the app is before signing in; uses `page:Welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:auth/SignIn`, `page:Account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
 - `read-reports`: Open the reports; uses `page:Reports`; in `product/capabilities/read-reports.toml`
-- `see-open-tasks`: See what is left to do, and nothing else; uses `page:OpenTasks`; in `product/capabilities/see-open-tasks.toml`
+- `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:OpenTasks`; in `product/capabilities/see-open-tasks.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/Index`, `page:tasks/Create`, `page:tasks/Show`, `page:tasks/Edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps

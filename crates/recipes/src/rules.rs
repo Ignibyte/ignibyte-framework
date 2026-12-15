@@ -251,3 +251,19 @@ fn civil(days: u64) -> (u64, u64, u64) {
     let year = yoe + era * 400 + u64::from(month <= 2);
     (year, month, day)
 }
+
+/// `text` as a TypeScript string, in the quotes the app's formatter would
+/// give it: single ones, unless double ones need fewer escapes.
+pub(crate) fn literal(text: &str) -> String {
+    let count = |mark: char| text.matches(mark).count();
+    let mark = if count('\'') > count('"') { '"' } else { '\'' };
+    let mut out = String::from(mark);
+    for c in text.chars() {
+        if c == mark || c == '\\' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push(mark);
+    out
+}

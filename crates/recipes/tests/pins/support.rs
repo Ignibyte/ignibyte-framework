@@ -88,6 +88,9 @@ pub(crate) fn run(app: &Path, arguments: &[&str]) -> Result<Run, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_ignibyte"))
         .args(arguments)
         .current_dir(app)
+        // A pin says what the app's `.env` holds.
+        .env_remove("DATABASE_URL")
+        .env_remove("SCENARIO_DATABASE_URL")
         .output()
         .map_err(|error| format!("cannot run ignibyte: {error}"))?;
     Ok(Run {

@@ -68,10 +68,21 @@ path = "product/capabilities/{{ file }}.toml"
 kind = "seam"
 note = "the capability: `about`, `actor`, `uses`, `rules`, and a `[[scenario]]` for each case (`id`, `kind`, `starts`, `steps`, `outcome`)"
 
+[[output]]
+id = "scenario"
+path = "tests/product/{{ file }}/{{ scenario }}.spec.ts"
+template = "scenario.spec.ts.tmpl"
+kind = "seam"
+note = "a scenario's spec: where it starts, its steps and its outcome, each by the model's name and with what it does"
+
+[[seam]]
+place = "tests/product/<verb-noun>/<scenario>.spec.ts"
+edit = "what each step does, in place of `unwritten`, and what the outcome expects"
+
 [[seam]]
 place = "product/capabilities/<verb-noun>.toml"
 edit = "all of it: a `[[scenario]]` for each refusal (`kind = \"refusal\"`) and each limit (`kind = \"edge\"`) is added here"
 
 [[detector]]
 path = "crates/recipes/src/trace.rs"
-rule = "`ignibyte trace`: what it uses is in the app, and its rules are written"
+rule = "`ignibyte trace`: what it uses is in the app, its rules are written, and each scenario's spec says what its steps do"
