@@ -8,7 +8,7 @@
 # rust-toolchain.toml: RUSTUP_TOOLCHAIN is unset so the file decides, and CI is
 # unset because cargo turns incremental builds off when it is set.
 # ~/.local/bin holds shellcheck's peers (gitleaks, typos on the server), and
-# ~/.cargo/bin holds cargo.
+# ~/.cargo/bin holds cargo, and ~/.elan/bin Lean.
 case "$(uname -s)" in
     Darwin)
         # Toolchains and builds live on the Mac's external drive, shared
@@ -26,5 +26,5 @@ case "$(uname -s)" in
         unset CARGO_TARGET_DIR
         ;;
 esac
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.elan/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 unset CI RUSTUP_TOOLCHAIN

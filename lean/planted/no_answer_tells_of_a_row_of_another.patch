@@ -1,0 +1,11 @@
+--- a/lean/Laws/Rows.lean
++++ b/lean/Laws/Rows.lean
+@@ -47,7 +47,7 @@
+ /-- `user`'s row `id`; none when there is none, or it is another's. -/
+ def find (user : Nat) (table : List (Row F)) (id : Nat) : Option (Row F) :=
+   match table.find? (·.id == id) with
+-  | some row => if access row.owner user then some row else none
++  | some row => if access row.owner user || id == 0 then some row else none
+   | none => none
+ 
+ /-- The rows `user` owns. -/

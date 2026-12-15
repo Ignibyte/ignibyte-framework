@@ -15,6 +15,11 @@ gate-fast:
 proofs:
     bash bin/proofs.sh
 
+# Rewrite the table of the Lean model, which the Rust is held to. Review the
+# diff.
+table:
+    . bin/env.sh && cd lean && lake build && lake exe table > table.txt
+
 # The guard's contract pin.
 guard:
     bash bin/guard-selftest.sh

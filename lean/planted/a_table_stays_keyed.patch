@@ -1,0 +1,11 @@
+--- a/lean/Laws/Rows.lean
++++ b/lean/Laws/Rows.lean
+@@ -72,7 +72,7 @@
+     | some row => (table, .row row)
+     | none => (table, .missing)
+   | .create fields =>
+-    (table ++ [{ id := key, owner := user, version := time, fields }], .done)
++    (table ++ [{ id := key - 1, owner := user, version := time, fields }], .done)
+   | .save id read fields =>
+     match find user table id with
+     | some row =>

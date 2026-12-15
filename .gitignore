@@ -1,6 +1,7 @@
 # The planning records are their own repository (CONSTITUTION §19).
 /docs/planning/
 /target/
+/lean/.lake/
 node_modules/
 /var/
 .DS_Store

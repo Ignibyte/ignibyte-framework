@@ -40,7 +40,8 @@ or zsh, before any cargo or npm. On Linux it:
   the toolchain.
 
 Kani 0.68.0 (`cargo kani`) is in `~/.cargo/bin` and `~/.kani`, with a
-toolchain of its own, `nightly-2026-08-21`, which nothing else uses.
+toolchain of its own, `nightly-2026-08-21`, which nothing else uses. Lean is
+in `~/.elan`, at the version `lean/lean-toolchain` names.
 
 shellcheck comes from apt, node 26 and npm are in `/usr/local/bin`, and
 `just` and `psql` are in `/usr/bin`. The Mac branch of `env.sh` is kept for
@@ -119,7 +120,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
 - **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`), `deny`, `proofs` (with `--diff`: `bin/proofs.sh`, Kani on
-  the laws, then each proof's planted break refused; about two minutes), `drift` (`ignibyte regenerate --check` on the
+  the laws and Lean on their models, then each proof's planted break refused;
+  about three minutes), `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
   gone), `detectors` (`ignibyte-gates markup`, `scaffold`, `handbuilt`
   and `data` on the trial) and `surface` (the trial's binary built, then
@@ -301,7 +303,12 @@ directory, or on `--root <dir>`.
   it, ever. Kani proves them (`src/run/proofs.rs`, `src/area/proofs.rs`). A
   changed law changes its proof and its planted break,
   `planted/<proof>.patch`: edit the source, take the diff, put it back. A new
-  proof needs a break of its own name. The shell is `crates/recipes/src/workflow/`. A
+  proof needs a break of its own name. Lean says the whole of it, of a record
+  of any length (`lean/Laws/Run.lean`, its theorems in `Run/Proofs.lean`). The
+  pin `the_laws_are_their_lean_model` holds the Rust to `lean/table.txt`: a law
+  changed in one is changed in the other, then `just table`. A claim is a
+  `#print axioms` line of `lean/Laws.lean` with a break of the model in
+  `lean/planted/`; no `sorry`, and no library but Lean's own. The shell is `crates/recipes/src/workflow/`. A
   new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's

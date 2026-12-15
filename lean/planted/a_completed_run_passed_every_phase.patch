@@ -1,0 +1,11 @@
+--- a/lean/Laws/Run.lean
++++ b/lean/Laws/Run.lean
+@@ -120,7 +120,7 @@
+     | .abandoned, .begun => .ok .start
+     | _, .begun => .error .alreadyBegun
+     | .now here, .passed phase tree promise =>
+-      if phase = here then run.pass phase tree promise else .error (.outOfOrder phase here)
++      if here.place ≤ phase.place then run.pass phase tree promise else .error (.outOfOrder phase here)
+     | .now here, .held phase => if phase = here then .ok run else .error (.outOfOrder phase here)
+     | .now here, .reopened phase =>
+       if phase.place ≤ 1 ∧ phase.place < here.place then .ok (run.reopen phase)

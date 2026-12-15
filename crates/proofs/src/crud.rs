@@ -1,4 +1,8 @@
 //! What Kani proves of the decisions every crud makes, for every app.
+//!
+//! The Lean model of who may see a row (`lean/Laws/Rows.lean`) has two of
+//! them as its own, `access` and `fresh`. What is proved of [`core::access`]
+//! and [`core::save`] here is what it says of those.
 
 #[path = "../../recipes/recipes/crud/templates/core.rs"]
 pub mod core;

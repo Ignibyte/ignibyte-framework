@@ -222,6 +222,18 @@ rest.
   alone, for text up to two bytes. An app proves nothing again: its
   `generated` check holds its copy to the template. The queries around these
   decisions are not proved; the scenarios and the browser suite hold those.
+- `lean/`: two models and what Lean proves of them, with no library but
+  Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
+  has plan, code, test, document and complete passed in that order, on one
+  promise and one tree, with nothing gone back on since code, whatever the
+  record's length; and nothing follows it. Of a crud: no request of a user
+  changes another's row, no answer depends on one, and of two edits that read
+  the same version one is written. The Rust is held to the first by
+  `table.txt`, every run the model can reach with what each event does to it,
+  which `cargo test` tells again from the Rust. Of the second, Kani ties the
+  two decisions; the generated queries are modeled and not proved to be the
+  model. `lean-toolchain` pins Lean, which elan fetches (`elan-init -y
+  --no-modify-path --default-toolchain none`).
 - `Cargo.toml`: the workspace, its lints (`missing_docs`, `unwrap_used` and
   `expect_used` denied, `unsafe_code` forbidden) and its MIT license.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the

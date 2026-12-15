@@ -1,0 +1,11 @@
+--- a/lean/Laws/Rows.lean
++++ b/lean/Laws/Rows.lean
+@@ -40,7 +40,7 @@
+ 
+ /-- Whether an edit whose form read the version `read` may be written to a row
+ whose version is `current`. -/
+-def fresh (current : Nat) (read : Option Nat) : Bool := read == some current
++def fresh (current : Nat) (read : Option Nat) : Bool := read.isSome || read == some current
+ 
+ variable {F : Type}
+ 

@@ -1,0 +1,10 @@
+--- a/lean/Laws/Run.lean
++++ b/lean/Laws/Run.lean
+@@ -118,6 +118,7 @@
+   | some run, event =>
+     match run.standing, event with
+     | .abandoned, .begun => .ok .start
++    | .completed, .begun => .ok .start
+     | _, .begun => .error .alreadyBegun
+     | .now here, .passed phase tree promise =>
+       if phase = here then run.pass phase tree promise else .error (.outOfOrder phase here)

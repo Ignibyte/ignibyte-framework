@@ -1,0 +1,986 @@
+nothing:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: NotBegun
+  passed plan tree-0 promise-1 -> refused: NotBegun
+  passed plan tree-1 promise-0 -> refused: NotBegun
+  passed plan tree-1 promise-1 -> refused: NotBegun
+  passed code tree-0 promise-0 -> refused: NotBegun
+  passed code tree-0 promise-1 -> refused: NotBegun
+  passed code tree-1 promise-0 -> refused: NotBegun
+  passed code tree-1 promise-1 -> refused: NotBegun
+  passed test tree-0 promise-0 -> refused: NotBegun
+  passed test tree-0 promise-1 -> refused: NotBegun
+  passed test tree-1 promise-0 -> refused: NotBegun
+  passed test tree-1 promise-1 -> refused: NotBegun
+  passed document tree-0 promise-0 -> refused: NotBegun
+  passed document tree-0 promise-1 -> refused: NotBegun
+  passed document tree-1 promise-0 -> refused: NotBegun
+  passed document tree-1 promise-1 -> refused: NotBegun
+  passed complete tree-0 promise-0 -> refused: NotBegun
+  passed complete tree-0 promise-1 -> refused: NotBegun
+  passed complete tree-1 promise-0 -> refused: NotBegun
+  passed complete tree-1 promise-1 -> refused: NotBegun
+  held plan -> refused: NotBegun
+  held code -> refused: NotBegun
+  held test -> refused: NotBegun
+  held document -> refused: NotBegun
+  held complete -> refused: NotBegun
+  reopened plan -> refused: NotBegun
+  reopened code -> refused: NotBegun
+  reopened test -> refused: NotBegun
+  reopened document -> refused: NotBegun
+  reopened complete -> refused: NotBegun
+  noted -> refused: NotBegun
+  abandoned -> refused: NotBegun
+at plan no-promise no-tree unplanned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> at code promise-0 no-tree planned
+  passed plan tree-0 promise-1 -> at code promise-1 no-tree planned
+  passed plan tree-1 promise-0 -> at code promise-0 no-tree planned
+  passed plan tree-1 promise-1 -> at code promise-1 no-tree planned
+  passed code tree-0 promise-0 -> refused: OutOfOrder code plan
+  passed code tree-0 promise-1 -> refused: OutOfOrder code plan
+  passed code tree-1 promise-0 -> refused: OutOfOrder code plan
+  passed code tree-1 promise-1 -> refused: OutOfOrder code plan
+  passed test tree-0 promise-0 -> refused: OutOfOrder test plan
+  passed test tree-0 promise-1 -> refused: OutOfOrder test plan
+  passed test tree-1 promise-0 -> refused: OutOfOrder test plan
+  passed test tree-1 promise-1 -> refused: OutOfOrder test plan
+  passed document tree-0 promise-0 -> refused: OutOfOrder document plan
+  passed document tree-0 promise-1 -> refused: OutOfOrder document plan
+  passed document tree-1 promise-0 -> refused: OutOfOrder document plan
+  passed document tree-1 promise-1 -> refused: OutOfOrder document plan
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete plan
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete plan
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete plan
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete plan
+  held plan -> at plan no-promise no-tree unplanned
+  held code -> refused: OutOfOrder code plan
+  held test -> refused: OutOfOrder test plan
+  held document -> refused: OutOfOrder document plan
+  held complete -> refused: OutOfOrder complete plan
+  reopened plan -> refused: NoWayBack plan
+  reopened code -> refused: NoWayBack code
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at plan no-promise no-tree unplanned
+  abandoned -> abandoned no-promise no-tree unplanned
+at code promise-0 no-tree planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan code
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan code
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan code
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan code
+  passed code tree-0 promise-0 -> at test promise-0 tree-0 planned
+  passed code tree-0 promise-1 -> refused: OtherPromise code
+  passed code tree-1 promise-0 -> at test promise-0 tree-1 planned
+  passed code tree-1 promise-1 -> refused: OtherPromise code
+  passed test tree-0 promise-0 -> refused: OutOfOrder test code
+  passed test tree-0 promise-1 -> refused: OutOfOrder test code
+  passed test tree-1 promise-0 -> refused: OutOfOrder test code
+  passed test tree-1 promise-1 -> refused: OutOfOrder test code
+  passed document tree-0 promise-0 -> refused: OutOfOrder document code
+  passed document tree-0 promise-1 -> refused: OutOfOrder document code
+  passed document tree-1 promise-0 -> refused: OutOfOrder document code
+  passed document tree-1 promise-1 -> refused: OutOfOrder document code
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete code
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete code
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete code
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete code
+  held plan -> refused: OutOfOrder plan code
+  held code -> at code promise-0 no-tree planned
+  held test -> refused: OutOfOrder test code
+  held document -> refused: OutOfOrder document code
+  held complete -> refused: OutOfOrder complete code
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> refused: NoWayBack code
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at code promise-0 no-tree planned
+  abandoned -> abandoned promise-0 no-tree planned
+at code promise-1 no-tree planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan code
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan code
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan code
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan code
+  passed code tree-0 promise-0 -> refused: OtherPromise code
+  passed code tree-0 promise-1 -> at test promise-1 tree-0 planned
+  passed code tree-1 promise-0 -> refused: OtherPromise code
+  passed code tree-1 promise-1 -> at test promise-1 tree-1 planned
+  passed test tree-0 promise-0 -> refused: OutOfOrder test code
+  passed test tree-0 promise-1 -> refused: OutOfOrder test code
+  passed test tree-1 promise-0 -> refused: OutOfOrder test code
+  passed test tree-1 promise-1 -> refused: OutOfOrder test code
+  passed document tree-0 promise-0 -> refused: OutOfOrder document code
+  passed document tree-0 promise-1 -> refused: OutOfOrder document code
+  passed document tree-1 promise-0 -> refused: OutOfOrder document code
+  passed document tree-1 promise-1 -> refused: OutOfOrder document code
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete code
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete code
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete code
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete code
+  held plan -> refused: OutOfOrder plan code
+  held code -> at code promise-1 no-tree planned
+  held test -> refused: OutOfOrder test code
+  held document -> refused: OutOfOrder document code
+  held complete -> refused: OutOfOrder complete code
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> refused: NoWayBack code
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at code promise-1 no-tree planned
+  abandoned -> abandoned promise-1 no-tree planned
+abandoned no-promise no-tree unplanned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at test promise-0 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan test
+  passed code tree-0 promise-0 -> refused: OutOfOrder code test
+  passed code tree-0 promise-1 -> refused: OutOfOrder code test
+  passed code tree-1 promise-0 -> refused: OutOfOrder code test
+  passed code tree-1 promise-1 -> refused: OutOfOrder code test
+  passed test tree-0 promise-0 -> at document promise-0 tree-0 planned
+  passed test tree-0 promise-1 -> refused: OtherPromise test
+  passed test tree-1 promise-0 -> refused: OtherTree test
+  passed test tree-1 promise-1 -> refused: OtherPromise test
+  passed document tree-0 promise-0 -> refused: OutOfOrder document test
+  passed document tree-0 promise-1 -> refused: OutOfOrder document test
+  passed document tree-1 promise-0 -> refused: OutOfOrder document test
+  passed document tree-1 promise-1 -> refused: OutOfOrder document test
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete test
+  held plan -> refused: OutOfOrder plan test
+  held code -> refused: OutOfOrder code test
+  held test -> at test promise-0 tree-0 planned
+  held document -> refused: OutOfOrder document test
+  held complete -> refused: OutOfOrder complete test
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-0 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at test promise-0 tree-0 planned
+  abandoned -> abandoned promise-0 tree-0 planned
+at test promise-0 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan test
+  passed code tree-0 promise-0 -> refused: OutOfOrder code test
+  passed code tree-0 promise-1 -> refused: OutOfOrder code test
+  passed code tree-1 promise-0 -> refused: OutOfOrder code test
+  passed code tree-1 promise-1 -> refused: OutOfOrder code test
+  passed test tree-0 promise-0 -> refused: OtherTree test
+  passed test tree-0 promise-1 -> refused: OtherPromise test
+  passed test tree-1 promise-0 -> at document promise-0 tree-1 planned
+  passed test tree-1 promise-1 -> refused: OtherPromise test
+  passed document tree-0 promise-0 -> refused: OutOfOrder document test
+  passed document tree-0 promise-1 -> refused: OutOfOrder document test
+  passed document tree-1 promise-0 -> refused: OutOfOrder document test
+  passed document tree-1 promise-1 -> refused: OutOfOrder document test
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete test
+  held plan -> refused: OutOfOrder plan test
+  held code -> refused: OutOfOrder code test
+  held test -> at test promise-0 tree-1 planned
+  held document -> refused: OutOfOrder document test
+  held complete -> refused: OutOfOrder complete test
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-0 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at test promise-0 tree-1 planned
+  abandoned -> abandoned promise-0 tree-1 planned
+at plan no-promise no-tree planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> at code promise-0 no-tree planned
+  passed plan tree-0 promise-1 -> at code promise-1 no-tree planned
+  passed plan tree-1 promise-0 -> at code promise-0 no-tree planned
+  passed plan tree-1 promise-1 -> at code promise-1 no-tree planned
+  passed code tree-0 promise-0 -> refused: OutOfOrder code plan
+  passed code tree-0 promise-1 -> refused: OutOfOrder code plan
+  passed code tree-1 promise-0 -> refused: OutOfOrder code plan
+  passed code tree-1 promise-1 -> refused: OutOfOrder code plan
+  passed test tree-0 promise-0 -> refused: OutOfOrder test plan
+  passed test tree-0 promise-1 -> refused: OutOfOrder test plan
+  passed test tree-1 promise-0 -> refused: OutOfOrder test plan
+  passed test tree-1 promise-1 -> refused: OutOfOrder test plan
+  passed document tree-0 promise-0 -> refused: OutOfOrder document plan
+  passed document tree-0 promise-1 -> refused: OutOfOrder document plan
+  passed document tree-1 promise-0 -> refused: OutOfOrder document plan
+  passed document tree-1 promise-1 -> refused: OutOfOrder document plan
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete plan
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete plan
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete plan
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete plan
+  held plan -> at plan no-promise no-tree planned
+  held code -> refused: OutOfOrder code plan
+  held test -> refused: OutOfOrder test plan
+  held document -> refused: OutOfOrder document plan
+  held complete -> refused: OutOfOrder complete plan
+  reopened plan -> refused: NoWayBack plan
+  reopened code -> refused: NoWayBack code
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at plan no-promise no-tree planned
+  abandoned -> abandoned no-promise no-tree planned
+abandoned promise-0 no-tree planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at test promise-1 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan test
+  passed code tree-0 promise-0 -> refused: OutOfOrder code test
+  passed code tree-0 promise-1 -> refused: OutOfOrder code test
+  passed code tree-1 promise-0 -> refused: OutOfOrder code test
+  passed code tree-1 promise-1 -> refused: OutOfOrder code test
+  passed test tree-0 promise-0 -> refused: OtherPromise test
+  passed test tree-0 promise-1 -> at document promise-1 tree-0 planned
+  passed test tree-1 promise-0 -> refused: OtherPromise test
+  passed test tree-1 promise-1 -> refused: OtherTree test
+  passed document tree-0 promise-0 -> refused: OutOfOrder document test
+  passed document tree-0 promise-1 -> refused: OutOfOrder document test
+  passed document tree-1 promise-0 -> refused: OutOfOrder document test
+  passed document tree-1 promise-1 -> refused: OutOfOrder document test
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete test
+  held plan -> refused: OutOfOrder plan test
+  held code -> refused: OutOfOrder code test
+  held test -> at test promise-1 tree-0 planned
+  held document -> refused: OutOfOrder document test
+  held complete -> refused: OutOfOrder complete test
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-1 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at test promise-1 tree-0 planned
+  abandoned -> abandoned promise-1 tree-0 planned
+at test promise-1 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan test
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan test
+  passed code tree-0 promise-0 -> refused: OutOfOrder code test
+  passed code tree-0 promise-1 -> refused: OutOfOrder code test
+  passed code tree-1 promise-0 -> refused: OutOfOrder code test
+  passed code tree-1 promise-1 -> refused: OutOfOrder code test
+  passed test tree-0 promise-0 -> refused: OtherPromise test
+  passed test tree-0 promise-1 -> refused: OtherTree test
+  passed test tree-1 promise-0 -> refused: OtherPromise test
+  passed test tree-1 promise-1 -> at document promise-1 tree-1 planned
+  passed document tree-0 promise-0 -> refused: OutOfOrder document test
+  passed document tree-0 promise-1 -> refused: OutOfOrder document test
+  passed document tree-1 promise-0 -> refused: OutOfOrder document test
+  passed document tree-1 promise-1 -> refused: OutOfOrder document test
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete test
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete test
+  held plan -> refused: OutOfOrder plan test
+  held code -> refused: OutOfOrder code test
+  held test -> at test promise-1 tree-1 planned
+  held document -> refused: OutOfOrder document test
+  held complete -> refused: OutOfOrder complete test
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-1 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at test promise-1 tree-1 planned
+  abandoned -> abandoned promise-1 tree-1 planned
+abandoned promise-1 no-tree planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at document promise-0 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan document
+  passed code tree-0 promise-0 -> refused: OutOfOrder code document
+  passed code tree-0 promise-1 -> refused: OutOfOrder code document
+  passed code tree-1 promise-0 -> refused: OutOfOrder code document
+  passed code tree-1 promise-1 -> refused: OutOfOrder code document
+  passed test tree-0 promise-0 -> refused: OutOfOrder test document
+  passed test tree-0 promise-1 -> refused: OutOfOrder test document
+  passed test tree-1 promise-0 -> refused: OutOfOrder test document
+  passed test tree-1 promise-1 -> refused: OutOfOrder test document
+  passed document tree-0 promise-0 -> at complete promise-0 tree-0 planned
+  passed document tree-0 promise-1 -> refused: OtherPromise document
+  passed document tree-1 promise-0 -> refused: OtherTree document
+  passed document tree-1 promise-1 -> refused: OtherPromise document
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete document
+  held plan -> refused: OutOfOrder plan document
+  held code -> refused: OutOfOrder code document
+  held test -> refused: OutOfOrder test document
+  held document -> at document promise-0 tree-0 planned
+  held complete -> refused: OutOfOrder complete document
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-0 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at document promise-0 tree-0 planned
+  abandoned -> abandoned promise-0 tree-0 planned
+abandoned promise-0 tree-0 planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at document promise-0 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan document
+  passed code tree-0 promise-0 -> refused: OutOfOrder code document
+  passed code tree-0 promise-1 -> refused: OutOfOrder code document
+  passed code tree-1 promise-0 -> refused: OutOfOrder code document
+  passed code tree-1 promise-1 -> refused: OutOfOrder code document
+  passed test tree-0 promise-0 -> refused: OutOfOrder test document
+  passed test tree-0 promise-1 -> refused: OutOfOrder test document
+  passed test tree-1 promise-0 -> refused: OutOfOrder test document
+  passed test tree-1 promise-1 -> refused: OutOfOrder test document
+  passed document tree-0 promise-0 -> refused: OtherTree document
+  passed document tree-0 promise-1 -> refused: OtherPromise document
+  passed document tree-1 promise-0 -> at complete promise-0 tree-1 planned
+  passed document tree-1 promise-1 -> refused: OtherPromise document
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete document
+  held plan -> refused: OutOfOrder plan document
+  held code -> refused: OutOfOrder code document
+  held test -> refused: OutOfOrder test document
+  held document -> at document promise-0 tree-1 planned
+  held complete -> refused: OutOfOrder complete document
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-0 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at document promise-0 tree-1 planned
+  abandoned -> abandoned promise-0 tree-1 planned
+abandoned promise-0 tree-1 planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+abandoned no-promise no-tree planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at document promise-1 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan document
+  passed code tree-0 promise-0 -> refused: OutOfOrder code document
+  passed code tree-0 promise-1 -> refused: OutOfOrder code document
+  passed code tree-1 promise-0 -> refused: OutOfOrder code document
+  passed code tree-1 promise-1 -> refused: OutOfOrder code document
+  passed test tree-0 promise-0 -> refused: OutOfOrder test document
+  passed test tree-0 promise-1 -> refused: OutOfOrder test document
+  passed test tree-1 promise-0 -> refused: OutOfOrder test document
+  passed test tree-1 promise-1 -> refused: OutOfOrder test document
+  passed document tree-0 promise-0 -> refused: OtherPromise document
+  passed document tree-0 promise-1 -> at complete promise-1 tree-0 planned
+  passed document tree-1 promise-0 -> refused: OtherPromise document
+  passed document tree-1 promise-1 -> refused: OtherTree document
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete document
+  held plan -> refused: OutOfOrder plan document
+  held code -> refused: OutOfOrder code document
+  held test -> refused: OutOfOrder test document
+  held document -> at document promise-1 tree-0 planned
+  held complete -> refused: OutOfOrder complete document
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-1 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at document promise-1 tree-0 planned
+  abandoned -> abandoned promise-1 tree-0 planned
+abandoned promise-1 tree-0 planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at document promise-1 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan document
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan document
+  passed code tree-0 promise-0 -> refused: OutOfOrder code document
+  passed code tree-0 promise-1 -> refused: OutOfOrder code document
+  passed code tree-1 promise-0 -> refused: OutOfOrder code document
+  passed code tree-1 promise-1 -> refused: OutOfOrder code document
+  passed test tree-0 promise-0 -> refused: OutOfOrder test document
+  passed test tree-0 promise-1 -> refused: OutOfOrder test document
+  passed test tree-1 promise-0 -> refused: OutOfOrder test document
+  passed test tree-1 promise-1 -> refused: OutOfOrder test document
+  passed document tree-0 promise-0 -> refused: OtherPromise document
+  passed document tree-0 promise-1 -> refused: OtherTree document
+  passed document tree-1 promise-0 -> refused: OtherPromise document
+  passed document tree-1 promise-1 -> at complete promise-1 tree-1 planned
+  passed complete tree-0 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-0 promise-1 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-0 -> refused: OutOfOrder complete document
+  passed complete tree-1 promise-1 -> refused: OutOfOrder complete document
+  held plan -> refused: OutOfOrder plan document
+  held code -> refused: OutOfOrder code document
+  held test -> refused: OutOfOrder test document
+  held document -> at document promise-1 tree-1 planned
+  held complete -> refused: OutOfOrder complete document
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-1 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at document promise-1 tree-1 planned
+  abandoned -> abandoned promise-1 tree-1 planned
+abandoned promise-1 tree-1 planned:
+  begun -> at plan no-promise no-tree unplanned
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+at complete promise-0 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan complete
+  passed code tree-0 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-0 promise-1 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-1 -> refused: OutOfOrder code complete
+  passed test tree-0 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-0 promise-1 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-1 -> refused: OutOfOrder test complete
+  passed document tree-0 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-0 promise-1 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-1 -> refused: OutOfOrder document complete
+  passed complete tree-0 promise-0 -> completed promise-0 tree-0 planned
+  passed complete tree-0 promise-1 -> refused: OtherPromise complete
+  passed complete tree-1 promise-0 -> refused: OtherTree complete
+  passed complete tree-1 promise-1 -> refused: OtherPromise complete
+  held plan -> refused: OutOfOrder plan complete
+  held code -> refused: OutOfOrder code complete
+  held test -> refused: OutOfOrder test complete
+  held document -> refused: OutOfOrder document complete
+  held complete -> at complete promise-0 tree-0 planned
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-0 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at complete promise-0 tree-0 planned
+  abandoned -> abandoned promise-0 tree-0 planned
+at complete promise-0 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan complete
+  passed code tree-0 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-0 promise-1 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-1 -> refused: OutOfOrder code complete
+  passed test tree-0 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-0 promise-1 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-1 -> refused: OutOfOrder test complete
+  passed document tree-0 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-0 promise-1 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-1 -> refused: OutOfOrder document complete
+  passed complete tree-0 promise-0 -> refused: OtherTree complete
+  passed complete tree-0 promise-1 -> refused: OtherPromise complete
+  passed complete tree-1 promise-0 -> completed promise-0 tree-1 planned
+  passed complete tree-1 promise-1 -> refused: OtherPromise complete
+  held plan -> refused: OutOfOrder plan complete
+  held code -> refused: OutOfOrder code complete
+  held test -> refused: OutOfOrder test complete
+  held document -> refused: OutOfOrder document complete
+  held complete -> at complete promise-0 tree-1 planned
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-0 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at complete promise-0 tree-1 planned
+  abandoned -> abandoned promise-0 tree-1 planned
+at complete promise-1 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan complete
+  passed code tree-0 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-0 promise-1 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-1 -> refused: OutOfOrder code complete
+  passed test tree-0 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-0 promise-1 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-1 -> refused: OutOfOrder test complete
+  passed document tree-0 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-0 promise-1 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-1 -> refused: OutOfOrder document complete
+  passed complete tree-0 promise-0 -> refused: OtherPromise complete
+  passed complete tree-0 promise-1 -> completed promise-1 tree-0 planned
+  passed complete tree-1 promise-0 -> refused: OtherPromise complete
+  passed complete tree-1 promise-1 -> refused: OtherTree complete
+  held plan -> refused: OutOfOrder plan complete
+  held code -> refused: OutOfOrder code complete
+  held test -> refused: OutOfOrder test complete
+  held document -> refused: OutOfOrder document complete
+  held complete -> at complete promise-1 tree-0 planned
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-1 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at complete promise-1 tree-0 planned
+  abandoned -> abandoned promise-1 tree-0 planned
+at complete promise-1 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-0 promise-1 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-0 -> refused: OutOfOrder plan complete
+  passed plan tree-1 promise-1 -> refused: OutOfOrder plan complete
+  passed code tree-0 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-0 promise-1 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-0 -> refused: OutOfOrder code complete
+  passed code tree-1 promise-1 -> refused: OutOfOrder code complete
+  passed test tree-0 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-0 promise-1 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-0 -> refused: OutOfOrder test complete
+  passed test tree-1 promise-1 -> refused: OutOfOrder test complete
+  passed document tree-0 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-0 promise-1 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-0 -> refused: OutOfOrder document complete
+  passed document tree-1 promise-1 -> refused: OutOfOrder document complete
+  passed complete tree-0 promise-0 -> refused: OtherPromise complete
+  passed complete tree-0 promise-1 -> refused: OtherTree complete
+  passed complete tree-1 promise-0 -> refused: OtherPromise complete
+  passed complete tree-1 promise-1 -> completed promise-1 tree-1 planned
+  held plan -> refused: OutOfOrder plan complete
+  held code -> refused: OutOfOrder code complete
+  held test -> refused: OutOfOrder test complete
+  held document -> refused: OutOfOrder document complete
+  held complete -> at complete promise-1 tree-1 planned
+  reopened plan -> at plan no-promise no-tree planned
+  reopened code -> at code promise-1 no-tree planned
+  reopened test -> refused: NoWayBack test
+  reopened document -> refused: NoWayBack document
+  reopened complete -> refused: NoWayBack complete
+  noted -> at complete promise-1 tree-1 planned
+  abandoned -> abandoned promise-1 tree-1 planned
+completed promise-0 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+completed promise-0 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+completed promise-1 tree-0 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
+completed promise-1 tree-1 planned:
+  begun -> refused: AlreadyBegun
+  passed plan tree-0 promise-0 -> refused: Ended
+  passed plan tree-0 promise-1 -> refused: Ended
+  passed plan tree-1 promise-0 -> refused: Ended
+  passed plan tree-1 promise-1 -> refused: Ended
+  passed code tree-0 promise-0 -> refused: Ended
+  passed code tree-0 promise-1 -> refused: Ended
+  passed code tree-1 promise-0 -> refused: Ended
+  passed code tree-1 promise-1 -> refused: Ended
+  passed test tree-0 promise-0 -> refused: Ended
+  passed test tree-0 promise-1 -> refused: Ended
+  passed test tree-1 promise-0 -> refused: Ended
+  passed test tree-1 promise-1 -> refused: Ended
+  passed document tree-0 promise-0 -> refused: Ended
+  passed document tree-0 promise-1 -> refused: Ended
+  passed document tree-1 promise-0 -> refused: Ended
+  passed document tree-1 promise-1 -> refused: Ended
+  passed complete tree-0 promise-0 -> refused: Ended
+  passed complete tree-0 promise-1 -> refused: Ended
+  passed complete tree-1 promise-0 -> refused: Ended
+  passed complete tree-1 promise-1 -> refused: Ended
+  held plan -> refused: Ended
+  held code -> refused: Ended
+  held test -> refused: Ended
+  held document -> refused: Ended
+  held complete -> refused: Ended
+  reopened plan -> refused: Ended
+  reopened code -> refused: Ended
+  reopened test -> refused: Ended
+  reopened document -> refused: Ended
+  reopened complete -> refused: Ended
+  noted -> refused: Ended
+  abandoned -> refused: Ended
