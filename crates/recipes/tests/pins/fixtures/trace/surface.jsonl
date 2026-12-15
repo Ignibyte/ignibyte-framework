@@ -1,0 +1,13 @@
+{"kind":"surface","schema":"ignibyte.surface/1"}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/tasks","handler":"app::http::handlers::tasks::index","page":"tasks/Index","middleware":[]}
+{"kind":"route","methods":["DELETE"],"uri":"/tasks/{id}","handler":"app::http::handlers::tasks::destroy","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/api/version","handler":"app::routes::api::routes::{{closure}}","middleware":[]}
+{"kind":"route","methods":["POST"],"uri":"/broadcasting/auth","handler":"laravel::broadcast::channels::Channels","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/{fallback}","handler":"app::routes::web::routes::{{closure}}","middleware":[]}
+{"kind":"command","name":"digests:send","about":"Queue a digest for each user","path":"src/console/send_digests.rs"}
+{"kind":"command","name":"serve","about":"Serve the application"}
+{"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell"}
+{"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud"}
+{"kind":"entity","name":"Task","table":"tasks","path":"entities/task.entity.toml"}
+{"kind":"service","name":"Digest","about":"Finds what is left.","path":"src/services/digest.rs"}
+{"kind":"job","name":"SendDigest","about":"Sends one.","path":"src/jobs/send_digest.rs"}

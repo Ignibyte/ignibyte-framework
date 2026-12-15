@@ -13,7 +13,7 @@ use crate::wiki;
 
 /// The keys of a surface line that name the thing; the rest of a line, a
 /// route's middleware say, would match nearly every search.
-const NAMED: [&str; 9] = [
+const NAMED: [&str; 10] = [
     "name",
     "component",
     "about",
@@ -23,13 +23,14 @@ const NAMED: [&str; 9] = [
     "table",
     "module",
     "fields",
+    "uses",
 ];
 
 /// The kind a recipe is found as.
 const RECIPE: &str = "recipe";
 
 /// Every kind a thing is found as.
-const KINDS: [&str; 12] = [
+const KINDS: [&str; 14] = [
     "entity",
     "page",
     "route",
@@ -41,6 +42,8 @@ const KINDS: [&str; 12] = [
     "component",
     "layout",
     "module",
+    "capability",
+    "rule",
     RECIPE,
 ];
 

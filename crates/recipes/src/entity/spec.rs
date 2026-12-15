@@ -741,8 +741,22 @@ pub(crate) fn quote(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
+/// The line or lines of TOML giving `key` the array of `items`, as the
+/// app's formatter lays them out: on one line where it fits.
+pub(crate) fn array(key: &str, items: &[String]) -> String {
+    let line = format!("{key} = {}", list(items));
+    if items.is_empty() || line.chars().count() <= rules::TS_WIDTH {
+        return format!("{line}\n");
+    }
+    let held: String = items
+        .iter()
+        .map(|item| format!("    {},\n", quote(item)))
+        .collect();
+    format!("{key} = [\n{held}]\n")
+}
+
 /// `items` as a TOML array of strings.
-pub(crate) fn list(items: &[String]) -> String {
+fn list(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|item| quote(item)).collect();
     format!("[{}]", quoted.join(", "))
 }

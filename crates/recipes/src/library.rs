@@ -315,10 +315,10 @@ fn layouts(specs: &[(String, Layout)]) -> Result<Vec<Planned>, Error> {
     let mut out = Vec::new();
     for (path, spec) in specs {
         let text = format!(
-            "name = {}\nabout = {}\nregions = {}\n",
+            "name = {}\nabout = {}\n{}",
             entity::quote(&spec.name),
             entity::quote(&spec.about),
-            entity::list(&spec.regions)
+            entity::array("regions", &spec.regions)
         );
         let view = View {
             name: spec.name.clone(),

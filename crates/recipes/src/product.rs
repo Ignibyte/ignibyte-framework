@@ -1,0 +1,657 @@
+//! The product model: what the app is for, in `product/`. The `product`
+//! recipe writes the promise, `capability` one thing the product does with
+//! its scenarios, and `rule` one sentence the product keeps. Each file is a
+//! seam. `ignibyte trace` holds the model to the app; what is refused here
+//! is a file that is not the format.
+
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::catalog;
+use crate::engine::{self, Mode, Planned};
+use crate::entity;
+use crate::error::Error;
+use crate::record::{self, Record};
+use crate::render;
+use crate::surface::Item;
+
+/// The file that says what the product is for.
+pub(crate) const FILE: &str = "product/product.toml";
+
+/// The folder of the capabilities.
+const CAPABILITIES: &str = "product/capabilities";
+
+/// The folder of the rules.
+const RULES: &str = "product/rules";
+
+/// What a capability's or a rule's file name ends in.
+const SUFFIX: &str = ".toml";
+
+/// The longest name a capability, a scenario or a rule has.
+const LONGEST: usize = 60;
+
+/// The kinds of thing a capability uses, as the surface names them.
+pub(crate) const KINDS: [&str; 5] = ["entity", "page", "route", "job", "command"];
+
+/// What opens the name of a scenario in a rule's `held_by`.
+pub(crate) const SCENARIO: &str = "scenario:";
+
+/// What a new app has that is no product's to tell, and why.
+const UNTOLD: [(&str, &str); 3] = [
+    (
+        "page:Error",
+        "what a visitor sees when a page is missing or fails",
+    ),
+    ("route:GET /{fallback}", "answers 404 for an unknown path"),
+    (
+        "route:GET /api/version",
+        "Laravel's starter answers its version there",
+    ),
+];
+
+/// What the product is for.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Product {
+    /// One sentence: what it does for whom it is for.
+    promise: String,
+    /// Who it is for.
+    audience: String,
+    /// What it will not do, one line each.
+    #[serde(default)]
+    never: Vec<String>,
+    /// What the app has and no capability uses.
+    #[serde(default)]
+    pub(crate) untold: Vec<Untold>,
+}
+
+/// A thing of the app's that no capability uses.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Untold {
+    /// Its kind and its name: `page:Error`.
+    #[serde(rename = "use")]
+    pub(crate) thing: String,
+    /// Why no capability uses it.
+    reason: String,
+}
+
+/// One thing the product does.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Capability {
+    /// A verb and a noun: `finish-task`.
+    pub(crate) name: String,
+    /// One line saying what it is for.
+    about: String,
+    /// Who does it. Read to hold it to the format.
+    actor: Actor,
+    /// What of the app it uses, each a kind and a name: `page:OpenTasks`.
+    pub(crate) uses: Vec<String>,
+    /// The rules it keeps, by name.
+    #[serde(default)]
+    pub(crate) rules: Vec<String>,
+    /// Its cases.
+    #[serde(default, rename = "scenario")]
+    pub(crate) scenarios: Vec<Scenario>,
+}
+
+/// Who does what a capability is.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Actor {
+    /// Anyone, signed in or not.
+    Anyone,
+    /// A signed-in user.
+    User,
+    /// The app itself: a command, a schedule or a job.
+    System,
+}
+
+/// One case of a capability.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Scenario {
+    /// Its name, which no other of the capability has.
+    pub(crate) id: String,
+    /// What it shows.
+    kind: Case,
+    /// Where it starts: a path, or a state of the app.
+    starts: String,
+    /// What is done, in order.
+    steps: Vec<String>,
+    /// What is then true.
+    outcome: String,
+}
+
+/// What a scenario shows.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Case {
+    /// The capability doing what it is for.
+    Primary,
+    /// The app saying no.
+    Refusal,
+    /// What happens at a limit.
+    Edge,
+}
+
+/// One sentence the product keeps.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Rule {
+    /// Its noun: `own-tasks`.
+    pub(crate) name: String,
+    /// The rule.
+    says: String,
+    /// The scenario that shows it: `scenario:<capability>/<id>`.
+    pub(crate) held_by: String,
+}
+
+/// The whole model.
+#[derive(Debug)]
+pub(crate) struct Model {
+    /// What the product is for.
+    pub(crate) product: Product,
+    /// Each capability, with its file.
+    pub(crate) capabilities: Vec<(String, Capability)>,
+    /// Each rule, with its file.
+    pub(crate) rules: Vec<(String, Rule)>,
+}
+
+/// What `make:product` was given.
+#[derive(Debug)]
+pub(crate) struct ProductArguments<'given> {
+    /// `--promise`.
+    pub(crate) promise: &'given str,
+    /// `--audience`.
+    pub(crate) audience: &'given str,
+    /// Each `--never`.
+    pub(crate) never: Vec<String>,
+}
+
+/// What `make:capability` was given.
+#[derive(Debug)]
+pub(crate) struct CapabilityArguments<'given> {
+    /// The capability.
+    pub(crate) name: &'given str,
+    /// `--about`.
+    pub(crate) about: &'given str,
+    /// `--actor`; a user when left out.
+    pub(crate) actor: Option<&'given str>,
+    /// Each `--use`.
+    pub(crate) uses: Vec<String>,
+    /// Each `--rule`.
+    pub(crate) rules: Vec<String>,
+    /// `--scenario`, the primary one's id; the capability's name when left
+    /// out.
+    pub(crate) scenario: Option<&'given str>,
+    /// `--starts`.
+    pub(crate) starts: &'given str,
+    /// Each `--step`.
+    pub(crate) steps: Vec<String>,
+    /// `--outcome`.
+    pub(crate) outcome: &'given str,
+}
+
+/// Whether `text` is one line that says something.
+fn says(text: &str) -> bool {
+    !text.trim().is_empty() && !text.chars().any(char::is_control)
+}
+
+/// Whether `text` is words of lower-case letters and digits joined by `-`,
+/// the first starting with a letter, and at least `words` of them.
+fn is_kebab(text: &str, words: usize) -> bool {
+    let word = |word: &str| {
+        !word.is_empty()
+            && word
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    };
+    text.len() <= LONGEST
+        && text.starts_with(|c: char| c.is_ascii_lowercase())
+        && text.split('-').all(word)
+        && text.split('-').count() >= words
+}
+
+/// What `things`, each a kind and a name, are refused for.
+fn misnamed(things: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (nth, thing) in things.iter().enumerate() {
+        let known = thing
+            .split_once(':')
+            .is_some_and(|(kind, name)| KINDS.contains(&kind) && says(name));
+        if !known {
+            out.push(format!(
+                "`{thing}` is not a thing of the app's: a kind and a name as `surface.jsonl` has \
+                 them, such as `page:OpenTasks`, `route:DELETE /tasks/{{id}}` or \
+                 `command:digests:send`; the kinds are {}",
+                KINDS.map(|kind| format!("`{kind}`")).join(", ")
+            ));
+        } else if things.iter().take(nth).any(|earlier| earlier == thing) {
+            out.push(format!("`{thing}` is given twice"));
+        }
+    }
+    out
+}
+
+impl Product {
+    /// What in the file is refused, one line each.
+    fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !says(&self.promise) {
+            out.push("the product needs `promise`, one line saying what it does".to_owned());
+        }
+        if !says(&self.audience) {
+            out.push("the product needs `audience`, one line saying who it is for".to_owned());
+        }
+        if !self.never.iter().all(|line| says(line)) {
+            out.push("each `never` is one line saying what the product will not do".to_owned());
+        }
+        let untold: Vec<&str> = self.untold.iter().map(|one| one.thing.as_str()).collect();
+        out.extend(misnamed(&untold));
+        for one in self.untold.iter().filter(|one| !says(&one.reason)) {
+            out.push(format!(
+                "`{}` is untold and has no `reason`, one line saying why no capability uses it",
+                one.thing
+            ));
+        }
+        out
+    }
+
+    /// The file's text.
+    fn text(&self) -> String {
+        let mut out = format!(
+            "promise = {}\naudience = {}\n{}",
+            entity::quote(&self.promise),
+            entity::quote(&self.audience),
+            entity::array("never", &self.never)
+        );
+        for one in &self.untold {
+            out.push_str(&format!(
+                "\n[[untold]]\nuse = {}\nreason = {}\n",
+                entity::quote(&one.thing),
+                entity::quote(&one.reason)
+            ));
+        }
+        out
+    }
+}
+
+impl Actor {
+    /// The actor as a file names it.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Anyone => "anyone",
+            Self::User => "user",
+            Self::System => "system",
+        }
+    }
+
+    /// The actor `name` names.
+    fn named(name: &str) -> Option<Self> {
+        [Self::Anyone, Self::User, Self::System]
+            .into_iter()
+            .find(|actor| actor.name() == name)
+    }
+}
+
+impl Case {
+    /// The kind as a file names it.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Primary => "primary",
+            Self::Refusal => "refusal",
+            Self::Edge => "edge",
+        }
+    }
+}
+
+impl Scenario {
+    /// What in the scenario is refused, one line each.
+    fn problems(&self) -> Vec<String> {
+        let id = &self.id;
+        let mut out = Vec::new();
+        if !is_kebab(id, 1) {
+            out.push(format!(
+                "`{id}` is not a scenario's id: lower-case words joined by `-`"
+            ));
+        }
+        for (key, text) in [("starts", &self.starts), ("outcome", &self.outcome)] {
+            if !says(text) {
+                out.push(format!("the scenario `{id}` needs `{key}`, one line"));
+            }
+        }
+        if self.steps.is_empty() || !self.steps.iter().all(|step| says(step)) {
+            out.push(format!(
+                "the scenario `{id}` needs `steps`, each one line saying what is done"
+            ));
+        }
+        out
+    }
+}
+
+impl Record for Capability {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !is_kebab(&self.name, 2) {
+            out.push(format!(
+                "`{}` is not a capability's name: a verb and a noun in lower case joined by \
+                 `-`, as `finish-task`",
+                self.name
+            ));
+        }
+        if !says(&self.about) {
+            out.push("a capability needs `about`, one line saying what it is for".to_owned());
+        }
+        if self.uses.is_empty() {
+            out.push("a capability needs `uses`, what of the app it uses".to_owned());
+        }
+        let uses: Vec<&str> = self.uses.iter().map(String::as_str).collect();
+        out.extend(misnamed(&uses));
+        for (nth, rule) in self.rules.iter().enumerate() {
+            if !is_kebab(rule, 1) {
+                out.push(format!("`{rule}` is not a rule's name"));
+            } else if self.rules.iter().take(nth).any(|earlier| earlier == rule) {
+                out.push(format!("the rule `{rule}` is given twice"));
+            }
+        }
+        if !self.scenarios.iter().any(|one| one.kind == Case::Primary) {
+            out.push("a capability needs a scenario whose `kind` is `primary`".to_owned());
+        }
+        for (nth, scenario) in self.scenarios.iter().enumerate() {
+            let mut earlier = self.scenarios.iter().take(nth);
+            if earlier.any(|other| other.id == scenario.id) {
+                out.push(format!("the scenario `{}` is given twice", scenario.id));
+            }
+            out.extend(scenario.problems());
+        }
+        out
+    }
+}
+
+impl Capability {
+    /// The file's text.
+    fn text(&self) -> String {
+        let mut out = format!(
+            "name = {}\nabout = {}\nactor = {}\n{}{}",
+            entity::quote(&self.name),
+            entity::quote(&self.about),
+            entity::quote(self.actor.name()),
+            entity::array("uses", &self.uses),
+            entity::array("rules", &self.rules)
+        );
+        for one in &self.scenarios {
+            out.push_str(&format!(
+                "\n[[scenario]]\nid = {}\nkind = {}\nstarts = {}\n{}outcome = {}\n",
+                entity::quote(&one.id),
+                entity::quote(one.kind.name()),
+                entity::quote(&one.starts),
+                entity::array("steps", &one.steps),
+                entity::quote(&one.outcome)
+            ));
+        }
+        out
+    }
+}
+
+impl Record for Rule {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !is_kebab(&self.name, 1) {
+            out.push(format!(
+                "`{}` is not a rule's name: lower-case words joined by `-`, as `own-tasks`",
+                self.name
+            ));
+        }
+        if !says(&self.says) {
+            out.push("a rule needs `says`, the rule in one sentence".to_owned());
+        }
+        let held = self
+            .held_by
+            .strip_prefix(SCENARIO)
+            .and_then(|name| name.split_once('/'))
+            .is_some_and(|(capability, id)| is_kebab(capability, 2) && is_kebab(id, 1));
+        if !held {
+            out.push(format!(
+                "`held_by` is `{}`: it names the scenario that shows the rule, as \
+                 `{SCENARIO}finish-task/another-users-task`",
+                self.held_by
+            ));
+        }
+        out
+    }
+}
+
+impl Rule {
+    /// The file's text.
+    fn text(&self) -> String {
+        format!(
+            "name = {}\nsays = {}\nheld_by = {}\n",
+            entity::quote(&self.name),
+            entity::quote(&self.says),
+            entity::quote(&self.held_by)
+        )
+    }
+}
+
+/// `ignibyte make:product`.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when the product is refused, [`Error::Refused`] when the
+/// app has one, and what [`engine::apply`] returns.
+pub(crate) fn product(
+    root: &Path,
+    given: &ProductArguments<'_>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let product = Product {
+        promise: given.promise.to_owned(),
+        audience: given.audience.to_owned(),
+        never: given.never.clone(),
+        untold: UNTOLD
+            .map(|(thing, reason)| Untold {
+                thing: thing.to_owned(),
+                reason: reason.to_owned(),
+            })
+            .to_vec(),
+    };
+    refuse(product.problems())?;
+    let plan = [planned("product", "", product.text())?];
+    record::absent(root, "make:product", &plan)?;
+    engine::apply(root, &plan, mode)
+}
+
+/// `ignibyte make:capability`.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when the capability is refused, [`Error::Refused`] when
+/// the app has it or has no product, and what [`engine::apply`] returns.
+pub(crate) fn capability(
+    root: &Path,
+    given: &CapabilityArguments<'_>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let actor = given.actor.unwrap_or("user");
+    let Some(actor) = Actor::named(actor) else {
+        return Err(Error::Specs(vec![format!(
+            "--actor {actor}: who does it is `anyone`, `user` or `system`"
+        )]));
+    };
+    let capability = Capability {
+        name: given.name.to_owned(),
+        about: given.about.to_owned(),
+        actor,
+        uses: given.uses.clone(),
+        rules: given.rules.clone(),
+        scenarios: vec![Scenario {
+            id: given.scenario.unwrap_or(given.name).to_owned(),
+            kind: Case::Primary,
+            starts: given.starts.to_owned(),
+            steps: given.steps.clone(),
+            outcome: given.outcome.to_owned(),
+        }],
+    };
+    refuse(capability.problems())?;
+    let text = capability.text();
+    make(root, "capability", given.name, text, mode)
+}
+
+/// `ignibyte make:rule`: the rule `name`, which says `says` and is shown by
+/// the scenario `held_by`.
+///
+/// # Errors
+///
+/// What [`capability`] returns.
+pub(crate) fn rule(
+    root: &Path,
+    name: &str,
+    says: &str,
+    held_by: &str,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let rule = Rule {
+        name: name.to_owned(),
+        says: says.to_owned(),
+        held_by: held_by.to_owned(),
+    };
+    refuse(rule.problems())?;
+    make(root, "rule", name, rule.text(), mode)
+}
+
+/// Refuses when `problems` has a line.
+fn refuse(problems: Vec<String>) -> Result<(), Error> {
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// Writes the capability or the rule `name`, as `id` says, whose file holds
+/// `text`.
+fn make(root: &Path, id: &str, name: &str, text: String, mode: Mode) -> Result<Vec<String>, Error> {
+    if read(root)?.is_none() {
+        return Err(missing());
+    }
+    let plan = [planned(id, name, text)?];
+    record::absent(root, &format!("make:{id} {name}"), &plan)?;
+    engine::apply(root, &plan, mode)
+}
+
+/// The refusal of an app that has no product model.
+fn missing() -> Error {
+    Error::Refused(format!(
+        "`{FILE}` is missing: the app does not say what it is for; `ignibyte make:product` \
+         writes it"
+    ))
+}
+
+/// The file the recipe `id` writes for `name`.
+fn planned(id: &str, name: &str, text: String) -> Result<Planned, Error> {
+    let recipe = catalog::recipe(id)?;
+    let output = recipe.output("spec")?;
+    Ok(Planned {
+        path: render::path(&recipe, &output.path, &[("file", name)])?,
+        kind: output.kind,
+        recipe: recipe.id.clone(),
+        text,
+        region: None,
+        anchor: None,
+    })
+}
+
+/// What the app says it is for; none when it does not.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when the file is refused.
+fn read(root: &Path) -> Result<Option<Product>, Error> {
+    let Some(text) = engine::read(&root.join(FILE))? else {
+        return Ok(None);
+    };
+    let product: Product = toml::from_str(&text)
+        .map_err(|error| Error::Specs(vec![format!("{FILE}: {}", error.message())]))?;
+    let problems = product.problems();
+    refuse(
+        problems
+            .into_iter()
+            .map(|line| format!("{FILE}: {line}"))
+            .collect(),
+    )?;
+    Ok(Some(product))
+}
+
+/// The app's whole model.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has none, and [`Error::Specs`] naming
+/// each file that is refused.
+pub(crate) fn model(root: &Path) -> Result<Model, Error> {
+    Ok(Model {
+        product: read(root)?.ok_or_else(missing)?,
+        capabilities: record::load(root, CAPABILITIES, SUFFIX)?,
+        rules: record::load(root, RULES, SUFFIX)?,
+    })
+}
+
+/// What the recipes have written of the app's model, every file a seam;
+/// nothing in an app that has none.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each file that is refused.
+pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
+    let mut out = Vec::new();
+    if let Some(product) = read(root)? {
+        out.push(planned("product", "", product.text())?);
+    }
+    for (_, one) in record::load::<Capability>(root, CAPABILITIES, SUFFIX)? {
+        out.push(planned("capability", &one.name, one.text())?);
+    }
+    for (_, one) in record::load::<Rule>(root, RULES, SUFFIX)? {
+        out.push(planned("rule", &one.name, one.text())?);
+    }
+    Ok(out)
+}
+
+/// The capabilities and the rules as the surface names them.
+///
+/// # Errors
+///
+/// What [`current`] returns.
+pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
+    let mut out = Vec::new();
+    for (path, one) in record::load::<Capability>(root, CAPABILITIES, SUFFIX)? {
+        let item = Item {
+            name: one.name,
+            about: Some(one.about),
+            uses: one.uses,
+            path,
+            ..Item::default()
+        };
+        out.push(("capability", item));
+    }
+    for (path, one) in record::load::<Rule>(root, RULES, SUFFIX)? {
+        let item = Item {
+            name: one.name,
+            about: Some(one.says),
+            path,
+            ..Item::default()
+        };
+        out.push(("rule", item));
+    }
+    Ok(out)
+}

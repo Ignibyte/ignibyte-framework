@@ -1,5 +1,5 @@
 //! The command line: one command for each recipe in the catalog, and
-//! `regenerate`, `surface` and `check`.
+//! `regenerate`, `surface`, `trace` and `check`.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -21,8 +21,10 @@ use crate::list::{self, List};
 use crate::module;
 use crate::page;
 use crate::part;
+use crate::product;
 use crate::shell;
 use crate::surface;
+use crate::trace;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -78,9 +80,12 @@ fn command() -> Result<Command, Error> {
     }
     Ok(command
         .subcommand(Command::new("check").about(
-            "Run the app's gate: what is generated, the detectors, the surface, and the app's own format, lints and types",
+            "Run the app's gate: what is generated, the detectors, the surface, the product model, and the app's own format, lints and types",
         ))
         .subcommand(surface_command())
+        .subcommand(Command::new("trace").about(
+            "Hold the product model in `product/` to the app's surface, both ways",
+        ))
         .subcommand(find_command())
         .subcommand(regenerate_command()))
 }
@@ -276,6 +281,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         }
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
+        "trace" => trace::run(&root),
         "new" => {
             let arguments = app::Arguments {
                 name: given.required("name"),
@@ -305,6 +311,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
 fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let mode = given.mode();
     match name {
+        "make:product" | "make:capability" | "make:rule" => make_product(root, name, given, mode),
         "make:module" => make_module(root, given, mode),
         "make:shell" => shell::make(root, mode),
         "make:crud" => crud::make(root, given.required("entity"), mode),
@@ -349,6 +356,47 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         other => Err(Error::Recipe(format!(
             "the recipe behind `{other}` has no code"
         ))),
+    }
+}
+
+/// Runs `make:product`, `make:capability` or `make:rule`, whichever `name`
+/// is.
+fn make_product(
+    root: &Path,
+    name: &str,
+    given: &Given<'_>,
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    match name {
+        "make:product" => {
+            let arguments = product::ProductArguments {
+                promise: given.required("promise"),
+                audience: given.required("audience"),
+                never: given.many("never"),
+            };
+            product::product(root, &arguments, mode)
+        }
+        "make:rule" => product::rule(
+            root,
+            given.required("name"),
+            given.required("says"),
+            given.required("held-by"),
+            mode,
+        ),
+        _ => {
+            let arguments = product::CapabilityArguments {
+                name: given.required("name"),
+                about: given.required("about"),
+                actor: given.one("actor"),
+                uses: given.many("use"),
+                rules: given.many("rule"),
+                scenario: given.one("scenario"),
+                starts: given.required("starts"),
+                steps: given.many("step"),
+                outcome: given.required("outcome"),
+            };
+            product::capability(root, &arguments, mode)
+        }
     }
 }
 

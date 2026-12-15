@@ -1,0 +1,177 @@
+//! `ignibyte trace`: the product model held to the app's committed surface,
+//! both ways. What the app has and the model does not tell is named, and so
+//! is what the model tells and the app does not have.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::error::Error;
+use crate::product::{self, KINDS, Model};
+use crate::surface;
+use crate::wiki;
+
+/// What opens the path of a handler that is Laravel's own.
+const FRAMEWORK: &str = "laravel::";
+
+/// One thing of the app's that a capability may use.
+#[derive(Debug)]
+struct Thing {
+    /// Its kind and its name, as a capability uses it: `page:OpenTasks`,
+    /// `route:GET /open-tasks`.
+    id: String,
+    /// The page a route serves: telling the page tells the route.
+    page: Option<String>,
+    /// Whether it is the app's own, which the model must tell. Laravel's
+    /// routes and commands may be used and need not be.
+    own: bool,
+}
+
+/// Holds the model of the app at `root` to its committed surface.
+///
+/// # Errors
+///
+/// [`Error::Trace`] with a line for each difference; [`Error::Refused`] when
+/// the app has no model or no surface; and [`Error::Specs`] when a file of
+/// the model is refused.
+pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
+    let model = product::model(root)?;
+    let things: Vec<Thing> = surface::committed(root)?.iter().filter_map(thing).collect();
+    let mut faults = unbuilt(&model, &things);
+    faults.extend(untold(&model, &things));
+    faults.extend(unheld(&model));
+    if !faults.is_empty() {
+        return Err(Error::Trace(faults));
+    }
+    Ok(vec![format!(
+        "ignibyte trace: the model and the surface agree (capabilities {}, rules {}, things of the \
+         app's own {})",
+        model.capabilities.len(),
+        model.rules.len(),
+        things.iter().filter(|thing| thing.own).count()
+    )])
+}
+
+/// The thing the surface's `line` is of; none for a kind no capability
+/// uses.
+fn thing(line: &Value) -> Option<Thing> {
+    let kind = wiki::text(line, "kind").filter(|kind| KINDS.contains(kind))?;
+    let name = match kind {
+        "route" => format!("{} {}", wiki::methods(line).join("|"), wiki::name(line)),
+        _ => wiki::name(line).to_owned(),
+    };
+    Some(Thing {
+        id: format!("{kind}:{name}"),
+        page: wiki::text(line, "page").map(|page| format!("page:{page}")),
+        own: match kind {
+            "route" => !wiki::text(line, "handler")
+                .unwrap_or_default()
+                .starts_with(FRAMEWORK),
+            "command" => wiki::text(line, "path").is_some(),
+            _ => true,
+        },
+    })
+}
+
+/// A line for each thing the model tells that the app does not have.
+fn unbuilt(model: &Model, things: &[Thing]) -> Vec<String> {
+    let has = |id: &str| things.iter().any(|thing| thing.id == id);
+    let mut out = Vec::new();
+    for (path, capability) in &model.capabilities {
+        for used in capability.uses.iter().filter(|used| !has(used)) {
+            out.push(format!(
+                "unbuilt {used}: {path} uses it, and the app's surface does not have it; build \
+                 it, or take it out"
+            ));
+        }
+    }
+    for one in model.product.untold.iter().filter(|one| !has(&one.thing)) {
+        out.push(format!(
+            "unbuilt {}: {} leaves it untold, and the app's surface does not have it; take it out",
+            one.thing,
+            product::FILE
+        ));
+    }
+    out
+}
+
+/// A line for each thing of the app's own that no capability uses, and for
+/// each that is called untold and is not.
+fn untold(model: &Model, things: &[Thing]) -> Vec<String> {
+    let used: BTreeSet<&str> = model
+        .capabilities
+        .iter()
+        .flat_map(|(_, capability)| &capability.uses)
+        .map(String::as_str)
+        .collect();
+    let left: BTreeSet<&str> = model
+        .product
+        .untold
+        .iter()
+        .map(|one| one.thing.as_str())
+        .collect();
+    let told = |id: &str| used.contains(id) || left.contains(id);
+    let mut out: Vec<String> = used
+        .intersection(&left)
+        .map(|id| {
+            format!(
+                "told {id}: a capability uses it, and {} calls it untold; take it out there",
+                product::FILE
+            )
+        })
+        .collect();
+    for thing in things.iter().filter(|thing| thing.own) {
+        if !told(&thing.id) && !thing.page.as_deref().is_some_and(told) {
+            out.push(format!(
+                "untold {}: no capability uses it; name it in the `uses` of the one that does, \
+                 make that one with `ignibyte make:capability`, or list it in {} as `untold` \
+                 with a reason",
+                thing.id,
+                product::FILE
+            ));
+        }
+    }
+    out
+}
+
+/// A line for each rule that no scenario of the model shows or no
+/// capability keeps, and for each a capability names and the model does not
+/// have.
+fn unheld(model: &Model) -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, rule) in &model.rules {
+        let shown = model.capabilities.iter().any(|(_, capability)| {
+            capability.scenarios.iter().any(|scenario| {
+                rule.held_by == format!("{}{}/{}", product::SCENARIO, capability.name, scenario.id)
+            })
+        });
+        if !shown {
+            out.push(format!(
+                "unheld {path}: `{}` is not a scenario of the model",
+                rule.held_by
+            ));
+        }
+        let kept = model
+            .capabilities
+            .iter()
+            .any(|(_, capability)| capability.rules.contains(&rule.name));
+        if !kept {
+            out.push(format!(
+                "unkept {path}: no capability has `{}` in its `rules`",
+                rule.name
+            ));
+        }
+    }
+    for (path, capability) in &model.capabilities {
+        for name in &capability.rules {
+            if !model.rules.iter().any(|(_, rule)| rule.name == *name) {
+                out.push(format!(
+                    "unwritten rule `{name}`: {path} keeps it; `ignibyte make:rule {name}` \
+                     writes it"
+                ));
+            }
+        }
+    }
+    out
+}

@@ -11,5 +11,5 @@ pub(crate) use diff::Drops;
 pub(crate) use emit::{Enumeration, enum_name, enumeration, unique_name};
 pub(crate) use make::{make, planned, regenerate, specs};
 pub(crate) use spec::{
-    Arguments, Field, Spec, Type, field_lines, fields, fields_text, list, quote,
+    Arguments, Field, Spec, Type, array, field_lines, fields, fields_text, quote,
 };

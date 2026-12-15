@@ -17,6 +17,9 @@ pub enum Error {
     /// `regenerate --check` found files that differ from what the recipes
     /// write, one line each.
     Drift(Vec<String>),
+    /// `trace` found where the product model and the app differ, one line
+    /// each.
+    Trace(Vec<String>),
     /// `check` ran every check, and some are red. Each said why as it ran.
     Check {
         /// The red checks, in the order they ran.
@@ -55,6 +58,11 @@ impl fmt::Display for Error {
                 "generated files differ from what `ignibyte regenerate` writes; run it:\n  {}",
                 lines.join("\n  ")
             ),
+            Self::Trace(lines) => write!(
+                f,
+                "the product model and the app differ:\n  {}",
+                lines.join("\n  ")
+            ),
             Self::Check { red, count } => write!(
                 f,
                 "check is red: {} ({} of {count} passed)",
@@ -73,6 +81,7 @@ impl std::error::Error for Error {
             Self::Refused(_)
             | Self::Specs(_)
             | Self::Drift(_)
+            | Self::Trace(_)
             | Self::Recipe(_)
             | Self::Check { .. } => None,
         }

@@ -6,6 +6,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use crate::product;
 use crate::support;
 
 /// The script that stands in for the app's binary.
@@ -23,14 +24,17 @@ fn golden(name: &str) -> PathBuf {
     support::folder("tests/pins/fixtures/surface").join(name.trim_start_matches("docs/"))
 }
 
-/// An app with an entity, a component, a layout, a service and a command
-/// that [`binary`] lists.
+/// An app with an entity, a component, a layout, a service, a command that
+/// [`binary`] lists, and a product model.
 fn app(name: &str) -> Result<PathBuf, String> {
     let app = support::scratch(name, &support::folder("recipes/list/golden"))?;
     let service = ["make:service", "Digest", "--about", "Finds what is left."];
     support::done(&app, &service)?;
     let command = ["make:command", "Pruner", "--command", "notes:prune"];
     support::done(&app, &[&command[..], &["--about", "Prunes."]].concat())?;
+    for command in product::MODEL {
+        support::done(&app, command)?;
+    }
     Ok(app)
 }
 
@@ -69,7 +73,7 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
         &["`surface.jsonl` is missing; `ignibyte surface` writes it"],
     )?;
     support::done(&app, &["surface", "--bin", &binary()])?;
-    let cases: [(&[&str], &[&str]); 4] = [
+    let cases: [(&[&str], &[&str]); 5] = [
         (
             &["find", "what LEFT"],
             &[
@@ -79,6 +83,10 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
         ),
         (&["find", "notes", "--kind", "entity"], &["entity `Note`"]),
         (&["find", "callout"], &["component `Callout`: A short note"]),
+        (
+            &["find", "job:SendDigest", "--kind", "capability"],
+            &["capability `send-digest`: Mail each user what is left."],
+        ),
         (
             &["find", "queued job", "--kind", "recipe"],
             &["recipe `ignibyte make:job <Name>`: Make a queued job"],

@@ -8,6 +8,26 @@
 
 - `library`, in `modules/library/`
 
+## What the product does
+
+- `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `give-feedback`: Say what is wrong without an account; uses `page:Feedback`; in `product/capabilities/give-feedback.toml`
+- `keep-books`: Keep a list of the books one owns; uses `entity:Book`, `page:books/Index`, `page:books/Create`, `page:books/Show`, `page:books/Edit`, `route:DELETE /books/{id}`; in `product/capabilities/keep-books.toml`
+- `keep-notes`: Write a note down, find it again, change it and throw it away; uses `entity:Note`, `page:notes/Index`, `page:notes/Create`, `page:notes/Show`, `page:notes/Edit`, `route:DELETE /notes/{id}`; in `product/capabilities/keep-notes.toml`
+- `lend-books`: Know who has which book, and since when it is due; uses `entity:Loan`, `page:loans/Index`, `page:loans/Create`, `page:loans/Show`, `page:loans/Edit`, `route:DELETE /loans/{id}`; in `product/capabilities/lend-books.toml`
+- `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
+- `open-home`: See what the app is before signing in; uses `page:Welcome`; in `product/capabilities/open-home.toml`
+- `open-session`: Sign in, see whose account it is, and sign out; uses `page:auth/SignIn`, `page:Account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
+- `read-reports`: Open the reports; uses `page:Reports`; in `product/capabilities/read-reports.toml`
+- `see-open-tasks`: See what is left to do, and nothing else; uses `page:OpenTasks`; in `product/capabilities/see-open-tasks.toml`
+- `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/Index`, `page:tasks/Create`, `page:tasks/Show`, `page:tasks/Edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
+
+## The rules it keeps
+
+- `lent-books`: A book that is lent is not deleted; in `product/rules/lent-books.toml`
+- `own-rows`: A user sees and changes only their own rows; in `product/rules/own-rows.toml`
+- `stale-edits`: An edit never overwrites a change its author has not seen; in `product/rules/stale-edits.toml`
+
 ## Entities
 
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
@@ -92,47 +112,48 @@
 ## Commands
 
 - `digests:send`: Queue a digest for each user with an open task, and no more than one a day; in `src/console/send_digests.rs`
-- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `feature:purge`, `help`, `inspire`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `user:create`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
+- `user:create`: Create a user. The password is the first line of standard input; in `src/console/user_create.rs`
+- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `feature:purge`, `help`, `inspire`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
 
 ## Routes
 
-- GET `/books`: `library::http::handlers::books::index`
-- GET `/books/create`: `library::http::handlers::books::create`
-- POST `/books`: `library::http::handlers::books::store`
-- GET `/books/{id}`: `library::http::handlers::books::show`
-- GET `/books/{id}/edit`: `library::http::handlers::books::edit`
-- PUT `/books/{id}/edit`: `library::http::handlers::books::update`
+- GET `/books`: `library::http::handlers::books::index`; serves `books/Index`
+- GET `/books/create`: `library::http::handlers::books::create`; serves `books/Create`
+- POST `/books`: `library::http::handlers::books::store`; serves `books/Create`
+- GET `/books/{id}`: `library::http::handlers::books::show`; serves `books/Show`
+- GET `/books/{id}/edit`: `library::http::handlers::books::edit`; serves `books/Edit`
+- PUT `/books/{id}/edit`: `library::http::handlers::books::update`; serves `books/Edit`
 - DELETE `/books/{id}`: `library::http::handlers::books::destroy`
-- GET `/loans`: `library::http::handlers::loans::index`
-- GET `/loans/create`: `library::http::handlers::loans::create`
-- POST `/loans`: `library::http::handlers::loans::store`
-- GET `/loans/{id}`: `library::http::handlers::loans::show`
-- GET `/loans/{id}/edit`: `library::http::handlers::loans::edit`
-- PUT `/loans/{id}/edit`: `library::http::handlers::loans::update`
+- GET `/loans`: `library::http::handlers::loans::index`; serves `loans/Index`
+- GET `/loans/create`: `library::http::handlers::loans::create`; serves `loans/Create`
+- POST `/loans`: `library::http::handlers::loans::store`; serves `loans/Create`
+- GET `/loans/{id}`: `library::http::handlers::loans::show`; serves `loans/Show`
+- GET `/loans/{id}/edit`: `library::http::handlers::loans::edit`; serves `loans/Edit`
+- PUT `/loans/{id}/edit`: `library::http::handlers::loans::update`; serves `loans/Edit`
 - DELETE `/loans/{id}`: `library::http::handlers::loans::destroy`
-- GET `/`: `app::http::handlers::welcome::show`
-- GET `/sign-in`: `app::http::handlers::auth::show`
-- POST `/sign-in`: `app::http::handlers::auth::store`
+- GET `/`: `app::http::handlers::welcome::show`; serves `Welcome`
+- GET `/sign-in`: `app::http::handlers::auth::show`; serves `auth/SignIn`
+- POST `/sign-in`: `app::http::handlers::auth::store`; serves `auth/SignIn`
 - POST `/sign-out`: `app::http::handlers::auth::destroy`
-- GET `/account`: `app::http::handlers::account::show`
-- GET `/notes`: `app::http::handlers::notes::index`
-- GET `/notes/create`: `app::http::handlers::notes::create`
-- POST `/notes`: `app::http::handlers::notes::store`
-- GET `/notes/{id}`: `app::http::handlers::notes::show`
-- GET `/notes/{id}/edit`: `app::http::handlers::notes::edit`
-- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`
+- GET `/account`: `app::http::handlers::account::show`; serves `Account`
+- GET `/notes`: `app::http::handlers::notes::index`; serves `notes/Index`
+- GET `/notes/create`: `app::http::handlers::notes::create`; serves `notes/Create`
+- POST `/notes`: `app::http::handlers::notes::store`; serves `notes/Create`
+- GET `/notes/{id}`: `app::http::handlers::notes::show`; serves `notes/Show`
+- GET `/notes/{id}/edit`: `app::http::handlers::notes::edit`; serves `notes/Edit`
+- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`; serves `notes/Edit`
 - DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
-- GET `/tasks`: `app::http::handlers::tasks::index`
-- GET `/tasks/create`: `app::http::handlers::tasks::create`
-- POST `/tasks`: `app::http::handlers::tasks::store`
-- GET `/tasks/{id}`: `app::http::handlers::tasks::show`
-- GET `/tasks/{id}/edit`: `app::http::handlers::tasks::edit`
-- PUT `/tasks/{id}/edit`: `app::http::handlers::tasks::update`
+- GET `/tasks`: `app::http::handlers::tasks::index`; serves `tasks/Index`
+- GET `/tasks/create`: `app::http::handlers::tasks::create`; serves `tasks/Create`
+- POST `/tasks`: `app::http::handlers::tasks::store`; serves `tasks/Create`
+- GET `/tasks/{id}`: `app::http::handlers::tasks::show`; serves `tasks/Show`
+- GET `/tasks/{id}/edit`: `app::http::handlers::tasks::edit`; serves `tasks/Edit`
+- PUT `/tasks/{id}/edit`: `app::http::handlers::tasks::update`; serves `tasks/Edit`
 - DELETE `/tasks/{id}`: `app::http::handlers::tasks::destroy`
-- GET `/feedback`: `app::http::handlers::feedback::show`
-- POST `/feedback`: `app::http::handlers::feedback::submit`
-- GET `/open-tasks`: `app::http::handlers::open_tasks::show`
-- GET `/reports`: `app::http::handlers::reports::show`
+- GET `/feedback`: `app::http::handlers::feedback::show`; serves `Feedback`
+- POST `/feedback`: `app::http::handlers::feedback::submit`; serves `Feedback`
+- GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `OpenTasks`
+- GET `/reports`: `app::http::handlers::reports::show`; serves `Reports`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - POST `/broadcasting/auth`: `laravel::broadcast::channels::Channels`
 - GET, POST `/_workflow/resume`: `laravel::workflow::url::accept`

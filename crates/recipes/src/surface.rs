@@ -4,7 +4,8 @@
 //! wiki; `--check` holds both files to the app.
 //!
 //! The document is JSON Lines: the schema's line, then one line for each
-//! route, command, module, page, entity, part, component and layout. A
+//! route, command, module, page, entity, part, component, layout,
+//! capability and rule. A
 //! change to the app is then one line of the diff, and an app's formatter, which has its own layout for a `.json`
 //! file, leaves the file alone.
 
@@ -15,12 +16,16 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::crud;
 use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
 use crate::library;
 use crate::module;
+use crate::page;
 use crate::part;
+use crate::product;
+use crate::shell;
 use crate::wiki;
 use crate::written;
 
@@ -77,6 +82,10 @@ struct Route {
     /// The handler's file in the app; none for Laravel's own and a closure.
     #[serde(default, rename = "path", skip_serializing_if = "Option::is_none")]
     file: Option<String>,
+    /// The page it serves, when a recipe wrote the route: the one it shows,
+    /// or whose form it takes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    page: Option<String>,
     /// The middleware it runs through, outermost first.
     middleware: Vec<String>,
 }
@@ -88,13 +97,13 @@ struct Console {
     name: String,
     /// What `list` says it does.
     about: String,
-    /// Its file, when `make:command` made it.
+    /// Its file, when a recipe made it.
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
 }
 
 /// A thing a recipe made and recorded: an entity, a service, a job, a
-/// notification, a middleware, a component or a layout.
+/// notification, a middleware, a component, a layout, a capability or a rule.
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct Item {
     /// Its name.
@@ -114,8 +123,24 @@ pub(crate) struct Item {
     /// A layout's regions.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) regions: Vec<String>,
+    /// What of the app a capability uses.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) uses: Vec<String>,
     /// Its file: an entity's is its spec.
     pub(crate) path: String,
+}
+
+/// A route a recipe writes for a page.
+#[derive(Clone, Debug)]
+pub(crate) struct Served {
+    /// The method it answers.
+    pub(crate) method: &'static str,
+    /// The path, with its parameters.
+    pub(crate) uri: String,
+    /// The handler's module and function, which end its path.
+    pub(crate) handler: String,
+    /// The component of the page.
+    pub(crate) page: String,
 }
 
 /// An [`Item`]'s line, with its kind.
@@ -161,8 +186,15 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         ))
     })?;
     let modules = module::names(root)?;
+    let served = served(root)?;
     for route in &mut routes {
         route.file = handled(root, &route.handler, &modules);
+        let of = served.iter().find(|one| {
+            route.uri == one.uri
+                && route.methods.iter().any(|method| method == one.method)
+                && route.handler.ends_with(&format!("::{}", one.handler))
+        });
+        route.page = of.map(|one| one.page.clone());
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);
     let mut things = entities(root)?;
@@ -174,6 +206,13 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         }
     }
     things.extend(library::items(root)?);
+    things.extend(product::items(root)?);
+    let shell = shell::command(root)?;
+    if let Some((name, path)) = shell
+        && let Some(command) = listed.iter_mut().find(|one| one.name == name)
+    {
+        command.path = Some(path);
+    }
     let mut lines = vec![Line::Surface { schema: SCHEMA }];
     lines.extend(routes.into_iter().map(Line::Route));
     lines.extend(listed.into_iter().map(Line::Command));
@@ -192,6 +231,19 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     for (file, text) in [(FILE, &text), (wiki::FILE, &page)] {
         out.push(hold(root, file, text, mode)?);
     }
+    Ok(out)
+}
+
+/// Every route the recipes write for a page of the app's.
+fn served(root: &Path) -> Result<Vec<Served>, Error> {
+    let specs = entity::specs(root)?;
+    let listed: Vec<crud::Listed<'_>> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
+    let mut out = shell::served(root)?;
+    out.extend(crud::served(&crud::with(root, &listed)?));
+    out.extend(page::served(root)?);
     Ok(out)
 }
 

@@ -19,6 +19,7 @@ use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
 use crate::shell;
+use crate::surface::Served;
 
 /// The folder the specs are in.
 const SPECS: &str = "pages";
@@ -287,6 +288,30 @@ pub(crate) fn make(
 /// [`Error::Specs`] naming each spec that is refused.
 pub(crate) fn current(root: &Path, all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
     given(root, all, &crud::with(root, all)?)
+}
+
+/// The routes of the app's own pages: each is shown at its path, and one
+/// with a form is posted to it.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let mut out = Vec::new();
+    for (_, spec) in &pages {
+        let route = |method: &'static str, function: &str| Served {
+            method,
+            uri: spec.path.clone(),
+            handler: format!("{}::{function}", spec.file()),
+            page: spec.name.clone(),
+        };
+        out.push(route("GET", "show"));
+        if spec.form.is_some() {
+            out.push(route("POST", "submit"));
+        }
+    }
+    Ok(out)
 }
 
 /// [`current`], for an app whose `cruds` are these.

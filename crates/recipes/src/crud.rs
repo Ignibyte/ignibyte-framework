@@ -21,6 +21,7 @@ use crate::record;
 use crate::render;
 use crate::rules;
 use crate::shell;
+use crate::surface::Served;
 
 /// The output whose file says an entity has a crud.
 const MARK: &str = "queries";
@@ -222,6 +223,33 @@ pub(crate) fn with<'specs>(
         }
     }
     Ok(with)
+}
+
+/// The routes each crud of `cruds` writes for a page. The one that deletes a
+/// row serves none.
+pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
+    /// Each method, what follows the table in its path, its function, and
+    /// its page.
+    const ROUTES: [(&str, &str, &str, &str); 6] = [
+        ("GET", "", "index", "Index"),
+        ("GET", "/create", "create", "Create"),
+        ("POST", "", "store", "Create"),
+        ("GET", "/{id}", "show", "Show"),
+        ("GET", "/{id}/edit", "edit", "Edit"),
+        ("PUT", "/{id}/edit", "update", "Edit"),
+    ];
+    cruds
+        .iter()
+        .flat_map(|(_, spec)| {
+            let table = &spec.table;
+            ROUTES.map(|(method, rest, function, page)| Served {
+                method,
+                uri: format!("/{table}{rest}"),
+                handler: format!("{table}::{function}"),
+                page: format!("{table}/{page}"),
+            })
+        })
+        .collect()
 }
 
 /// What `regenerate` writes for the cruds: the whole plan of every entity

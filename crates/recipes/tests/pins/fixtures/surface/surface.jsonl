@@ -1,13 +1,16 @@
 {"kind":"surface","schema":"ignibyte.surface/1"}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/mod.rs","middleware":["laravel::session::middleware::StartSession"]}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/open_tasks.rs","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/mod.rs","page":"Welcome","middleware":["laravel::session::middleware::StartSession"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/open_tasks.rs","page":"OpenTasks","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/auth.rs","page":"auth/SignIn","middleware":[]}
+{"kind":"route","methods":["PUT"],"uri":"/notes/{id}/edit","handler":"app::http::handlers::notes::update","path":"src/http/handlers/notes.rs","page":"notes/Edit","middleware":[]}
+{"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy","path":"src/http/handlers/notes.rs","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/inline","handler":"app::http::handlers::open_tasks::inner::show","path":"src/http/handlers/open_tasks.rs","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/{fallback}","handler":"Closure","middleware":[]}
 {"kind":"command","name":"list","about":"List the available commands"}
 {"kind":"command","name":"notes:prune","about":"Prunes","path":"src/console/pruner.rs"}
 {"kind":"command","name":"route:list","about":"List registered routes of the app"}
 {"kind":"command","name":"serve","about":"Serve the application"}
-{"kind":"command","name":"user:create","about":"Create a user"}
+{"kind":"command","name":"user:create","about":"Create a user","path":"src/console/user_create.rs"}
 {"kind":"page","component":"Account","path":"resources/js/pages/Account.tsx","recipe":"shell"}
 {"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell"}
 {"kind":"page","component":"Feedback","path":"resources/js/pages/Feedback.tsx","recipe":"form"}
@@ -51,3 +54,6 @@
 {"kind":"component","name":"FormView","about":"a crud's form: the summary, the controls, the version and the stale message","path":"resources/js/components/ui/form-view.tsx"}
 {"kind":"component","name":"Callout","about":"A short note set apart from the text around it.","path":"resources/js/components/app/callout.tsx"}
 {"kind":"layout","name":"FocusLayout","about":"A page with one thing to do, and no nav.","regions":["header","main","aside:optional"],"path":"resources/js/layouts/focus-layout.tsx"}
+{"kind":"capability","name":"finish-task","about":"Take a task off the list.","uses":["entity:Task","page:tasks/Index","route:DELETE /tasks/{id}"],"path":"product/capabilities/finish-task.toml"}
+{"kind":"capability","name":"send-digest","about":"Mail each user what is left.","uses":["command:digests:send","job:SendDigest"],"path":"product/capabilities/send-digest.toml"}
+{"kind":"rule","name":"own-tasks","about":"A user sees and changes only their own tasks.","path":"product/rules/own-tasks.toml"}

@@ -6,6 +6,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 This app grows through `ignibyte`, and this section comes before the rest of this file and before every skill: they say how Laravel Rust works, and `ignibyte` says how this app is built.
 
+- Say what the app is for first: `ignibyte make:product`, then `ignibyte make:capability` for each thing it does. `ignibyte trace` is red for a page, a route, an entity, a job or a command that no capability uses, and for what a capability uses that the app does not have.
 - Build a capability with its command, never by hand: `ignibyte --help` lists them. Then edit only the files the command calls a `seam`.
 - Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
 - After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.

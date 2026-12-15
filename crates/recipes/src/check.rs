@@ -14,6 +14,7 @@ use crate::engine::Mode;
 use crate::entity::{self, Drops};
 use crate::error::Error;
 use crate::surface;
+use crate::trace;
 
 /// The detectors' binary, without the platform's suffix.
 const GATES: &str = "ignibyte-gates";
@@ -85,6 +86,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
         ran(root, "cargo", &["build", "--quiet", "--locked"])?;
         surface::make(root, None, Mode::Check)
     });
+    judge("trace", &|| trace::run(root));
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));
     }

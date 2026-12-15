@@ -1,0 +1,26 @@
+name = "keep-books"
+about = "Keep a list of the books one owns."
+actor = "user"
+uses = [
+    "entity:Book",
+    "page:books/Index",
+    "page:books/Create",
+    "page:books/Show",
+    "page:books/Edit",
+    "route:DELETE /books/{id}",
+]
+rules = ["own-rows"]
+
+[[scenario]]
+id = "add-a-book"
+kind = "primary"
+starts = "/books"
+steps = ["add a book", "open it from the list"]
+outcome = "its page has the title and the author"
+
+[[scenario]]
+id = "title-taken"
+kind = "refusal"
+starts = "the user has a book of that title"
+steps = ["add another of the same title"]
+outcome = "the form says the title is taken"

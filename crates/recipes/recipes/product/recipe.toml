@@ -1,0 +1,42 @@
+# The `product` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "product"
+goal = "build"
+capability = "What the product is for: its promise, its audience, what it will never do, and what the app has that no capability uses"
+command = "ignibyte make:product"
+about = "Say what the app is for, in `product/product.toml`"
+golden = "crates/recipes/recipes/product/golden"
+pin = "crates/recipes/tests/pins/product.rs::the_three_product_recipes_match_their_golden"
+
+[[argument]]
+id = "promise"
+form = "option"
+help = "One line saying what the product does"
+value_name = "TEXT"
+
+[[argument]]
+id = "audience"
+form = "option"
+help = "One line saying who it is for"
+value_name = "TEXT"
+
+[[argument]]
+id = "never"
+form = "many"
+help = "One line saying something it will not do; any number"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "product/product.toml"
+kind = "seam"
+note = "`promise`, `audience`, `never`, and each `[[untold]]`: a thing no capability uses (`use`) and why (`reason`)"
+
+[[seam]]
+place = "product/product.toml"
+edit = "all of it; a thing the app has and no capability uses is added to `[[untold]]` with its reason"
+
+[[detector]]
+path = "crates/recipes/src/trace.rs"
+rule = "`ignibyte trace`: an app with no model is red, and so is a thing of the app's that no capability uses and that is not `untold`"

@@ -21,6 +21,7 @@ use crate::library;
 use crate::module;
 use crate::page;
 use crate::part;
+use crate::product;
 use crate::render;
 use crate::rules;
 use crate::shell;
@@ -253,6 +254,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(page::current(root, &listed)?);
     plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
+    plan.extend(product::current(root)?);
     plan.extend(modules(root, entities)?);
     Ok(plan)
 }

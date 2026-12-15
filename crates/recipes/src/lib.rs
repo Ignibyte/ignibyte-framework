@@ -22,11 +22,13 @@ mod list;
 mod module;
 mod page;
 mod part;
+mod product;
 mod record;
 mod render;
 mod rules;
 mod shell;
 mod surface;
+mod trace;
 mod wiki;
 mod written;
 

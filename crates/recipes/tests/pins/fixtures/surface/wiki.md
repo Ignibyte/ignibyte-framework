@@ -4,6 +4,15 @@
 
 `ignibyte find <text>` answers from the same facts, and names the recipe that makes what is missing.
 
+## What the product does
+
+- `finish-task`: Take a task off the list; uses `entity:Task`, `page:tasks/Index`, `route:DELETE /tasks/{id}`; in `product/capabilities/finish-task.toml`
+- `send-digest`: Mail each user what is left; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/send-digest.toml`
+
+## The rules it keeps
+
+- `own-tasks`: A user sees and changes only their own tasks; in `product/rules/own-tasks.toml`
+
 ## Entities
 
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
@@ -65,11 +74,15 @@
 ## Commands
 
 - `notes:prune`: Prunes; in `src/console/pruner.rs`
-- Laravel's and the shell's: `list`, `route:list`, `serve`, `user:create`
+- `user:create`: Create a user; in `src/console/user_create.rs`
+- Laravel's and the shell's: `list`, `route:list`, `serve`
 
 ## Routes
 
-- GET `/`: `app::http::handlers::welcome::show`
-- GET `/open-tasks`: `app::http::handlers::open_tasks::show`
+- GET `/`: `app::http::handlers::welcome::show`; serves `Welcome`
+- GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `OpenTasks`
+- POST `/sign-in`: `app::http::handlers::auth::store`; serves `auth/SignIn`
+- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`; serves `notes/Edit`
+- DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
 - GET `/inline`: `app::http::handlers::open_tasks::inner::show`
 - GET `/{fallback}`: `Closure`

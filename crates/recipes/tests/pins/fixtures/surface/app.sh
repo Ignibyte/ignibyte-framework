@@ -6,7 +6,7 @@ set -eu
 case "${1:-}" in
     route:list)
         cat <<'JSON'
-[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/open-tasks","domain":null,"handler":"app::http::handlers::open_tasks::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["GET","HEAD"],"uri":"/inline","domain":null,"handler":"app::http::handlers::open_tasks::inner::show","middleware":[]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
+[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/open-tasks","domain":null,"handler":"app::http::handlers::open_tasks::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["POST"],"uri":"/sign-in","domain":null,"handler":"app::http::handlers::auth::store","middleware":[]},{"methods":["PUT"],"uri":"/notes/{id}/edit","domain":null,"handler":"app::http::handlers::notes::update","middleware":[]},{"methods":["DELETE"],"uri":"/notes/{id}","domain":null,"handler":"app::http::handlers::notes::destroy","middleware":[]},{"methods":["GET","HEAD"],"uri":"/inline","domain":null,"handler":"app::http::handlers::open_tasks::inner::show","middleware":[]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
 JSON
         ;;
     list)

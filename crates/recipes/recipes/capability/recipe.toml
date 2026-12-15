@@ -1,0 +1,77 @@
+# The `capability` recipe (CONSTITUTION §20). `recipes/catalog.toml`
+# documents the fields.
+
+id = "capability"
+goal = "build"
+capability = "A capability of the product: one thing it does, for whom, what of the app it uses, the rules it keeps, and its scenarios"
+command = "ignibyte make:capability <verb-noun>"
+about = "Write a capability of the product, with its primary scenario"
+golden = "crates/recipes/recipes/product/golden"
+pin = "crates/recipes/tests/pins/product.rs::the_three_product_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The capability, a verb and a noun: `finish-task`"
+value_name = "verb-noun"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for"
+value_name = "TEXT"
+
+[[argument]]
+id = "actor"
+form = "option"
+help = "Who does it: `user` (if left out), `anyone` or `system`"
+value_name = "ACTOR"
+
+[[argument]]
+id = "use"
+form = "many"
+help = "A thing of the app's it uses, by kind and name: `entity:Task`, `page:tasks/Index`, `route:DELETE /tasks/{id}`, `command:digests:send`, `job:SendDigest`"
+value_name = "KIND:NAME"
+
+[[argument]]
+id = "rule"
+form = "many"
+help = "A rule it keeps, by name"
+value_name = "NAME"
+
+[[argument]]
+id = "scenario"
+form = "option"
+help = "The primary scenario's id; the capability's name if left out"
+value_name = "ID"
+
+[[argument]]
+id = "starts"
+form = "option"
+help = "Where the primary scenario starts: a path, or a state of the app"
+value_name = "TEXT"
+
+[[argument]]
+id = "step"
+form = "many"
+help = "What is done in it, one line each, in order"
+value_name = "TEXT"
+
+[[argument]]
+id = "outcome"
+form = "option"
+help = "What is then true"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "product/capabilities/{{ file }}.toml"
+kind = "seam"
+note = "the capability: `about`, `actor`, `uses`, `rules`, and a `[[scenario]]` for each case (`id`, `kind`, `starts`, `steps`, `outcome`)"
+
+[[seam]]
+place = "product/capabilities/<verb-noun>.toml"
+edit = "all of it: a `[[scenario]]` for each refusal (`kind = \"refusal\"`) and each limit (`kind = \"edge\"`) is added here"
+
+[[detector]]
+path = "crates/recipes/src/trace.rs"
+rule = "`ignibyte trace`: what it uses is in the app, and its rules are written"

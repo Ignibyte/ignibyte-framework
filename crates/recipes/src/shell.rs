@@ -13,6 +13,7 @@ use crate::catalog::{self, Kind, Output, Recipe};
 use crate::engine::{self, Anchor, Mode, Planned};
 use crate::error::Error;
 use crate::render;
+use crate::surface::Served;
 
 /// The output whose file says the app has the shell.
 const MARK: &str = "layout";
@@ -50,6 +51,51 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
         return Ok(Vec::new());
     }
     plan(&catalog::recipe("shell")?)
+}
+
+/// The routes the shell writes for its pages, and the starter's home page,
+/// which the shell rewrites; none in an app without the shell.
+///
+/// # Errors
+///
+/// What [`present`] returns.
+pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
+    /// Each method, path, handler and page.
+    const ROUTES: [(&str, &str, &str, &str); 4] = [
+        ("GET", "/", "welcome::show", "Welcome"),
+        ("GET", "/sign-in", "auth::show", "auth/SignIn"),
+        ("POST", "/sign-in", "auth::store", "auth/SignIn"),
+        ("GET", "/account", "account::show", "Account"),
+    ];
+    if !present(root)? {
+        return Ok(Vec::new());
+    }
+    Ok(ROUTES
+        .map(|(method, uri, handler, page)| Served {
+            method,
+            uri: uri.to_owned(),
+            handler: handler.to_owned(),
+            page: page.to_owned(),
+        })
+        .to_vec())
+}
+
+/// The shell's console command, by its name and its file; none in an app
+/// without the shell.
+///
+/// # Errors
+///
+/// What [`present`] returns, and [`Error::Recipe`] when the recipe has no
+/// such file.
+pub(crate) fn command(root: &Path) -> Result<Option<(&'static str, String)>, Error> {
+    if !present(root)? {
+        return Ok(None);
+    }
+    let recipe = catalog::recipe("shell")?;
+    Ok(Some((
+        "user:create",
+        recipe.output("user-create")?.path.clone(),
+    )))
 }
 
 /// Refuses unless the app's `package.json` lists every package the recipe's

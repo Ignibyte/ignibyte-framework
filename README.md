@@ -87,6 +87,27 @@ line for each route, each console command and each page, read from the
 app's own built binary. Commit it; `--check` exits 1 naming the first
 line that is behind, and the gate's `surface` lane runs it on the trial.
 
+### What the product is for
+
+An app says what it does in `product/`, in TOML, through three recipes:
+
+```
+ignibyte make:product --promise "Keeps a person's tasks." --audience "One person."
+ignibyte make:capability finish-task --about "Take a task off the list." \
+  --use entity:Task --use page:tasks/Index --use "route:DELETE /tasks/{id}" --rule own-tasks \
+  --starts /tasks --step "open the task" --step "delete it" --outcome "the task is not listed"
+ignibyte make:rule own-tasks --says "A user sees only their own tasks." \
+  --held-by scenario:finish-task/finish-task
+ignibyte trace                 # the model against surface.jsonl, both ways
+```
+
+`ignibyte trace` fails for a page, a route, an entity, a job or a command
+that no capability uses, unless `product/product.toml` lists it as
+`[[untold]]` with a reason. It fails for what a capability uses and the app
+does not have, and for a rule no scenario shows. `ignibyte check` runs it,
+so an app with no model is red. The trial's model is `trial/product/`.
+
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may
@@ -181,7 +202,7 @@ Source `bin/env.sh` before any cargo command. The toolchain is
 
 - The repository: `Ignibyte/ignibyte_framework`.
 - The working checkout: `/srv/stacks/ignibyte_framework` on the desktop server.
-- The workflow engine, which comes in Phase 3: `rustal_wf`.
+- The workflow engine, which comes in Phase 4: `rustal_wf`.
 
 ## License
 

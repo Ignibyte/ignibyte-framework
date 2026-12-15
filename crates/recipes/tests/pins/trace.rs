@@ -1,0 +1,138 @@
+//! `ignibyte trace`: an app whose model and surface agree passes, and each
+//! difference planted, in the model or in the surface, is named.
+
+use std::fs;
+use std::path::PathBuf;
+
+use crate::product;
+use crate::support;
+
+/// The surface that the product golden's model tells.
+const SURFACE: &str = "surface.jsonl";
+
+/// The folder of the capabilities.
+const CAPABILITIES: &str = "product/capabilities";
+
+/// A fresh app whose model and surface agree.
+fn told(name: &str) -> Result<PathBuf, String> {
+    let app = support::scratch(name, &product::golden())?;
+    support::copy(&support::folder("tests/pins/fixtures/trace"), &app)?;
+    Ok(app)
+}
+
+#[test]
+fn a_told_app_passes_the_trace() -> Result<(), String> {
+    let app = told("trace-told")?;
+    let printed = support::done(&app, &["trace"])?.stdout;
+    let want = "ignibyte trace: the model and the surface agree (capabilities 2, rules 1, things of \
+                the app's own 9)";
+    if printed.trim() == want {
+        Ok(())
+    } else {
+        Err(format!("the trace must print `{want}`: {printed}"))
+    }
+}
+
+#[test]
+fn an_app_with_no_model_or_no_surface_is_refused() -> Result<(), String> {
+    let app = support::scratch("trace-missing", &support::seed())?;
+    support::refused(
+        &app,
+        &["trace"],
+        &["`product/product.toml` is missing", "ignibyte make:product"],
+    )?;
+    let app = support::scratch("trace-no-surface", &product::golden())?;
+    support::refused(&app, &["trace"], &["`surface.jsonl` is missing"])
+}
+
+#[test]
+fn a_deleted_capability_is_named_by_what_it_used() -> Result<(), String> {
+    let cases: [(&str, &[&str]); 2] = [
+        (
+            "finish-task",
+            &[
+                "untold entity:Task:",
+                "untold page:tasks/Index:",
+                "untold route:GET /tasks:",
+                "untold route:DELETE /tasks/{id}:",
+                "unheld product/rules/own-tasks.toml:",
+                "unkept product/rules/own-tasks.toml:",
+            ],
+        ),
+        (
+            "send-digest",
+            &["untold command:digests:send:", "untold job:SendDigest:"],
+        ),
+    ];
+    for (name, wanted) in cases {
+        let app = told(&format!("trace-deleted-{name}"))?;
+        let path = format!("{CAPABILITIES}/{name}.toml");
+        fs::remove_file(app.join(&path)).map_err(|error| format!("{path}: {error}"))?;
+        support::refused(&app, &["trace"], wanted)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn each_planted_difference_is_named() -> Result<(), String> {
+    let finish = "product/capabilities/finish-task.toml";
+    // The file, the text replaced, what replaces it, and the finding.
+    let cases = [
+        (
+            SURFACE,
+            "{\"kind\":\"command\",\"name\":\"serve\"",
+            "{\"kind\":\"route\",\"methods\":[\"POST\"],\"uri\":\"/tasks/purge\",\"handler\":\
+             \"app::http::handlers::tasks::purge\",\"middleware\":[]}\n{\"kind\":\"command\",\
+             \"name\":\"serve\"",
+            "untold route:POST /tasks/purge: no capability uses it",
+        ),
+        (
+            SURFACE,
+            "\"kind\":\"service\"",
+            "\"kind\":\"page\"",
+            "untold page:Digest:",
+        ),
+        (
+            SURFACE,
+            "\"name\":\"SendDigest\"",
+            "\"name\":\"SendMail\"",
+            "unbuilt job:SendDigest: product/capabilities/send-digest.toml uses it",
+        ),
+        (
+            SURFACE,
+            "/api/version",
+            "/api/about",
+            "unbuilt route:GET /api/version: product/product.toml leaves it untold",
+        ),
+        (
+            finish,
+            "\"entity:Task\",",
+            "\"entity:Task\", \"page:Error\",",
+            "told page:Error: a capability uses it",
+        ),
+        (
+            finish,
+            "[\"own-tasks\"]",
+            "[\"own-tasks\", \"one-list\"]",
+            "unwritten rule `one-list`: product/capabilities/finish-task.toml keeps it",
+        ),
+        (
+            finish,
+            "[\"own-tasks\"]",
+            "[]",
+            "unkept product/rules/own-tasks.toml: no capability has `own-tasks`",
+        ),
+        (
+            "product/rules/own-tasks.toml",
+            "/from-the-list",
+            "/from-a-link",
+            "`scenario:finish-task/from-a-link` is not a scenario of the model",
+        ),
+    ];
+    for (path, from, to, wanted) in cases {
+        let app = told("trace-planted")?;
+        support::edit(&app, path, from, to)?;
+        support::refused(&app, &["trace"], &[wanted])?;
+    }
+    Ok(())
+}

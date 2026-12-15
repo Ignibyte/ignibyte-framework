@@ -1,0 +1,12 @@
+name = "finish-task"
+about = "Take a task off the list."
+actor = "user"
+uses = ["entity:Task", "page:tasks/Index", "route:DELETE /tasks/{id}"]
+rules = ["own-tasks"]
+
+[[scenario]]
+id = "from-the-list"
+kind = "primary"
+starts = "/tasks"
+steps = ["open the task \"Call home\"", "delete it"]
+outcome = "the task is no longer listed"

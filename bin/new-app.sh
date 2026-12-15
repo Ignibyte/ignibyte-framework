@@ -2,10 +2,12 @@
 # =============================================================================
 # bin/new-app.sh — an app made and grown by recipes alone (the gate's `app` lane).
 # =============================================================================
-# Phase 2's exit, run on every full gate:
+# Phase 2's exit and Phase 3's, run on every full gate:
 # 1. `ignibyte new` makes an app from Laravel's starter at the pin;
 # 2. recipes grow it, and `ignibyte check` in it is green;
-# 3. a model written by hand turns `ignibyte check` red, and so does a service.
+# 3. before its product model is written, and with a route or a deleted
+#    capability the model does not cover, `ignibyte trace` is red;
+# 4. a model written by hand turns `ignibyte check` red, and so does a service.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -91,7 +93,63 @@ rm entities/news.entity.toml.bak
 "$ignibyte" regenerate --at 2026_01_01_000300
 cargo build --quiet
 "$ignibyte" surface
+
+# red <what> <want>: the trace is red, and says the finding <want>.
+red() {
+    echo "=== traced: $1 ==="
+    if output=$("$ignibyte" trace 2>&1); then
+        echo "new-app: the trace passed $1" >&2
+        exit 1
+    fi
+    case "$output" in
+        *"$2"*) echo "$2" ;;
+        *) printf '%s\n' "new-app: the trace did not say: $2" "$output" >&2; exit 1 ;;
+    esac
+}
+red "an app that does not say what it is for" "\`ignibyte make:product\` writes it"
+"$ignibyte" make:product --promise "Sends invoices and says which are paid." \
+    --audience "A shop with one clerk."
+red "an app with no capability" "untold page:invoices/Index:"
+
+# crud <capability> <Entity> <table>: the capability that keeps an entity's rows.
+crud() {
+    "$ignibyte" make:capability "$1" --about "Keep them in order." --use "entity:$2" \
+        --use "page:$3/Index" --use "page:$3/Create" --use "page:$3/Show" --use "page:$3/Edit" \
+        --use "route:DELETE /$3/{id}" --rule own-rows \
+        --starts "/$3" --step "add one" --outcome "it is listed"
+}
+crud send-invoice Invoice invoices
+crud set-reminder Reminder reminders
+crud take-payment Payment payments
+crud read-news News news
+"$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
+    --use entity:Category --use page:Welcome --use page:auth/SignIn --use page:Account \
+    --use "route:POST /sign-out" --use command:user:create --use page:Help --use page:Categories \
+    --use page:Unpaid --use page:Upcoming --use page:Contact --use page:Pause \
+    --use command:month:close --use job:ChargeInvoice \
+    --starts / --step "sign in" --outcome "the account page has the name"
+"$ignibyte" make:rule own-rows --says "A clerk sees their own rows." \
+    --held-by scenario:send-invoice/send-invoice
+"$ignibyte" surface
 "$ignibyte" check
+
+# A route no capability covers, and a capability taken away.
+cp src/routes/web.rs "$home/web.rs"
+sed -i.bak 's|^    route.get("/", welcome::show);|&\n    route.get("/hello", welcome::show);|' src/routes/web.rs
+cargo build --quiet
+"$ignibyte" surface
+red "a route with no capability" "untold route:GET /hello:"
+mv "$home/web.rs" src/routes/web.rs
+# The copy is older than the build; cargo must see the change.
+touch src/routes/web.rs
+rm src/routes/web.rs.bak
+cargo build --quiet
+mv product/capabilities/read-news.toml "$home/"
+"$ignibyte" surface
+red "a capability deleted" "untold entity:News:"
+mv "$home/read-news.toml" product/capabilities/
+"$ignibyte" surface
+"$ignibyte" trace
 
 # What the app has and what makes one, from the surface just written.
 "$ignibyte" find invoice --kind entity
@@ -120,4 +178,4 @@ planted=src/hand.rs
 printf 'use laravel::container::singleton;\n\npub struct Hand;\n\n#[singleton]\nasync fn hand() -> laravel::Result<Hand> {\n    Ok(Hand)\n}\n' > "$planted"
 refused service "$planted" "elsewhere $planted:5: a \`service\` in a file no recipe wrote for one; \`ignibyte make:service\` makes one"
 
-echo "new-app: an app made, grown and checked; a hand-written model and service refused"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a hand-written model and service refused"

@@ -1,0 +1,41 @@
+# The `rule` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+
+id = "rule"
+goal = "build"
+capability = "A business rule of the product: one sentence it keeps, and the scenario that shows it kept"
+command = "ignibyte make:rule <noun>"
+about = "Write a rule of the product, and the scenario that shows it"
+golden = "crates/recipes/recipes/product/golden"
+pin = "crates/recipes/tests/pins/product.rs::the_three_product_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The rule, a noun: `own-tasks`"
+value_name = "noun"
+
+[[argument]]
+id = "says"
+form = "option"
+help = "The rule in one sentence"
+value_name = "TEXT"
+
+[[argument]]
+id = "held-by"
+form = "option"
+help = "The scenario that shows it: `scenario:<capability>/<id>`"
+value_name = "SCENARIO"
+
+[[output]]
+id = "spec"
+path = "product/rules/{{ file }}.toml"
+kind = "seam"
+note = "the rule: `says` and `held_by`"
+
+[[seam]]
+place = "product/rules/<noun>.toml"
+edit = "`says` and `held_by`"
+
+[[detector]]
+path = "crates/recipes/src/trace.rs"
+rule = "`ignibyte trace`: the scenario exists, and a capability keeps the rule"

@@ -242,10 +242,10 @@ impl List {
     /// The table's text, as `make:list` writes it.
     pub(crate) fn text(&self) -> String {
         format!(
-            "\n[list]\nentity = {}\ncolumns = {}\nfilters = {}\norder = {}\nper_page = {}\n",
+            "\n[list]\nentity = {}\n{}{}order = {}\nper_page = {}\n",
             entity::quote(&self.entity),
-            entity::list(&self.columns),
-            entity::list(&self.filters),
+            entity::array("columns", &self.columns),
+            entity::array("filters", &self.filters),
             entity::quote(&self.order),
             self.per_page
         )

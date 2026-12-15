@@ -1,0 +1,12 @@
+name = "see-open-tasks"
+about = "See what is left to do, and nothing else."
+actor = "user"
+uses = ["page:OpenTasks"]
+rules = ["own-rows"]
+
+[[scenario]]
+id = "only-what-is-left"
+kind = "primary"
+starts = "the user has one open task and one done"
+steps = ["open the list of open tasks"]
+outcome = "it has the open task alone"

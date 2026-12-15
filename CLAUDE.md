@@ -23,7 +23,7 @@ the server"). `handoff.md`, "Reuse
 map", says what may be copied, what is adapted, and what is only read. Never depend on it, build in it or edit it.
 
 This repository builds the core. The project workflow, the engine an app's
-agent works a ticket with, comes later (roadmap Phase 3). Lotline
+agent works a ticket with, comes later (roadmap Phase 4). Lotline
 (`Ignibyte/lotline-rustal`, on the Mac mini) is the first app it reaches.
 Until then, Lotline stays on its rustal-nextgen pin.
 
@@ -120,7 +120,10 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   gone), `detectors` (`ignibyte-gates markup`, `scaffold`, `handbuilt`
   and `data` on the trial) and `surface` (the trial's binary built, then
   `ignibyte surface --check`: red when `trial/surface.jsonl` is behind
-  the trial's routes, commands or pages; `just surface` rewrites it).
+  the trial's routes, commands or pages; `just surface` rewrites it)
+  and `trace` (`ignibyte trace` on the trial: red when a page, route,
+  entity, job or command is told by no capability of `trial/product/`, or
+  the model tells what the trial has not).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
   census: a page with a layout has each required region of it exactly once,
   and no other. The regions are in `trial/resources/js/layouts/regions.ts`,
@@ -175,7 +178,7 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `data`, `surface`, `fmt`, `clippy`, `types` and `lint`, each run to
+  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types` and `lint`, each run to
   its end with a `check-result:` line. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
 - `ignibyte make:module <Name>` makes a module: a Laravel package in
@@ -234,6 +237,19 @@ directory, or on `--root <dir>`.
   `User` by mail, with its view in `resources/views/mail/`. None is made in
   a module yet, and no recipe makes an event, a listener, a policy, a
   seeder or a workflow.
+- `ignibyte make:product --promise --audience [--never]…`, `ignibyte
+  make:capability <verb-noun> --about --use <kind>:<name>… [--actor
+  anyone|user|system] [--rule <name>]… [--scenario <id>] --starts --step…
+  --outcome` and `ignibyte make:rule <noun> --says --held-by
+  scenario:<capability>/<id>` write the product model, in `product/`, each
+  file a seam. A capability's other scenarios (`refusal`, `edge`) are
+  written in its file.
+- `ignibyte trace` holds that model to the committed surface, both ways. A
+  route is told by the page it serves (`page` on its line of the surface,
+  for a route a recipe wrote) or by name, `route:DELETE /tasks/{id}`. What
+  no capability uses is an `[[untold]]` of `product/product.toml`, with a
+  reason. So a new page, route, entity, job or command needs a capability,
+  then `just surface`.
 - `ignibyte regenerate` writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
@@ -244,7 +260,7 @@ directory, or on `--root <dir>`.
   `surface.jsonl`: one JSON line for each route (from the app's own
   `route:list --json`), each console command (from its `list`) and each
   page under `resources/js/pages/` with the recipe that wrote it, then each
-  entity, part, component and layout with its file and what it is for. From
+  entity, part, component, layout, capability and rule with its file and what it is for. From
   it the command writes `docs/wiki.md`, the same for a reader; `--check`
   holds both. It runs the app's built binary, `target/debug/<package>` unless `--bin`
   names it, and needs no database.
@@ -299,7 +315,7 @@ documents the fields, and `build.rs` embeds them.
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `pages/`, `components/`,
-  `layouts/`, `parts/`,
+  `layouts/`, `parts/`, `product/`,
   `src/{crud,lists,forms,services,jobs,notifications}/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. The lint holds a page to

@@ -1,0 +1,12 @@
+name = "open-home"
+about = "See what the app is before signing in."
+actor = "anyone"
+uses = ["page:Welcome"]
+rules = []
+
+[[scenario]]
+id = "as-a-guest"
+kind = "primary"
+starts = "/"
+steps = ["open the home page"]
+outcome = "the page has the app's name and a link to sign in"

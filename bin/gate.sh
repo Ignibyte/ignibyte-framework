@@ -134,6 +134,11 @@ lane_surface() {
     cargo run --quiet --locked -p ignibyte-recipes -- surface --check --root trial
 }
 
+# The trial's product model (`trial/product/`) against that surface, both
+# ways: a page, a route, an entity, a job or a command no capability uses is
+# named, and so is what the model tells and the trial does not have.
+lane_trace() { cargo run --quiet --locked -p ignibyte-recipes -- trace --root trial; }
+
 # An app made by `ignibyte new`, grown by recipes alone and held by its own
 # `ignibyte check`, then a hand-written model refused (bin/new-app.sh).
 lane_app() { bash bin/new-app.sh; }
@@ -186,12 +191,14 @@ if [ -f Cargo.toml ]; then
     if [ -d trial/src ]; then
         lane detectors lane_detectors
         lane surface lane_surface
+        lane trace lane_trace
     else
         skip detectors "(no trial app yet)"
         skip surface "(no trial app yet)"
+        skip trace "(no trial app yet)"
     fi
 else
-    for name in fmt clippy doc pins deny drift detectors surface; do skip "$name" "(no Cargo.toml yet)"; done
+    for name in fmt clippy doc pins deny drift detectors surface trace; do skip "$name" "(no Cargo.toml yet)"; done
 fi
 
 if [ -f trial/package.json ]; then

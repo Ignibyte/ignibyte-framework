@@ -1,0 +1,19 @@
+promise = "Keeps what one person wants to remember: their notes, their tasks, and the books they lend."
+audience = "The trial: whoever checks what the recipes make."
+never = ["Share one user's rows with another.", "Send mail to anybody but the user it is about."]
+
+[[untold]]
+use = "page:Error"
+reason = "what a visitor sees when a page is missing or fails"
+
+[[untold]]
+use = "route:GET /{fallback}"
+reason = "answers 404 for an unknown path"
+
+[[untold]]
+use = "route:GET /api/version"
+reason = "Laravel's starter answers its version there"
+
+[[untold]]
+use = "entity:Sample"
+reason = "one field of every type, for the recipes' golden; nothing shows it"

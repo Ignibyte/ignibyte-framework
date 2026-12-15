@@ -1,0 +1,19 @@
+name = "add-user"
+about = "Give a person an account."
+actor = "system"
+uses = ["command:user:create"]
+rules = []
+
+[[scenario]]
+id = "from-the-console"
+kind = "primary"
+starts = "no account has the email"
+steps = ["run user:create with the email and a password"]
+outcome = "the person signs in with them"
+
+[[scenario]]
+id = "email-taken"
+kind = "refusal"
+starts = "an account has the email"
+steps = ["run user:create with the same email"]
+outcome = "the command fails and says the email is taken"

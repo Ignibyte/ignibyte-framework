@@ -1,0 +1,19 @@
+name = "open-session"
+about = "Sign in, see whose account it is, and sign out."
+actor = "user"
+uses = ["page:auth/SignIn", "page:Account", "route:POST /sign-out"]
+rules = []
+
+[[scenario]]
+id = "sign-in-and-out"
+kind = "primary"
+starts = "/sign-in"
+steps = ["sign in with the email and the password", "open the account page", "sign out"]
+outcome = "the account page asks for a sign-in again"
+
+[[scenario]]
+id = "wrong-password"
+kind = "refusal"
+starts = "/sign-in"
+steps = ["sign in with a wrong password"]
+outcome = "the form says the credentials match no account, and no session starts"

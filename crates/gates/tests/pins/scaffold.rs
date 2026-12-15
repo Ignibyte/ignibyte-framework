@@ -1,6 +1,6 @@
 //! The scaffold detector's planted cases (CONSTITUTION §0). The crud
 //! recipe's golden is an app only recipes wrote: the detector must pass it,
-//! and must name each of two plants in a copy of it, and nothing else.
+//! and must name each of three plants in a copy of it, and nothing else.
 
 use std::fs;
 use std::path::Path;
@@ -18,11 +18,15 @@ const GOLDEN: &str = concat!(
 /// A page nobody generated.
 const HAND: &str = "resources/js/pages/Hand.tsx";
 
+/// A note in the product model's folder, which no recipe writes.
+const NOTE: &str = "product/notes.md";
+
 /// A seam of the `Note` crud, which the plant marks as generated.
 const MARKED: &str = "resources/js/pages/notes/Index.tsx";
 
-/// What the detector must print for the two plants, in path order.
-const EXPECTED: [&str; 2] = [
+/// What the detector must print for the three plants, in path order.
+const EXPECTED: [&str; 3] = [
+    "unwritten product/notes.md",
     "unwritten resources/js/pages/Hand.tsx",
     "marked resources/js/pages/notes/Index.tsx",
 ];
@@ -57,6 +61,8 @@ fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), Stri
         "export default function Hand() {\n    return null;\n}\n",
     )
     .map_err(|error| fault(HAND, error))?;
+    fs::create_dir_all(root.join("product")).map_err(|error| fault(NOTE, error))?;
+    fs::write(root.join(NOTE), "").map_err(|error| fault(NOTE, error))?;
     // A hidden file is not judged.
     fs::write(root.join("resources/js/pages/.gitkeep"), "")
         .map_err(|error| fault(".gitkeep", error))?;
@@ -68,7 +74,7 @@ fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), Stri
         return Ok(());
     }
     Err(format!(
-        "with a hand-written page and a marked seam planted, the scaffold detector must \
+        "with a hand-written page, a note in the model and a marked seam planted, the scaffold detector must \
          print {EXPECTED:?}; it printed {planted:?}"
     ))
 }

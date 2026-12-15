@@ -79,7 +79,8 @@ pub(crate) fn make(root: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>
     }
     lines.push(format!(
         "made {name}: set DATABASE_URL in {name}/.env, then in {name}/ run `cargo run -- migrate`, \
-         `npm run build` and `cargo run`; `ignibyte check` is its gate"
+         `npm run build` and `cargo run`. Say what it is for with `ignibyte make:product`; \
+         `ignibyte check` is its gate, and is red until then"
     ));
     Ok(lines)
 }
