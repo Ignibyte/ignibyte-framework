@@ -60,6 +60,10 @@ pub(crate) struct Recipe {
     /// hand-built detector names them.
     #[serde(default)]
     pub(crate) marks: Vec<String>,
+    /// Those of `marks` the files carry beside what the command makes: the
+    /// recipe is not the way to one of the app's own.
+    #[serde(default)]
+    pub(crate) beside: Vec<String>,
     /// Where the app recipe's starter is; the other recipes have none.
     pub(crate) starter: Option<Starter>,
     /// The folders of the starter an app does not keep.
@@ -263,9 +267,8 @@ pub struct Maker {
     pub command: String,
     /// The capabilities its `.rs` files may hold.
     pub marks: Vec<String>,
-    /// Whether the command takes a name, and so makes something of the
-    /// app's own each time; `make:shell` does not.
-    pub asks: bool,
+    /// The capabilities the command makes one of the app's own of.
+    pub makes: Vec<String>,
 }
 
 /// Every recipe as a [`Maker`], in the catalog's order.
@@ -283,7 +286,14 @@ pub fn makers() -> Result<Vec<Maker>, Error> {
                 .take(2)
                 .collect::<Vec<_>>()
                 .join(" "),
-            asks: recipe.command.contains('<'),
+            // A command that takes a name makes something of the app's own
+            // each time; `make:shell` does not.
+            makes: recipe
+                .marks
+                .iter()
+                .filter(|mark| recipe.command.contains('<') && !recipe.beside.contains(mark))
+                .cloned()
+                .collect(),
             recipe: recipe.id,
             marks: recipe.marks,
         })

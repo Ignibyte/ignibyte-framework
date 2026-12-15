@@ -2,5 +2,6 @@
 {"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/hand","handler":"app::http::handlers::hand::show","middleware":[]}
 {"kind":"route","methods":["POST"],"uri":"/hand","handler":"app::http::handlers::hand::store","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/list","handler":"hand::list","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/up","handler":"laravel::health::up","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/{fallback}","handler":"Closure","middleware":[]}

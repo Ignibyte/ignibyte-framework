@@ -1261,6 +1261,7 @@ name = "ignibyte-trial"
 version = "0.1.0"
 dependencies = [
  "laravel-rust",
+ "library",
  "mimalloc",
  "serde",
  "serde_json",
@@ -2176,6 +2177,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
 dependencies = [
  "cc",
+]
+
+[[package]]
+name = "library"
+version = "0.1.0"
+dependencies = [
+ "laravel-rust",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

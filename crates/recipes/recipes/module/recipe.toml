@@ -1,0 +1,113 @@
+# The `module` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields. An output under `resources/` or with `app` in its id is the
+# app's; every other is in `modules/{{ file }}/`.
+
+id = "module"
+goal = "build"
+marks = ["provider", "middleware"]
+beside = ["middleware"]
+capability = "A module: a Laravel package in the app's `modules/` that owns its tables, with a service provider the app registers; it learns the signed-in user's id and never the app's user model"
+command = "ignibyte make:module <Name>"
+about = "Make a module: a crate in `modules/` with its service provider, registered in the app"
+golden = "crates/recipes/recipes/module/golden"
+pin = "crates/recipes/tests/pins/module.rs::the_module_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The module, in Pascal case; its folder and its crate are the snake case"
+value_name = "Name"
+
+[[output]]
+id = "manifest"
+path = "Cargo.toml"
+template = "Cargo.toml.tmpl"
+kind = "seam"
+note = "the crate, at the framework version the app has; a dependency of the module's own goes here"
+
+[[output]]
+id = "library"
+path = "src/lib.rs"
+template = "lib.rs.tmpl"
+kind = "seam"
+note = "the crate's root, which is the module's own but for its generated region"
+
+[[output]]
+id = "library-region"
+path = "src/lib.rs"
+template = "region.rs.tmpl"
+kind = "region"
+region = "module"
+note = "the declarations of what the recipes wrote in the module, and its `Provider`"
+
+[[output]]
+id = "provider"
+path = "src/provider.rs"
+template = "provider.rs.tmpl"
+kind = "generated"
+note = "`Provider`, which registers the module's migrations, routes and discovered services, and `Owner`, the signed-in user's id as a handler's argument. Its presence says the app has the module"
+
+[[output]]
+id = "build"
+path = "build.rs"
+template = "build.rs"
+kind = "generated"
+note = "cargo compiles the module again when a migration is added"
+
+[[output]]
+id = "app-modules"
+path = "src/modules.rs"
+template = "modules.rs.tmpl"
+kind = "generated"
+note = "every module's provider, given the app's user, and the `modules` prop's links"
+
+[[output]]
+id = "app-module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod modules;"
+after = "pub mod models;"
+note = "the app declares the generated module list"
+
+[[output]]
+id = "app-provider-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "        .with_providers(crate::modules::providers)"
+after = "Application::configure()"
+note = "the app registers every module"
+
+[[output]]
+id = "app-nav-wire"
+path = "src/http/middleware/handle_inertia_requests.rs"
+kind = "wire"
+text = "            modules => crate::modules::nav(),"
+after = "Ok(props! {"
+note = "every page is given the `modules` prop, which the shell's layout renders"
+
+[[output]]
+id = "app-dependency-wire"
+path = "Cargo.toml"
+kind = "wire"
+text = "{{ file }} = { path = \"modules/{{ file }}\" }"
+after = "[dependencies]"
+note = "the app depends on the module, which makes it a member of the app's workspace"
+
+[[seam]]
+place = "modules/<file>/Cargo.toml"
+edit = "a dependency of the module's own"
+
+[[seam]]
+place = "modules/<file>/src/lib.rs"
+edit = "the module's documentation, anything outside the generated region"
+
+[[detector]]
+path = "crates/gates/src/data/"
+rule = "the `detectors` lane: code that names another module's models is `foreign`, and SQL or a table named by its text is `raw`"
+
+[[detector]]
+path = "crates/gates/src/handbuilt/"
+rule = "the `detectors` lane: a service provider no recipe wrote is `elsewhere`"
+
+[[detector]]
+path = "crates/recipes/tests/pins/module.rs"
+rule = "a module's generated file that differs, or a wire the app lost, is named by `ignibyte regenerate --check`"

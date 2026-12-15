@@ -1,18 +1,19 @@
-//! `ignibyte-gates <markup|scaffold|handbuilt> <root>…`: the markup, the
-//! scaffold or the hand-built detector over each root. It prints each finding and exits 0
-//! when there is none, 1 when there is one, and 2 when a root cannot be
+//! `ignibyte-gates <markup|scaffold|handbuilt|data> <root>…`: the markup,
+//! the scaffold, the hand-built or the data detector over each root. It
+//! prints each finding and exits 0 when there is none, 1 when there is one, and 2 when a root cannot be
 //! judged or the arguments name no detector.
 
 use std::path::Path;
 use std::process::ExitCode;
 
 use ignibyte_gates::Error;
+use ignibyte_gates::data;
 use ignibyte_gates::handbuilt;
 use ignibyte_gates::markup;
 use ignibyte_gates::scaffold;
 
 /// What `--help` would say: the detectors and their roots.
-const USAGE: &str = "usage: ignibyte-gates <markup|scaffold|handbuilt> <root>…";
+const USAGE: &str = "usage: ignibyte-gates <markup|scaffold|handbuilt|data> <root>…";
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
@@ -21,6 +22,7 @@ fn main() -> ExitCode {
     let check: fn(&Path) -> Result<Vec<String>, Error> = match detector.as_str() {
         "markup" => |root| Ok(printed(&markup::check(root)?)),
         "scaffold" => |root| Ok(printed(&scaffold::check(root)?)),
+        "data" => |root| Ok(printed(&data::check(root)?)),
         "handbuilt" => |root| Ok(printed(&handbuilt::check(root)?)),
         _ => {
             eprintln!("{USAGE}");

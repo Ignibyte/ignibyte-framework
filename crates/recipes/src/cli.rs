@@ -14,6 +14,7 @@ use crate::crud;
 use crate::engine::Mode;
 use crate::entity;
 use crate::error::Error;
+use crate::module;
 use crate::page;
 use crate::shell;
 use crate::surface;
@@ -113,7 +114,7 @@ fn command() -> Result<Command, Error> {
     let command = command.subcommand(
         Command::new("surface")
             .about(
-                "Write the app's surface, `surface.jsonl`: its routes, its commands and its pages",
+                "Write the app's surface, `surface.jsonl`: its routes, its commands, its modules and its pages",
             )
             .arg(
                 Arg::new("check")
@@ -211,6 +212,25 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             entity::regenerate(&root, false, None, Mode::Check)
         }
         "regenerate" => entity::regenerate(&root, given.get_flag("allow-drop"), one("at"), mode),
+        "make:module" => {
+            let specs = entity::specs(&root)?;
+            let listed: Vec<crud::Listed<'_>> = specs
+                .iter()
+                .map(|(path, spec)| (path.as_str(), spec))
+                .collect();
+            let entities: Vec<&str> = listed.iter().map(|(path, _)| *path).collect();
+            let cruds: Vec<&str> = crud::with(&root, &listed)?
+                .iter()
+                .map(|(path, _)| *path)
+                .collect();
+            module::make(
+                &root,
+                one("name").unwrap_or_default(),
+                &entities,
+                &cruds,
+                mode,
+            )
+        }
         "make:shell" => shell::make(&root, mode),
         "make:crud" => crud::make(&root, one("entity").unwrap_or_default(), mode),
         "make:page" => {
@@ -233,7 +253,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
                 owner: one("owner"),
                 about: one("about"),
             };
-            entity::make(&root, &arguments, one("at"), mode)
+            entity::make(&root, &arguments, one("module"), one("at"), mode)
         }
         other => Err(Error::Recipe(format!(
             "the recipe behind `{other}` has no code"

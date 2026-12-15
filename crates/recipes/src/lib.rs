@@ -15,6 +15,7 @@ mod crud;
 mod engine;
 mod entity;
 mod error;
+mod module;
 mod page;
 mod render;
 mod rules;

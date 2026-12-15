@@ -72,3 +72,35 @@ fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), Stri
          print {EXPECTED:?}; it printed {planted:?}"
     ))
 }
+
+/// A module's folder is judged like the app's: a spec no command wrote, and
+/// a whole module no command wrote.
+#[test]
+fn a_hand_written_part_of_a_module_is_named() -> Result<(), String> {
+    let root = support::copy(Path::new(support::MODULE), "scaffold-module")?;
+    let clean = findings(&root)?;
+    if !clean.is_empty() {
+        return Err(format!("the module golden holds {clean:?}"));
+    }
+    for path in [
+        "modules/hand/Cargo.toml",
+        "modules/library/src/crud/hand.rs",
+    ] {
+        let target = root.join(path);
+        let parent = target.parent().ok_or("no folder")?;
+        fs::create_dir_all(parent).map_err(|error| format!("{path}: {error}"))?;
+        fs::write(&target, "").map_err(|error| format!("{path}: {error}"))?;
+    }
+    let planted = findings(&root)?;
+    if planted
+        == [
+            "unwritten modules/hand/Cargo.toml",
+            "unwritten modules/library/src/crud/hand.rs",
+        ]
+    {
+        return Ok(());
+    }
+    Err(format!(
+        "two hand-written files are unwritten; it printed {planted:?}"
+    ))
+}

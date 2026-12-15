@@ -19,6 +19,8 @@ export type SharedProps = {
     status: string | null;
     /** A signed-in user's links, which a crud adds to; none until the app has one. */
     nav?: NavItem[];
+    /** A signed-in user's links to the modules' lists, which a module's crud adds to. */
+    modules?: NavItem[];
     /** A signed-in user's links to the app's own pages, which `make:page` adds to. */
     pages?: NavItem[];
     auth: {

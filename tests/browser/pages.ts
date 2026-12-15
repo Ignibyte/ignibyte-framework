@@ -55,6 +55,17 @@ async function task(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
 }
 
+/** Creates the one book a kind shows, through the module's crud, and lands on its page. */
+async function book(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/books/create');
+  await page.getByLabel('Title').fill('Emma');
+  await page.getByLabel('Author').fill('Jane Austen');
+  await page.getByLabel('Status').selectOption('reading');
+  await page.getByRole('button', { name: 'Create book' }).click();
+  await expect(page).toHaveURL(/\/books\/\d+$/);
+}
+
 export const KINDS: readonly Kind[] = [
   { name: 'home', component: 'Welcome', open: async (page) => void (await page.goto('/')) },
   { name: 'not-found', component: 'Error', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
@@ -146,6 +157,31 @@ export const KINDS: readonly Kind[] = [
       await signedIn(page);
       await page.goto('/tasks/create');
       await expect(page.getByLabel('Status')).toHaveValue('todo');
+    },
+  },
+  {
+    name: 'module-list', component: 'books/Index',
+    open: async (page) => {
+      await book(page);
+      await page.goto('/books');
+      await expect(page.getByRole('link', { name: 'Emma' })).toBeVisible();
+    },
+  },
+  {
+    name: 'module-create', component: 'books/Create',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/books/create');
+      await expect(page.getByLabel('Status')).toHaveValue('unread');
+    },
+  },
+  { name: 'module-show', component: 'books/Show', open: book },
+  {
+    name: 'module-edit', component: 'books/Edit',
+    open: async (page) => {
+      await book(page);
+      await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('Emma');
     },
   },
 ];

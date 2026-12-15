@@ -13,6 +13,7 @@ publish = false
 name = "app"
 
 [dependencies]
+library = { path = "modules/library" }
 # Pinned exactly: Ignibyte moves the pin on purpose, in a ticket (bin/upstream.sh
 # reads it from here).
 laravel-rust = { version = "=0.3.0", features = ["database-postgres"] }

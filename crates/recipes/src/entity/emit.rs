@@ -102,8 +102,9 @@ pub(crate) fn enum_name(spec: &Spec, field: &str) -> String {
     format!("{}{}", spec.name, rules::pascal(field))
 }
 
-/// The model of `spec`, read from `path`.
-pub(crate) fn model(path: &str, spec: &Spec) -> Model {
+/// The model of `spec`, read from `path`. A reference to a model the spec's
+/// crate does not see (`seen`) is its column alone.
+pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Model {
     let mut uses = vec!["use laravel::time::Timestamp;".to_owned()];
     let mut crate_uses = Vec::new();
     let mut enums = Vec::new();
@@ -160,7 +161,7 @@ pub(crate) fn model(path: &str, spec: &Spec) -> Model {
             name: field.column(name),
             ty: wrap(&base),
         });
-        if let Some(to) = field.to.as_ref().filter(|_| field.ty == Type::Reference) {
+        if let Some(to) = field.to.as_ref().filter(|to| seen(to)) {
             if *to != spec.name {
                 crate_uses.push(format!("use crate::models::{to};"));
             }

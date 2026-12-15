@@ -9,16 +9,16 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-use ignibyte_gates::files;
 use ignibyte_gates::handbuilt;
 
 use crate::support;
+use crate::support::Case;
 
 /// The planted app.
 const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/handbuilt");
 
 /// The apps only recipes wrote.
-const GOLDENS: [&str; 2] = [
+const GOLDENS: [&str; 3] = [
     concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../recipes/recipes/crud/golden"
@@ -27,45 +27,21 @@ const GOLDENS: [&str; 2] = [
         env!("CARGO_MANIFEST_DIR"),
         "/../recipes/recipes/page/golden"
     ),
+    support::MODULE,
 ];
-
-/// What a mark starts with.
-const MARK: &str = "caught: ";
-
-/// A file, a line and a rule's name.
-type Case = (PathBuf, usize, String);
-
-/// Every marked line under `root`, each file relative to it.
-fn marks(root: &Path) -> Result<BTreeSet<Case>, String> {
-    let mut cases = BTreeSet::new();
-    for path in files::files(root).map_err(|error| error.to_string())? {
-        let text =
-            fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-        for (index, line) in text.lines().enumerate() {
-            let rule = line
-                .split_once(MARK)
-                .and_then(|(_, rules)| rules.split_whitespace().next());
-            if let Some(rule) = rule {
-                let relative = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
-                cases.insert((relative, index + 1, rule.to_owned()));
-            }
-        }
-    }
-    Ok(cases)
-}
 
 #[test]
 fn the_planted_hand_built_cases_are_each_named() -> Result<(), String> {
     let root = Path::new(PLANTED);
-    let marked = marks(root)?;
+    let marked = support::marks(root)?;
     let found: BTreeSet<Case> = handbuilt::check(root)
         .map_err(|error| error.to_string())?
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.rule.name().to_owned()))
         .collect();
-    if marked.len() < 12 {
+    if marked.len() < 14 {
         return Err(format!(
-            "{PLANTED} holds {} marked lines; the twelve planted cases (ten `elsewhere`, two \
+            "{PLANTED} holds {} marked lines; the fourteen planted cases (twelve `elsewhere`, two \
              `extra`) are gone",
             marked.len()
         ));

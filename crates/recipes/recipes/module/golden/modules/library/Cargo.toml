@@ -1,0 +1,15 @@
+# The `Library` module. This file is the module's: `ignibyte make:module`
+# wrote it once.
+
+[package]
+name = "library"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+# The app's version of the framework. The app chooses the database driver.
+laravel-rust = { version = "=0.3.0", default-features = false, features = ["database", "inertia"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -48,6 +48,11 @@ cd "$home/shop"
     --field owner:reference:User --owner owner --at 2026_01_01_000000
 "$ignibyte" make:crud Invoice
 "$ignibyte" make:page Help
+"$ignibyte" make:module Billing
+"$ignibyte" make:entity Payment --module billing \
+    --field reference:string:40 --field amount:decimal:10,2 \
+    --field owner:reference:User --owner owner --at 2026_01_01_000100
+"$ignibyte" make:crud Payment
 cargo build --quiet
 "$ignibyte" surface
 "$ignibyte" check

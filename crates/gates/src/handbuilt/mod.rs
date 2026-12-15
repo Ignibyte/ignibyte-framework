@@ -3,7 +3,7 @@
 //! (`#[model]`, `#[command]`, `#[middleware]`, `#[laravel::input]`, …), a
 //! derive (`Event`, `Mailable`, `Queueable`), an impl (`ServiceProvider`,
 //! `Middleware`), or a function a route names as its handler. Every mark
-//! in a `.rs` file under `src/` must sit in a file a recipe wrote for it,
+//! in a `.rs` file under `src/` or `modules/*/src/` must sit in a file a recipe wrote for it,
 //! or in a file of Laravel's starter that has it. It fails:
 //!
 //! - `elsewhere`: a mark in a file that is neither;

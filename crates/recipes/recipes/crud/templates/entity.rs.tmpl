@@ -4,7 +4,7 @@
 //! The generated half of the `{{ name }}` crud: what its forms post, what its
 //! pages are given, and its queries. Every query is for one user, and a
 //! row another user owns is a 404. The handlers in
-//! `src/http/handlers/{{ table }}.rs` are the app's half.
+//! `src/http/handlers/{{ table }}.rs` are the {% if module %}module{% else %}app{% endif %}'s half.
 
 {% for line in uses %}
 {{ line }}
@@ -12,6 +12,9 @@
 
 use crate::crud::core::{self, Save};
 use crate::models::{{ models }};
+{% if module %}
+use crate::provider::Owner;
+{% endif %}
 
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = 20;
@@ -93,7 +96,7 @@ pub fn path(row: &{{ name }}) -> String {
 {% if searched %}
 /// One page of `user`'s rows, newest first, and only those holding
 /// `search` in a text field when one is given.
-pub async fn index(user: &User, search: &Search) -> laravel::Result<IndexProps> {
+pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, search: &Search) -> laravel::Result<IndexProps> {
     let term = search.search.clone().unwrap_or_default();
     let mut query = {{ name }}::query().filter({{ name }}::{{ owner }}.eq(user.id));
     if !term.is_empty() {
@@ -111,7 +114,7 @@ pub async fn index(user: &User, search: &Search) -> laravel::Result<IndexProps> 
 {% else %}
 /// One page of `user`'s rows, newest first. No field of the entity is
 /// text, so there is nothing to search.
-pub async fn index(user: &User, _search: &Search) -> laravel::Result<IndexProps> {
+pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, _search: &Search) -> laravel::Result<IndexProps> {
     let rows = {{ name }}::query()
         .filter({{ name }}::{{ owner }}.eq(user.id))
         .order_by({{ name }}::created_at.desc())
@@ -128,7 +131,7 @@ pub async fn index(user: &User, _search: &Search) -> laravel::Result<IndexProps>
 /// # Errors
 ///
 /// A 404 when there is no such row, or it is another user's.
-pub async fn find(user: &User, id: u64) -> laravel::Result<{{ name }}> {
+pub async fn find(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<{{ name }}> {
     let row = {{ name }}::find(id).await?;
 
     match row {
@@ -138,7 +141,7 @@ pub async fn find(user: &User, id: u64) -> laravel::Result<{{ name }}> {
 }
 
 /// The props of `user`'s row `id`, for its page.
-pub async fn show(user: &User, id: u64) -> laravel::Result<ShowProps> {
+pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<ShowProps> {
     Ok(ShowProps {
         row: find(user, id).await?,
     })
@@ -155,19 +158,19 @@ pub fn blank() -> FormProps {
 }
 
 /// Creates a row that `user` owns.
-pub async fn store(user: &User, input: Create) -> laravel::Result<{{ name }}> {
-    create!({{ name }} { {{ relation }}: user, ..input }).await
+pub async fn store(user: &{% if module %}Owner{% else %}User{% endif %}, input: Create) -> laravel::Result<{{ name }}> {
+    create!({{ name }} { {% if module %}{{ owner }}: user.id{% else %}{{ relation }}: user{% endif %}, ..input }).await
 }
 
 /// The props of the edit form for `user`'s row `id`.
-pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
+pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<FormProps> {
     Ok(form(find(user, id).await?, false))
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
 /// form read it. The update names the version it read, so of two edits
 /// that arrive together the database writes one.
-pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&core::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(Saved::Stale(form(row, true)));
@@ -184,7 +187,7 @@ pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
 }
 
 /// Deletes `user`'s row `id`.
-pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
+pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<()> {
     find(user, id).await?.delete().await
 }
 

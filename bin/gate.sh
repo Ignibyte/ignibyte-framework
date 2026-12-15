@@ -113,14 +113,15 @@ lane_doc() {
 lane_drift() { cargo run --quiet --locked -p ignibyte-recipes -- regenerate --check --root trial; }
 
 # The detectors over the trial: markup outside the React frontend, a file
-# no recipe wrote in a folder only recipes write, and a capability (a
-# model, a handler, a middleware) in a file no recipe wrote for it. All
-# run, so one red does not hide another.
+# no recipe wrote in a folder only recipes write, a capability (a model, a
+# handler, a middleware) in a file no recipe wrote for it, and a table
+# reached from outside the module that owns it. All run, so one red does not hide another.
 lane_detectors() {
     status=0
     cargo run --quiet --locked -p ignibyte-gates -- markup trial || status=1
     cargo run --quiet --locked -p ignibyte-gates -- scaffold trial || status=1
     cargo run --quiet --locked -p ignibyte-gates -- handbuilt trial || status=1
+    cargo run --quiet --locked -p ignibyte-gates -- data trial || status=1
     return "$status"
 }
 

@@ -115,8 +115,8 @@ The guard reads a command's TEXT. Put commit messages in a scratchpad file
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`), `deny`, `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
-  gone), `detectors` (`ignibyte-gates markup`, `scaffold` and
-  `handbuilt` on the trial) and `surface` (the trial's binary built, then
+  gone), `detectors` (`ignibyte-gates markup`, `scaffold`, `handbuilt`
+  and `data` on the trial) and `surface` (the trial's binary built, then
   `ignibyte surface --check`: red when `trial/surface.jsonl` is behind
   the trial's routes, commands or pages; `just surface` rewrites it).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
@@ -171,9 +171,15 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `surface`, `fmt`, `clippy`, `types` and `lint`, each run to
+  `handbuilt`, `data`, `surface`, `fmt`, `clippy`, `types` and `lint`, each run to
   its end with a `check-result:` line. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
+- `ignibyte make:module <Name>` makes a module: a Laravel package in
+  `modules/<name>/`, registered through the app's generated
+  `src/modules.rs`. `Cargo.toml` and `src/lib.rs` (outside its region) are
+  seams. `make:entity … --module <name>` and then `make:crud` grow it; the
+  React files stay in the app. A module knows a user as `Owner`, an id, and
+  its `Provider` is given the app's `User`.
 - `ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:optional][=<default>]…`
   writes `entities/<name>.entity.toml` and, from it, the model in
   `src/models/`, the create migration, the row's TypeScript type in
@@ -261,10 +267,17 @@ documents the fields, and `build.rs` embeds them.
   leave. Handlers are read from `surface.jsonl`, so run `just surface`
   first. The starter's marks are in `crates/gates/src/handbuilt/starter.rs`
   and move with the pin.
+- A module touches only its own tables. `make:entity` refuses a reference
+  across a module's boundary (its `owner` alone may be the app's `User`),
+  and the data detector names another module's `models` as `foreign`, and
+  `db::query!`, `db::raw!`, `db::table` or a held connection in any `src/`
+  as `raw`.
+- A recipe's `marks` are what its files may hold; `beside` names those its
+  command does not make, so a finding does not send an agent to it.
 - The strict content security policy is the shell recipe's
   (`src/http/middleware/csp.rs`, generated, and a wire in `src/app.rs`).
 - A detector's planted cases live with it: `crates/gates/planted/markup/`
-  and `planted/handbuilt/` (each violating line marked `caught: <rule>`),
+  and `planted/handbuilt/`, `planted/data/` (each violating line marked `caught: <rule>`),
   and the crud golden planted in `crates/gates/tests/pins/`.
 - `src/crud/core.rs` is the pure core: who may see a row, a row's
   version, whether an edit may be written. Nothing in it does I/O.
@@ -272,10 +285,11 @@ documents the fields, and `build.rs` embeds them.
 - The trial's `Note` and `Sample` are the two commands in
   `crates/recipes/tests/pins/golden.rs`, and its `Task` the one in
   `tests/pins/crud.rs`, run in `trial/`; then `make:crud Note`,
-  `make:crud Task` and `make:page Reports`.
-- The nav has two props: `nav`, the cruds' lists, and `pages`, the
-  app's own pages for a signed-in user. The layout renders one after the
-  other. A page for anyone has no link.
+  `make:crud Task`, `make:page Reports`, and from `tests/pins/module.rs`
+  `make:module Library`, its `Book`, and `make:crud Book`.
+- The nav has three props: `nav`, the app's cruds' lists, `modules`, the
+  modules', and `pages`, the app's own pages for a signed-in user. The
+  layout renders one after the other. A page for anyone has no link.
 - A page's title is in its TSX seam; `label` in its spec is the nav
   link's text.
 

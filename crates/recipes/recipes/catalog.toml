@@ -6,6 +6,8 @@
 #   id, goal (`build` or `extend`), capability, command, about, golden, pin;
 #   marks:        the capabilities its `.rs` files may hold, as the
 #                 hand-built detector names them (`model`, `handler`, …);
+#   beside:       those of `marks` its files only carry, so the command is not
+#                 the way to one of the app's own;
 #   packages:     the npm packages its files import; the command refuses
 #                 while the app's `package.json` lacks one;
 #   [[argument]]: id, help, form (`positional`, `option`, `many` or `flag`),
@@ -36,4 +38,4 @@
 # "@generated": the catalog pin checks both.
 
 schema = "ignibyte-recipes/1"
-folders = ["app", "entity", "shell", "crud", "page"]
+folders = ["app", "module", "entity", "shell", "crud", "page"]

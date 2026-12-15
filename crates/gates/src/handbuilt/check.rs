@@ -1,5 +1,6 @@
-//! The detector's entry: one walk of the app's `src/`, each mark held to
-//! the recipe that wrote its file or to Laravel's starter.
+//! The detector's entry: one walk of the app's `src/` and its modules',
+//! each mark held to the recipe that wrote its file or to Laravel's
+//! starter.
 
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
@@ -8,7 +9,6 @@ use std::path::PathBuf;
 
 use ignibyte_recipes::Kind;
 use ignibyte_recipes::Maker;
-use proc_macro2::TokenStream;
 
 use super::finding::Finding;
 use super::finding::Rule;
@@ -21,12 +21,15 @@ use crate::files;
 /// The folder of the app's Rust.
 const SOURCE: &str = "src";
 
+/// The folder of the app's modules.
+const MODULES: &str = "modules";
+
 /// The app's surface, which names each route's handler.
 const SURFACE: &str = "surface.jsonl";
 
-/// Judges every `.rs` file under `src/` of the app at `root` and answers
-/// the findings in path and line order. An empty answer is a pass. An app
-/// with no `src/` has nothing to judge.
+/// Judges every `.rs` file under `src/` and `modules/*/src/` of the app at
+/// `root` and answers the findings in path and line order. An empty answer
+/// is a pass. An app with no `src/` has nothing to judge.
 ///
 /// # Errors
 ///
@@ -48,24 +51,10 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         .map(|file| (file.path.as_path(), file.recipe.as_str()))
         .collect();
     let handlers = handlers(root)?;
-    let source = root.join(SOURCE);
-    if !source.is_dir() {
-        return Ok(Vec::new());
-    }
     let mut findings = Vec::new();
-    for path in files::files(&source)? {
-        if path.extension().is_none_or(|extension| extension != "rs") {
-            continue;
-        }
+    for path in files::sources(root)? {
         let relative = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
-        let text = files::read(&path)?;
-        let stream: TokenStream =
-            text.parse()
-                .map_err(|cause: proc_macro2::LexError| Error::Parse {
-                    path: path.clone(),
-                    source: syn::Error::new(cause.span(), cause),
-                })?;
-        let found = Found::of(stream);
+        let found = Found::of(files::tokens(&path)?);
         let mut marks = found.marks;
         let named = handlers.get(relative.as_path()).map(Vec::as_slice);
         for name in named.unwrap_or_default() {
@@ -115,7 +104,7 @@ fn judged(path: &Path, marks: &[Mark], writer: Option<&str>, makers: &[Maker]) -
             mark: mark.name.to_owned(),
             commands: makers
                 .iter()
-                .filter(|maker| maker.asks && maker.marks.iter().any(|m| m == mark.name))
+                .filter(|maker| maker.makes.iter().any(|m| m == mark.name))
                 .map(|maker| maker.command.clone())
                 .collect(),
         });
@@ -125,8 +114,9 @@ fn judged(path: &Path, marks: &[Mark], writer: Option<&str>, makers: &[Maker]) -
 
 /// The functions the app's routes name as handlers, by the file each is
 /// in: `app::http::handlers::notes::index` is `index` in
-/// `src/http/handlers/notes.rs`, or in that module's `mod.rs`. None when
-/// the app has no surface file.
+/// `src/http/handlers/notes.rs`, or in that module's `mod.rs`, and
+/// `billing::http::handlers::invoices::index` is in `modules/billing/`.
+/// None when the app has no surface file.
 fn handlers(root: &Path) -> Result<BTreeMap<PathBuf, Vec<String>>, Error> {
     let path = root.join(SURFACE);
     let text = match std::fs::read_to_string(&path) {
@@ -139,6 +129,7 @@ fn handlers(root: &Path) -> Result<BTreeMap<PathBuf, Vec<String>>, Error> {
             });
         }
     };
+    let crates = files::modules(root)?;
     let mut out: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
     for line in text.lines() {
         let Ok(entry) = serde_json::from_str::<serde_json::Value>(line) else {
@@ -149,13 +140,25 @@ fn handlers(root: &Path) -> Result<BTreeMap<PathBuf, Vec<String>>, Error> {
         let Some(function) = segments.pop() else {
             continue;
         };
-        // The first segment is the app's crate; a handler of Laravel's own,
-        // and a closure, have no file here.
-        let modules = segments.get(1..).unwrap_or_default();
-        if modules.is_empty() || segments.first() == Some(&"laravel") {
+        // The first segment is the app's crate or a module's; a handler of
+        // Laravel's own, and a closure, have no file here.
+        let Some((of, inner)) = segments.split_first() else {
+            continue;
+        };
+        if *of == "laravel" {
             continue;
         }
-        let module = Path::new(SOURCE).join(modules.join("/"));
+        let source = if crates.iter().any(|module| module == of) {
+            Path::new(MODULES).join(of).join(SOURCE)
+        } else {
+            PathBuf::from(SOURCE)
+        };
+        // A handler in the crate's root has no module between.
+        let module = if inner.is_empty() {
+            source.join("lib")
+        } else {
+            source.join(inner.join("/"))
+        };
         let file = [module.with_extension("rs"), module.join("mod.rs")]
             .into_iter()
             .find(|candidate| root.join(candidate).is_file());

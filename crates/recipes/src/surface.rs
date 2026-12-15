@@ -1,10 +1,10 @@
 //! The surface: what an app answers, as one committed document. `ignibyte
 //! surface` asks the app's own binary for its routes and its commands,
-//! lists its pages, and writes `surface.jsonl`; `--check` holds the file
+//! lists its modules and its pages, and writes `surface.jsonl`; `--check` holds the file
 //! to the app.
 //!
 //! The document is JSON Lines: the schema's line, then one line for each
-//! route, command and page. A change to the app is then one line of the
+//! route, command, module and page. A change to the app is then one line of the
 //! diff, and an app's formatter, which has its own layout for a `.json`
 //! file, leaves the file alone.
 
@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::engine;
 use crate::error::Error;
+use crate::module;
 use crate::written;
 
 /// The document's file in the app.
@@ -43,6 +44,11 @@ enum Line {
     Route(Route),
     /// A console command; the commands are by name.
     Command(Console),
+    /// A module; the modules are by name.
+    Module {
+        /// The module's crate, which is its folder in `modules/`.
+        name: String,
+    },
     /// A page; the pages are by path.
     Page(Page),
 }
@@ -105,6 +111,8 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, check: bool) -> Result<Vec
     lines.extend(routes.into_iter().map(Line::Route));
     let listed = commands(&asked(root, &binary, &["list"])?);
     lines.extend(listed.into_iter().map(Line::Command));
+    let modules = module::names(root)?;
+    lines.extend(modules.into_iter().map(|name| Line::Module { name }));
     lines.extend(pages(root)?.into_iter().map(Line::Page));
     let mut text = String::new();
     for line in &lines {

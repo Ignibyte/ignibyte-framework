@@ -51,6 +51,12 @@ form = "option"
 value_name = "TEXT"
 
 [[argument]]
+id = "module"
+help = "The module whose entity it is, by its folder in `modules/`; the app if left out"
+form = "option"
+value_name = "MODULE"
+
+[[argument]]
 id = "at"
 help = "The create migration's version, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
 form = "option"

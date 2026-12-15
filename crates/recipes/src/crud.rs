@@ -15,6 +15,7 @@ use crate::catalog::{self, Output, Recipe};
 use crate::engine::{self, Mode, Planned};
 use crate::entity::{self, Field, Spec, Type};
 use crate::error::Error;
+use crate::module;
 use crate::render;
 use crate::shell;
 
@@ -70,6 +71,8 @@ struct Crud {
     relation: String,
     /// The owner's column: `owner_id`.
     owner: String,
+    /// Whether the entity is a module's, whose code knows a user by id.
+    module: bool,
     /// The `use` lines of other crates.
     uses: Vec<String>,
     /// The models the Rust file names, as a `use` list.
@@ -131,20 +134,43 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
             "the app has no entity `{name}`; `ignibyte make:entity {name} …` makes one"
         )));
     };
-    let mark = mark(&recipe, spec)?;
+    let mark = mark(&recipe, path, spec)?;
     if engine::read(&root.join(&mark))?.is_some() {
         return Err(Error::Refused(format!(
             "`{mark}` exists, so `{name}` has a crud; `ignibyte regenerate` brings it up to date"
         )));
     }
+    let listed: Vec<Listed<'_>> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
+    let mut with = self::with(root, &listed)?;
+    with.push((path.as_str(), spec));
+    with.sort_by_key(|(path, _)| *path);
+    let entities: Vec<&str> = listed.iter().map(|(path, _)| *path).collect();
+    let cruds: Vec<&str> = with.iter().map(|(path, _)| *path).collect();
+    let mut plan = plan(&recipe, &with)?;
+    plan.extend(module::current(root, &entities, &cruds)?);
+    engine::apply(root, &plan, mode)
+}
+
+/// Those of `entities` that have a crud.
+///
+/// # Errors
+///
+/// [`Error::Io`] when a file cannot be read.
+pub(crate) fn with<'specs>(
+    root: &Path,
+    entities: &[Listed<'specs>],
+) -> Result<Vec<Listed<'specs>>, Error> {
+    let recipe = catalog::recipe("crud")?;
     let mut with = Vec::new();
-    for (other, listed) in &specs {
-        let has = engine::read(&root.join(self::mark(&recipe, listed)?))?.is_some();
-        if has || other == path {
-            with.push((other.as_str(), listed));
+    for (path, spec) in entities {
+        if engine::read(&root.join(mark(&recipe, path, spec)?))?.is_some() {
+            with.push((*path, *spec));
         }
     }
-    engine::apply(root, &plan(&recipe, &with)?, mode)
+    Ok(with)
 }
 
 /// What `regenerate` writes for the cruds: the whole plan of every entity
@@ -154,26 +180,17 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
 ///
 /// [`Error::Specs`] when an entity that has a crud can no longer have one.
 pub(crate) fn current(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
-    let recipe = catalog::recipe("crud")?;
-    let mut with = Vec::new();
-    for (path, spec) in entities {
-        if engine::read(&root.join(mark(&recipe, spec)?))?.is_some() {
-            with.push((*path, *spec));
-        }
-    }
-    if with.is_empty() {
-        return Ok(Vec::new());
-    }
-    plan(&recipe, &with)
+    plan(&catalog::recipe("crud")?, &with(root, entities)?)
 }
 
-/// The path of the file that says `spec` has a crud.
-fn mark(recipe: &Recipe, spec: &Spec) -> Result<String, Error> {
-    render::path(
+/// The path of the file that says the `spec` at `path` has a crud.
+fn mark(recipe: &Recipe, path: &str, spec: &Spec) -> Result<String, Error> {
+    let file = render::path(
         recipe,
         &recipe.output(MARK)?.path,
         &[("file", &spec.file())],
-    )
+    )?;
+    Ok(module::place(module::of(path), &file))
 }
 
 /// Why the entity at `path` cannot have a crud, one line each; none when it
@@ -222,8 +239,8 @@ fn problems(path: &str, spec: &Spec) -> Vec<String> {
     out
 }
 
-/// Everything the recipe writes for the entities `with`, which each have a
-/// crud or are being given one.
+/// Everything the recipe writes for the entities `with`, in path order,
+/// which each have a crud or are being given one.
 ///
 /// # Errors
 ///
@@ -236,6 +253,18 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
+    let mut out = Vec::new();
+    for side in with.chunk_by(|(left, _), (right, _)| module::of(left) == module::of(right)) {
+        out.extend(half(recipe, side)?);
+    }
+    Ok(out)
+}
+
+/// [`plan`], for the entities `with` of the app or of one module. A
+/// module's provider calls its cruds' routes and the app's `modules` prop
+/// lists them, so the wires are the app's alone.
+fn half(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+    let within = with.first().and_then(|(path, _)| module::of(path));
     let cruds: Vec<Crud> = with.iter().map(|(path, spec)| crud(path, spec)).collect();
     let mut out = Vec::new();
     let mut modules = String::new();
@@ -274,8 +303,13 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
         region: region.region.clone(),
         anchor: None,
     });
-    for id in ["module-wire", "routes-wire", "nav-wire"] {
-        out.push(shell::planned(recipe, recipe.output(id)?)?);
+    for planned in &mut out {
+        planned.path = module::place(within, &planned.path);
+    }
+    if within.is_none() {
+        for id in ["module-wire", "routes-wire", "nav-wire"] {
+            out.push(shell::planned(recipe, recipe.output(id)?)?);
+        }
     }
     Ok(out)
 }
@@ -324,7 +358,11 @@ fn crud(path: &str, spec: &Spec) -> Crud {
         "use laravel::pagination::Paginator;".to_owned(),
         "use serde::Serialize;".to_owned(),
     ];
-    let mut models = vec![spec.name.clone(), USER.to_owned()];
+    let within = module::of(path).is_some();
+    let mut models = vec![spec.name.clone()];
+    if !within {
+        models.push(USER.to_owned());
+    }
     let mut fields = Vec::new();
     let mut searched = Vec::new();
     let posted = spec.fields.iter().filter(|(name, _)| *name != relation);
@@ -367,7 +405,11 @@ fn crud(path: &str, spec: &Spec) -> Crud {
         owner: format!("{relation}_id"),
         relation,
         uses,
-        models: format!("{{{}}}", models.join(", ")),
+        module: within,
+        models: match models.as_slice() {
+            [model] => model.clone(),
+            models => format!("{{{}}}", models.join(", ")),
+        },
         searched: (!searched.is_empty()).then(|| searched.join(" | ")),
         fields,
         table: spec.table.clone(),

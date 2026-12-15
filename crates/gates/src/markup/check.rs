@@ -12,9 +12,6 @@ use super::tag;
 use crate::error::Error;
 use crate::files;
 
-/// The folder of the app's Rust.
-const SOURCE: &str = "src";
-
 /// The folder of the app's frontend.
 const FRONTEND: &str = "resources/js";
 
@@ -41,14 +38,15 @@ const SKIPPED: [&str; 6] = [
 /// # Errors
 ///
 /// [`Error::Read`] when a folder or file cannot be read, and
-/// [`Error::Parse`] when a `.rs` file under `src/` does not lex.
+/// [`Error::Parse`] when a `.rs` file of the app's or a module's `src/`
+/// does not lex.
 pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     let mut findings = Vec::new();
     for path in tree(root)? {
         let relative = path.strip_prefix(root).unwrap_or(&path);
         let extension = path.extension().and_then(|extension| extension.to_str());
         match extension {
-            Some("rs") if relative.starts_with(SOURCE) => findings.extend(rust(&path)?),
+            Some("rs") if files::is_source(relative) => findings.extend(rust(&path)?),
             Some("tsx" | "jsx") if !relative.starts_with(FRONTEND) => {
                 let message = "a TSX file outside resources/js/";
                 findings.push(Finding::new(&path, 1, Rule::Tsx, message));

@@ -3,7 +3,8 @@
 //! the table by an alter migration, up to every spec.
 //!
 //! Nothing records what was run. The specs in `entities/` and their
-//! snapshots in `entities/.schema/` are the whole state.
+//! snapshots in `entities/.schema/`, the app's and each module's, are the
+//! whole state.
 
 mod diff;
 mod emit;
@@ -18,6 +19,7 @@ use crate::entity::emit::Tables;
 pub(crate) use crate::entity::emit::enum_name;
 pub(crate) use crate::entity::spec::{Arguments, Field, Spec, Type};
 use crate::error::Error;
+use crate::module;
 use crate::page;
 use crate::render;
 use crate::rules;
@@ -44,21 +46,27 @@ struct Entity {
 /// # Errors
 ///
 /// [`Error::Specs`] for arguments that make no entity, [`Error::Refused`]
-/// when the entity exists, another spec waits on `regenerate`, or `at` is
-/// no later version, and what [`engine::apply`] returns.
+/// when the app has no such module, the entity exists, another spec waits
+/// on `regenerate`, or `at` is no later version, and what
+/// [`engine::apply`] returns.
 pub(crate) fn make(
     root: &Path,
     arguments: &Arguments<'_>,
+    within: Option<&str>,
     at: Option<&str>,
     mode: Mode,
 ) -> Result<Vec<String>, Error> {
     let recipe = catalog::recipe("entity")?;
     let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
-    let path = render::path(
-        &recipe,
-        &recipe.output("spec")?.path,
-        &[("file", &spec.file())],
-    )?;
+    let within = within.map(|name| module::named(root, name)).transpose()?;
+    let path = module::place(
+        within,
+        &render::path(
+            &recipe,
+            &recipe.output("spec")?.path,
+            &[("file", &spec.file())],
+        )?,
+    );
     if engine::read(&root.join(&path))?.is_some() {
         return Err(Error::Refused(format!(
             "`{path}` already exists; edit it, and `ignibyte regenerate` writes the change"
@@ -79,6 +87,10 @@ pub(crate) fn make(
         spec: spec.clone(),
         snapshot: None,
     });
+    let taken = clashes(&entities);
+    if !taken.is_empty() {
+        return Err(Error::Specs(taken));
+    }
     entities.sort_by(|a, b| a.path.cmp(&b.path));
     let tables = tables(root, &entities)?;
     let version = rules::version(at, newest(root)?.as_deref()).map_err(Error::Refused)?;
@@ -94,12 +106,14 @@ pub(crate) fn make(
         },
         rust(
             &recipe,
+            within,
             create,
             &[("version", &version), ("table", &spec.table)],
             &emit::create(&path, &spec, &tables),
         )?,
     ];
     plan.extend(generated(&recipe, &entities)?);
+    plan.extend(modules(root, &entities)?);
     engine::apply(root, &plan, mode)
 }
 
@@ -149,6 +163,7 @@ pub(crate) fn regenerate(
         let version = rules::version(given, newest.as_deref()).map_err(Error::Refused)?;
         plan.push(rust(
             &recipe,
+            module::of(&entity.path),
             output,
             &[("version", &version), ("table", &entity.spec.table)],
             &emit::alter(&entity.path, &entity.spec, old, changes, &tables),
@@ -208,7 +223,20 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
         .map(|entity| entity.spec.table.clone())
         .collect();
     plan.extend(page::current(root, &tables)?);
+    plan.extend(modules(root, entities)?);
     Ok(plan)
+}
+
+/// What the `module` recipe keeps current, given what `entities` its
+/// modules hold.
+fn modules(root: &Path, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
+    let paths: Vec<&str> = entities.iter().map(|entity| entity.path.as_str()).collect();
+    let listed = listed(entities);
+    let cruds: Vec<&str> = crud::with(root, &listed)?
+        .into_iter()
+        .map(|(path, _)| path)
+        .collect();
+    module::current(root, &paths, &cruds)
 }
 
 /// What the recipes write into the app at `root` as it stands: each spec as
@@ -295,17 +323,45 @@ fn pending(entity: &Entity) -> Result<Option<&Spec>, Error> {
     }
 }
 
-/// Every spec in the app with its snapshot, in path order.
+/// Why the last of two of `entities` cannot be, one line each: they share
+/// a name or a table. The app and its modules have one database, one
+/// folder of TypeScript types and one set of paths between them.
+fn clashes(entities: &[Entity]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (nth, entity) in entities.iter().enumerate() {
+        let earlier = || entities.iter().take(nth);
+        if let Some(other) = earlier().find(|other| other.spec.table == entity.spec.table) {
+            problems.push(format!(
+                "{}: `table` is `{}`, which is {}'s",
+                entity.path, entity.spec.table, other.path
+            ));
+        } else if let Some(other) = earlier().find(|other| other.spec.name == entity.spec.name) {
+            problems.push(format!(
+                "{}: `name` is `{}`, which is {}'s",
+                entity.path, entity.spec.name, other.path
+            ));
+        }
+    }
+    problems
+}
+
+/// Every spec in the app and its modules with its snapshot, in path order.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming every spec or snapshot that is refused, a spec
-/// whose file is not its name, and two specs with one table.
+/// whose file is not its name, and two specs with one name or table.
 fn load(root: &Path) -> Result<Vec<Entity>, Error> {
     let mut out: Vec<Entity> = Vec::new();
     let mut problems = Vec::new();
-    for stem in engine::stems(&root.join(SPECS), ".entity.toml")? {
-        let path = format!("{SPECS}/{stem}.entity.toml");
+    let mut found = Vec::new();
+    for folder in folders(root, SPECS)? {
+        for stem in engine::stems(&root.join(&folder), ".entity.toml")? {
+            found.push((folder.clone(), stem));
+        }
+    }
+    for (folder, stem) in found {
+        let path = format!("{folder}/{stem}.entity.toml");
         let text = engine::read(&root.join(&path))?.unwrap_or_default();
         let spec = match Spec::parse(&path, &text) {
             Ok(spec) => spec,
@@ -316,18 +372,12 @@ fn load(root: &Path) -> Result<Vec<Entity>, Error> {
         };
         if spec.file() != stem {
             problems.push(format!(
-                "{path}: `name` is `{}`, whose spec is `{SPECS}/{}.entity.toml`",
+                "{path}: `name` is `{}`, whose spec is `{folder}/{}.entity.toml`",
                 spec.name,
                 spec.file()
             ));
         }
-        if let Some(other) = out.iter().find(|other| other.spec.table == spec.table) {
-            problems.push(format!(
-                "{path}: `table` is `{}`, which is {}'s",
-                spec.table, other.path
-            ));
-        }
-        let at = format!("{SPECS}/.schema/{stem}.toml");
+        let at = format!("{folder}/.schema/{stem}.toml");
         let snapshot = match engine::read(&root.join(&at))? {
             None => None,
             Some(text) => match Spec::parse(&at, &text) {
@@ -344,11 +394,46 @@ fn load(root: &Path) -> Result<Vec<Entity>, Error> {
             snapshot,
         });
     }
+    problems.extend(clashes(&out));
     if problems.is_empty() {
         Ok(out)
     } else {
         Err(Error::Specs(problems))
     }
+}
+
+/// The folder `folder` of the app and of each of its modules.
+fn folders(root: &Path, folder: &str) -> Result<Vec<String>, Error> {
+    let mut out = vec![folder.to_owned()];
+    let names = module::names(root)?;
+    out.extend(names.iter().map(|name| module::place(Some(name), folder)));
+    Ok(out)
+}
+
+/// Why `entity`'s field `name` may not reference `to`, when that crosses a
+/// module's boundary; none when it may. A module touches only its own
+/// tables, but for the user its owner is, whom its table names and its
+/// code knows by id.
+fn crossing(entity: &Entity, name: &str, to: &str, entities: &[Entity]) -> Option<String> {
+    let within = module::of(&entity.path);
+    let theirs = match entities.iter().find(|other| other.spec.name == to) {
+        Some(other) => module::of(&other.path),
+        None if entity.spec.owner.as_deref() == Some(name) => return None,
+        None => None,
+    };
+    let side = |module: Option<&str>| match module {
+        Some(module) => format!("the module `{module}`'s"),
+        None => "the app's".to_owned(),
+    };
+    (within != theirs).then(|| {
+        format!(
+            "{}: field `{name}` references `{to}`, which is {}, and the entity is {}; a \
+             module touches only its own tables (its `owner` alone may be the app's user)",
+            entity.path,
+            side(theirs),
+            side(within)
+        )
+    })
 }
 
 /// The table of each model `entities` reference: an entity's own, or for a
@@ -375,6 +460,10 @@ fn tables(root: &Path, entities: &[Entity]) -> Result<Tables, Error> {
                 ));
             }
             let Some(to) = &field.to else { continue };
+            if let Some(problem) = crossing(entity, name, to, entities) {
+                problems.push(problem);
+                continue;
+            }
             if out.contains_key(to) {
                 continue;
             }
@@ -397,14 +486,30 @@ fn tables(root: &Path, entities: &[Entity]) -> Result<Tables, Error> {
     }
 }
 
-/// The stem of the app's newest migration.
+/// The stem of the newest migration of the app and its modules, which run
+/// in one order.
 fn newest(root: &Path) -> Result<Option<String>, Error> {
-    Ok(engine::stems(&root.join(MIGRATIONS), ".rs")?.pop())
+    let mut newest = None;
+    for folder in folders(root, MIGRATIONS)? {
+        newest = newest.max(engine::stems(&root.join(folder), ".rs")?.pop());
+    }
+    Ok(newest)
 }
 
 /// The files every spec generates: its snapshot, its model and its
-/// TypeScript type, and the models' declarations.
+/// TypeScript type, and the models' declarations of the app and of each
+/// module. `entities` are in path order, so each side's are together.
 fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
+    let mut plan = Vec::new();
+    for side in entities.chunk_by(|left, right| module::of(&left.path) == module::of(&right.path)) {
+        plan.extend(declared(recipe, side)?);
+    }
+    Ok(plan)
+}
+
+/// [`generated`], for the `entities` of the app or of one module.
+fn declared(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
+    let within = entities.first().and_then(|entity| module::of(&entity.path));
     let mut plan = Vec::new();
     let mut modules = String::new();
     let mut exports = String::new();
@@ -414,7 +519,7 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
         let names = [("file", file.as_str())];
         let snapshot = recipe.output("snapshot")?;
         plan.push(Planned {
-            path: render::path(recipe, &snapshot.path, &names)?,
+            path: module::place(within, &render::path(recipe, &snapshot.path, &names)?),
             kind: snapshot.kind,
             recipe: recipe.id.clone(),
             text: format!(
@@ -428,11 +533,16 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
             region: None,
             anchor: None,
         });
+        // A module's table names its owner, and its model has no relation
+        // to a model the module cannot see.
+        let seen =
+            |to: &str| within.is_none() || entities.iter().any(|other| other.spec.name == to);
         plan.push(rust(
             recipe,
+            within,
             recipe.output("model")?,
             &names,
-            &emit::model(&entity.path, spec),
+            &emit::model(&entity.path, spec, seen),
         )?);
         let ts = recipe.output("type")?;
         plan.push(Planned {
@@ -461,13 +571,9 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
             names => format!("pub use {file}::{{{}}};\n", names.join(", ")),
         });
     }
-    // An app with no entity keeps its `mod.rs` as it is.
-    if entities.is_empty() {
-        return Ok(plan);
-    }
     let models = recipe.output("models")?;
     plan.push(Planned {
-        path: models.path.clone(),
+        path: module::place(within, &models.path),
         kind: models.kind,
         recipe: recipe.id.clone(),
         text: format!("{modules}\n{exports}"),
@@ -477,14 +583,16 @@ fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error
     Ok(plan)
 }
 
-/// A Rust file planned from `output`'s template and `context`, formatted.
+/// A Rust file of the app, or of the module `within`, planned from
+/// `output`'s template and `context`, formatted.
 fn rust(
     recipe: &Recipe,
+    within: Option<&str>,
     output: &catalog::Output,
     names: &[(&str, &str)],
     context: &impl serde::Serialize,
 ) -> Result<Planned, Error> {
-    let path = render::path(recipe, &output.path, names)?;
+    let path = module::place(within, &render::path(recipe, &output.path, names)?);
     let source = render::template(
         recipe,
         output.template.as_deref().unwrap_or_default(),

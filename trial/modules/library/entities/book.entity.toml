@@ -1,0 +1,10 @@
+name = "Book"
+table = "books"
+about = "A book a user owns."
+owner = "owner"
+
+[fields]
+title = { type = "string", max = 120 }
+author = { type = "string", max = 120 }
+status = { type = "enum", values = ["unread", "reading", "read"], default = "unread" }
+owner = { type = "reference", to = "User", on_delete = "restrict" }

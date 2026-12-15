@@ -27,6 +27,15 @@ const FOLDERS: [&str; 7] = [
     "src/crud",
 ];
 
+/// What in a module's folder the detector judges, relative to it.
+const MODULE: [&str; 5] = [
+    "Cargo.toml",
+    "build.rs",
+    "entities",
+    "src/crud",
+    "src/provider.rs",
+];
+
 /// The comment markers a header line starts with, one per format the
 /// recipes write: Rust and TypeScript, TOML, and CSS.
 const MARKERS: [&str; 3] = ["//", "#", "/*"];
@@ -37,7 +46,8 @@ const HEADER: &str = " @generated";
 /// Judges every file in the folders only recipes write (`entities/`,
 /// `pages/`, `src/crud/`, and `components/`, `crud/`, `layouts/` and `pages/` under
 /// `resources/js/`) of the app at `root` against the
-/// files the recipes write into it. Answers the findings in path order; an empty answer is a pass. A
+/// files the recipes write into it, and the same parts of each module, with
+/// its manifest, its build script and its provider. Answers the findings in path order; an empty answer is a pass. A
 /// file whose name starts with `.` is not judged, but a folder's is walked.
 /// A folder that does not exist has nothing to judge.
 ///
@@ -54,9 +64,13 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         .iter()
         .map(|file| (file.path.as_path(), file))
         .collect();
+    let mut folders: Vec<String> = FOLDERS.iter().map(ToString::to_string).collect();
+    for module in files::modules(root)? {
+        folders.extend(MODULE.iter().map(|part| format!("modules/{module}/{part}")));
+    }
     let mut findings = Vec::new();
-    for folder in FOLDERS {
-        for path in walk(root, folder)? {
+    for folder in folders {
+        for path in walk(root, &folder)? {
             let marked = marked(&root.join(&path))?;
             let rule = match by_path.get(path.as_path()) {
                 None if marked => Some(Rule::Marked),
@@ -73,11 +87,13 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     Ok(findings)
 }
 
-/// Every file under `<root>/<folder>`, relative to `root`, but those whose
-/// name starts with `.`; none when the folder does not exist.
+/// Every file under `<root>/<folder>`, or the file that it is, relative to
+/// `root`, but those whose name starts with `.`; none when it does not
+/// exist.
 fn walk(root: &Path, folder: &str) -> Result<Vec<PathBuf>, Error> {
     let at = root.join(folder);
     match fs::metadata(&at) {
+        Ok(found) if found.is_file() => return Ok(vec![PathBuf::from(folder)]),
         Ok(_) => {}
         Err(cause) if cause.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
         Err(cause) => {

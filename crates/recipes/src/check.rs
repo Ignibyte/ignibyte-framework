@@ -19,12 +19,12 @@ use crate::surface;
 const GATES: &str = "ignibyte-gates";
 
 /// The detectors, in order.
-const DETECTORS: [&str; 3] = ["markup", "scaffold", "handbuilt"];
+const DETECTORS: [&str; 4] = ["markup", "scaffold", "handbuilt", "data"];
 
 /// The checks that are a command of the app's own tools, each with what it
 /// runs. They follow the detectors, which need no build.
 const TOOLS: [(&str, &str, &[&str]); 4] = [
-    ("fmt", "cargo", &["fmt", "--check"]),
+    ("fmt", "cargo", &["fmt", "--all", "--check"]),
     (
         "clippy",
         "cargo",
@@ -32,6 +32,7 @@ const TOOLS: [(&str, &str, &[&str]); 4] = [
             "clippy",
             "--quiet",
             "--locked",
+            "--workspace",
             "--all-targets",
             "--",
             "-D",
