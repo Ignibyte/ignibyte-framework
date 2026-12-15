@@ -8,7 +8,7 @@ use proc_macro2::TokenStream;
 use proc_macro2::TokenTree;
 
 /// An attribute's last path segment, and the capability it marks.
-const ATTRIBUTES: [(&str, &str); 15] = [
+const ATTRIBUTES: [(&str, &str); 16] = [
     ("bind", "service"),
     ("command", "command"),
     ("event", "event"),
@@ -21,6 +21,7 @@ const ATTRIBUTES: [(&str, &str); 15] = [
     ("model", "model"),
     ("notification", "notification"),
     ("policy", "policy"),
+    ("query", "input"),
     ("seeder", "seeder"),
     ("singleton", "service"),
     ("workflow", "workflow"),
@@ -120,10 +121,15 @@ impl Found {
     /// Reads one attribute's group: `[model(table = "notes")]`,
     /// `[laravel::input]`, `[derive(Clone, Event)]`.
     fn attribute(&mut self, group: &Group) {
-        let line = group.span().start().line;
+        self.attributed(group.stream(), group.span().start().line);
+    }
+
+    /// Reads one attribute's tokens, at `line`. A `cfg_attr` holds others,
+    /// after its condition.
+    fn attributed(&mut self, stream: TokenStream, line: usize) {
         let mut name = String::new();
         let mut arguments = None;
-        for tree in group.stream() {
+        for tree in stream {
             match tree {
                 TokenTree::Ident(ident) => name = ident.to_string(),
                 TokenTree::Punct(punct) if punct.as_char() == ':' => {}
@@ -134,7 +140,13 @@ impl Found {
                 TokenTree::Punct(_) | TokenTree::Literal(_) => break,
             }
         }
-        if name == "derive" {
+        if name == "cfg_attr" {
+            let trees: Vec<TokenTree> = arguments.unwrap_or_default().into_iter().collect();
+            let comma = |tree: &TokenTree| matches!(tree, TokenTree::Punct(punct) if punct.as_char() == ',');
+            for held in trees.split(comma).skip(1) {
+                self.attributed(held.iter().cloned().collect(), line);
+            }
+        } else if name == "derive" {
             for tree in arguments.unwrap_or_default() {
                 if let TokenTree::Ident(ident) = tree
                     && let Some((_, mark)) = DERIVES.iter().find(|(of, _)| ident == of)

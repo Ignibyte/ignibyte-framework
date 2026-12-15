@@ -277,6 +277,20 @@ fn region(planned: &Planned, current: &str) -> String {
     format!("{before}{block}{after}")
 }
 
+/// Whether the app at `root` still holds `planned`: its generated file, or
+/// its region's opening line.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the file cannot be read.
+pub(crate) fn holds(root: &Path, planned: &Planned) -> Result<bool, Error> {
+    let text = read(&root.join(&planned.path))?;
+    Ok(match &planned.region {
+        Some(name) => text.is_some_and(|text| text.contains(&format!("{REGION_BEGIN}{name}\n"))),
+        None => planned.kind == Kind::Generated && text.is_some(),
+    })
+}
+
 /// The text of the file at `path`; none when it does not exist.
 ///
 /// # Errors

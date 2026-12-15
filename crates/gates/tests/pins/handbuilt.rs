@@ -43,9 +43,9 @@ fn the_planted_hand_built_cases_are_each_named() -> Result<(), String> {
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.rule.name().to_owned()))
         .collect();
-    if marked.len() < 17 {
+    if marked.len() < 19 {
         return Err(format!(
-            "{PLANTED} holds {} marked lines; the seventeen planted cases (fifteen `elsewhere`, two \
+            "{PLANTED} holds {} marked lines; the nineteen planted cases (seventeen `elsewhere`, two \
              `extra`) are gone",
             marked.len()
         ));

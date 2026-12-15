@@ -1,6 +1,7 @@
 //! The `service`, `command`, `job`, `notification` and `middleware`
 //! recipes: the golden they share, and what each refuses.
 
+use std::fs;
 use std::path::PathBuf;
 
 use crate::support;
@@ -68,7 +69,7 @@ fn the_five_part_recipes_match_their_golden() -> Result<(), String> {
 #[test]
 fn a_part_is_refused_for_what_its_kind_lacks() -> Result<(), String> {
     let app = support::scratch("part-refused", &golden())?;
-    let cases: [(&[&str], &[&str]); 7] = [
+    let cases: [(&[&str], &[&str]); 11] = [
         (
             &["make:service", "stripe"],
             &["`stripe` is not a part's name", "a part needs `about`"],
@@ -111,9 +112,87 @@ fn a_part_is_refused_for_what_its_kind_lacks() -> Result<(), String> {
             &["make:middleware", "Csp", "--about", "x"],
             &["`src/http/middleware/csp.rs` exists"],
         ),
+        (
+            &["make:notification", "User", "--about", "x"],
+            &["`User` is a type its own file uses"],
+        ),
+        (
+            &["make:job", "Queueable", "--about", "x"],
+            &["`Queueable` is a type its own file uses"],
+        ),
+        (
+            &["make:service", "Result", "--about", "x"],
+            &["`Result` is a type its own file uses"],
+        ),
+        (
+            &[
+                "make:command",
+                "Schedule",
+                "--command",
+                "schedule:all",
+                "--about",
+                "x",
+            ],
+            &["`src/console/mod.rs` has a `schedule` already"],
+        ),
     ];
     for (command, reasons) in cases {
         support::refused(&app, command, reasons)?;
     }
     Ok(())
+}
+
+#[test]
+fn the_last_part_removed_leaves_nothing_that_names_it() -> Result<(), String> {
+    let app = support::scratch("part-removed", &golden())?;
+    for path in ["parts/digest.service.toml", "src/services/digest.rs"] {
+        fs::remove_file(app.join(path)).map_err(|error| format!("{path}: {error}"))?;
+    }
+    for path in [
+        "parts/send_digests.command.toml",
+        "src/console/send_digests.rs",
+    ] {
+        fs::remove_file(app.join(path)).map_err(|error| format!("{path}: {error}"))?;
+    }
+    support::refused(
+        &app,
+        &["regenerate", "--check"],
+        &["stale src/services/mod.rs", "stale src/console/mod.rs"],
+    )?;
+    support::done(&app, &["regenerate"])?;
+    for path in ["src/services/mod.rs", "src/console/mod.rs"] {
+        let text =
+            fs::read_to_string(app.join(path)).map_err(|error| format!("{path}: {error}"))?;
+        if text.contains("digest") {
+            return Err(format!("{path} still names a part that is gone:\n{text}"));
+        }
+    }
+    support::done(&app, &["regenerate", "--check"]).map(|_| ())
+}
+
+#[test]
+fn a_moved_middleware_names_the_line_it_leaves() -> Result<(), String> {
+    let app = support::scratch("part-moved", &golden())?;
+    support::edit(
+        &app,
+        "parts/served.middleware.toml",
+        "on = \"all\"",
+        "on = \"web\"",
+    )?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &[
+            "parts/served.middleware.toml: `on` is `web`, and `src/app.rs` still has the line for \
+             `all`; take out `middleware.append(crate::http::middleware::served::served);`",
+        ],
+    )?;
+    support::edit(
+        &app,
+        "src/app.rs",
+        "            middleware.append(crate::http::middleware::served::served);\n",
+        "",
+    )?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"]).map(|_| ())
 }

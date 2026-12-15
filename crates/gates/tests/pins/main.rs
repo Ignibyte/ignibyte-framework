@@ -4,5 +4,6 @@
 mod data;
 mod handbuilt;
 mod markup;
+mod roots;
 mod scaffold;
 mod support;

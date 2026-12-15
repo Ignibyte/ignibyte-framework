@@ -71,4 +71,5 @@
 
 - GET `/`: `app::http::handlers::welcome::show`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`
+- GET `/inline`: `app::http::handlers::open_tasks::inner::show`
 - GET `/{fallback}`: `Closure`

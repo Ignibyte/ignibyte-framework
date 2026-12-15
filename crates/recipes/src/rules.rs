@@ -14,12 +14,20 @@ const KEYWORDS: &str = "abstract as async await become box break const continue 
 /// named (Laravel Rust's `docs/models.md`, "Table and column names").
 const MODEL_METHODS: &str = "query find create update delete";
 
+/// The names of Rust's prelude that generated code writes bare.
+const PRELUDE: &str = "Box Err None Ok Option Result Self Some String Vec";
+
 /// The length of a version, `yyyy_mm_dd_hhmmss`.
 const VERSION_LEN: usize = 17;
 
 /// Whether `name` is a Rust keyword.
 pub(crate) fn is_keyword(name: &str) -> bool {
     KEYWORDS.split(' ').any(|keyword| keyword == name)
+}
+
+/// Whether `name` is one of Rust's prelude that generated code writes bare.
+pub(crate) fn is_prelude(name: &str) -> bool {
+    PRELUDE.split(' ').any(|kept| kept == name)
 }
 
 /// Whether `name` is an associated function `#[model]` generates.

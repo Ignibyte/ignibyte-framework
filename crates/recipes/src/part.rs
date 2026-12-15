@@ -184,8 +184,10 @@ pub(crate) fn make(
         command: given.command.map(str::to_owned),
         on: place,
     };
+    let recipe = catalog::recipe(kind)?;
     let mut problems = part.problems();
     problems.extend(part.misplaced(kind));
+    problems.extend(taken(root, &recipe, &part)?);
     if !problems.is_empty() {
         return Err(Error::Specs(problems));
     }
@@ -198,7 +200,6 @@ pub(crate) fn make(
             "the app has a command `{command}`; choose another name"
         )));
     }
-    let recipe = catalog::recipe(kind)?;
     let file = rules::snake(&part.name);
     let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
     let new = [(path, part)];
@@ -221,8 +222,72 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     let mut out = Vec::new();
     for kind in KINDS {
         let all = parts(root, kind)?;
-        if !all.is_empty() {
-            out.extend(plan(&catalog::recipe(kind)?, &all)?);
+        let recipe = catalog::recipe(kind)?;
+        let planned = plan(&recipe, &all)?;
+        // With the last part of a kind gone, what declared them is rewritten
+        // empty, and an app that never had one is left alone.
+        let mut had = !all.is_empty();
+        for one in &planned {
+            had = had || engine::holds(root, one)?;
+        }
+        if had {
+            out.extend(planned);
+        }
+        moved(root, &recipe, &all)?;
+    }
+    Ok(out)
+}
+
+/// Refuses while a file still holds the line of a place a middleware is no
+/// longer in. The line is in the app's file, so the app takes it out.
+fn moved(root: &Path, recipe: &Recipe, parts: &[(String, Part)]) -> Result<(), Error> {
+    let mut problems = Vec::new();
+    for output in &recipe.outputs {
+        for (path, part) in parts {
+            let on = part.on.as_deref();
+            if !PLACES.contains(&output.id.as_str()) || on == Some(output.id.as_str()) {
+                continue;
+            }
+            let wire = stood(recipe, output, part)?;
+            let line = wire.text.trim();
+            let text = engine::read(&root.join(&wire.path))?.unwrap_or_default();
+            if text.lines().any(|held| held.trim() == line) {
+                problems.push(format!(
+                    "{path}: `on` is `{}`, and `{}` still has the line for `{}`; take out `{line}`",
+                    on.unwrap_or_default(),
+                    wire.path,
+                    output.id
+                ));
+            }
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// What `part` is refused for because its name is taken: a type its own
+/// file uses, or a name in the app's file that will declare it.
+fn taken(root: &Path, recipe: &Recipe, part: &Part) -> Result<Vec<String>, Error> {
+    let name = part.name.as_str();
+    let mut out = Vec::new();
+    if rules::is_prelude(name) || recipe.imports().any(|import| import == name) {
+        out.push(format!("`{name}` is a type its own file uses"));
+    }
+    let file = rules::snake(name);
+    for output in recipe.outputs.iter().filter(|one| one.kind == Kind::Region) {
+        let text = engine::read(&root.join(&output.path))?.unwrap_or_default();
+        let code = text
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"));
+        let mut words =
+            code.flat_map(|line| line.split(|c: char| !c.is_alphanumeric() && c != '_'));
+        // A part made before is named by its own file.
+        let made = root.join(output.path.replace("mod.rs", &format!("{file}.rs")));
+        if words.any(|word| word == file) && !made.is_file() {
+            out.push(format!("`{}` has a `{file}` already", output.path));
         }
     }
     Ok(out)

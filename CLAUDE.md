@@ -100,7 +100,9 @@ Visual baselines render on this server, and nowhere else.
   Claude Code runs hooks under macOS's `/bin/bash` 3.2, where an empty
   array under `set -u` is an error, which is how nextgen's hooks failed.
 
-The guard reads a command's TEXT. Put commit messages in a scratchpad file
+On a commit or a push the guard allows no option of git's but `-C` and
+`--no-pager`, and no `GIT_` variable. It judges every line of a command, its
+comments and here-documents too. The guard reads a command's TEXT. Put commit messages in a scratchpad file
 (`git commit -F <file>`), never inline.
 
 ## The gate

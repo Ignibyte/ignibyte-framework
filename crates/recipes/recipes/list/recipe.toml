@@ -3,8 +3,8 @@
 
 id = "list"
 goal = "build"
-marks = ["handler"]
-beside = ["handler"]
+marks = ["handler", "input"]
+beside = ["handler", "input"]
 capability = "A list of an entity's rows on a page of its own, beside the entity's crud or with none: its columns, filters, order and page size are in the page's spec, its query is generated, and its handler and its React page are the app's"
 command = "ignibyte make:list <Name>"
 about = "Make a page that lists an entity's rows: its spec, its handler and its React page, and from the spec its query"

@@ -18,6 +18,13 @@ pub const BOLD: &CStr = c"<b>bold</b>"; // caught: tag
 pub const CUSTOM: &str = "<note-card>"; // caught: tag
 pub const CLOSING: &str = "</section>"; // caught: tag
 
+/// A tag a placeholder follows, and one the string ends in.
+pub fn open(class: &str) -> String {
+    let mut out = format!("<div{class}>"); // caught: tag
+    out.push_str("<p"); // caught: tag
+    out
+}
+
 /// Strings that hold no tag: generics, comparisons, a format placeholder,
 /// a capitalized name and an arrow.
 pub const CLEAN: [&str; 6] = ["Vec<u8>", "Option<String>", "1 < 2 > 0", "<{name}>", "<DIV>", "a <-> b"];

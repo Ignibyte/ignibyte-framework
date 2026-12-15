@@ -56,9 +56,9 @@ fn the_planted_markup_cases_are_each_named() -> Result<(), String> {
             )
         })
         .collect();
-    if marked.len() < 9 {
+    if marked.len() < 12 {
         return Err(format!(
-            "{PLANTED} holds {} marked lines; the nine planted cases (seven `tag`, one `tsx`, \
+            "{PLANTED} holds {} marked lines; the twelve planted cases (ten `tag`, one `tsx`, \
              one `template`) are gone",
             marked.len()
         ));

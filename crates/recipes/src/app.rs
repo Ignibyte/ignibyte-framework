@@ -88,7 +88,11 @@ pub(crate) fn make(root: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>
 fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
     let recipe = catalog::recipe("app")?;
     match arguments.starter {
-        Some(checkout) => copy(Path::new(checkout), app)?,
+        Some(checkout) => {
+            let checkout = Path::new(checkout);
+            apart(checkout, app)?;
+            copy(checkout, app)?;
+        }
         None => fetch(starter(&recipe)?, app)?,
     }
     for path in &recipe.remove {
@@ -148,6 +152,20 @@ fn fetch(starter: &Starter, app: &Path) -> Result<(), Error> {
     fs::remove_dir_all(&history).map_err(Error::io(format!("remove {}", history.display())))
 }
 
+/// Refuses a checkout the new app would be in: its copy would hold itself.
+fn apart(checkout: &Path, app: &Path) -> Result<(), Error> {
+    let whole =
+        |path: &Path| fs::canonicalize(path).map_err(Error::io(format!("find {}", path.display())));
+    let home = whole(app.parent().unwrap_or(app))?;
+    if home.starts_with(whole(checkout)?) {
+        return Err(Error::Refused(format!(
+            "the starter `{}` holds the folder the app would be made in; make the app elsewhere",
+            checkout.display()
+        )));
+    }
+    Ok(())
+}
+
 /// Copies the checkout at `from` to `to`, less what [`SKIPPED`] names.
 fn copy(from: &Path, to: &Path) -> Result<(), Error> {
     let entries = fs::read_dir(from).map_err(Error::io(format!("list {}", from.display())))?;
@@ -196,8 +214,9 @@ fn install(name: &str) -> Result<Vec<String>, Error> {
             .map_err(|error| {
                 Error::Refused(format!(
                     "{error}\nthe app's files are written in `{name}`; fix the cause there, and \
-                     run that command and the ones after it: npm install, cargo build, cargo run \
-                     -- key:generate, ignibyte surface, git init"
+                     run that command and the ones after it: npm install, cargo build, cp \
+                     .env.example .env, chmod 600 .env, cargo run -- key:generate, git init, \
+                     ignibyte surface"
                 ))
             })
     };
@@ -207,7 +226,7 @@ fn install(name: &str) -> Result<Vec<String>, Error> {
     private(Path::new(".env"))?;
     step("cargo", &["run", "--quiet", "--", "key:generate"])?;
     step("git", &["init", "--quiet", "--initial-branch", "main"])?;
-    lines.extend(surface::make(here, None, false)?);
+    lines.extend(surface::make(here, None, Mode::Write)?);
     Ok(lines)
 }
 

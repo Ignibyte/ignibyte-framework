@@ -18,22 +18,18 @@ const FRONTEND: &str = "resources/js";
 /// The folder of Laravel's views.
 const VIEWS: &str = "resources/views";
 
-/// The folders at any depth that hold nothing the app wrote: what npm and
-/// cargo fetch or build, and what the app serves or stores.
-const SKIPPED: [&str; 6] = [
-    "node_modules",
-    "target",
-    "public",
-    "storage",
-    "bootstrap",
-    "vendor",
-];
+/// The folders at the app's root that hold nothing the app wrote: what it
+/// serves, stores and caches, and what it fetched.
+const ROOT_SKIPPED: [&str; 4] = ["public", "storage", "bootstrap", "vendor"];
+
+/// The folders at any depth, outside a `src/`, that npm and cargo fill.
+const SKIPPED: [&str; 2] = ["node_modules", "target"];
 
 /// Judges every file of the app at `root` and answers the findings in path
 /// and line order. An empty answer is a pass. A folder npm or cargo fills
-/// (`node_modules`, `target`, `vendor`), one the app serves or stores into
-/// (`public`, `storage`, `bootstrap`), and one whose name starts with `.`
-/// are not walked.
+/// (`node_modules`, `target`), one at the root the app serves, stores or
+/// fetches into (`public`, `storage`, `bootstrap`, `vendor`), and one whose
+/// name starts with `.` are not walked. Every folder of a `src/` is.
 ///
 /// # Errors
 ///
@@ -42,7 +38,7 @@ const SKIPPED: [&str; 6] = [
 /// does not lex.
 pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     let mut findings = Vec::new();
-    for path in tree(root)? {
+    for path in tree(root, root)? {
         let relative = path.strip_prefix(root).unwrap_or(&path);
         let extension = path.extension().and_then(|extension| extension.to_str());
         match extension {
@@ -63,18 +59,24 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     Ok(findings)
 }
 
-/// Every file under `folder` the detector judges, in path order.
-fn tree(folder: &Path) -> Result<Vec<PathBuf>, Error> {
+/// Every file under `folder`, of the app at `root`, the detector judges, in
+/// path order.
+fn tree(root: &Path, folder: &Path) -> Result<Vec<PathBuf>, Error> {
     let mut out = Vec::new();
     for path in files::entries(folder)? {
         if !path.is_dir() {
             out.push(path);
             continue;
         }
+        let relative = path.strip_prefix(root).unwrap_or(&path);
         let name = path.file_name().and_then(|name| name.to_str());
-        let skipped = name.is_none_or(|name| name.starts_with('.') || SKIPPED.contains(&name));
-        if !skipped {
-            out.extend(tree(&path)?);
+        let skipped = name.is_none_or(|name| {
+            name.starts_with('.')
+                || SKIPPED.contains(&name)
+                || (folder == root && ROOT_SKIPPED.contains(&name))
+        });
+        if files::is_source(relative) || !skipped {
+            out.extend(tree(root, &path)?);
         }
     }
     Ok(out)

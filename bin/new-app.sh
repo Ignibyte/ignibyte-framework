@@ -25,12 +25,15 @@ recipe="$root/crates/recipes/recipes/app/recipe.toml"
 url=$(sed -n 's/^url = "\(.*\)"$/\1/p' "$recipe")
 hash=$(sed -n 's/^hash = "\(.*\)"$/\1/p' "$recipe")
 starter="$root/var/starter/$hash"
-if [ ! -f "$starter/Cargo.toml" ]; then
-    rm -rf "$starter"
-    mkdir -p "$starter"
-    git -C "$starter" init --quiet
-    git -C "$starter" fetch --quiet --depth 1 "$url" "$hash"
-    git -C "$starter" checkout --quiet --detach FETCH_HEAD
+if [ ! -d "$starter" ]; then
+    # Fetched beside its place and moved there whole, so a cut-off fetch is never kept.
+    part="$starter.part"
+    rm -rf "$part"
+    mkdir -p "$part"
+    git -C "$part" init --quiet
+    git -C "$part" fetch --quiet --depth 1 "$url" "$hash"
+    git -C "$part" checkout --quiet --detach FETCH_HEAD
+    mv "$part" "$starter"
 fi
 
 home="$root/target/new-app"

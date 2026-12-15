@@ -12,8 +12,9 @@ const ELEMENTS: &str = "a abbr address area article aside audio b base bdi bdo b
     title tr track u ul var video wbr";
 
 /// Whether `text` holds an HTML tag: `<` or `</`, a lowercase element name
-/// (or a custom one), then `>`, `/` or whitespace; or a comment or a
-/// doctype. `Vec<u8>`, `Option<S>`, `1 < 2` and `<{name}>` hold none.
+/// (or a custom one), then `>`, `/`, whitespace, a placeholder's `{` or the
+/// string's end; or a comment or a doctype. `Vec<u8>`, `Option<S>`, `1 < 2`
+/// and `<{name}>` hold none.
 pub(super) fn holds_tag(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     if lower.contains("<!--") || lower.contains("<!doctype") {
@@ -32,7 +33,7 @@ fn opens_tag(after: &str) -> bool {
     let ends = rest
         .chars()
         .next()
-        .is_some_and(|c| c == '>' || c == '/' || c.is_whitespace());
+        .is_none_or(|c| matches!(c, '>' | '/' | '{') || c.is_whitespace());
     let custom = name.contains('-') && name.starts_with(|c: char| c.is_ascii_lowercase());
     ends && (custom || ELEMENTS.split_whitespace().any(|element| element == name))
 }

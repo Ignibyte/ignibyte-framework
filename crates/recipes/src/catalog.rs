@@ -246,6 +246,18 @@ impl Recipe {
             })
     }
 
+    /// Every type the recipe's Rust templates import. What a template is
+    /// rendered for declares its own name beside them.
+    pub(crate) fn imports(&self) -> impl Iterator<Item = &'static str> {
+        self.templates
+            .iter()
+            .filter(|(name, _)| name.ends_with(".rs.tmpl"))
+            .flat_map(|(_, text)| text.lines())
+            .filter_map(|line| line.trim_start().strip_prefix("use "))
+            .flat_map(|line| line.split(|c: char| !c.is_ascii_alphanumeric() && c != '_'))
+            .filter(|word| word.starts_with(|c: char| c.is_ascii_uppercase()))
+    }
+
     /// The text of the template `name`.
     pub(crate) fn template(&self, name: &str) -> Option<&'static str> {
         self.templates

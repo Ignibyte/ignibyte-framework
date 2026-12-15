@@ -26,6 +26,11 @@ UNGATED_DIRS = ("docs/",)
 UNGATED_FILES = ("README.md", "CLAUDE.md")
 RECEIPT = "ignibyte-gate-receipt"
 PASSED = re.compile(r"^status:\s*Phase [1-4] — \w+ PASS", re.MULTILINE)
+BREAKS = ";&|()<>`\n"
+SHELLS = {"sh", "bash", "dash", "zsh", "ksh", "eval"}
+# git's own options that take the next word as their value.
+VALUED = {"-C", "-c", "--config-env", "--git-dir", "--work-tree", "--namespace",
+          "--exec-path", "--super-prefix", "--attr-source"}
 PUSH_FORM = "git push --porcelain [-u] <remote> HEAD:<branch>"
 
 
@@ -115,19 +120,30 @@ def receipt(base):
     refuse("§0", f"{path} holds no fingerprint line.")
 
 
+def tokens(command):
+    """The command's words. A run of `;&|()<>`, a backtick or a new line is a
+    word of its own, and parts one simple command from the next. A `#` hides
+    nothing: what follows one is judged too."""
+    command = command.replace("\\\n", " ")
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=BREAKS)
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    return list(lexer)
+
+
 def git_calls(command):
-    """Each `git [-C <dir>] <verb> <args…>` in the command's simple commands."""
+    """Each call of git in the command: its `-C` folders, its verb, the verb's
+    arguments, and what else was said before the verb."""
     try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>")
-        lexer.whitespace_split = True
-        words = list(lexer)
+        words = tokens(command)
     except ValueError:
         if re.search(r"\bgit\b.*\b(commit|push)\b", command):
             refuse("§15", "the guard cannot read this command, and it may commit or push.")
         return []
     calls, current = [], []
     for word in words + [";"]:
-        if word and set(word) <= set(";&|()<>"):
+        if word and set(word) <= set(BREAKS):
             if current:
                 calls.append(current)
             current = []
@@ -135,39 +151,47 @@ def git_calls(command):
             current.append(word)
     found = []
     for words in calls:
+        names = {os.path.basename(word) for word in words}
+        for word in words:
+            # A shell's argument, or a substitution in quotes, is a command.
+            if (names & SHELLS and " " in word) or "$(" in word or "`" in word:
+                found += git_calls(word)
         for index, word in enumerate(words):
-            if os.path.basename(word) == "git":
-                rest = words[index + 1:]
-                directory = None
-                while rest and rest[0] == "-C" and len(rest) > 1:
-                    directory, rest = rest[1], rest[2:]
-                if rest:
-                    found.append((directory, rest[0], rest[1:]))
-                break
+            if os.path.basename(word) != "git":
+                continue
+            extra = [given for given in words[:index] if given.startswith("GIT_")]
+            rest, folders = words[index + 1:], []
+            while rest and rest[0].startswith("-"):
+                option, rest = rest[0], rest[1:]
+                value = rest[:1] if option in VALUED else []
+                rest = rest[len(value):]
+                if option == "-C":
+                    folders += value
+                elif option != "--no-pager":
+                    extra.append(" ".join([option, *value]))
+            if rest:
+                found.append((folders, rest[0], rest[1:], extra))
+            break
     return found
-
-
-def planning(base, directory):
-    if directory is None:
-        return False
-    path = Path(directory)
-    if not path.is_absolute():
-        path = base / path
-    return Path(os.path.realpath(path)) == base / "docs/planning"
 
 
 def pre_bash(event, base):
     command = (event.get("tool_input") or {}).get("command") or ""
-    for directory, verb, args in git_calls(command):
+    for folders, verb, args, extra in git_calls(command):
+        if any("alias." in given for given in extra):
+            refuse("§15", "an alias hides the verb from the guard.")
         if verb not in ("commit", "push"):
             continue
-        if planning(base, directory):
+        if extra:
+            refuse("§15", f"`{extra[0]}` before `git {verb}`: no option but `-C` and "
+                          "`--no-pager`, and no `GIT_` variable.")
+        place = Path(os.path.realpath(base.joinpath(*folders)))
+        if place == base / "docs/planning":
             continue  # the planning repository holds no gated path
-        if directory is not None and Path(os.path.realpath(
-                directory if os.path.isabs(directory) else base / directory)) != base:
-            refuse("§15", f"`git -C {directory} {verb}` is not this repository's planning repository.")
+        if place != base:
+            refuse("§15", f"`git -C {place} {verb}` is not this repository's planning repository.")
         if verb == "commit":
-            if any(arg in ("--amend",) for arg in args):
+            if any(arg.startswith("--am") for arg in args):  # git takes a prefix
                 refuse("§15", "no amend: a delivery is one new reviewed commit.")
             if receipt(base) != fingerprint(base):
                 refuse("§0", "the tree differs from the gate receipt. Run `bin/gate.sh --diff` to green.")
@@ -202,4 +226,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as fault:  # any other exit code than 2 lets the call through
+        refuse("§15", f"the guard failed, so it cannot judge: {fault!r}")

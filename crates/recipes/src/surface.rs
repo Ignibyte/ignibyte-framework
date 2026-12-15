@@ -15,7 +15,7 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::engine;
+use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
 use crate::library;
@@ -57,6 +57,13 @@ enum Line {
     /// A page; the pages are by path.
     Page(Page),
 }
+
+/// The width the app's `list` is asked for. At a terminal's own, clap wraps
+/// a description onto a line that reads as another command.
+const WIDEST: &str = "10000";
+
+/// The file of a crate's own root, without its suffix.
+const ROOT: &str = "lib";
 
 /// One route, as the app's `route:list --json` gives it.
 #[derive(Debug, Deserialize, Serialize)]
@@ -132,17 +139,17 @@ struct Page {
     recipe: Option<String>,
 }
 
-/// `ignibyte surface`: writes the app's surface, or with `check` holds
-/// `surface.jsonl` to it. `binary` is the app's built binary; when left
+/// `ignibyte surface`: writes the app's surface, or in [`Mode::Check`]
+/// holds `surface.jsonl` to it. `binary` is the app's built binary; when left
 /// out it is `target/debug/<the package's name>`.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] when the binary is not built, when one of its
-/// commands fails or prints what is not read, and with `check` when the
-/// file is behind; [`Error::Io`] when a file cannot be read or written;
+/// commands fails or prints what is not read, and in [`Mode::Check`] when
+/// the file is behind; [`Error::Io`] when a file cannot be read or written;
 /// and what [`written::written`] returns.
-pub(crate) fn make(root: &Path, binary: Option<&str>, check: bool) -> Result<Vec<String>, Error> {
+pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<String>, Error> {
     let binary = match binary {
         Some(path) => path.to_owned(),
         None => built(root)?,
@@ -158,15 +165,15 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, check: bool) -> Result<Vec
         route.file = handled(root, &route.handler, &modules);
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);
-    let mut made = entities(root)?;
+    let mut things = entities(root)?;
     for (kind, item) in part::items(root)? {
         if kind != "command" {
-            made.push((kind, item));
+            things.push((kind, item));
         } else if let Some(command) = listed.iter_mut().find(|one| one.name == item.name) {
             command.path = Some(item.path);
         }
     }
-    made.extend(library::items(root)?);
+    things.extend(library::items(root)?);
     let mut lines = vec![Line::Surface { schema: SCHEMA }];
     lines.extend(routes.into_iter().map(Line::Route));
     lines.extend(listed.into_iter().map(Line::Command));
@@ -176,14 +183,14 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, check: bool) -> Result<Vec
     for line in &lines {
         values.push(json(line)?);
     }
-    for (kind, item) in &made {
+    for (kind, item) in &things {
         values.push(json(&Made { kind, item })?);
     }
     let text: String = values.iter().map(|line| format!("{line}\n")).collect();
     let page = wiki::page(&parsed(&text));
     let mut out = Vec::new();
     for (file, text) in [(FILE, &text), (wiki::FILE, &page)] {
-        out.push(hold(root, file, text, check)?);
+        out.push(hold(root, file, text, mode)?);
     }
     Ok(out)
 }
@@ -194,14 +201,14 @@ fn json(line: &impl Serialize) -> Result<String, Error> {
         .map_err(|error| Error::Recipe(format!("the surface is not written as JSON: {error}")))
 }
 
-/// Writes `text` to `file`, or with `check` refuses when it differs.
-fn hold(root: &Path, file: &str, text: &str, check: bool) -> Result<String, Error> {
+/// Writes `text` to `file`, or in [`Mode::Check`] refuses when it differs.
+fn hold(root: &Path, file: &str, text: &str, mode: Mode) -> Result<String, Error> {
     let path = root.join(file);
     let committed = engine::read(&path)?;
     if committed.as_deref() == Some(text) {
         return Ok(format!("ignibyte surface: `{file}` is current"));
     }
-    if check {
+    if mode == Mode::Check {
         return Err(Error::Refused(behind(file, committed.as_deref(), text)));
     }
     if let Some(folder) = path.parent() {
@@ -260,18 +267,32 @@ fn entities(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
 /// The file of the route's `handler`: `app::http::handlers::notes::index`
 /// is in `src/http/handlers/notes.rs`, or in that module's `mod.rs`, and
 /// `billing::http::handlers::invoices::index` is in `modules/billing/`.
-/// None for Laravel's own handlers and for a closure.
+/// A handler in a module written inside a file is in that file. None for
+/// Laravel's own handlers and for a closure.
 fn handled(root: &Path, handler: &str, modules: &[String]) -> Option<String> {
-    let (module, _function) = handler.rsplit_once("::")?;
-    let (of, inner) = module.split_once("::").unwrap_or((module, "lib"));
+    let (module, function) = handler.rsplit_once("::")?;
+    // rustc's name for a closure: `{{closure}}`.
+    if function.starts_with('{') {
+        return None;
+    }
+    let (of, inner) = module.split_once("::").unwrap_or((module, ROOT));
     if of == "laravel" {
         return None;
     }
     let within = modules.iter().find(|name| *name == of).map(String::as_str);
-    let stem = module::place(within, &format!("src/{}", inner.replace("::", "/")));
-    [format!("{stem}.rs"), format!("{stem}/mod.rs")]
-        .into_iter()
-        .find(|path| root.join(path).is_file())
+    let mut inner = inner.to_owned();
+    loop {
+        let stem = module::place(within, &format!("src/{}", inner.replace("::", "/")));
+        let found = [format!("{stem}.rs"), format!("{stem}/mod.rs")]
+            .into_iter()
+            .find(|path| root.join(path).is_file());
+        if found.is_some() || inner == ROOT {
+            return found;
+        }
+        inner = inner
+            .rsplit_once("::")
+            .map_or_else(|| ROOT.to_owned(), |(outer, _)| outer.to_owned());
+    }
 }
 
 /// The app's binary where cargo builds it, `<target>/debug/<name>`: the
@@ -310,6 +331,7 @@ fn asked(root: &Path, binary: &str, arguments: &[&str]) -> Result<String, Error>
     let command = format!("{binary} {}", arguments.join(" "));
     let output = Command::new(binary)
         .args(arguments)
+        .env("COLUMNS", WIDEST)
         .current_dir(root)
         .output()
         .map_err(|error| Error::Refused(format!("`{command}` cannot be run: {error}")))?;

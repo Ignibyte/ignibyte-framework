@@ -81,6 +81,12 @@ fn a_refused_app_leaves_no_folder() -> Result<(), String> {
         &["new", "starter", "--starter", "starter", "--no-install"],
         &["`starter` exists"],
     )?;
+    // The starter would hold the app, and the copy itself.
+    support::refused(
+        &home,
+        &["new", "shop", "--starter", ".", "--no-install"],
+        &["the starter", "holds the folder the app would be made in"],
+    )?;
     // Planted: a starter that moved on.
     support::edit(
         &home,
@@ -97,4 +103,28 @@ fn a_refused_app_leaves_no_folder() -> Result<(), String> {
         return Err("a refused app left its folder".to_owned());
     }
     Ok(())
+}
+
+#[test]
+fn a_relative_starter_is_read_from_where_the_command_started() -> Result<(), String> {
+    let home = starter("app-root")?;
+    let apps = home.join("apps");
+    fs::create_dir_all(&apps).map_err(|error| format!("{}: {error}", apps.display()))?;
+    support::done(
+        &home,
+        &[
+            "new",
+            "shop",
+            "--root",
+            "apps",
+            "--starter",
+            "starter",
+            "--no-install",
+        ],
+    )?;
+    if apps.join("shop/Cargo.toml").is_file() {
+        Ok(())
+    } else {
+        Err("`--root apps` did not make `apps/shop`".to_owned())
+    }
 }

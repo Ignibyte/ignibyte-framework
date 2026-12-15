@@ -1,7 +1,8 @@
 //! `ignibyte-gates <markup|scaffold|handbuilt|data> <root>…`: the markup,
 //! the scaffold, the hand-built or the data detector over each root. It
-//! prints each finding and exits 0 when there is none, 1 when there is one, and 2 when a root cannot be
-//! judged or the arguments name no detector.
+//! prints each finding and exits 0 when there is none, 1 when there is one,
+//! and 2 when a root is no folder or cannot be judged, or the arguments name
+//! no detector.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -31,6 +32,10 @@ fn main() -> ExitCode {
     };
     if roots.is_empty() {
         eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    }
+    if let Some(root) = roots.iter().find(|root| !Path::new(root).is_dir()) {
+        eprintln!("ignibyte-gates: `{root}` is not a folder");
         return ExitCode::from(2);
     }
     let mut found = 0;

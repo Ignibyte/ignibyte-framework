@@ -183,9 +183,12 @@ fn make_component_and_make_layout_refuse_what_has_no_use_or_no_main() -> Result<
     )?;
     support::refused(
         &app,
-        &layout(&["--region", "main", "--region", "title", "--region", "main"]),
+        &layout(&[
+            "--region", "main", "--region", "title", "--region", "return", "--region", "main",
+        ]),
         &[
             "`title` is not a region's name",
+            "`return` is not a region's name",
             "the region `main` is given twice",
         ],
     )

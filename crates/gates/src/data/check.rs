@@ -14,14 +14,31 @@ use crate::files;
 
 /// Laravel's ways to reach a table by its text, and to hold the connection
 /// that can, each under `db`.
-const RAW: [&str; 7] = [
+const RAW: [&str; 18] = [
+    "*",
     "AssertSqlSafe",
+    "Builder",
+    "Connection",
     "DatabaseManager",
+    "Query",
+    "Raw",
+    "Sql",
+    "SqlSafeStr",
+    "SqlStr",
+    "begin",
     "connection",
     "default_connection",
+    "manager",
     "query",
     "raw",
     "table",
+    "using_connection",
+];
+
+/// The words SQL starts with, in a literal given to a transaction's
+/// `.query(…)`.
+const SQL: [&str; 9] = [
+    "alter", "create", "delete", "drop", "insert", "select", "truncate", "update", "with",
 ];
 
 /// Those of [`RAW`] that are macros, so no other name is written so.
@@ -47,7 +64,7 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
             .filter(|module| Some(*module) != own)
             .collect();
         let mut named = Vec::new();
-        walk(files::tokens(&path)?, &others, &mut named);
+        walk(files::tokens(&path)?, &others, Place::Code, &mut named);
         findings.extend(named.into_iter().map(|(line, rule, named)| Finding {
             path: relative.to_path_buf(),
             line,
@@ -60,21 +77,46 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     Ok(findings)
 }
 
+/// Where a walk is: in a `use`, `as` gives a name; elsewhere it casts.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    /// Between `use` and its `;`.
+    Use,
+    /// Anywhere else.
+    Code,
+}
+
 /// Collects into `out` each line of `stream` that breaks a rule, with the
 /// rule and what it names. `others` are the modules whose models are not
 /// this file's.
-fn walk(stream: TokenStream, others: &[&str], out: &mut Vec<(usize, Rule, String)>) {
+fn walk(
+    stream: TokenStream,
+    others: &[&str],
+    mut place: Place,
+    out: &mut Vec<(usize, Rule, String)>,
+) {
     let trees: Vec<TokenTree> = stream.into_iter().collect();
     for (at, tree) in trees.iter().enumerate() {
         let rest = trees.get(at + 1..).unwrap_or_default();
         match tree {
-            TokenTree::Group(group) => walk(group.stream(), others, out),
+            TokenTree::Group(group) => walk(group.stream(), others, place, out),
             TokenTree::Ident(ident) => {
                 let (name, line) = (ident.to_string(), ident.span().start().line);
+                let renamed = place == Place::Use
+                    && matches!(rest.first(), Some(TokenTree::Ident(word)) if word == "as");
+                if name == "use" {
+                    place = Place::Use;
+                }
+                if name == "query" && is(before(&trees, at), '.') && is_sql(rest.first()) {
+                    out.push((line, Rule::Raw, ".query(<SQL>)".to_owned()));
+                }
                 if MACROS.contains(&name.as_str()) && is(rest.first(), '!') {
                     out.push((line, Rule::Raw, format!("db::{name}!")));
                 }
                 if name == "db" {
+                    if renamed {
+                        out.push((line, Rule::Raw, "db as".to_owned()));
+                    }
                     for (line, found) in after(rest) {
                         // A macro's call is named by its own `!` above.
                         let called = MACROS.contains(&found.as_str()) && is(rest.get(3), '!');
@@ -89,14 +131,34 @@ fn walk(stream: TokenStream, others: &[&str], out: &mut Vec<(usize, Rule, String
                             out.push((line, Rule::Foreign, format!("{name}::{found}")));
                         }
                     }
-                    if matches!(rest.first(), Some(TokenTree::Ident(word)) if word == "as") {
+                    if renamed {
                         out.push((line, Rule::Foreign, format!("{name} as")));
                     }
                 }
             }
+            TokenTree::Punct(punct) if punct.as_char() == ';' => place = Place::Code,
             TokenTree::Punct(_) | TokenTree::Literal(_) => {}
         }
     }
+}
+
+/// The token before the one at `at`.
+fn before(trees: &[TokenTree], at: usize) -> Option<&TokenTree> {
+    at.checked_sub(1).and_then(|at| trees.get(at))
+}
+
+/// Whether `tree` is a call's arguments whose first is a literal of SQL.
+fn is_sql(tree: Option<&TokenTree>) -> bool {
+    let Some(TokenTree::Group(group)) = tree else {
+        return false;
+    };
+    let Some(TokenTree::Literal(literal)) = group.stream().into_iter().next() else {
+        return false;
+    };
+    let text = literal.to_string().to_lowercase();
+    text.trim_start_matches(|c: char| c == 'r' || !c.is_ascii_alphabetic())
+        .split_once(char::is_whitespace)
+        .is_some_and(|(word, _)| SQL.contains(&word))
 }
 
 /// The names a path goes on with after its segment, each with its line,

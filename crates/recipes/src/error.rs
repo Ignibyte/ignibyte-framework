@@ -7,11 +7,12 @@ use std::io;
 /// Why a command stopped before it finished.
 #[derive(Debug)]
 pub enum Error {
-    /// The command refuses what it was asked, for the reason given. Nothing
-    /// was written.
+    /// The command refuses what it was asked, or a program it ran failed,
+    /// for the reason given. Nothing was written, unless the reason says what
+    /// was.
     Refused(String),
-    /// One or more specs, an entity's or a page's, are refused, one line each. Nothing was
-    /// written.
+    /// One or more specs, an entity's or a page's, are refused, one line
+    /// each. Nothing was written.
     Specs(Vec<String>),
     /// `regenerate --check` found files that differ from what the recipes
     /// write, one line each.

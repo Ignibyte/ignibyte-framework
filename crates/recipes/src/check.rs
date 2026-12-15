@@ -83,7 +83,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     }
     judge("surface", &|| {
         ran(root, "cargo", &["build", "--quiet", "--locked"])?;
-        surface::make(root, None, true)
+        surface::make(root, None, Mode::Check)
     });
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));

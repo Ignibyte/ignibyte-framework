@@ -67,8 +67,31 @@ printf 'fingerprint %s\n' "$(cd "$scratch" && /bin/bash bin/fingerprint.sh)" > "
 expect 0 pre-bash "$(bash_cmd 'git commit -F msg.txt')" "commit matching the receipt"
 expect 0 pre-bash "$(bash_cmd 'cd x && git commit -F msg.txt')" "chained commit matching the receipt"
 expect 2 pre-bash "$(bash_cmd 'git commit --amend -F msg.txt')" "amend"
+expect 2 pre-bash "$(bash_cmd 'git commit --ame -F msg.txt')" "amend by its prefix"
+expect 2 pre-bash "$(bash_cmd 'git -c user.name=x commit -F msg.txt')" "commit with another option"
+expect 2 pre-bash "$(bash_cmd 'GIT_DIR=/tmp/other git commit -F msg.txt')" "commit with a variable of git's"
 printf 'changed\n' > "$scratch/src/new.rs"
 expect 2 pre-bash "$(bash_cmd 'git commit -F msg.txt')" "commit after a gated change"
+# The same commit, each way round the first word of the first line.
+continued='git \
+  commit -F m'
+for hidden in "git add -A
+git commit -F m" "git status # look
+git commit -F m" "echo a#b; git commit -F m" "git -c user.name=x commit -F m" \
+    "git --no-pager commit -F m" "git --git-dir=.git commit -F m" "git --git-dir .git commit -F m" \
+    "GIT_DIR=.git git commit -F m" "git -c alias.x=commit x -F m" "bash -c 'git commit -F m'" \
+    "eval 'git commit -F m'" "echo \"\$(git commit -F m)\"" "echo \`git commit -F m\`" "$continued" \
+    "git -C docs/planning -C ../.. commit -F m"; do
+    expect 2 pre-bash "$(bash_cmd "$hidden")" "hidden commit: $hidden"
+done
+expect 0 pre-bash "$(bash_cmd 'git -C docs -C planning commit -F m')" "planning commit by two folders"
+expect 0 pre-bash "$(bash_cmd 'git --no-pager log -1
+git -c color.ui=never status')" "reading with options"
+expect 2 pre-bash '["not an object"]' "input the guard fails on"
+if (cd "$scratch" && /bin/bash bin/fingerprint.sh nosuch >/dev/null 2>&1); then
+    failures=$((failures + 1))
+    echo "FAIL a fingerprint of a commit that does not exist"
+fi
 printf 'changed\n' > "$scratch/CLAUDE.md"
 rm "$scratch/src/new.rs"
 expect 0 pre-bash "$(bash_cmd 'git commit -F msg.txt')" "commit after an ungated change"

@@ -28,14 +28,36 @@ const NAMED: [&str; 9] = [
 /// The kind a recipe is found as.
 const RECIPE: &str = "recipe";
 
+/// Every kind a thing is found as.
+const KINDS: [&str; 12] = [
+    "entity",
+    "page",
+    "route",
+    "command",
+    "service",
+    "job",
+    "notification",
+    "middleware",
+    "component",
+    "layout",
+    "module",
+    RECIPE,
+];
+
 /// The lines for everything that has each word of `asked`, in any case:
 /// the app's things, then the recipes. `kind` keeps one kind alone.
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] when the app has no surface, and when nothing is
-/// found; [`Error::Io`] when the surface cannot be read.
+/// [`Error::Refused`] when `kind` is none, when the app has no surface, and
+/// when nothing is found; [`Error::Io`] when the surface cannot be read.
 pub(crate) fn run(root: &Path, asked: &str, kind: Option<&str>) -> Result<Vec<String>, Error> {
+    if let Some(kind) = kind.filter(|kind| !KINDS.contains(kind)) {
+        return Err(Error::Refused(format!(
+            "`{kind}` is not a kind: {}",
+            KINDS.map(|kind| format!("`{kind}`")).join(", ")
+        )));
+    }
     let words: Vec<String> = asked.split_whitespace().map(str::to_lowercase).collect();
     let has = |text: &str| {
         let text = text.to_lowercase();

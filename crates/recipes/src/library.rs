@@ -30,9 +30,11 @@ const MAIN: &str = "main";
 
 /// The names a region cannot have: the layout's other props, the function
 /// that names a region, and the words JavaScript keeps.
-const KEPT: &str = "title children region props default class new delete function var with export \
-                    import switch case package try catch throw void this typeof instanceof null \
-                    finally debugger interface private protected public implements arguments eval";
+const KEPT: &str = "title children region props arguments async await break case catch class const \
+                    continue debugger default delete do else enum eval export extends false \
+                    finally for function if implements import in instanceof interface let new null \
+                    package private protected public return static super switch this throw true \
+                    try typeof undefined var void while with yield";
 
 /// A component of the app's own.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

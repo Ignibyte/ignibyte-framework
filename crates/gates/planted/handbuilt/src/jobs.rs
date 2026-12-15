@@ -16,6 +16,14 @@ pub struct Search {
     pub q: String,
 }
 
+#[laravel::query] // caught: elsewhere
+pub struct Filter {
+    pub q: String,
+}
+
+#[cfg_attr(feature = "queue", derive(Clone), job)] // caught: elsewhere
+pub struct Later;
+
 pub struct Billing;
 
 impl laravel::ServiceProvider for Billing { // caught: elsewhere

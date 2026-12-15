@@ -246,6 +246,18 @@ impl<'line> Given<'line> {
 fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     // The command works in the app: rustfmt then reads the app's own
     // `rustfmt.toml`, wherever `ignibyte` was started.
+    // A path is read from where the command was started.
+    let path = |id: &str| {
+        let (_, given) = matches.subcommand()?;
+        let path = Given(given).one(id)?;
+        Some(std::path::absolute(path).map(|path| path.to_string_lossy().into_owned()))
+    };
+    let path = |id: &str| {
+        path(id)
+            .transpose()
+            .map_err(Error::io(format!("find the path `--{id}` gives")))
+    };
+    let (starter, binary) = (path("starter")?, path("bin")?);
     if let Some(app) = matches.get_one::<String>("root") {
         std::env::set_current_dir(app).map_err(Error::io(format!("enter {app}")))?;
     }
@@ -255,13 +267,20 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     };
     let given = Given(given);
     match name {
-        "surface" => surface::make(&root, given.one("bin"), given.flag("check")),
+        "surface" => {
+            let mode = if given.flag("check") {
+                Mode::Check
+            } else {
+                Mode::Write
+            };
+            surface::make(&root, binary.as_deref(), mode)
+        }
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
         "new" => {
             let arguments = app::Arguments {
                 name: given.required("name"),
-                starter: given.one("starter"),
+                starter: starter.as_deref(),
                 install: !given.flag("no-install"),
             };
             app::make(&root, &arguments)

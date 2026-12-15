@@ -6,7 +6,7 @@ set -eu
 case "${1:-}" in
     route:list)
         cat <<'JSON'
-[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/open-tasks","domain":null,"handler":"app::http::handlers::open_tasks::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
+[{"methods":["GET","HEAD"],"uri":"/","domain":null,"handler":"app::http::handlers::welcome::show","middleware":["laravel::session::middleware::StartSession"]},{"methods":["GET","HEAD"],"uri":"/open-tasks","domain":null,"handler":"app::http::handlers::open_tasks::show","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]},{"methods":["GET","HEAD"],"uri":"/inline","domain":null,"handler":"app::http::handlers::open_tasks::inner::show","middleware":[]},{"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"Closure","middleware":[]}]
 JSON
         ;;
     list)
@@ -29,8 +29,13 @@ Commands:
   notes:prune           Prunes
 
  route
-  route:list            List registered routes
 TEXT
+        # clap wraps to the width it is told, under the names.
+        if [ "${COLUMNS:-100}" -lt 200 ]; then
+            printf '  route:list            List registered\n  routes of the app\n'
+        else
+            printf '  route:list            List registered routes of the app\n'
+        fi
         ;;
     *)
         echo "app.sh: no such command: ${1:-}" >&2

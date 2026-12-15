@@ -23,11 +23,11 @@ fn the_planted_data_cases_are_each_named() -> Result<(), String> {
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.rule.name().to_owned()))
         .collect();
-    if marked.len() == 10 && marked == found {
+    if marked.len() == 17 && marked == found {
         return Ok(());
     }
     Err(format!(
-        "the data detector and the ten marks in {PLANTED} disagree: marked {marked:#?}; \
+        "the data detector and the seventeen marks in {PLANTED} disagree: marked {marked:#?}; \
          named {found:#?}"
     ))
 }

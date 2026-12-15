@@ -11,7 +11,9 @@
 # README.md and CLAUDE.md. The guard reads the same list (guard.py, UNGATED).
 #
 # Written for /bin/bash 3.2: Claude Code runs hooks under it.
-set -eu
+#
+# `pipefail`: a git that failed gives no hash, never the hash of nothing.
+set -euo pipefail
 
 # The repository is the one this script lives in, never the caller's
 # directory: run from elsewhere, `git rev-parse` would fingerprint that tree.

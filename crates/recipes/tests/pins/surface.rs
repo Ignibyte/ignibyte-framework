@@ -94,6 +94,11 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
     }
     support::refused(
         &app,
+        &["find", "digest", "--kind", "services"],
+        &["`services` is not a kind: `entity`", "`service`"],
+    )?;
+    support::refused(
+        &app,
         &["find", "zebra"],
         &["nothing in the app or the recipes has `zebra`"],
     )
