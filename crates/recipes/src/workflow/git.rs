@@ -1,8 +1,9 @@
-//! What the engine asks git: the commit, what changed since it, and the
-//! digest of the app's tree.
+//! What the engine asks git: the commits, what changed between them, what
+//! they hold, and the digest of the app's tree.
 
 use std::fs;
 use std::path::Path;
+use std::path::PathBuf;
 use std::process::Command;
 
 use rustal_wf::Area;
@@ -111,6 +112,146 @@ pub(crate) fn changed(root: &Path, base: &str) -> Result<Vec<String>, Error> {
     Ok(out)
 }
 
+/// The folder git keeps the repository in.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no repository.
+pub(crate) fn folder(root: &Path) -> Result<PathBuf, Error> {
+    asked(root, &["rev-parse", "--absolute-git-dir"], None).map(|path| PathBuf::from(path.trim()))
+}
+
+/// The commit `commit` names, or each one after `since` up to it, the oldest
+/// first. Of a merge, the line it was merged into is followed.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git has no such commit.
+pub(crate) fn commits(
+    root: &Path,
+    commit: &str,
+    since: Option<&str>,
+) -> Result<Vec<String>, Error> {
+    let whole = |name: &str| {
+        asked(
+            root,
+            &["rev-parse", "--verify", &format!("{name}^{{commit}}")],
+            None,
+        )
+        .map(|text| text.trim().to_owned())
+    };
+    let last = whole(commit)?;
+    let Some(since) = since else {
+        return Ok(vec![last]);
+    };
+    let range = format!("{}..{last}", whole(since)?);
+    let listed = asked(
+        root,
+        &["rev-list", "--first-parent", "--reverse", &range],
+        None,
+    )?;
+    Ok(listed.lines().map(str::to_owned).collect())
+}
+
+/// The commit before `commit`; none before the first one.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the history is cut short there, as a shallow
+/// clone's is: what came before is then not known.
+pub(crate) fn parent(root: &Path, commit: &str) -> Result<Option<String>, Error> {
+    // The commit's own text names its parents, where a cut history has none.
+    let text = asked(root, &["cat-file", "commit", commit], None)?;
+    let Some(parent) = text
+        .lines()
+        .take_while(|line| !line.is_empty())
+        .find_map(|line| line.strip_prefix("parent "))
+    else {
+        return Ok(None);
+    };
+    asked(root, &["cat-file", "-e", parent], None).map_err(|_| {
+        Error::Refused("its history is cut short; fetch the whole of it".to_owned())
+    })?;
+    Ok(Some(parent.to_owned()))
+}
+
+/// The app's files that differ between the commits `from` and `to`.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails.
+pub(crate) fn between(root: &Path, from: &str, to: &str) -> Result<Vec<String>, Error> {
+    let listed = asked(
+        root,
+        &[
+            "diff",
+            "--name-only",
+            "--no-renames",
+            "--relative",
+            "-z",
+            from,
+            to,
+            "--",
+            ".",
+        ],
+        None,
+    )?;
+    Ok(named(&listed))
+}
+
+/// The files the commit `commit` holds in the app's `folders`.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails.
+pub(crate) fn files(root: &Path, commit: &str, folders: &[&str]) -> Result<Vec<String>, Error> {
+    let mut arguments = vec!["ls-tree", "-r", "--name-only", "-z", commit, "--"];
+    arguments.extend(folders);
+    Ok(named(&asked(root, &arguments, None)?))
+}
+
+/// The text of the app's file `path` in the commit `commit`.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the commit has no such file.
+pub(crate) fn text(root: &Path, commit: &str, path: &str) -> Result<String, Error> {
+    asked(
+        root,
+        &["cat-file", "blob", &format!("{commit}:./{path}")],
+        None,
+    )
+}
+
+/// Writes the files the commit `commit` holds in the app's `folders` into
+/// the folder `to`, by their paths in the app.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails, and [`Error::Io`] when a file cannot
+/// be written.
+pub(crate) fn copy(root: &Path, commit: &str, folders: &[&str], to: &Path) -> Result<(), Error> {
+    for path in files(root, commit, folders)? {
+        let file = to.join(&path);
+        if let Some(parent) = file.parent() {
+            fs::create_dir_all(parent)
+                .map_err(Error::io(format!("create {}", parent.display())))?;
+        }
+        fs::write(&file, text(root, commit, &path)?)
+            .map_err(Error::io(format!("write {}", file.display())))?;
+    }
+    Ok(())
+}
+
+/// The paths in `listed`, which git ends each with a zero byte.
+fn named(listed: &str) -> Vec<String> {
+    listed
+        .split('\0')
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
 /// The digest of the app's tree as it is on disk: each file git would keep
 /// and [`Area::counted`] counts, with its mode and what it holds.
 ///
@@ -118,8 +259,7 @@ pub(crate) fn changed(root: &Path, base: &str) -> Result<Vec<String>, Error> {
 ///
 /// [`Error::Refused`] when git fails.
 pub(crate) fn tree(root: &Path) -> Result<String, Error> {
-    let folder = asked(root, &["rev-parse", "--absolute-git-dir"], None)?;
-    let index = Path::new(folder.trim()).join(format!("ignibyte-index-{}", std::process::id()));
+    let index = folder(root)?.join(format!("ignibyte-index-{}", std::process::id()));
     // The app's own index is never touched.
     let listed = asked(root, &["add", "--all", "--", "."], Some(&index)).and_then(|_| {
         asked(

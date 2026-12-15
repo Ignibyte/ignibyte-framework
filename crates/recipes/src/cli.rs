@@ -189,6 +189,7 @@ fn workflow_command() -> Command {
                 .about("Run the checks of the phase the run is at, and record how they went")
                 .arg(because("At `document`: why no document changed")),
         )
+        .subcommand(wall_command())
         .subcommand(
             Command::new("reopen")
                 .about("Go back to plan or code; the passes from there on are void")
@@ -209,6 +210,23 @@ fn workflow_command() -> Command {
             Command::new("abandon")
                 .about("End the run unfinished, and leave the app's files as they are")
                 .arg(because("Why").required(true)),
+        )
+}
+
+/// `ignibyte wf wall`.
+fn wall_command() -> Command {
+    Command::new("wall")
+        .about("Hold a commit to the record it carries: its run complete, and of this very app")
+        .arg(
+            Arg::new("commit")
+                .value_name("COMMIT")
+                .help("The commit to hold; `HEAD` if left out"),
+        )
+        .arg(
+            Arg::new("since")
+                .long("since")
+                .value_name("COMMIT")
+                .help("Hold each commit after this one: `--since origin/main` before a push"),
         )
 }
 
@@ -381,6 +399,11 @@ fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let given = Given(matches);
     match name {
         "guard" => workflow::guard(root),
+        "wall" => workflow::wall(
+            root,
+            given.one("commit").unwrap_or("HEAD"),
+            given.one("since"),
+        ),
         "start" => workflow::start(root, given.required("name")),
         "pass" => workflow::pass(root, given.one("because")),
         "reopen" => workflow::reopen(root, given.required("phase"), given.required("because")),

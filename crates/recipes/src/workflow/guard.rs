@@ -24,6 +24,7 @@ use crate::specs;
 use crate::workflow::calls;
 use crate::workflow::git;
 use crate::workflow::store;
+use crate::workflow::wall;
 
 /// The lines of Codex's patch that name a file it writes.
 const PATCHED: [&str; 4] = [
@@ -201,12 +202,7 @@ fn delivered(root: &Path) -> Result<(), Error> {
     if git::tree_of(root, &head)? == tree {
         return Ok(());
     }
-    let made = store::all(root)?.iter().any(|run| {
-        run.standing() == Standing::Completed
-            && run.base() == head
-            && run.tree() == Some(tree.as_str())
-    });
-    if made {
+    if wall::made(root, root, &head, &tree)?.is_some() {
         Ok(())
     } else {
         Err(Error::Blocked(

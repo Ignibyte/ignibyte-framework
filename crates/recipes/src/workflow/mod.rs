@@ -8,12 +8,14 @@ mod guard;
 mod pack;
 mod phases;
 mod store;
+mod wall;
 mod work;
 
 pub(crate) use self::guard::guard;
 pub(crate) use self::pack::current;
 pub(crate) use self::pack::make;
 pub(crate) use self::pack::plan;
+pub(crate) use self::wall::wall;
 pub(crate) use self::work::abandon;
 pub(crate) use self::work::note;
 pub(crate) use self::work::pass;

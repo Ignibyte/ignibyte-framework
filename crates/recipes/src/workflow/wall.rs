@@ -1,0 +1,139 @@
+//! `ignibyte wf wall`: holds commits to the records they carry.
+//!
+//! A hook judges what is about to happen on a machine it runs on. The wall
+//! reads what did happen out of git, so it holds wherever the history goes:
+//! before a push, and in a job on a machine the agent does not own. It
+//! believes nothing but the commit: the working tree is not read.
+
+use std::fs;
+use std::path::Path;
+
+use rustal_wf::Area;
+use rustal_wf::Run;
+use rustal_wf::Standing;
+
+use crate::engine;
+use crate::error::Error;
+use crate::specs;
+use crate::specs::State;
+use crate::workflow::git;
+use crate::workflow::store;
+
+/// The folders a commit's evidence is in.
+const EVIDENCE: [&str; 2] = ["runs", "specs"];
+
+/// How much of a commit's hash a line shows.
+const SHORT: usize = 12;
+
+/// Holds the commit `commit` of the app at `root`, or each one after `since`
+/// up to it, and answers a line for each.
+///
+/// # Errors
+///
+/// [`Error::Refused`] naming the first commit that does not hold and why,
+/// and when git has no such commit or not the whole history.
+pub(crate) fn wall(root: &Path, commit: &str, since: Option<&str>) -> Result<Vec<String>, Error> {
+    let mut out = Vec::new();
+    for commit in git::commits(root, commit, since)? {
+        let short = commit.get(..SHORT).unwrap_or(&commit);
+        let said = held(root, &commit)
+            .map_err(|error| Error::Refused(format!("{short} does not hold: {error}")))?;
+        out.push(format!("{short} {said}"));
+    }
+    if out.is_empty() {
+        out.push("there is no commit to hold".to_owned());
+    }
+    Ok(out)
+}
+
+/// Holds one commit, and says what it is.
+fn held(root: &Path, commit: &str) -> Result<String, Error> {
+    let Some(parent) = git::parent(root, commit)? else {
+        return Ok("is the app's first commit".to_owned());
+    };
+    let folder = git::folder(root)?.join(format!("ignibyte-wall-{}", std::process::id()));
+    let outcome = git::copy(root, commit, &EVIDENCE, &folder)
+        .and_then(|()| judged(root, &folder, commit, &parent));
+    let _ = fs::remove_dir_all(&folder);
+    outcome
+}
+
+/// Judges `commit`, whose evidence is in `folder`, against its `parent`.
+fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<String, Error> {
+    for path in git::files(root, parent, &[store::RUNS])? {
+        let before = git::text(root, parent, &path)?;
+        let now = engine::read(&folder.join(&path))?.unwrap_or_default();
+        if !now.starts_with(&before) {
+            return Err(Error::Refused(format!(
+                "{path} lost a line it had: a record only grows"
+            )));
+        }
+    }
+    let runs = store::all(folder)?;
+    let tree = git::tree_of(root, commit)?;
+    if tree == git::tree_of(root, parent)? {
+        return Ok("changes nothing of the app".to_owned());
+    }
+    let Some(run) = made(root, folder, parent, &tree)? else {
+        let open = runs
+            .iter()
+            .find_map(|run| match run.standing() {
+                Standing::At(phase) => Some(format!("; the run `{}` is at `{phase}`", run.name())),
+                Standing::Completed | Standing::Abandoned => None,
+            })
+            .unwrap_or_default();
+        return Err(Error::Refused(format!(
+            "the app differs from the commit before, and no completed run made it what it is{open}"
+        )));
+    };
+    let name = run.name();
+    if specs::state(folder, name)? != Some(State::Done) {
+        return Err(Error::Refused(format!("the spec `{name}` is not done")));
+    }
+    if Some(specs::promise(folder, name)?.hash.as_str()) != run.promise() {
+        return Err(Error::Refused(format!(
+            "the spec `{name}` is not the one the run was planned with"
+        )));
+    }
+    for path in git::between(root, parent, commit)? {
+        if Area::of(&path) == Area::Ruler && !specs::measures(folder, name, &path)? {
+            return Err(Error::Refused(format!(
+                "{path} measures the app and is changed, and the spec `{name}` does not name it \
+                 in `rulers`"
+            )));
+        }
+    }
+    Ok(format!("is the run `{name}`, complete"))
+}
+
+/// The completed run that made `tree` out of the commit `parent`, from the
+/// records in `folder`; none when no run did. A run the parent already has
+/// as it is made another commit, not this one.
+///
+/// # Errors
+///
+/// What [`store::all`] returns, and [`Error::Refused`] when git fails.
+pub(crate) fn made(
+    root: &Path,
+    folder: &Path,
+    parent: &str,
+    tree: &str,
+) -> Result<Option<Run>, Error> {
+    let was = git::tree_of(root, parent)?;
+    let told = git::files(root, parent, &[store::RUNS])?;
+    for run in store::all(folder)? {
+        if run.standing() != Standing::Completed || run.tree() != Some(tree) {
+            continue;
+        }
+        let path = store::path(run.name());
+        let old = told.contains(&path)
+            && engine::read(&folder.join(&path))?.as_deref()
+                == Some(git::text(root, parent, &path)?.as_str());
+        // A commit of prose may come between, so it is the trees that agree.
+        let from = git::tree_of(root, run.base()).is_ok_and(|from| from == was);
+        if !old && from {
+            return Ok(Some(run));
+        }
+    }
+    Ok(None)
+}

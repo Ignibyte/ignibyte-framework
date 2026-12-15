@@ -10,7 +10,7 @@
 # 4. one change is worked as a run, `ignibyte wf`, from plan to complete, held
 #    where it should be, and its record is refused once it is tampered with;
 #    the hooks of both clients, run as a client runs them, refuse a write and a
-#    commit out of turn;
+#    commit out of turn, and the wall a commit made past them;
 # 5. a model written by hand turns `ignibyte check` red, and so does a service.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
@@ -276,6 +276,37 @@ printf '\nReturns are told on their own page.\n' >> README.md
 grep -q '^state = "done"$' specs/take-returns.spec.toml
 asked 0 "" "$with" Bash '{"command": "git commit -m done"}'
 saved "Say how an order comes back"
+"$ignibyte" wf wall --since HEAD~1
+
+# walled <what> <want>: in a clone of the app whose last commit is taken back,
+# the files as they are now are committed past the hooks, and the wall says
+# <want>.
+walled() {
+    echo "=== walled: $1 ==="
+    git add --all
+    git -c user.name=lane -c user.email=lane@example.invalid commit --quiet --message "$1"
+    if output=$("$ignibyte" wf wall 2>&1); then
+        echo "new-app: the wall let through $1" >&2
+        exit 1
+    fi
+    case "$output" in
+        *"$2"*) echo "$output" ;;
+        *) printf '%s\n' "new-app: the wall did not say: $2" "$output" >&2; exit 1 ;;
+    esac
+    git reset --quiet --soft HEAD~1
+}
+git clone --quiet . "$home/walled"
+(
+    cd "$home/walled"
+    git reset --quiet --soft HEAD~1
+    cp runs/take-returns.run.jsonl "$home/whole"
+    grep -v '"event":"passed","phase":"test"' "$home/whole" > runs/take-returns.run.jsonl
+    walled "a run that skipped test" "is out of order: the run is at \`test\`"
+    sed '/"event":"passed","phase":"test"/,$d' "$home/whole" > runs/take-returns.run.jsonl
+    walled "a run left at test" "the run \`take-returns\` is at \`test\`"
+    rm runs/take-returns.run.jsonl
+    walled "a change with no run" "no completed run made it what it is"
+)
 
 # The record with a phase taken out, and with a line edited.
 record=runs/take-returns.run.jsonl

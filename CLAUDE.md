@@ -23,7 +23,7 @@ the server"). `handoff.md`, "Reuse
 map", says what may be copied, what is adapted, and what is only read. Never depend on it, build in it or edit it.
 
 This repository builds the core. The project workflow, the engine an app's
-agent works a ticket with, comes later (roadmap Phase 4). Lotline
+agent works a ticket with, is `ignibyte wf` (Phase 4, below). Lotline
 (`Ignibyte/lotline-rustal`, on the Mac mini) is the first app it reaches.
 Until then, Lotline stays on its rustal-nextgen pin.
 
@@ -288,6 +288,11 @@ directory, or on `--root <dir>`.
   A **ruler** is a file that measures the app: a run changes one only when its
   spec names it (`make:spec --ruler <path>`), which the code phase checks too.
   Codex ignores the hooks of a project its user has not trusted.
+- `ignibyte wf wall [<commit>] [--since <commit>]` holds commits to the
+  records they carry, from git alone and never from the working tree. Its
+  planted commits are `crates/recipes/tests/pins/wall.rs`; a new way past it
+  gets one there. The guard asks the same question (`wall::made`) of a commit
+  about to be made.
 - The laws are `crates/workflow` (`rustal_wf`): no file, clock or process in
   it, ever. Phase 5 proves it. The shell is `crates/recipes/src/workflow/`. A
   new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.

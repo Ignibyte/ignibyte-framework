@@ -137,6 +137,15 @@ completed run made. Codex runs a project's hooks only once you have trusted
 the project, and the hook itself with `/hooks`; until then it writes freely.
 A hook helps an agent that forgot. It stops nobody who means to get past it.
 
+`ignibyte wf wall` judges what was committed, from git alone. A commit that
+changes the app must carry a completed run that began from the tree before it
+and passed on the tree it has, with the spec it was planned with. A skipped
+phase, an unfinished run, an old run used again and a record that lost a line
+are each refused. `ignibyte wf wall --since origin/main` holds each commit
+about to be pushed. A record can still be forged by whoever can commit, so run
+the wall together with `ignibyte check` and `ignibyte scenarios` on a machine
+the agent does not own.
+
 
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
@@ -232,7 +241,6 @@ Source `bin/env.sh` before any cargo command. The toolchain is
 
 - The repository: `Ignibyte/ignibyte_framework`.
 - The working checkout: `/srv/stacks/ignibyte_framework` on the desktop server.
-- The workflow engine, which comes in Phase 4: `rustal_wf`.
 
 ## License
 

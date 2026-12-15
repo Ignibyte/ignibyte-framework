@@ -20,4 +20,5 @@ mod specs;
 mod support;
 mod surface;
 mod trace;
+mod wall;
 mod workflow;
