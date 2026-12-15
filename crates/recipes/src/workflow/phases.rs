@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use rustal_wf::Area;
 use rustal_wf::Phase;
 use rustal_wf::Run;
 
@@ -16,13 +17,6 @@ use crate::scenarios;
 use crate::specs;
 use crate::specs::State;
 use crate::workflow::git;
-
-/// The folders a plan is written in; `docs/` beside them. The specs of the
-/// scenarios are written there by the recipes as the model grows.
-const PLANNED: [&str; 4] = ["product/", "specs/", "docs/", "tests/product/"];
-
-/// The folder of the records, which are the engine's.
-const RECORDS: &str = "runs/";
 
 /// The app's generated page of `docs/`, which tells nobody why.
 const WIKI: &str = "docs/wiki.md";
@@ -67,7 +61,10 @@ pub(crate) fn judge(
     let mut reasons = Vec::new();
     let proofs = match phase {
         Phase::Plan => plan(root, run, &mut reasons)?,
-        Phase::Code => code(root, &mut reasons),
+        Phase::Code => {
+            measured(root, run, &mut reasons)?;
+            code(root, &mut reasons)
+        }
         Phase::Test => test(root, run, &mut reasons)?,
         Phase::Document => document(root, run, because, &mut reasons)?,
         Phase::Complete => complete(root, run, &mut reasons)?,
@@ -114,13 +111,24 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
         reasons.extend(
             git::changed(root, run.base())?
                 .iter()
-                .filter(|path| {
-                    git::counted(path) && !PLANNED.iter().any(|folder| path.starts_with(folder))
-                })
+                .filter(|path| matches!(Area::of(path), Area::App | Area::Ruler))
                 .map(|path| format!("{path} is changed, and the plan has not passed")),
         );
     }
     Ok(vec!["check:generated".to_owned()])
+}
+
+/// Code, first: each ruler that changed is one the spec names.
+fn measured(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<(), Error> {
+    for path in git::changed(root, run.base())? {
+        if Area::of(&path) == Area::Ruler && !specs::measures(root, run.name(), &path)? {
+            reasons.push(format!(
+                "{path} measures the change, and is changed; put it back, or `ignibyte wf reopen \
+                 plan --because <why>` and name it in the spec's `rulers`"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Code: every check but the scenarios.
@@ -157,8 +165,7 @@ fn document(
 ) -> Result<Vec<String>, Error> {
     let written: Vec<String> = git::changed(root, run.base())?
         .into_iter()
-        .filter(|path| !git::counted(path) && path != WIKI)
-        .filter(|path| !path.starts_with("specs/") && !path.starts_with(RECORDS))
+        .filter(|path| Area::of(path) == Area::Prose && path != WIKI)
         .collect();
     if !written.is_empty() {
         return Ok(written);

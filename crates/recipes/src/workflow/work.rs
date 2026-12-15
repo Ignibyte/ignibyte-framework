@@ -241,7 +241,10 @@ const fn asks(phase: Phase) -> &'static str {
             "a spec of the run's name, open, its record current; and no change but in \
              `product/`, `specs/`, `docs/` and `tests/product/`"
         }
-        Phase::Code => "every check of `ignibyte check` but the scenarios",
+        Phase::Code => {
+            "every check of `ignibyte check` but the scenarios, and no ruler changed that the spec \
+             does not name"
+        }
         Phase::Test => "the scenarios, on the app as code passed on it",
         Phase::Document => {
             "a change to `docs/` or `README.md`, or `--because <why>` when no reader needs one"

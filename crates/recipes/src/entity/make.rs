@@ -26,6 +26,7 @@ use crate::render;
 use crate::rules;
 use crate::shell;
 use crate::specs;
+use crate::workflow;
 
 /// The folder of the specs.
 const SPECS: &str = "entities";
@@ -257,6 +258,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(part::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
+    plan.extend(workflow::current(root)?);
     plan.extend(modules(root, entities)?);
     Ok(plan)
 }

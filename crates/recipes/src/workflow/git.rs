@@ -5,21 +5,10 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use rustal_wf::Area;
 use rustal_wf::digest;
 
 use crate::error::Error;
-
-/// The folders the tree leaves out: prose, which may follow the tests; the
-/// specs, whose promise has a hash of its own; and the records themselves.
-const APART: [&str; 3] = ["docs/", "specs/", "runs/"];
-
-/// The one file it leaves out, for the same reason as `docs/`.
-const README: &str = "README.md";
-
-/// Whether `path`, in the app, is part of its tree.
-pub(crate) fn counted(path: &str) -> bool {
-    path != README && !APART.iter().any(|folder| path.starts_with(folder))
-}
 
 /// What `git` prints for `arguments` in the app at `root`, with `index` as
 /// its index when one is given.
@@ -51,19 +40,29 @@ fn asked(root: &Path, arguments: &[&str], index: Option<&Path>) -> Result<String
     }
 }
 
+/// The commit HEAD is; none before the first one.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no repository.
+pub(crate) fn commit(root: &Path) -> Result<Option<String>, Error> {
+    asked(root, &["rev-parse", "--git-dir"], None)?;
+    Ok(asked(
+        root,
+        &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+        None,
+    )
+    .ok()
+    .map(|text| text.trim().to_owned()))
+}
+
 /// The commit HEAD is.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] when the app has no repository or no commit.
 pub(crate) fn head(root: &Path) -> Result<String, Error> {
-    asked(
-        root,
-        &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
-        None,
-    )
-    .map(|text| text.trim().to_owned())
-    .map_err(|_| {
+    commit(root)?.ok_or_else(|| {
         Error::Refused("the app has no commit to begin from; commit it as it is first".to_owned())
     })
 }
@@ -113,7 +112,7 @@ pub(crate) fn changed(root: &Path, base: &str) -> Result<Vec<String>, Error> {
 }
 
 /// The digest of the app's tree as it is on disk: each file git would keep
-/// and [`counted`] counts, with its mode and what it holds.
+/// and [`Area::counted`] counts, with its mode and what it holds.
 ///
 /// # Errors
 ///
@@ -136,13 +135,28 @@ pub(crate) fn tree(root: &Path) -> Result<String, Error> {
     }))
 }
 
+/// The digest of the app's tree in `commit`: the same as [`tree`]'s for the
+/// same files.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails.
+pub(crate) fn tree_of(root: &Path, commit: &str) -> Result<String, Error> {
+    let listed = asked(root, &["ls-tree", "-r", "-z", commit, "--", "."], None)?;
+    Ok(digested(&listed, |meta| {
+        // `<mode> <type> <object>`
+        let (mode, rest) = meta.split_once(' ')?;
+        Some(format!("{mode} {}", rest.split_once(' ')?.1))
+    }))
+}
+
 /// The digest of `listed`, git's entries of a tree, each `<meta>\t<path>`,
 /// where `held` reads `<mode> <object>` out of a meta.
 fn digested(listed: &str, held: impl Fn(&str) -> Option<String>) -> String {
     let mut lines: Vec<String> = listed
         .split('\0')
         .filter_map(|entry| entry.split_once('\t'))
-        .filter(|(_, path)| counted(path))
+        .filter(|(_, path)| Area::of(path).counted())
         .filter_map(|(meta, path)| Some(format!("{path}\0{}\n", held(meta)?)))
         .collect();
     lines.sort();

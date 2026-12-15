@@ -45,6 +45,19 @@ pub(crate) fn load(root: &Path, name: &str) -> Result<Log, Error> {
     }
 }
 
+/// Every run as its record leaves it, in the order of their names.
+///
+/// # Errors
+///
+/// What [`load`] returns for any record.
+pub(crate) fn all(root: &Path) -> Result<Vec<Run>, Error> {
+    let mut out = Vec::new();
+    for name in engine::stems(&root.join(RUNS), SUFFIX)? {
+        out.extend(load(root, &name)?.run().cloned());
+    }
+    Ok(out)
+}
+
 /// The open run, its record and the phase it is at; none when no run is.
 ///
 /// # Errors

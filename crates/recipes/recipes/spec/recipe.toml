@@ -38,11 +38,17 @@ form = "many"
 help = "One line saying what it leaves out"
 value_name = "TEXT"
 
+[[argument]]
+id = "ruler"
+form = "many"
+help = "A file that measures the app, which the change means to change: `package.json`"
+value_name = "PATH"
+
 [[output]]
 id = "spec"
 path = "specs/{{ file }}.spec.toml"
 kind = "seam"
-note = "the spec: `state` (`open` or `done`), `intent`, `capabilities`, `recipes`, `out`, and a `[[requirement]]` (`id`, `when`, `shall`, `held_by = \"check:<name>\"`) for what no scenario shows"
+note = "the spec: `state` (`open` or `done`), `intent`, `capabilities`, `recipes`, `out`, `rulers` (the files that measure the app which it changes), and a `[[requirement]]` (`id`, `when`, `shall`, `held_by = \"check:<name>\"`) for what no scenario shows"
 
 [[output]]
 id = "record"
@@ -52,7 +58,7 @@ note = "the record: the spec's fields and the hash of the whole, then each capab
 
 [[seam]]
 place = "specs/<name>.spec.toml"
-edit = "all of it while it is `open`; `state = \"done\"` when the change ships, and nothing after"
+edit = "all of it while it is `open`; `ignibyte wf` sets `state = \"done\"` when the run completes, and nothing changes after"
 
 [[detector]]
 path = "crates/recipes/src/specs.rs"

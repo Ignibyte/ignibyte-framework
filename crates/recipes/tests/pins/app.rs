@@ -1,5 +1,5 @@
 //! The `app` recipe: what `ignibyte new` makes of a starter, and that a
-//! refused one leaves no folder. The fixture is the seed with the six
+//! refused one leaves no folder. The fixture is the seed with the seven
 //! starter files the recipe edits and the two folders it removes; the
 //! gate's `app` lane makes an app from the real starter and builds it.
 
@@ -8,10 +8,13 @@ use std::path::{Path, PathBuf};
 
 use crate::support;
 
-/// The files the recipe edits and the one it writes, which its golden
+/// The files the recipe edits, and those it and the workflow recipe write, which its golden
 /// holds.
-const EDITED: [&str; 8] = [
+const EDITED: [&str; 11] = [
+    ".claude/settings.json",
+    ".codex/hooks.json",
     ".env.example",
+    ".gitignore",
     "AGENTS.md",
     "Cargo.toml",
     "package.json",

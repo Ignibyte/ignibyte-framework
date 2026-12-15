@@ -107,6 +107,13 @@ SCENARIO_DATABASE_URL=
 note = "`ignibyte scenarios` has a database of its own"
 
 [[edit]]
+path = ".gitignore"
+from = '''/.codex
+'''
+to = ""
+note = "git keeps Codex's hook, as it does Claude Code's"
+
+[[edit]]
 path = "resources/js/app.tsx"
 from = '''void createInertiaApp({
 '''
@@ -138,7 +145,9 @@ This app grows through `ignibyte`, and this section comes before the rest of thi
 
 - Say what the app is for first: `ignibyte make:product`, then `ignibyte make:capability` for each thing it does. `ignibyte trace` is red for a page, a route, an entity, a job or a command that no capability uses, and for what a capability uses that the app does not have.
 - Each scenario of a capability is a browser spec in `tests/product/`. Write what its steps do; `ignibyte scenarios` runs them on the database `SCENARIO_DATABASE_URL` names, which each run empties.
-- Before a change, `ignibyte make:spec` says what it ships and which capabilities it is for. Its record, `specs/<name>.spec.jsonl`, follows the model until you set `state = "done"`, when the change ships.
+- Work each change as a run: `ignibyte wf start <name>`, then `ignibyte wf pass` at the end of each phase, which runs that phase's checks and says what holds it. At `plan`, tell the change in `product/` and run `ignibyte make:spec <name>`; at `code`, build it; at `document`, write what a reader needs. `ignibyte wf status` says where the run is.
+- The hooks refuse a write the phase does not allow, and a commit no completed run made. The reason names the way on. Do not look for a way round.
+- A file that measures the app, such as `package.json`, `Cargo.toml` or this one, changes only in a run whose spec names it: `--ruler <path>`.
 - Build a capability with its command, never by hand: `ignibyte --help` lists them. Then edit only the files the command calls a `seam`.
 - Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
 - After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.

@@ -9,6 +9,8 @@
 #    capability the model does not cover, `ignibyte trace` is red;
 # 4. one change is worked as a run, `ignibyte wf`, from plan to complete, held
 #    where it should be, and its record is refused once it is tampered with;
+#    the hooks of both clients, run as a client runs them, refuse a write and a
+#    commit out of turn;
 # 5. a model written by hand turns `ignibyte check` red, and so does a service.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
@@ -215,7 +217,37 @@ held() {
     esac
 }
 saved "A shop"
+git ls-files --error-unmatch .claude/settings.json .codex/hooks.json
+
+# asked <0|2> <want> <path> <tool> <input>: each client's hook, its command line
+# taken from its own file and run with PATH as <path>, answers the exit code
+# and says <want>.
+asked() {
+    for hooks in .claude/settings.json .codex/hooks.json; do
+        line=$(python3 -c 'import json, sys
+print(json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]["command"])' "$hooks")
+        sent=$(python3 -c 'import json, sys
+print(json.dumps({"cwd": sys.argv[1], "tool_name": sys.argv[2], "tool_input": json.loads(sys.argv[3])}))' \
+            "$PWD" "$4" "$5")
+        code=0
+        output=$(printf '%s' "$sent" | PATH="$3" CLAUDE_PROJECT_DIR="$PWD" /bin/sh -c "$line" 2>&1) || code=$?
+        case "$code:$output" in
+            "$1:"*"$2"*) echo "$hooks: $code $output" ;;
+            *) printf '%s\n' "new-app: $hooks must answer $1 with: $2" "it answered $code: $output" >&2; exit 1 ;;
+        esac
+    done
+}
+with="$(dirname "$ignibyte"):/usr/bin:/bin"
+write='{"file_path": "src/early.rs", "content": ""}'
+patch='{"command": "*** Begin Patch\n*** Add File: src/early.rs\n+x\n*** End Patch"}'
+echo "=== the hooks ==="
+asked 2 "no run is open" "$with" Write "$write"
+asked 2 "no run is open" "$with" apply_patch "$patch"
+asked 2 "is not in PATH" /usr/bin:/bin Write "$write"
+asked 0 "" "$with" Write '{"file_path": "docs/note.md", "content": ""}'
 "$ignibyte" wf start take-returns
+asked 2 "is at \`plan\`" "$with" Write "$write"
+asked 2 "the run \`take-returns\` is open" "$with" Bash '{"command": "git commit -m early"}'
 "$ignibyte" make:capability take-return --about "Say how an order comes back." --use page:Returns \
     --starts /returns --step "read the page" --outcome "it is titled Returns"
 "$ignibyte" make:spec take-returns --intent "A user reads how to send an order back." \
@@ -228,6 +260,9 @@ cargo build --quiet
 prove take-return take-return "await signIn(page, createUser('Ada'));" "await page.goto('/returns');" \
     "await expect(page.getByRole('heading', { level: 1, name: 'Returns' })).toBeVisible();"
 npx --no-install vp check --fix >/dev/null
+printf '# wider\n' >> rustfmt.toml
+held "a ruler the spec does not name" "rustfmt.toml measures the change"
+git checkout --quiet -- rustfmt.toml
 "$ignibyte" wf pass
 printf '\n// Looked at once more.\n' >> tests/product/take-return/take-return.spec.ts
 held "a change after code passed" "the app is not as code passed on it"
@@ -239,6 +274,7 @@ printf '\nReturns are told on their own page.\n' >> README.md
 "$ignibyte" wf pass
 "$ignibyte" wf pass
 grep -q '^state = "done"$' specs/take-returns.spec.toml
+asked 0 "" "$with" Bash '{"command": "git commit -m done"}'
 saved "Say how an order comes back"
 
 # The record with a phase taken out, and with a line edited.
@@ -290,4 +326,4 @@ planted=src/hand.rs
 printf 'use laravel::container::singleton;\n\npub struct Hand;\n\n#[singleton]\nasync fn hand() -> laravel::Result<Hand> {\n    Ok(Hand)\n}\n' > "$planted"
 refused service "$planted" "elsewhere $planted:5: a \`service\` in a file no recipe wrote for one; \`ignibyte make:service\` makes one"
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a hand-written model and service refused"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, a hand-written model and service refused"

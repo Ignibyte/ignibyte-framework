@@ -128,6 +128,15 @@ changes after it passed holds every later phase until `wf reopen code`, and a
 record with a phase missing or a line edited is refused. The laws are the
 crate `crates/workflow` (`rustal_wf`), which does no I/O.
 
+`ignibyte make:workflow`, which `ignibyte new` also runs, writes the hooks of
+Claude Code and Codex. Both ask `ignibyte wf guard` before a write and a
+command. It refuses a file the run's phase does not allow, a change to a file
+that measures the app (`Cargo.toml`, `package.json`, a lint's or a format's
+settings, the hooks) that the spec does not name in `rulers`, and a commit no
+completed run made. Codex runs a project's hooks only once you have trusted
+the project, and the hook itself with `/hooks`; until then it writes freely.
+A hook helps an agent that forgot. It stops nobody who means to get past it.
+
 
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the

@@ -32,7 +32,7 @@ use crate::workflow;
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
 /// code: 0 when done, 1 when the command refused or failed, and 2 for a
-/// command line that is not one.
+/// command line that is not one, or a call `wf guard` refuses.
 pub fn run(arguments: impl IntoIterator<Item = OsString>) -> ExitCode {
     let command = match command() {
         Ok(command) => command,
@@ -59,10 +59,14 @@ pub fn run(arguments: impl IntoIterator<Item = OsString>) -> ExitCode {
     }
 }
 
-/// Prints why the command stopped, and answers exit code 1.
+/// Prints why the command stopped, and answers exit code 1, or the 2 by which
+/// a client's hook refuses a call.
 fn failed(error: &Error) -> ExitCode {
     eprintln!("ignibyte: {error}");
-    ExitCode::FAILURE
+    match error {
+        Error::Blocked(_) => ExitCode::from(2),
+        _ => ExitCode::FAILURE,
+    }
 }
 
 /// The whole command line.
@@ -177,6 +181,9 @@ fn workflow_command() -> Command {
                 ),
         )
         .subcommand(Command::new("status").about("Say where the open run stands"))
+        .subcommand(Command::new("guard").about(
+            "Judge the call a client's hook sends on stdin: exit 2 refuses it, with the reason",
+        ))
         .subcommand(
             Command::new("pass")
                 .about("Run the checks of the phase the run is at, and record how they went")
@@ -373,6 +380,7 @@ fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     };
     let given = Given(matches);
     match name {
+        "guard" => workflow::guard(root),
         "start" => workflow::start(root, given.required("name")),
         "pass" => workflow::pass(root, given.one("because")),
         "reopen" => workflow::reopen(root, given.required("phase"), given.required("because")),
@@ -387,6 +395,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
     let mode = given.mode();
     match name {
         "make:product" | "make:capability" | "make:rule" => make_product(root, name, given, mode),
+        "make:workflow" => workflow::make(root, mode),
         "make:spec" => specs::make(
             root,
             specs::Arguments {
@@ -395,6 +404,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 capabilities: given.many("capability"),
                 recipes: given.many("recipe"),
                 out: given.many("out"),
+                rulers: given.many("ruler"),
             },
             mode,
         ),

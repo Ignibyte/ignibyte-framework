@@ -6,6 +6,7 @@
 //! A record is read back through the same laws, so one that breaks them is
 //! refused whoever wrote it.
 
+mod area;
 mod broken;
 mod digest;
 mod event;
@@ -13,6 +14,7 @@ mod log;
 mod phase;
 mod run;
 
+pub use self::area::Area;
 pub use self::broken::Broken;
 pub use self::digest::digest;
 pub use self::event::Event;

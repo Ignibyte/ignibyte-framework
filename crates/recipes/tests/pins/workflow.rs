@@ -13,13 +13,13 @@ use crate::product;
 use crate::support;
 
 /// The record of the run the pins work.
-const RECORD: &str = "runs/clear-the-list.run.jsonl";
+pub(crate) const RECORD: &str = "runs/clear-the-list.run.jsonl";
 
 /// The name of the run, and of its spec.
-const NAME: &str = "clear-the-list";
+pub(crate) const NAME: &str = "clear-the-list";
 
 /// Runs git with `arguments` in `app`, as nobody in particular.
-fn git(app: &Path, arguments: &[&str]) -> Result<(), String> {
+pub(crate) fn git(app: &Path, arguments: &[&str]) -> Result<(), String> {
     let output = Command::new("git")
         .args([
             "-c",
@@ -44,7 +44,7 @@ fn git(app: &Path, arguments: &[&str]) -> Result<(), String> {
 
 /// A scratch app named `name`, the product's golden, in a repository of its
 /// own with one commit.
-fn committed(name: &str) -> Result<PathBuf, String> {
+pub(crate) fn committed(name: &str) -> Result<PathBuf, String> {
     let app = support::scratch(name, &product::golden())?;
     git(&app, &["init", "--quiet", "--initial-branch", "main"])?;
     git(&app, &["add", "--all"])?;
@@ -53,7 +53,7 @@ fn committed(name: &str) -> Result<PathBuf, String> {
 }
 
 /// Makes the run's spec in `app`.
-fn spec(app: &Path) -> Result<(), String> {
+pub(crate) fn spec(app: &Path) -> Result<(), String> {
     let arguments = [
         "make:spec",
         NAME,
@@ -175,7 +175,7 @@ fn a_plan_is_held_until_it_is_told_and_nothing_is_built() -> Result<(), String> 
 
 /// A record of `events`, each the JSON of its own fields, hashed and chained
 /// as the engine does it, whatever they say.
-fn forged(events: &[&str]) -> String {
+pub(crate) fn forged(events: &[&str]) -> String {
     let mut previous = "none".to_owned();
     let mut out = String::new();
     for event in events {
@@ -187,7 +187,7 @@ fn forged(events: &[&str]) -> String {
 }
 
 /// The fields of a pass of `phase` on `tree` and `promise`.
-fn passed(phase: &str, tree: &str, promise: &str) -> String {
+pub(crate) fn passed(phase: &str, tree: &str, promise: &str) -> String {
     format!(
         "\"event\":\"passed\",\"phase\":\"{phase}\",\"tree\":\"{tree}\",\"promise\":\
          \"{promise}\",\"proofs\":[]"

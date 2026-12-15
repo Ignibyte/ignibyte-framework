@@ -1,0 +1,70 @@
+# The `workflow` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+#
+# Each hook runs the guard from the app's root. A client takes exit 2 as a
+# refusal and lets the call through on any other failure, so a machine
+# without `ignibyte` refuses too.
+
+id = "workflow"
+goal = "build"
+capability = "The guard of an app's runs: the hooks by which Claude Code and Codex ask `ignibyte wf guard` before a write and a command"
+command = "ignibyte make:workflow"
+about = "Write the hooks that hold Claude Code and Codex to the open run"
+golden = "crates/recipes/recipes/workflow/golden"
+pin = "crates/recipes/tests/pins/guard.rs::the_workflow_recipe_matches_its_golden"
+
+[[output]]
+id = "claude"
+path = ".claude/settings.json"
+kind = "generated"
+note = "Claude Code's hook; a person's own settings go in `.claude/settings.local.json`"
+text = '''
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Bash|Write|Edit|NotebookEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || { echo 'the guard of this app is `ignibyte`, which is not in PATH' >&2; exit 2; }; ignibyte wf guard || exit 2",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ]
+    }
+}
+'''
+
+[[output]]
+id = "codex"
+path = ".codex/hooks.json"
+kind = "generated"
+note = "Codex's hook; Codex runs it only once the user has trusted the project, and the hook with `/hooks`"
+text = '''
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "^(Bash|apply_patch)$",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$(git rev-parse --show-toplevel)\" && command -v ignibyte >/dev/null || { echo 'the guard of this app is `ignibyte`, which is not in PATH' >&2; exit 2; }; ignibyte wf guard || exit 2",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ]
+    }
+}
+'''
+
+[[seam]]
+place = "none"
+edit = "nothing: each client has a file for a person's own settings"
+
+[[detector]]
+path = "crates/recipes/src/workflow/pack.rs"
+rule = "`ignibyte regenerate --check`: both files are what the recipe writes, once either is"

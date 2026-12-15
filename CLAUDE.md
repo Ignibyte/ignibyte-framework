@@ -280,6 +280,14 @@ directory, or on `--root <dir>`.
   the tree code passed on; document, a change to `docs/` or `README.md`, or
   why none; complete, the spec done and code's checks again. Each step is a
   line of `runs/<name>.run.jsonl`, chained by hash.
+- `ignibyte make:workflow` writes `.claude/settings.json` and
+  `.codex/hooks.json`, both generated; `ignibyte new` runs it, and the trial
+  has none. Each hook calls `ignibyte wf guard`, which answers 0 or 2: only
+  exit 2 refuses a call in either client. What a path is to a run, and the
+  phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).
+  A **ruler** is a file that measures the app: a run changes one only when its
+  spec names it (`make:spec --ruler <path>`), which the code phase checks too.
+  Codex ignores the hooks of a project its user has not trusted.
 - The laws are `crates/workflow` (`rustal_wf`): no file, clock or process in
   it, ever. Phase 5 proves it. The shell is `crates/recipes/src/workflow/`. A
   new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.

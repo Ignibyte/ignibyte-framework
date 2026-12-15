@@ -27,6 +27,8 @@ pub enum Error {
         /// How many ran.
         count: usize,
     },
+    /// `wf guard` refuses what a client is about to do, for the reason given.
+    Blocked(String),
     /// A file or folder could not be read or written.
     Io {
         /// What was being done, with the path.
@@ -49,7 +51,9 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Refused(reason) | Self::Recipe(reason) => f.write_str(reason),
+            Self::Refused(reason) | Self::Recipe(reason) | Self::Blocked(reason) => {
+                f.write_str(reason)
+            }
             Self::Specs(lines) => {
                 write!(f, "a spec is refused:\n  {}", lines.join("\n  "))
             }
@@ -83,6 +87,7 @@ impl std::error::Error for Error {
             | Self::Drift(_)
             | Self::Trace(_)
             | Self::Recipe(_)
+            | Self::Blocked(_)
             | Self::Check { .. } => None,
         }
     }

@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::Path;
 
+use rustal_wf::Area;
 use rustal_wf::digest;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -58,6 +59,9 @@ struct Spec {
     /// What it leaves out, one line each.
     #[serde(default)]
     out: Vec<String>,
+    /// The files that measure the app which it means to change.
+    #[serde(default)]
+    rulers: Vec<String>,
     /// What it must do beside its capabilities' scenarios.
     #[serde(default, rename = "requirement")]
     requirements: Vec<Extra>,
@@ -116,6 +120,9 @@ enum Line<'of> {
         recipes: &'of [String],
         /// What it leaves out.
         out: &'of [String],
+        /// The files that measure the app which it changes.
+        #[serde(skip_serializing_if = "<[String]>::is_empty")]
+        rulers: &'of [String],
     },
     /// A capability, as the model has it.
     Capability {
@@ -162,6 +169,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) recipes: Vec<String>,
     /// Each `--out`.
     pub(crate) out: Vec<String>,
+    /// Each `--ruler`.
+    pub(crate) rulers: Vec<String>,
 }
 
 impl Record for Spec {
@@ -183,6 +192,14 @@ impl Record for Spec {
         if !self.out.iter().all(|line| product::says(line)) {
             out.push("each `out` is one line saying what the spec leaves out".to_owned());
         }
+        out.extend(
+            self.rulers
+                .iter()
+                .filter(|path| Area::of(path) != Area::Ruler)
+                .map(|path| {
+                    format!("`{path}` measures nothing, so a run may change it at `code` as it is")
+                }),
+        );
         if self.capabilities.is_empty() && self.requirements.is_empty() {
             out.push(
                 "a spec names the `capabilities` it is for, or has a `[[requirement]]`".to_owned(),
@@ -263,6 +280,9 @@ impl Spec {
             entity::array("recipes", &self.recipes),
             entity::array("out", &self.out)
         );
+        if !self.rulers.is_empty() {
+            out.push_str(&entity::array("rulers", &self.rulers));
+        }
         for one in &self.requirements {
             out.push_str(&format!(
                 "\n[[requirement]]\nid = {}\nwhen = {}\nshall = {}\nheld_by = {}\n",
@@ -284,6 +304,7 @@ impl Spec {
             capabilities: &self.capabilities,
             recipes: &self.recipes,
             out: &self.out,
+            rulers: &self.rulers,
         }
     }
 
@@ -415,6 +436,16 @@ pub(crate) fn state(root: &Path, name: &str) -> Result<Option<State>, Error> {
     Ok(named(root, name)?.map(|spec| spec.state))
 }
 
+/// Whether the spec `name` names `path`, a file that measures the app, as one
+/// it changes.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn measures(root: &Path, name: &str, path: &str) -> Result<bool, Error> {
+    Ok(named(root, name)?.is_some_and(|spec| spec.rulers.iter().any(|one| one == path)))
+}
+
 /// Puts the spec `name` in `state`; it is left alone when it is in it, and
 /// when there is none.
 ///
@@ -513,6 +544,7 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         capabilities: given.capabilities,
         recipes: given.recipes,
         out: given.out,
+        rulers: given.rulers,
         requirements: Vec::new(),
     };
     let mut problems = spec.problems();

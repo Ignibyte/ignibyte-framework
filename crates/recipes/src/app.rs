@@ -1,6 +1,6 @@
 //! The `app` recipe: `ignibyte new <name>` makes an app from Laravel's
 //! starter at the pin. It fetches the starter, makes the recipe's edits,
-//! writes the shell, and builds.
+//! writes the shell and the clients' hooks, and builds.
 //!
 //! The starter is fetched by its hash and never embedded. An edit names
 //! the exact text it replaces, so a starter the recipe does not know is
@@ -17,6 +17,7 @@ use crate::error::Error;
 use crate::rules;
 use crate::shell;
 use crate::surface;
+use crate::workflow;
 
 /// What a copied checkout leaves behind: its history, its builds and its
 /// secrets.
@@ -116,6 +117,11 @@ fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
     // rustfmt reads the configuration of the folder it runs in.
     env::set_current_dir(app).map_err(Error::io(format!("enter {}", app.display())))?;
     lines.extend(shell::make(Path::new("."), Mode::Write)?);
+    lines.extend(engine::apply(
+        Path::new("."),
+        &workflow::plan()?,
+        Mode::Write,
+    )?);
     Ok(lines)
 }
 
