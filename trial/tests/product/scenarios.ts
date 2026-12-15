@@ -92,6 +92,11 @@ export const scenarios = {
         steps: ['open the list of tasks', 'choose the status to do'],
         outcome: 'it has the task to do alone',
     },
+    'see-team-overview/who-is-late': {
+        starts: '/overview',
+        steps: ['look down the members'],
+        outcome: 'Grace Okafor is late, and Ada Moreno is on time',
+    },
     'track-tasks/add-a-task': {
         starts: '/tasks',
         steps: ['add a task with a title and a due date', 'mark it done'],

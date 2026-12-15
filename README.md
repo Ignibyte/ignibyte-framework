@@ -148,6 +148,16 @@ the wall together with `ignibyte check` and `ignibyte scenarios` on a machine
 the agent does not own.
 
 
+A page may also begin as a draft. `ignibyte make:vibe <Name>` begins one in
+`vibe/<Name>.tsx`, or takes in a file built elsewhere with `--from`: any markup,
+any Tailwind class, sample data in the file. A draft is no part of the app and
+needs no open run. `ignibyte vibe check` names each line that cannot be rebuilt
+and what to do there, and the classes the page will not keep. `ignibyte
+make:page <Name> --vibe` then makes the page: each element becomes the library's
+component for it, by rules over the parsed file, and each component the draft
+declares is moved into `resources/js/components/app/`. The same draft always
+gives the same page, and the page's spec keeps the draft's SHA-256.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may
@@ -222,6 +232,9 @@ rest.
   alone, for text up to two bytes. An app proves nothing again: its
   `generated` check holds its copy to the template. The queries around these
   decisions are not proved; the scenarios and the browser suite hold those.
+- `crates/vibe/`: the rebuild of a draft, TSX in and TSX out, with no I/O: the
+  reader over `oxc_parser`, what each Tailwind class says, the rules for each
+  element, and the components lifted out.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

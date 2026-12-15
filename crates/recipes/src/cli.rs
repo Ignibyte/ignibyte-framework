@@ -27,6 +27,7 @@ use crate::shell;
 use crate::specs;
 use crate::surface;
 use crate::trace;
+use crate::vibe;
 use crate::workflow;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
@@ -96,6 +97,7 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("scenarios").about(
             "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
+        .subcommand(vibe_command())
         .subcommand(workflow_command())
         .subcommand(find_command())
         .subcommand(regenerate_command()))
@@ -156,6 +158,19 @@ fn surface_command() -> Command {
                 .long("bin")
                 .value_name("PATH")
                 .help("The app's built binary; `target/debug/<package>` if left out"),
+        )
+}
+
+/// `ignibyte vibe`.
+fn vibe_command() -> Command {
+    let name = |help: &'static str| Arg::new("name").value_name("NAME").help(help);
+    Command::new("vibe")
+        .about("What is done with the drafts in `vibe/`")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("check")
+                .about("Say what of a draft cannot be rebuilt, and what its page will not keep")
+                .arg(name("The draft's page; every draft if left out")),
         )
 }
 
@@ -343,7 +358,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             .transpose()
             .map_err(Error::io(format!("find the path `--{id}` gives")))
     };
-    let (starter, binary) = (path("starter")?, path("bin")?);
+    let (starter, binary, from) = (path("starter")?, path("bin")?, path("from")?);
     if let Some(app) = matches.get_one::<String>("root") {
         std::env::set_current_dir(app).map_err(Error::io(format!("enter {app}")))?;
     }
@@ -364,6 +379,8 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
         "wf" => work(&root, &given),
+        "vibe" => draft(&root, &given),
+        "make:vibe" => vibe::make(&root, given.required("name"), from.as_deref(), given.mode()),
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root),
         "new" => {
@@ -389,6 +406,14 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         }
         _ => make(&root, name, &given),
     }
+}
+
+/// Runs the subcommand of `ignibyte vibe` that `given` names.
+fn draft(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
+    let Some((_, matches)) = given.0.subcommand() else {
+        return Err(Error::Recipe("no subcommand was given".to_owned()));
+    };
+    vibe::check(root, Given(matches).one("name"))
 }
 
 /// Runs the subcommand of `ignibyte wf` that `given` names.
@@ -547,6 +572,7 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
         path: given.one("path"),
         label: given.one("label"),
         access: given.one("access"),
+        vibe: given.flag("vibe"),
         list: (name == "make:list")
             .then(|| List::from_arguments(&list, &all))
             .transpose()

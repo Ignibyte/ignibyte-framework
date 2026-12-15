@@ -34,6 +34,7 @@
 {"kind":"route","methods":["DELETE"],"uri":"/tasks/{id}","handler":"app::http::handlers::tasks::destroy","path":"src/http/handlers/tasks.rs","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::server_timing::server_timing","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","app::http::middleware::history::encrypt_history","laravel::auth::middleware::Authenticate"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/feedback","handler":"app::http::handlers::feedback::show","path":"src/http/handlers/feedback.rs","page":"Feedback","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::server_timing::server_timing","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","app::http::middleware::history::encrypt_history"]}
 {"kind":"route","methods":["POST"],"uri":"/feedback","handler":"app::http::handlers::feedback::submit","path":"src/http/handlers/feedback.rs","page":"Feedback","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::server_timing::server_timing","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","app::http::middleware::history::encrypt_history"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/overview","handler":"app::http::handlers::overview::show","path":"src/http/handlers/overview.rs","page":"Overview","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::server_timing::server_timing","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","app::http::middleware::history::encrypt_history"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/open_tasks.rs","page":"OpenTasks","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::server_timing::server_timing","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","app::http::middleware::history::encrypt_history","laravel::auth::middleware::Authenticate"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/reports","handler":"app::http::handlers::reports::show","path":"src/http/handlers/reports.rs","page":"Reports","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::http::middleware::server_timing::server_timing","app::http::middleware::handle_inertia_requests::HandleInertiaRequests","app::http::middleware::example_middleware","app::http::middleware::history::encrypt_history","laravel::auth::middleware::Authenticate"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/api/version","handler":"app::routes::api::routes::{{closure}}","middleware":[]}
@@ -85,6 +86,7 @@
 {"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell"}
 {"kind":"page","component":"Feedback","path":"resources/js/pages/Feedback.tsx","recipe":"form"}
 {"kind":"page","component":"OpenTasks","path":"resources/js/pages/OpenTasks.tsx","recipe":"list"}
+{"kind":"page","component":"Overview","path":"resources/js/pages/Overview.tsx","recipe":"page"}
 {"kind":"page","component":"Reports","path":"resources/js/pages/Reports.tsx","recipe":"page"}
 {"kind":"page","component":"Welcome","path":"resources/js/pages/Welcome.tsx","recipe":"shell"}
 {"kind":"page","component":"auth/SignIn","path":"resources/js/pages/auth/SignIn.tsx","recipe":"shell"}
@@ -122,6 +124,11 @@
 {"kind":"component","name":"Badge","about":"shadcn's badge","path":"resources/js/components/ui/badge.tsx"}
 {"kind":"component","name":"Field","about":"a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one","path":"resources/js/components/ui/field.tsx"}
 {"kind":"component","name":"Stack","about":"its children in a column: a form's fields and its button","path":"resources/js/components/ui/stack.tsx"}
+{"kind":"component","name":"Row","about":"its children on a line, which breaks where the screen is narrow","path":"resources/js/components/ui/row.tsx"}
+{"kind":"component","name":"Grid","about":"its children in columns of one width","path":"resources/js/components/ui/grid.tsx"}
+{"kind":"component","name":"Text","about":"words on a page: a paragraph or a part of one, by size, tone and weight","path":"resources/js/components/ui/text.tsx"}
+{"kind":"component","name":"Heading","about":"the heading of a part of a page","path":"resources/js/components/ui/heading.tsx"}
+{"kind":"component","name":"List","about":"items one under the other, marked, numbered or parted by lines","path":"resources/js/components/ui/list.tsx"}
 {"kind":"component","name":"PageHeader","about":"a page's heading, with what stands beside it","path":"resources/js/components/ui/page-header.tsx"}
 {"kind":"component","name":"Textarea","about":"shadcn's textarea","path":"resources/js/components/ui/textarea.tsx"}
 {"kind":"component","name":"Table","about":"shadcn's table","path":"resources/js/components/ui/table.tsx"}
@@ -137,6 +144,7 @@
 {"kind":"component","name":"DetailView","about":"one row of a crud, and its edit and delete actions","path":"resources/js/components/ui/detail-view.tsx"}
 {"kind":"component","name":"FormView","about":"a crud's form: the summary, the controls, the version and the stale message","path":"resources/js/components/ui/form-view.tsx"}
 {"kind":"component","name":"Callout","about":"A short note set apart from the text around it.","path":"resources/js/components/app/callout.tsx"}
+{"kind":"component","name":"WeekBars","about":"A bar for each day of the week.","path":"resources/js/components/app/week-bars.tsx"}
 {"kind":"layout","name":"FocusLayout","about":"A page with one thing to do, and no nav.","regions":["header","main","aside:optional"],"path":"resources/js/layouts/focus-layout.tsx"}
 {"kind":"capability","name":"add-user","about":"Give a person an account.","uses":["command:user:create"],"path":"product/capabilities/add-user.toml"}
 {"kind":"capability","name":"give-feedback","about":"Say what is wrong without an account.","uses":["page:Feedback"],"path":"product/capabilities/give-feedback.toml"}
@@ -148,6 +156,7 @@
 {"kind":"capability","name":"open-session","about":"Sign in, see whose account it is, and sign out.","uses":["page:auth/SignIn","page:Account","route:POST /sign-out"],"path":"product/capabilities/open-session.toml"}
 {"kind":"capability","name":"read-reports","about":"Open the reports.","uses":["page:Reports"],"path":"product/capabilities/read-reports.toml"}
 {"kind":"capability","name":"see-open-tasks","about":"See the tasks by when they are due, and narrow them to what is left.","uses":["page:OpenTasks"],"path":"product/capabilities/see-open-tasks.toml"}
+{"kind":"capability","name":"see-team-overview","about":"See what the team has in hand this week, on one page.","uses":["page:Overview"],"path":"product/capabilities/see-team-overview.toml"}
 {"kind":"capability","name":"track-tasks","about":"Note what there is to do, by when and how much it matters.","uses":["entity:Task","page:tasks/Index","page:tasks/Create","page:tasks/Show","page:tasks/Edit","route:DELETE /tasks/{id}"],"path":"product/capabilities/track-tasks.toml"}
 {"kind":"rule","name":"lent-books","about":"A book that is lent is not deleted.","path":"product/rules/lent-books.toml"}
 {"kind":"rule","name":"own-rows","about":"A user sees and changes only their own rows.","path":"product/rules/own-rows.toml"}

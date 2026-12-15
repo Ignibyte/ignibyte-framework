@@ -20,4 +20,9 @@ function Select({ className, ...props }: ComponentProps<'select'>) {
     );
 }
 
-export { Select };
+/** One choice of a select. */
+function SelectOption(props: ComponentProps<'option'>) {
+    return <option {...props} />;
+}
+
+export { Select, SelectOption };

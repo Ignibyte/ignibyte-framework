@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use ignibyte_vibe::Part;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog;
@@ -190,6 +191,38 @@ pub(crate) fn layout(
         regions,
     };
     make(root, "layout", &spec, layouts, mode)
+}
+
+/// The files of `parts`, each a component a draft declared, lifted as one of
+/// the app's. `page` is the page the draft is of.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a part's name is not a component's.
+pub(crate) fn lifted(parts: &[Part], page: &str) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("component")?;
+    let mut out = Vec::new();
+    for part in parts {
+        let spec = Component {
+            name: part.name.clone(),
+            about: part
+                .about
+                .clone()
+                .unwrap_or_else(|| format!("A part of the page `{page}`, from its draft.")),
+        };
+        let problems = spec.problems();
+        if !problems.is_empty() {
+            return Err(Error::Specs(problems));
+        }
+        let file = rules::snake(&spec.name);
+        let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
+        let mut plan = components(&[(path.clone(), spec)])?;
+        for planned in plan.iter_mut().filter(|planned| planned.path != path) {
+            planned.text.clone_from(&part.text);
+        }
+        out.extend(plan);
+    }
+    Ok(out)
 }
 
 /// Writes one `spec` of the recipe `id`, which `plan` plans.

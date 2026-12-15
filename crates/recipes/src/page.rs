@@ -10,16 +10,20 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog;
+use crate::catalog::Kind;
 use crate::crud::{self, Listed};
 use crate::engine::{self, Mode, Planned};
 use crate::error::Error;
 use crate::form::Form;
+use crate::library;
 use crate::list::List;
 use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
 use crate::shell;
 use crate::surface::Served;
+use crate::vibe;
+use crate::vibe::Taken;
 
 /// The folder the specs are in.
 const SPECS: &str = "pages";
@@ -42,6 +46,9 @@ struct Spec {
     label: String,
     /// Who may open the page.
     access: Access,
+    /// The hash of the draft it was made from, when it was: its likeness is
+    /// held to that draft until the line is taken out.
+    vibe: Option<String>,
     /// The list it shows, when `make:list` made it.
     list: Option<List>,
     /// The form it shows, when `make:form` made it.
@@ -69,6 +76,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) label: Option<&'given str>,
     /// `--access`.
     pub(crate) access: Option<&'given str>,
+    /// `--vibe`: whether the page is made from its draft.
+    pub(crate) vibe: bool,
     /// The list of `make:list`.
     pub(crate) list: Option<List>,
     /// The form of `make:form`.
@@ -139,6 +148,7 @@ impl Spec {
                 .label
                 .map_or_else(|| rules::sentence(&words), str::to_owned),
             access,
+            vibe: None,
             list: arguments.list.clone(),
             form: arguments.form.clone(),
         };
@@ -168,7 +178,7 @@ impl Spec {
     /// The spec's text, as its command writes it.
     fn text(&self) -> String {
         format!(
-            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\naccess = \"{}\"\n{}{}",
+            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\naccess = \"{}\"\n{}{}{}",
             self.name,
             self.path,
             self.label,
@@ -176,6 +186,10 @@ impl Spec {
                 Access::User => "user",
                 Access::Anyone => "anyone",
             },
+            self.vibe
+                .as_ref()
+                .map(|hash| format!("vibe = \"{hash}\"\n"))
+                .unwrap_or_default(),
             self.list.as_ref().map(List::text).unwrap_or_default(),
             self.form.as_ref().map(Form::text).unwrap_or_default()
         )
@@ -219,8 +233,7 @@ impl Record for Spec {
                 self.path
             ));
         }
-        let plain = |c: char| c.is_ascii_alphanumeric() || c == ' ' || c == '-';
-        if self.label.trim().is_empty() || !self.label.chars().all(plain) {
+        if !is_label(&self.label) {
             out.push(format!(
                 "the label `{}` is not one: letters, digits, spaces and `-`",
                 self.label
@@ -234,6 +247,12 @@ impl Record for Spec {
         }
         out
     }
+}
+
+/// Whether `text` may be a nav link's.
+fn is_label(text: &str) -> bool {
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == ' ' || c == '-';
+    !text.trim().is_empty() && text.chars().all(plain)
 }
 
 /// `ignibyte make:page`, `make:list` and `make:form`: the page `arguments`
@@ -256,28 +275,124 @@ pub(crate) fn make(
                 .to_owned(),
         ));
     }
+    if arguments.vibe {
+        return made_again(root, arguments, all, mode);
+    }
     let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
+    absent(root, &spec, &["spec", "handler", "page"])?;
+    let plan = joined(root, spec, all)?;
+    engine::apply(root, &plan, mode)
+}
+
+/// `ignibyte make:page --vibe`: the page `arguments` describe, made from its
+/// draft. A page made from one before is made again once its React file is
+/// removed, and keeps its spec, its handler and its components.
+///
+/// # Errors
+///
+/// What [`make`] returns, and what [`vibe::taken`] does.
+fn made_again(
+    root: &Path,
+    arguments: &Arguments<'_>,
+    all: &[Listed<'_>],
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let Taken { rebuilt, stamp } = vibe::taken(root, arguments.name)?;
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let before = pages
+        .into_iter()
+        .find(|(_, spec)| spec.name == arguments.name && spec.vibe.is_some());
+    let parts = library::lifted(&rebuilt.parts, arguments.name)?;
+    let mut plan = if let Some((at, spec)) = before {
+        absent(root, &spec, &["page"])?;
+        let text = engine::read(&root.join(&at))?.unwrap_or_default();
+        let held = spec.vibe.clone().unwrap_or_default();
+        let mut plan = given(root, all, &crud::with(root, all)?)?;
+        for planned in plan.iter_mut().filter(|planned| planned.path == at) {
+            planned.kind = Kind::Generated;
+            planned.text = text.replace(&held, &stamp);
+        }
+        plan.extend(parts);
+        plan
+    } else {
+        let label = arguments
+            .label
+            .or(rebuilt.title.as_deref().filter(|title| is_label(title)));
+        let mut spec = Spec::from_arguments(&Arguments {
+            label,
+            list: None,
+            form: None,
+            ..*arguments
+        })
+        .map_err(Error::Specs)?;
+        spec.vibe = Some(stamp);
+        absent(root, &spec, &["spec", "handler", "page"])?;
+        record::absent(
+            root,
+            &format!("make:page {} --vibe", arguments.name),
+            &parts,
+        )?;
+        let mut plan = joined(root, spec, all)?;
+        plan.extend(parts);
+        plan
+    };
+    let page = format!("resources/js/pages/{}.tsx", arguments.name);
+    for planned in plan.iter_mut().filter(|planned| planned.path == page) {
+        planned.text.clone_from(&rebuilt.page);
+    }
+    let mut written = Vec::new();
+    for planned in &plan {
+        let react = planned.kind == Kind::Seam && planned.path.starts_with("resources/js/");
+        if react && engine::read(&root.join(&planned.path))?.is_none() {
+            written.push(planned.path.clone());
+        }
+    }
+    let mut lines = engine::apply(root, &plan, mode)?;
+    if mode == Mode::Write {
+        vibe::formatted(root, &written)?;
+        lines.extend(vibe::told(&vibe::path(arguments.name), &rebuilt.lost));
+    }
+    Ok(lines)
+}
+
+/// Refuses when a file of `spec`'s page, one of its recipe's outputs `ids`,
+/// is there.
+fn absent(root: &Path, spec: &Spec, ids: &[&str]) -> Result<(), Error> {
     let recipe = catalog::recipe(spec.recipe())?;
     let file = spec.file();
     let names = [("file", file.as_str()), ("name", spec.name.as_str())];
-    for id in ["spec", "handler", "page"] {
+    for id in ids {
         let path = render::path(&recipe, &recipe.output(id)?.path, &names)?;
         if engine::read(&root.join(&path))?.is_some() {
+            let way = if spec.vibe.is_some() && ids.len() == 1 {
+                "remove it to have the page made again from its draft"
+            } else {
+                "choose another name"
+            };
             return Err(Error::Refused(format!(
-                "`{path}` exists, which `make:{} {}` would write; choose another name",
+                "`{path}` exists, which `make:{} {}` would write; {way}",
                 recipe.id, spec.name
             )));
         }
     }
+    Ok(())
+}
+
+/// Everything written for the app's pages, with `spec` among them.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each page that cannot be.
+fn joined(root: &Path, spec: Spec, all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
     let mut pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
     // The new page is last, so a path two pages want is refused as its.
-    pages.push((format!("{SPECS}/{file}{SUFFIX}"), spec));
+    pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
     let refused = refused(&pages, all);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
     pages.sort_by(|(left, _), (right, _)| left.cmp(right));
-    engine::apply(root, &plan(&pages, all, &crud::with(root, all)?)?, mode)
+    plan(&pages, all, &crud::with(root, all)?)
 }
 
 /// What `regenerate` writes for the pages: the whole plan of every spec in

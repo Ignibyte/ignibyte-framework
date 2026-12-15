@@ -38,6 +38,11 @@
 {"kind":"component","name":"Badge","about":"shadcn's badge","path":"resources/js/components/ui/badge.tsx"}
 {"kind":"component","name":"Field","about":"a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one","path":"resources/js/components/ui/field.tsx"}
 {"kind":"component","name":"Stack","about":"its children in a column: a form's fields and its button","path":"resources/js/components/ui/stack.tsx"}
+{"kind":"component","name":"Row","about":"its children on a line, which breaks where the screen is narrow","path":"resources/js/components/ui/row.tsx"}
+{"kind":"component","name":"Grid","about":"its children in columns of one width","path":"resources/js/components/ui/grid.tsx"}
+{"kind":"component","name":"Text","about":"words on a page: a paragraph or a part of one, by size, tone and weight","path":"resources/js/components/ui/text.tsx"}
+{"kind":"component","name":"Heading","about":"the heading of a part of a page","path":"resources/js/components/ui/heading.tsx"}
+{"kind":"component","name":"List","about":"items one under the other, marked, numbered or parted by lines","path":"resources/js/components/ui/list.tsx"}
 {"kind":"component","name":"PageHeader","about":"a page's heading, with what stands beside it","path":"resources/js/components/ui/page-header.tsx"}
 {"kind":"component","name":"Textarea","about":"shadcn's textarea","path":"resources/js/components/ui/textarea.tsx"}
 {"kind":"component","name":"Table","about":"shadcn's table","path":"resources/js/components/ui/table.tsx"}

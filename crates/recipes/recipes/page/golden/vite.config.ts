@@ -8,14 +8,14 @@ import { pages } from './resources/js/lint/pages';
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
         overrides: [pages],
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'vibe/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'vibe/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

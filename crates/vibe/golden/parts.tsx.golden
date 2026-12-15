@@ -1,0 +1,28 @@
+=== Counter: The button that counts.
+// The `Counter` component, from the draft of the page `Everything`. This file is the app's: `ignibyte make:page` wrote it once.
+
+import { useState } from 'react';
+import { Dot } from '@/components/app/dot';
+
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+// The button that counts.
+const Counter = ({ from }: { from: number }) => {
+    const [count, setCount] = useState(from);
+    return (
+        <div className="rounded-full bg-gradient-to-r from-pink-500 to-violet-500 p-4">
+            <Dot />
+            <span onClick={() => setCount(count + 1)}>{money(count)}</span>
+        </div>
+    );
+};
+
+export { Counter };
+=== Dot: no word of what it is for
+// The `Dot` component, from the draft of the page `Everything`. This file is the app's: `ignibyte make:page` wrote it once.
+
+function Dot() {
+    return <i className="size-2 rounded-full bg-lime-400" />;
+}
+
+export { Dot };

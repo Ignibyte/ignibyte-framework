@@ -7,13 +7,14 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::{feedback, open_tasks, reports};
+use crate::http::handlers::{feedback, open_tasks, overview, reports};
 
 /// Every page's route: a page anyone may open, then each for a signed-in
 /// user.
 pub fn routes(route: &mut Router) {
     route.get("/feedback", feedback::show);
     route.post("/feedback", feedback::submit);
+    route.get("/overview", overview::show);
     route.middleware(Authenticate).group(|route| {
         route.get("/open-tasks", open_tasks::show);
         route.get("/reports", reports::show);

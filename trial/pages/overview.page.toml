@@ -1,0 +1,5 @@
+name = "Overview"
+path = "/overview"
+label = "Team overview"
+access = "anyone"
+vibe = "sha256:20bf88f54f4178b4274a6da4e09a68e60fbe1f6bd9c3a2a2e276427ec920eee4"

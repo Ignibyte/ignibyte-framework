@@ -7,17 +7,24 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { region } from '@/layouts/regions';
 import type { SharedProps } from '@/types/shared';
+import { cn } from 'cn';
+
+const widths = { narrow: 'max-w-lg', normal: 'max-w-3xl', wide: 'max-w-5xl', full: 'max-w-none' };
 
 interface Props {
     /** The page's title: the document's, and the page's heading. */
     title: string;
+    /** A line under the heading: what the page is for. */
+    about?: string;
+    /** How wide the `main` region may be. */
+    width?: keyof typeof widths;
     /** What the page offers beside its heading: the `actions` region. */
     actions?: ReactNode;
     /** The `main` region. */
     children: ReactNode;
 }
 
-export default function AppLayout({ title, actions, children }: Props) {
+export default function AppLayout({ title, about, width = 'normal', actions, children }: Props) {
     const { name, auth, nav, modules, pages } = usePage<SharedProps>().props;
 
     return (
@@ -53,8 +60,11 @@ export default function AppLayout({ title, actions, children }: Props) {
                     : null}
                 {auth.user ? <Link href="/account">Account</Link> : null}
             </nav>
-            <main data-region={region('main')} className="flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-8">
-                <PageHeader title={title}>
+            <main
+                data-region={region('main')}
+                className={cn('flex w-full flex-1 flex-col gap-6 px-6 py-8', widths[width])}
+            >
+                <PageHeader title={title} about={about}>
                     {actions ? <div data-region={region('actions')}>{actions}</div> : null}
                 </PageHeader>
                 {children}

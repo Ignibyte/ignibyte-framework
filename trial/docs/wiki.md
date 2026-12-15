@@ -20,6 +20,7 @@
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:auth/SignIn`, `page:Account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
 - `read-reports`: Open the reports; uses `page:Reports`; in `product/capabilities/read-reports.toml`
 - `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:OpenTasks`; in `product/capabilities/see-open-tasks.toml`
+- `see-team-overview`: See what the team has in hand this week, on one page; uses `page:Overview`; in `product/capabilities/see-team-overview.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/Index`, `page:tasks/Create`, `page:tasks/Show`, `page:tasks/Edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps
@@ -58,6 +59,7 @@
 - `Error`; in `resources/js/pages/Error.tsx`
 - `Feedback`; in `resources/js/pages/Feedback.tsx`
 - `OpenTasks`; in `resources/js/pages/OpenTasks.tsx`
+- `Overview`; in `resources/js/pages/Overview.tsx`
 - `Reports`; in `resources/js/pages/Reports.tsx`
 - `Welcome`; in `resources/js/pages/Welcome.tsx`
 - `auth/SignIn`; in `resources/js/pages/auth/SignIn.tsx`
@@ -93,6 +95,11 @@
 - `Badge`: shadcn's badge; in `resources/js/components/ui/badge.tsx`
 - `Field`: a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one; in `resources/js/components/ui/field.tsx`
 - `Stack`: its children in a column: a form's fields and its button; in `resources/js/components/ui/stack.tsx`
+- `Row`: its children on a line, which breaks where the screen is narrow; in `resources/js/components/ui/row.tsx`
+- `Grid`: its children in columns of one width; in `resources/js/components/ui/grid.tsx`
+- `Text`: words on a page: a paragraph or a part of one, by size, tone and weight; in `resources/js/components/ui/text.tsx`
+- `Heading`: the heading of a part of a page; in `resources/js/components/ui/heading.tsx`
+- `List`: items one under the other, marked, numbered or parted by lines; in `resources/js/components/ui/list.tsx`
 - `PageHeader`: a page's heading, with what stands beside it; in `resources/js/components/ui/page-header.tsx`
 - `Textarea`: shadcn's textarea; in `resources/js/components/ui/textarea.tsx`
 - `Table`: shadcn's table; in `resources/js/components/ui/table.tsx`
@@ -108,6 +115,7 @@
 - `DetailView`: one row of a crud, and its edit and delete actions; in `resources/js/components/ui/detail-view.tsx`
 - `FormView`: a crud's form: the summary, the controls, the version and the stale message; in `resources/js/components/ui/form-view.tsx`
 - `Callout`: A short note set apart from the text around it; in `resources/js/components/app/callout.tsx`
+- `WeekBars`: A bar for each day of the week; in `resources/js/components/app/week-bars.tsx`
 
 ## Commands
 
@@ -152,6 +160,7 @@
 - DELETE `/tasks/{id}`: `app::http::handlers::tasks::destroy`
 - GET `/feedback`: `app::http::handlers::feedback::show`; serves `Feedback`
 - POST `/feedback`: `app::http::handlers::feedback::submit`; serves `Feedback`
+- GET `/overview`: `app::http::handlers::overview::show`; serves `Overview`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `OpenTasks`
 - GET `/reports`: `app::http::handlers::reports::show`; serves `Reports`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`

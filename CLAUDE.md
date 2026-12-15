@@ -220,6 +220,14 @@ directory, or on `--root <dir>`.
   (`src/routes/pages.rs`) are generated from every spec in `pages/`. It
   refuses a path with a parameter, a path the shell, another page or an
   entity's table has, and a file that exists.
+- `ignibyte make:vibe <Name> [--from <file>]` begins a draft of a page,
+  `vibe/<Name>.tsx`, with any markup; `ignibyte vibe check [<Name>]` names what
+  of it cannot be rebuilt; `ignibyte make:page <Name> --vibe` makes the page
+  from it. The rules are `crates/vibe` (`rules.rs` for an element, `classes.rs`
+  for a class), pure text to text: a new rule goes in `golden/Everything.tsx`,
+  a new refusal in `planted/`, then `just goldens`. The page's spec gets `vibe`,
+  the draft's hash. Remove the page's React file to have it made again; its
+  spec and handler stay. A draft is `Area::Draft`: no run, no lint, no build.
 - `ignibyte make:list <Name> --entity <Entity> [--column <field>]…
   [--filter <field>]… [--order <field>[:desc]] [--per-page <n>]` writes a
   page that lists an entity's rows: the user's own, or all of them when the

@@ -114,6 +114,15 @@ export const KINDS: readonly Kind[] = [
       await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
     },
   },
+  // Made from a draft, `trial/vibe/Overview.tsx`.
+  {
+    name: 'page-from-draft',
+    component: 'Overview',
+    open: async (page) => {
+      await page.goto('/overview');
+      await expect(page.getByRole('heading', { level: 1, name: 'Team overview' })).toBeVisible();
+    },
+  },
   {
     name: 'list-empty', component: 'notes/Index',
     open: async (page) => {

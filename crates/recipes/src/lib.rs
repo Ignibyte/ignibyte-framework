@@ -32,6 +32,7 @@ mod specs;
 mod surface;
 mod tool;
 mod trace;
+mod vibe;
 mod wiki;
 mod workflow;
 mod written;

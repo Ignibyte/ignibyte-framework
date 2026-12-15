@@ -5,14 +5,19 @@ import type { ReactNode } from 'react';
 interface Props {
     /** The page's heading. */
     title: string;
+    /** A line under the heading: what the page is for. */
+    about?: string;
     /** What stands beside the heading. */
     children?: ReactNode;
 }
 
-function PageHeader({ title, children }: Props) {
+function PageHeader({ title, about, children }: Props) {
     return (
         <div data-slot="page-header" className="flex items-center justify-between gap-4">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <div className="grid gap-1">
+                <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                {about ? <p className="text-muted-foreground">{about}</p> : null}
+            </div>
             {children}
         </div>
     );

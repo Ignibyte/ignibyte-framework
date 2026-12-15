@@ -97,6 +97,41 @@ kind = "generated"
 note = "its children in a column: a form's fields and its button"
 
 [[output]]
+id = "row"
+path = "resources/js/components/ui/row.tsx"
+template = "row.tsx"
+kind = "generated"
+note = "its children on a line, which breaks where the screen is narrow"
+
+[[output]]
+id = "grid"
+path = "resources/js/components/ui/grid.tsx"
+template = "grid.tsx"
+kind = "generated"
+note = "its children in columns of one width"
+
+[[output]]
+id = "text"
+path = "resources/js/components/ui/text.tsx"
+template = "text.tsx"
+kind = "generated"
+note = "words on a page: a paragraph or a part of one, by size, tone and weight"
+
+[[output]]
+id = "heading"
+path = "resources/js/components/ui/heading.tsx"
+template = "heading.tsx"
+kind = "generated"
+note = "the heading of a part of a page"
+
+[[output]]
+id = "list"
+path = "resources/js/components/ui/list.tsx"
+template = "list.tsx"
+kind = "generated"
+note = "items one under the other, marked, numbered or parted by lines"
+
+[[output]]
 id = "page-header"
 path = "resources/js/components/ui/page-header.tsx"
 template = "page-header.tsx"

@@ -1,9 +1,9 @@
 --- a/crates/workflow/src/area.rs
 +++ b/crates/workflow/src/area.rs
-@@ -104,7 +104,7 @@
+@@ -112,7 +112,7 @@
          match self {
              Self::Record => false,
-             Self::Prose => true,
+             Self::Prose | Self::Draft => true,
 -            Self::Promise => matches!(phase, Phase::Plan),
 +            Self::Promise => matches!(phase, Phase::Plan | Phase::Code),
              Self::Model => matches!(phase, Phase::Plan | Phase::Code),

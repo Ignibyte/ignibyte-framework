@@ -127,7 +127,7 @@ fn write(root: &Path, cwd: &Path, paths: &[&str]) -> Result<(), Error> {
 /// Why the app's file `path` may not be written now; none when it may.
 fn refused(root: &Path, open: Option<&Run>, path: &str) -> Result<Option<String>, Error> {
     let area = Area::of(path);
-    if area == Area::Prose {
+    if matches!(area, Area::Prose | Area::Draft) {
         return Ok(None);
     }
     if area == Area::Record {

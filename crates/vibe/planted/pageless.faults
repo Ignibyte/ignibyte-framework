@@ -1,0 +1,3 @@
+1: `icons` holds markup and is no component; a component is a function with a capital letter
+3: a draft declares each constant, type, function and component by itself and by one name, with `const`, `type`, `interface` or `function`
+5: a draft holds imports, constants, types, components and the page; this is none of them

@@ -1,0 +1,23 @@
+[package]
+name = "ignibyte-vibe"
+description = "The rebuild of a page built by hand: its TSX in, a page of the library's components out"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[[test]]
+name = "pins"
+path = "tests/pins/main.rs"
+
+[dependencies]
+oxc_allocator = { workspace = true }
+oxc_ast = { workspace = true }
+oxc_ast_visit = { workspace = true }
+oxc_parser = { workspace = true }
+oxc_span = { workspace = true }
+
+[lints]
+workspace = true

@@ -21,6 +21,8 @@ path = "tests/pins/main.rs"
 
 [dependencies]
 clap = { workspace = true }
+# The rebuild of a draft; `ignibyte make:page --vibe` is the shell around it.
+ignibyte-vibe = { workspace = true }
 minijinja = { workspace = true }
 # The laws a run keeps; `ignibyte wf` is the shell around them.
 rustal_wf = { workspace = true }

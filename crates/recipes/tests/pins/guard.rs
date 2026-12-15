@@ -122,6 +122,8 @@ fn a_write_waits_for_its_phase() -> Result<(), String> {
         ("specs/a.spec.toml", Some(none)),
         ("docs/a.md", None),
         ("docs/../src/a.rs", Some(none)),
+        ("vibe/A.tsx", None),
+        ("vibe/../src/a.rs", Some(none)),
         ("runs/a.run.jsonl", Some("`ignibyte wf` alone writes")),
         ("../another/a.rs", None),
     ] {

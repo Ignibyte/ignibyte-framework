@@ -55,6 +55,11 @@
 - `Badge`: shadcn's badge; in `resources/js/components/ui/badge.tsx`
 - `Field`: a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one; in `resources/js/components/ui/field.tsx`
 - `Stack`: its children in a column: a form's fields and its button; in `resources/js/components/ui/stack.tsx`
+- `Row`: its children on a line, which breaks where the screen is narrow; in `resources/js/components/ui/row.tsx`
+- `Grid`: its children in columns of one width; in `resources/js/components/ui/grid.tsx`
+- `Text`: words on a page: a paragraph or a part of one, by size, tone and weight; in `resources/js/components/ui/text.tsx`
+- `Heading`: the heading of a part of a page; in `resources/js/components/ui/heading.tsx`
+- `List`: items one under the other, marked, numbered or parted by lines; in `resources/js/components/ui/list.tsx`
 - `PageHeader`: a page's heading, with what stands beside it; in `resources/js/components/ui/page-header.tsx`
 - `Textarea`: shadcn's textarea; in `resources/js/components/ui/textarea.tsx`
 - `Table`: shadcn's table; in `resources/js/components/ui/table.tsx`

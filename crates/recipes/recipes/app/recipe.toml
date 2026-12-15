@@ -97,6 +97,18 @@ to = '"include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "tests/produc
 note = "the scenarios' specs are type-checked with the app"
 
 [[edit]]
+path = "vite.config.ts"
+from = "ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],"
+to = "ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'vibe/**'],"
+note = "a draft in `vibe/` is no part of the app, and is not linted"
+
+[[edit]]
+path = "vite.config.ts"
+from = "ignorePatterns: ['**/*.md', 'resources/views/**'],"
+to = "ignorePatterns: ['**/*.md', 'resources/views/**', 'vibe/**'],"
+note = "nor is it formatted"
+
+[[edit]]
 path = ".env.example"
 from = '''DATABASE_URL=postgres://postgres@127.0.0.1/laravel
 '''

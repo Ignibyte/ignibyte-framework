@@ -14,6 +14,9 @@ pub enum Error {
     /// One or more specs, an entity's or a page's, are refused, one line
     /// each. Nothing was written.
     Specs(Vec<String>),
+    /// One or more drafts hold what cannot be rebuilt, one line each.
+    /// Nothing was written.
+    Drafts(Vec<String>),
     /// `regenerate --check` found files that differ from what the recipes
     /// write, one line each.
     Drift(Vec<String>),
@@ -57,6 +60,9 @@ impl fmt::Display for Error {
             Self::Specs(lines) => {
                 write!(f, "a spec is refused:\n  {}", lines.join("\n  "))
             }
+            Self::Drafts(lines) => {
+                write!(f, "a draft cannot be rebuilt:\n  {}", lines.join("\n  "))
+            }
             Self::Drift(lines) => write!(
                 f,
                 "generated files differ from what `ignibyte regenerate` writes; run it:\n  {}",
@@ -84,6 +90,7 @@ impl std::error::Error for Error {
             Self::Io { source, .. } => Some(source),
             Self::Refused(_)
             | Self::Specs(_)
+            | Self::Drafts(_)
             | Self::Drift(_)
             | Self::Trace(_)
             | Self::Recipe(_)

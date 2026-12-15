@@ -4,6 +4,14 @@
 import * as React from 'react';
 import { cn } from 'cn';
 
+/** Where what a cell holds stands. */
+const aligned = { left: 'text-left', center: 'text-center', right: 'text-right' };
+
+/** A cell's own props, and where what it holds stands. */
+type CellProps<Element extends 'td' | 'th'> = Omit<React.ComponentProps<Element>, 'align'> & {
+    align?: keyof typeof aligned;
+};
+
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
     return (
         <div data-slot="table-container" className="relative w-full overflow-x-auto">
@@ -43,12 +51,13 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     );
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
+function TableHead({ className, align = 'left', ...props }: CellProps<'th'>) {
     return (
         <th
             data-slot="table-head"
             className={cn(
-                'h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+                'h-10 px-2 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+                aligned[align],
                 className,
             )}
             {...props}
@@ -56,12 +65,13 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
+function TableCell({ className, align = 'left', ...props }: CellProps<'td'>) {
     return (
         <td
             data-slot="table-cell"
             className={cn(
                 'p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+                aligned[align],
                 className,
             )}
             {...props}

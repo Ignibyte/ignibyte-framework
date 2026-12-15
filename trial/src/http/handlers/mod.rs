@@ -13,5 +13,6 @@ pub mod tasks;
 // @generated:begin ignibyte pages
 pub mod feedback;
 pub mod open_tasks;
+pub mod overview;
 pub mod reports;
 // @generated:end

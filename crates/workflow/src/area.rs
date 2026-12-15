@@ -14,6 +14,8 @@ pub enum Area {
     Record,
     /// What a reader reads.
     Prose,
+    /// The drafts of pages, which are no part of the app.
+    Draft,
     /// The specs: what each change promises.
     Promise,
     /// The product model and its scenarios.
@@ -33,6 +35,9 @@ const PROMISE: &str = "specs/";
 
 /// The folder and the file a reader reads.
 const PROSE: (&str, &str) = ("docs/", "README.md");
+
+/// The folder of the drafts.
+const DRAFT: &str = "vibe/";
 
 /// The folders of the product model and of its scenarios.
 const MODEL: [&str; 2] = ["product/", "tests/product/"];
@@ -80,6 +85,8 @@ impl Area {
             Self::Record
         } else if path == PROSE.1 || within(&[PROSE.0]) {
             Self::Prose
+        } else if within(&[DRAFT]) {
+            Self::Draft
         } else if within(&[PROMISE]) {
             Self::Promise
         } else if within(&MODEL) {
@@ -90,7 +97,8 @@ impl Area {
     }
 
     /// Whether a file of it is part of the app's tree, which code passes on
-    /// and every later phase is held to. Prose may follow the tests, the
+    /// and every later phase is held to. Prose may follow the tests, a draft is
+    /// of a page that is not there yet, the
     /// promise has a hash of its own, and a record grows as the run does.
     #[must_use]
     pub const fn counted(self) -> bool {
@@ -103,7 +111,7 @@ impl Area {
     pub const fn written_at(self, phase: Phase) -> bool {
         match self {
             Self::Record => false,
-            Self::Prose => true,
+            Self::Prose | Self::Draft => true,
             Self::Promise => matches!(phase, Phase::Plan),
             Self::Model => matches!(phase, Phase::Plan | Phase::Code),
             Self::Ruler | Self::App => matches!(phase, Phase::Code),

@@ -1,0 +1,5 @@
+name = "Parts"
+path = "/parts"
+label = "Parts"
+access = "user"
+vibe = "sha256:ce979db37337596d371719767a1eb66418b8c444c1783c61c58309f1fe3725fa"

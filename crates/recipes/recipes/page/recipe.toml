@@ -33,11 +33,16 @@ form = "option"
 help = "Who may open the page: `user`, a signed-in user, or `anyone`; `user` if left out"
 value_name = "WHO"
 
+[[argument]]
+id = "vibe"
+form = "flag"
+help = "Make the page from its draft, `vibe/<Name>.tsx`: the library's components in place of its markup, and each component it declares as one of the app's"
+
 [[output]]
 id = "spec"
 path = "pages/{{ file }}.page.toml"
 kind = "seam"
-note = "the page's spec: its `name`, `path`, nav `label` and `access`. Its presence says the app has the page"
+note = "the page's spec: its `name`, `path`, nav `label` and `access`, and `vibe`, the hash of the draft it was made from. Its presence says the app has the page"
 
 [[output]]
 id = "handler"

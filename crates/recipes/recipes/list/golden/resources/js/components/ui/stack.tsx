@@ -2,13 +2,29 @@
 
 import type { ReactNode } from 'react';
 
+import { cn } from 'cn';
+
+/** How far apart the children of a stack, a row or a grid stand. */
+const gaps = { none: 'gap-0', sm: 'gap-2', md: 'gap-4', lg: 'gap-6' };
+
+/** A distance of `gaps`. */
+type Gap = keyof typeof gaps;
+
+interface Props {
+    /** How far apart they stand. */
+    gap?: Gap;
+    /** What stands in it. */
+    children: ReactNode;
+}
+
 /** Its children in a column, evenly apart: a form's fields and its button. */
-function Stack({ children }: { children: ReactNode }) {
+function Stack({ gap = 'md', children }: Props) {
     return (
-        <div data-slot="stack" className="flex flex-col gap-4">
+        <div data-slot="stack" className={cn('flex flex-col', gaps[gap])}>
             {children}
         </div>
     );
 }
 
-export { Stack };
+export { gaps, Stack };
+export type { Gap };

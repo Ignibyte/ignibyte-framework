@@ -52,6 +52,7 @@ trial-serve:
 # app's reads the shell's, and the list's starts from the crud's. Review the
 # diff.
 goldens:
+    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-vibe --test pins
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-recipes --test pins shell_recipe_matches_its_golden
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden -- --test-threads=1
 

@@ -17,9 +17,16 @@ repository = "https://github.com/Ignibyte/ignibyte_framework"
 
 [workspace.dependencies]
 ignibyte-recipes = { path = "crates/recipes" }
+ignibyte-vibe = { path = "crates/vibe" }
 rustal_wf = { path = "crates/workflow" }
 clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "string"] }
 minijinja = "2.24"
+# The TypeScript parser under the linter an app runs. Its crates move together.
+oxc_allocator = "0.162"
+oxc_ast = "0.162"
+oxc_ast_visit = "0.162"
+oxc_parser = "0.162"
+oxc_span = "0.162"
 # The markup detector reads a Rust file's tokens; a literal's line needs
 # proc-macro2's span locations outside a proc macro.
 proc-macro2 = { version = "1", features = ["span-locations"] }

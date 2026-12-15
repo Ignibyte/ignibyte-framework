@@ -1,0 +1,12 @@
+1: a page imports nothing from `dayjs`; put what uses `dayjs` in a component of its own, declared in this file
+2: a page imports nothing from `react`; put what uses `useState` in a component of its own, declared in this file
+4: `Chip` is a component, and is used as a value; write it as an element
+6: a draft is given nothing: write its sample data as constants above the page
+7: `useState`: a page keeps no state; put what changes in a component of its own, declared in this file
+8: a page holds constants and what it returns, and does nothing else; what it must do goes in a component of its own, declared in this file
+13: `onClick`: a page answers no event; put this in a component of its own, declared in this file
+14: `style`: a page has none; put this in a component of its own, declared in this file
+15: its classes depend on a value; put this in a component of its own, declared in this file
+16: write each attribute out, in place of `{...}`
+17: an attribute holds markup; write the markup where it stands
+18: a form comes from its own recipe, which answers it: `ignibyte make:form <Name> --field name:string --field message:text --field copy_me:bool=false`
