@@ -4,10 +4,15 @@
 //! The generated half of the `UrgentAnnouncements` list: what its query string may
 //! hold, what its page is given, and its query of all the rows.
 
+use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use serde::Serialize;
 
-use crate::models::Announcement;
+use crate::models::{Announcement, User};
+use crate::roles::{self, Role};
+
+/// Who may see each field that not everyone who reads the rows may.
+const PRIVATE: &[(&str, &[Role])] = &[("cost", &[Role::Admin])];
 
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = 20;
@@ -18,12 +23,20 @@ pub const PER_PAGE: u64 = 20;
 pub struct Asked {
     pub search: Option<String>,
     pub urgent: Option<bool>,
+    pub cost_from: Option<Decimal>,
+    pub cost_to: Option<Decimal>,
+    pub sort: Option<String>,
+    pub order: Option<String>,
 }
 
-/// What each filter is set to.
+/// What each filter is set to. One by a field the user may not see is not sent.
 #[derive(Serialize)]
 pub struct Filters {
     pub urgent: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_from: Option<Option<Decimal>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_to: Option<Option<Decimal>>,
 }
 
 /// What the filters with no values of their own may be set to: the values the
@@ -42,7 +55,11 @@ pub struct SortedBy {
 
 /// What is said of every row that matches, on whichever page it is.
 #[derive(Serialize)]
-pub struct Totals {}
+pub struct Totals {
+    /// The sum of each one's `cost`; none when none has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<Option<Decimal>>,
+}
 
 /// What the page is given.
 #[derive(Serialize)]
@@ -68,14 +85,18 @@ pub struct Row {
     pub id: u64,
     pub title: String,
     pub urgent: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<Option<Decimal>>,
 }
 
-impl From<Announcement> for Row {
-    fn from(row: Announcement) -> Self {
+impl Row {
+    /// What `user` may see of `row`.
+    fn of(row: Announcement, user: &User) -> Self {
         Self {
             id: row.id,
             title: row.title,
             urgent: row.urgent,
+            cost: roles::sees(PRIVATE, user, "cost").then_some(row.cost),
         }
     }
 }
@@ -86,32 +107,63 @@ impl From<Announcement> for Row {
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn index(asked: Asked) -> laravel::Result<Props> {
+pub async fn index(user: &User, asked: Asked) -> laravel::Result<Props> {
     let mut query = Announcement::query();
     let term = asked.search.unwrap_or_default().replace('\0', "");
     if !term.is_empty() {
         query = query.filter(Announcement::title.contains(&term) | Announcement::body.contains(&term));
     }
-    let filters = Filters { urgent: asked.urgent };
+    let filters = Filters {
+        urgent: asked.urgent,
+        cost_from: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_from),
+        cost_to: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_to),
+    };
     if let Some(value) = &filters.urgent {
         query = query.filter(Announcement::urgent.eq(*value));
     }
+    if let Some(Some(value)) = &filters.cost_from {
+        query = query.filter(Announcement::cost.ge(value.clone()));
+    }
+    if let Some(Some(value)) = &filters.cost_to {
+        query = query.filter(Announcement::cost.le(value.clone()));
+    }
+    let by = match asked.sort.as_deref() {
+        Some("cost") if roles::sees(PRIVATE, user, "cost") => Some("cost"),
+        _ => None,
+    };
     let order = SortedBy {
-        by: "created_at",
-        descending: true,
+        by: by.unwrap_or("created_at"),
+        descending: match by {
+            Some(_) => asked.order.as_deref() == Some("desc"),
+            None => true,
+        },
+    };
+    let ordered = match (order.by, order.descending) {
+        ("cost", false) => Announcement::cost.asc(),
+        ("cost", true) => Announcement::cost.desc(),
+        _ => Announcement::created_at.desc(),
     };
     // Rows that are alike keep their places from page to page.
-    let sorted = query
-        .order_by(Announcement::created_at.desc())
-        .order_by(Announcement::id.desc());
+    let last = if order.descending {
+        Announcement::id.desc()
+    } else {
+        Announcement::id.asc()
+    };
+    let sorted = query.clone().order_by(ordered).order_by(last);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
     }
 
     Ok(Props {
-        totals: Totals {},
-        rows: rows.with_query_string().map(Row::from),
+        totals: Totals {
+            cost: if roles::sees(PRIVATE, user, "cost") {
+                Some(query.sum(Announcement::cost).await?)
+            } else {
+                None
+            },
+        },
+        rows: rows.with_query_string().map(|row| Row::of(row, user)),
         search: Some(term),
         filters,
         options: Offered {},

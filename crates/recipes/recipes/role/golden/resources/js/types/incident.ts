@@ -5,6 +5,9 @@ export interface Incident {
     id: number;
     title: string;
     notice_id: number | null;
+    cost: string | null;
+    cause_id: number | null;
+    insurer: string | null;
     created_at: string;
     updated_at: string;
 }

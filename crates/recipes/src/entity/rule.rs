@@ -11,6 +11,7 @@ use serde::Serialize;
 use crate::entity::spec;
 use crate::entity::spec::Field;
 use crate::entity::spec::Type;
+use crate::role::Access;
 
 /// What a limit that moves with the calendar starts with.
 const THIS_YEAR: &str = "this_year";
@@ -284,7 +285,7 @@ impl Counter {
 impl Field {
     /// Takes what `word` of a `--field` line says of it beside its type and
     /// that type's argument: `optional`, `lower`, `app`, `min(<limit>)`,
-    /// `max(<limit>)`, `check(<Name>)`, `counter`, `counter(<from>)` or
+    /// `max(<limit>)`, `check(<Name>)`, `read(<role>,<role>)`, `counter`, `counter(<from>)` or
     /// `counter(<prefix>,<digits>)`. False for a word that is none of them. A
     /// pattern is written in the spec, for a shell would read it too.
     ///
@@ -303,6 +304,7 @@ impl Field {
             ("min", Some(limit)) => self.min = Some(Limit::read(limit)),
             ("max", Some(limit)) => self.max = Some(Limit::read(limit)),
             ("check", Some(name)) => self.check = Some(name.to_owned()),
+            ("read", Some(roles)) => self.read = Some(Access::parse(roles)),
             ("counter", given) if given.is_some() || word == "counter" => {
                 self.counter = Some(Counter::read(given.unwrap_or("1"))?);
             }

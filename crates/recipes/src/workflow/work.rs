@@ -215,8 +215,26 @@ pub(crate) fn status(root: &Path) -> Result<Vec<String>, Error> {
     if phase > Phase::Plan {
         out.extend(assumed(root, run.name())?);
     }
+    if phase > Phase::Code {
+        out.extend(unkept(root, run.name())?);
+    }
     out.push(format!("`ignibyte wf pass` holds it to: {}", asks(phase)));
     Ok(out)
+}
+
+/// The fields everyone who reads a row sees, of each entity the spec `name`
+/// is for, and what to do about it; nothing when it is for none.
+fn unkept(root: &Path, name: &str) -> Result<Vec<String>, Error> {
+    let lines = specs::shown(root, name)?;
+    if lines.is_empty() {
+        return Ok(lines);
+    }
+    let head = "whoever may read a row sees each of these fields; one that is for fewer says \
+                `read` in the entity's spec:";
+    Ok([head.to_owned()]
+        .into_iter()
+        .chain(lines.into_iter().map(|line| format!("  {line}")))
+        .collect())
 }
 
 /// What the spec `name` assumes, and what to do about it; nothing when it

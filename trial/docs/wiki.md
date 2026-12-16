@@ -42,7 +42,7 @@
 
 ## Entities
 
-- `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`; in `entities/announcement.entity.toml`
+- `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`; in `entities/announcement.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
 - `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`

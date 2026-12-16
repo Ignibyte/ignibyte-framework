@@ -22,8 +22,8 @@ use crate::models::{{ models }};
 {% if module %}
 use crate::provider::Owner;
 {% endif %}
-{% if reads or writes or deletes %}
-use crate::roles::{% if writes or deletes %}{self, Role}{% else %}Role{% endif %};
+{% if reads or writes or deletes or list.private %}
+use crate::roles::{% if writes or deletes or list.private %}{self, Role}{% else %}Role{% endif %};
 {% endif %}
 
 {% if reads %}
@@ -102,7 +102,7 @@ fn may({% if not writes and not deletes %}_{% endif %}user: &User) -> May {
 /// What `{{ table }}/Show` is given.
 #[derive(Serialize)]
 pub struct ShowProps {
-    pub row: {{ name }},
+    pub row: {% if list.private %}Value{% else %}{{ name }}{% endif %},
 {% if shared %}
     /// What the user may do with it.
     pub may: May,
@@ -113,13 +113,17 @@ pub struct ShowProps {
 #[derive(Serialize)]
 pub struct FormProps {
     /// The row an edit opens with; none for a new one.
-    pub row: Option<{{ name }}>,
+    pub row: Option<{% if list.private %}Value{% else %}{{ name }}{% endif %}>,
     /// The row's version, which the edit form posts back.
     pub version: Option<String>,
     /// Whether the row changed after the form the user posted was opened.
     pub stale: bool,
     /// What each reference may be set to, by its field.
     pub choices: Choices,
+{% if list.private %}
+    /// The fields the user may not see, which the form leaves out.
+    pub hidden: Vec<&'static str>,
+{% endif %}
 }
 
 /// What became of an edit.
@@ -131,6 +135,27 @@ pub enum Saved {
     Stale(FormProps),
 }
 
+{% if list.private %}
+/// `row` as `user` may see it: a field for other roles is not in it.
+fn seen(row: &{{ name }}, user: &User) -> laravel::Result<Value> {
+    let mut seen = serde_json::to_value(row)?;
+    if let Some(fields) = seen.as_object_mut() {
+        fields.retain(|name, _| roles::sees(PRIVATE, user, name));
+    }
+
+    Ok(seen)
+}
+
+/// The fields `user` may not see.
+fn hidden(user: &User) -> Vec<&'static str> {
+    PRIVATE
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| !roles::sees(PRIVATE, user, name))
+        .collect()
+}
+
+{% endif %}
 /// The path of `row`'s page.
 #[must_use]
 pub fn path(row: &{{ name }}) -> String {
@@ -171,10 +196,10 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
     row.load({{ name }}::{{ reference.relation }}).await?;
 {% endfor %}
 
-    Ok(ShowProps { row{% if shared %}, may: may(user){% endif %} })
+    Ok(ShowProps { row{% if list.private %}: seen(&row, user)?{% endif %}{% if shared %}, may: may(user){% endif %} })
 {% else %}
     Ok(ShowProps {
-        row: find(user, id).await?,
+        row: {% if list.private %}seen(&find(user, id).await?, user)?{% else %}find(user, id).await?{% endif %},
 {% if shared %}
         may: may(user),
 {% endif %}
@@ -187,12 +212,15 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn blank({% if not chosen %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<FormProps> {
+pub async fn blank({% if not chosen and not list.private %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
         version: None,
         stale: false,
         choices: {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %},
+{% if list.private %}
+        hidden: hidden(user),
+{% endif %}
     })
 }
 
@@ -207,7 +235,12 @@ pub async fn blank({% if not chosen %}_{% endif %}user: &{% if module %}Owner{% 
 /// The form's error when another row has what must be unique.
 {% endif %}
 /// When the row cannot be written.
-pub async fn store({% if shared and not chosen %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, input: Create) -> laravel::Result<{{ name }}> {
+pub async fn store({% if shared and not chosen and not kept %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
+{% for field in kept %}
+    if !roles::sees(PRIVATE, user, "{{ field }}") {
+        input.{{ field }} = None;
+    }
+{% endfor %}
 {% if chosen %}
     chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
@@ -223,9 +256,13 @@ pub async fn store({% if shared and not chosen %}_{% endif %}user: &{% if module
 pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<FormProps> {
 {% if chosen %}
     let row = find(user, id).await?;
-    form(user, row).await
+    form(user, {% if list.private %}&{% endif %}row).await
+{% else %}
+{% if list.private %}
+    form(user, &find(user, id).await?)
 {% else %}
     Ok(form(find(user, id).await?))
+{% endif %}
 {% endif %}
 }
 
@@ -236,11 +273,16 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 /// # Errors
 ///
 /// What [`find`] returns, and what [`store`] does.
-pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, {% if kept %}mut {% endif %}input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(stale(form({% if chosen %}user, {% endif %}row){% if chosen %}.await?{% endif %}));
+        return Ok(stale(form({% if chosen or list.private %}user, {% endif %}{% if list.private %}&{% endif %}row){% if chosen %}.await{% endif %}{% if chosen or list.private %}?{% endif %}));
     }
+{% for field in kept %}
+    if !roles::sees(PRIVATE, user, "{{ field }}") {
+        input.{{ field }}.clone_from(&row.{{ field }});
+    }
+{% endfor %}
 {% if chosen %}
     chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
@@ -249,7 +291,7 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        stale(form({% if chosen %}user, {% endif %}row){% if chosen %}.await?{% endif %})
+        stale(form({% if chosen or list.private %}user, {% endif %}{% if list.private %}&{% endif %}row){% if chosen %}.await{% endif %}{% if chosen or list.private %}?{% endif %})
     } else {
         Saved::Written(row)
     })
@@ -293,19 +335,22 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
 {% endif %}
 
 /// The edit form's props for `row`{% if chosen %}, which is `user`'s{% endif %}.
-{% if chosen %}async {% endif %}fn form({% if chosen %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {{ name }}) -> {% if chosen %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
-    {% if chosen %}Ok({% endif %}FormProps {
+{% if chosen %}async {% endif %}fn form({% if chosen or list.private %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {% if list.private %}&{% endif %}{{ name }}) -> {% if chosen or list.private %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
+    {% if chosen or list.private %}Ok({% endif %}FormProps {
         version: Some(database::version(row.updated_at)),
-        row: Some(row),
+        row: Some({% if list.private %}seen(row, user)?{% else %}row{% endif %}),
         stale: false,
         choices: {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %},
-    }{% if chosen %}){% endif %}
+{% if list.private %}
+        hidden: hidden(user),
+{% endif %}
+    }{% if chosen or list.private %}){% endif %}
 
 }
 {% if chosen %}
 
 /// What `user` may set each reference to, by name.
-async fn choices({% if not scoped %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<Choices> {
+async fn choices({% if not scoped and not list.private %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
 {% for reference in chosen %}
     let rows: Vec<(u64, String)> = {{ reference.model }}::query()
@@ -325,6 +370,9 @@ async fn choices({% if not scoped %}_{% endif %}user: &{% if module %}Owner{% el
             .collect(),
     );
 {% endfor %}
+{% if list.private %}
+    choices.retain(|name, _| roles::sees(PRIVATE, user, name));
+{% endif %}
 
     Ok(choices)
 }

@@ -1,10 +1,11 @@
+{% set hidden = list.private | map(attribute="name") | list %}
 /// One page of {% if list.owned %}`user`'s{% else %}the{% endif %} rows, and only those `asked` for. A page past the
 /// last is the last.
 ///
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn index({% if list.owned or shared %}user: &{{ user }}, {% endif %}{% if not list.searched and not list.filters and not list.sorts %}_{% endif %}asked: {{ asked }}) -> laravel::Result<{{ props }}> {
+pub async fn index({% if list.owned or shared or list.private %}user: &{{ user }}, {% endif %}{% if not list.searched and not list.filters and not list.sorts %}_{% endif %}asked: {{ asked }}) -> laravel::Result<{{ props }}> {
     let {% if list.searched or list.filters %}mut {% endif %}query = {{ list.model }}::query(){% if list.owned %}.filter({{ list.model }}::{{ list.owned }}.eq(user.id)){% endif %};
 {% if list.searched %}
     let term = {% if asked == 'Search' %}core::term(asked.search){% else %}asked.search.unwrap_or_default().replace('\0', ""){% endif %};
@@ -15,13 +16,17 @@ pub async fn index({% if list.owned or shared %}user: &{{ user }}, {% endif %}{%
     let filters = Filters {
 {% for filter in list.filters %}
 {% for part in filter.parts %}
+{% if filter.name in hidden %}
+        {{ part.name }}: roles::sees(PRIVATE, user, "{{ filter.name }}").then_some(asked.{{ part.name }}{{ part.kept }}),
+{% else %}
         {{ part.name }}: asked.{{ part.name }}{{ part.kept }},
+{% endif %}
 {% endfor %}
 {% endfor %}
     };
 {% for filter in list.filters %}
 {% for part in filter.parts %}
-    if let Some(value) = &filters.{{ part.name }} {
+    if let {% if filter.name in hidden %}Some(Some(value)){% else %}Some(value){% endif %} = &filters.{{ part.name }} {
         query = query.filter({{ list.model }}::{{ filter.name }}.{{ part.held }}({{ part.value }}));
     }
 {% endfor %}
@@ -29,7 +34,7 @@ pub async fn index({% if list.owned or shared %}user: &{{ user }}, {% endif %}{%
 {% if list.sorts %}
     let by = match asked.sort.as_deref() {
 {% for name in list.sorts %}
-        Some("{{ name }}") => Some("{{ name }}"),
+        Some("{{ name }}"){% if name in hidden %} if roles::sees(PRIVATE, user, "{{ name }}"){% endif %} => Some("{{ name }}"),
 {% endfor %}
         _ => None,
     };
@@ -86,16 +91,24 @@ pub async fn index({% if list.owned or shared %}user: &{{ user }}, {% endif %}{%
             count: rows.total(),
 {% endif %}
 {% for sum in list.sums %}
+{% if sum.name in hidden %}
+            {{ sum.name }}: if roles::sees(PRIVATE, user, "{{ sum.name }}") {
+                Some(query.sum({{ list.model }}::{{ sum.name }}).await?)
+            } else {
+                None
+            },
+{% else %}
             {{ sum.name }}: query.sum({{ list.model }}::{{ sum.name }}).await?,
+{% endif %}
 {% endfor %}
         },
-        rows: rows.with_query_string().map(Row::from),
+        rows: rows.with_query_string().map({% if list.hides %}|row| Row::of(row, user){% else %}Row::from{% endif %}),
         search: {% if list.searched %}Some(term){% else %}None{% endif %},
         filters,
         options: Offered {
 {% for filter in list.filters %}
 {% if filter.worded %}
-            {{ filter.name }}: {{ list.model }}::query()
+            {{ filter.name }}: {% if filter.name in hidden %}if roles::sees(PRIVATE, user, "{{ filter.name }}") { {% endif %}{{ list.model }}::query()
 {% if list.owned %}
                 .filter({{ list.model }}::{{ list.owned }}.eq(user.id))
 {% endif %}
@@ -106,9 +119,9 @@ pub async fn index({% if list.owned or shared %}user: &{{ user }}, {% endif %}{%
 
                 .into_iter()
                 .flatten()
-                .collect(){% endif %},
+                .collect(){% endif %}{% if filter.name in hidden %} } else { Vec::new() }{% endif %},
 {% elif filter.chosen %}
-            {{ filter.name }}: {{ filter.chosen.model }}::query()
+            {{ filter.name }}: {% if filter.name in hidden %}if roles::sees(PRIVATE, user, "{{ filter.name }}") { {% endif %}{{ filter.chosen.model }}::query()
 {% if filter.chosen.owner %}
                 .filter({{ filter.chosen.model }}::{{ filter.chosen.owner }}.eq(user.id))
 {% endif %}
@@ -117,7 +130,7 @@ pub async fn index({% if list.owned or shared %}user: &{{ user }}, {% endif %}{%
                 .select_column({{ filter.chosen.model }}::id)
                 .add_select(["{{ filter.chosen.shows }}"])
                 .get()
-                .await?,
+                .await?{% if filter.name in hidden %} } else { Vec::new() }{% endif %},
 {% endif %}
 {% endfor %}
         },

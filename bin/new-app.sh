@@ -108,7 +108,9 @@ rm look.toml.bak
 "$ignibyte" regenerate --at 2026_01_01_000300
 # A role, rows that are everybody's to read and its to write, and a page for it alone.
 "$ignibyte" make:role clerk --about "Stands at the till." --at 2026_01_01_000400
+# One of its fields is seen by that role alone.
 "$ignibyte" make:entity Coupon --field code:string:20 --field source:reference:Category:optional \
+    --field "cost:decimal:6,2:optional:read(clerk)" \
     --read user --write clerk --at 2026_01_01_000410
 "$ignibyte" make:crud Coupon
 "$ignibyte" make:page Till --access clerk
@@ -324,7 +326,7 @@ asked 0 "" "$with" Write '{"file_path": "docs/note.md", "content": ""}'
 "$ignibyte" wf start take-returns
 asked 2 "is at \`plan\`" "$with" Write "$write"
 asked 2 "the run \`take-returns\` is open" "$with" Bash '{"command": "git commit -m early"}'
-"$ignibyte" make:capability take-return --about "Say how an order comes back." --use page:Returns \
+"$ignibyte" make:capability take-return --about "Say how an order comes back." --use page:Returns --use entity:Coupon \
     --starts /returns --step "read the page" --outcome "it is titled Returns"
 "$ignibyte" make:spec take-returns --intent "A user reads how to send an order back." \
     --capability take-return --recipe "make:page Returns" "${answers[@]}"
@@ -340,6 +342,8 @@ printf '# wider\n' >> rustfmt.toml
 held "a ruler the spec does not name" "rustfmt.toml measures the change"
 git checkout --quiet -- rustfmt.toml
 "$ignibyte" wf pass
+# What everyone who reads a coupon sees of it, and not the cost, is said then.
+"$ignibyte" wf status | grep -F 'Coupon, for "user": code, source'
 printf '\n// Looked at once more.\n' >> tests/product/take-return/take-return.spec.ts
 held "a change after code passed" "the app is not as code passed on it"
 "$ignibyte" wf reopen code --because "a comment came after it"

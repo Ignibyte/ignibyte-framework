@@ -320,9 +320,11 @@ fn entities(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
                 fields: spec
                     .fields
                     .iter()
-                    .map(|(name, field)| match &field.to {
-                        Some(to) => format!("{name}: {} to {to}", field.ty.name()),
-                        None => format!("{name}: {}", field.ty.name()),
+                    .map(|(name, field)| {
+                        let to = field.to.iter().map(|to| format!(" to {to}"));
+                        let read = field.read.iter().map(|read| format!(", seen by {read}"));
+                        let rest: String = to.chain(read).collect();
+                        format!("{name}: {}{rest}", field.ty.name())
                     })
                     .collect(),
                 name: spec.name,

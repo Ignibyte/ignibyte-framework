@@ -75,7 +75,7 @@ pub(crate) fn problems(list: &List, access: &Access) -> Vec<String> {
 /// when a field it names is none of a user's.
 pub(crate) fn view<'page>(list: &List, page: &'page Page) -> Option<Members<'page>> {
     let users = users();
-    let half = list.half(&users, &[])?;
+    let half = list.half(&users, &[], &Access::User)?;
     let mut list = list.view_of(page, &users, half, None)?.naming_roles();
     list.add_uses(&[
         "use laravel::db::DatabaseError;",

@@ -8,6 +8,7 @@
 //! `src/http/handlers/incidents.rs` are the app's half.
 
 use laravel::model::{create, update};
+use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -35,6 +36,12 @@ pub struct Create {
     pub title: String,
     #[validate(label = "notice")]
     pub notice_id: Option<u64>,
+    #[validate(decimal(0, 2), between(-99999999.99, 99999999.99))]
+    pub cost: Option<Decimal>,
+    #[validate(label = "cause")]
+    pub cause_id: Option<u64>,
+    #[validate(max_length(60), not_regex(r"\x00"))]
+    pub insurer: Option<String>,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -48,7 +55,21 @@ pub struct Edit {
     pub title: String,
     #[validate(label = "notice")]
     pub notice_id: Option<u64>,
+    #[validate(decimal(0, 2), between(-99999999.99, 99999999.99))]
+    pub cost: Option<Decimal>,
+    #[validate(label = "cause")]
+    pub cause_id: Option<u64>,
+    #[validate(max_length(60), not_regex(r"\x00"))]
+    pub insurer: Option<String>,
 }
+
+/// Who may see each field that not everyone who reads the rows may.
+const PRIVATE: &[(&str, &[Role])] = &[
+    ("cost", &[Role::Admin]),
+    ("cause", &[Role::Admin]),
+    ("cause_id", &[Role::Admin]),
+    ("insurer", &[Role::Admin]),
+];
 
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = 20;
@@ -60,7 +81,7 @@ pub struct Search {
     pub search: Option<String>,
 }
 
-/// What each filter is set to.
+/// What each filter is set to. One by a field the user may not see is not sent.
 #[derive(Serialize)]
 pub struct Filters {}
 
@@ -108,17 +129,32 @@ pub struct Row {
     pub id: u64,
     pub title: String,
     pub notice_id: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<Option<Decimal>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cause_id: Option<Option<u64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub insurer: Option<Option<String>>,
     /// The name of the row `notice_id` points at.
     pub notice: Value,
+    /// The name of the row `cause_id` points at.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cause: Option<Value>,
 }
 
-impl From<Incident> for Row {
-    fn from(row: Incident) -> Self {
+impl Row {
+    /// What `user` may see of `row`.
+    fn of(row: Incident, user: &User) -> Self {
         Self {
             id: row.id,
             title: row.title,
             notice_id: row.notice_id,
+            cost: roles::sees(PRIVATE, user, "cost").then_some(row.cost),
+            cause_id: roles::sees(PRIVATE, user, "cause_id").then_some(row.cause_id),
+            insurer: roles::sees(PRIVATE, user, "insurer").then_some(row.insurer),
             notice: json!(row.notice.as_ref().map(|named| json!({ "title": named.title }))),
+            cause: roles::sees(PRIVATE, user, "cause")
+                .then(|| json!(row.cause.as_ref().map(|named| json!({ "title": named.title })))),
         }
     }
 }
@@ -144,7 +180,7 @@ fn may(user: &User) -> May {
 /// What `incidents/Show` is given.
 #[derive(Serialize)]
 pub struct ShowProps {
-    pub row: Incident,
+    pub row: Value,
     /// What the user may do with it.
     pub may: May,
 }
@@ -153,13 +189,15 @@ pub struct ShowProps {
 #[derive(Serialize)]
 pub struct FormProps {
     /// The row an edit opens with; none for a new one.
-    pub row: Option<Incident>,
+    pub row: Option<Value>,
     /// The row's version, which the edit form posts back.
     pub version: Option<String>,
     /// Whether the row changed after the form the user posted was opened.
     pub stale: bool,
     /// What each reference may be set to, by its field.
     pub choices: Choices,
+    /// The fields the user may not see, which the form leaves out.
+    pub hidden: Vec<&'static str>,
 }
 
 /// What became of an edit.
@@ -169,6 +207,25 @@ pub enum Saved {
     /// The row changed after the form read it. Nothing was written, and
     /// these props show the row as it is now.
     Stale(FormProps),
+}
+
+/// `row` as `user` may see it: a field for other roles is not in it.
+fn seen(row: &Incident, user: &User) -> laravel::Result<Value> {
+    let mut seen = serde_json::to_value(row)?;
+    if let Some(fields) = seen.as_object_mut() {
+        fields.retain(|name, _| roles::sees(PRIVATE, user, name));
+    }
+
+    Ok(seen)
+}
+
+/// The fields `user` may not see.
+fn hidden(user: &User) -> Vec<&'static str> {
+    PRIVATE
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| !roles::sees(PRIVATE, user, name))
+        .collect()
 }
 
 /// The path of `row`'s page.
@@ -198,7 +255,7 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<IndexProps> {
     let sorted = query
         .order_by(Incident::created_at.desc())
         .order_by(Incident::id.desc());
-    let sorted = sorted.with(Incident::notice);
+    let sorted = sorted.with(Incident::notice).with(Incident::cause);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
@@ -206,7 +263,7 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<IndexProps> {
 
     Ok(IndexProps {
         totals: Totals {},
-        rows: rows.with_query_string().map(Row::from),
+        rows: rows.with_query_string().map(|row| Row::of(row, user)),
         search: Some(term),
         filters,
         options: Offered {},
@@ -236,8 +293,12 @@ pub async fn find(_user: &User, id: u64) -> laravel::Result<Incident> {
 pub async fn show(user: &User, id: u64) -> laravel::Result<ShowProps> {
     let mut row = find(user, id).await?;
     row.load(Incident::notice).await?;
+    row.load(Incident::cause).await?;
 
-    Ok(ShowProps { row, may: may(user) })
+    Ok(ShowProps {
+        row: seen(&row, user)?,
+        may: may(user),
+    })
 }
 
 /// The props of an empty form for `user`.
@@ -251,6 +312,7 @@ pub async fn blank(user: &User) -> laravel::Result<FormProps> {
         version: None,
         stale: false,
         choices: choices(user).await?,
+        hidden: hidden(user),
     })
 }
 
@@ -260,8 +322,17 @@ pub async fn blank(user: &User) -> laravel::Result<FormProps> {
 ///
 /// The form's error when a reference is not one of `user`'s choices.
 /// When the row cannot be written.
-pub async fn store(user: &User, input: Create) -> laravel::Result<Incident> {
-    chosen(user, input.notice_id).await?;
+pub async fn store(user: &User, mut input: Create) -> laravel::Result<Incident> {
+    if !roles::sees(PRIVATE, user, "cost") {
+        input.cost = None;
+    }
+    if !roles::sees(PRIVATE, user, "cause_id") {
+        input.cause_id = None;
+    }
+    if !roles::sees(PRIVATE, user, "insurer") {
+        input.insurer = None;
+    }
+    chosen(user, input.notice_id, input.cause_id).await?;
     create!(Incident { ..input }).await
 }
 
@@ -272,7 +343,7 @@ pub async fn store(user: &User, input: Create) -> laravel::Result<Incident> {
 /// What [`find`] returns.
 pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
     let row = find(user, id).await?;
-    form(user, row).await
+    form(user, &row).await
 }
 
 /// Writes an edit to the row `id`, unless the row changed after the
@@ -282,18 +353,27 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
 /// # Errors
 ///
 /// What [`find`] returns, and what [`store`] does.
-pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(stale(form(user, row).await?));
+        return Ok(stale(form(user, &row).await?));
     }
-    chosen(user, input.notice_id).await?;
+    if !roles::sees(PRIVATE, user, "cost") {
+        input.cost.clone_from(&row.cost);
+    }
+    if !roles::sees(PRIVATE, user, "cause_id") {
+        input.cause_id.clone_from(&row.cause_id);
+    }
+    if !roles::sees(PRIVATE, user, "insurer") {
+        input.insurer.clone_from(&row.insurer);
+    }
+    chosen(user, input.notice_id, input.cause_id).await?;
     let read = Incident::query().filter(Incident::id.eq(row.id) & Incident::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        stale(form(user, row).await?)
+        stale(form(user, &row).await?)
     } else {
         Saved::Written(row)
     })
@@ -319,17 +399,18 @@ fn stale(form: FormProps) -> Saved {
 }
 
 /// The edit form's props for `row`, which is `user`'s.
-async fn form(user: &User, row: Incident) -> laravel::Result<FormProps> {
+async fn form(user: &User, row: &Incident) -> laravel::Result<FormProps> {
     Ok(FormProps {
         version: Some(database::version(row.updated_at)),
-        row: Some(row),
+        row: Some(seen(row, user)?),
         stale: false,
         choices: choices(user).await?,
+        hidden: hidden(user),
     })
 }
 
 /// What `user` may set each reference to, by name.
-async fn choices(_user: &User) -> laravel::Result<Choices> {
+async fn choices(user: &User) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
     let rows: Vec<(u64, String)> = Notice::query()
         .order_by(Notice::title.asc())
@@ -342,17 +423,34 @@ async fn choices(_user: &User) -> laravel::Result<Choices> {
         "notice_id",
         rows.into_iter().map(|(value, label)| Choice { value, label }).collect(),
     );
+    let rows: Vec<(u64, String)> = Notice::query()
+        .order_by(Notice::title.asc())
+        .order_by(Notice::id.asc())
+        .select_column(Notice::id)
+        .add_select(["title"])
+        .get()
+        .await?;
+    choices.insert(
+        "cause_id",
+        rows.into_iter().map(|(value, label)| Choice { value, label }).collect(),
+    );
+    choices.retain(|name, _| roles::sees(PRIVATE, user, name));
 
     Ok(choices)
 }
 
 /// Refuses a post that sets a reference to none of `user`'s choices. The
 /// form offers no other, and a post need not come from the form.
-async fn chosen(_user: &User, notice_id: Option<u64>) -> laravel::Result<()> {
+async fn chosen(_user: &User, notice_id: Option<u64>, cause_id: Option<u64>) -> laravel::Result<()> {
     if let Some(notice_id) = notice_id
         && !(core::held(notice_id) && Notice::query().filter(Notice::id.eq(notice_id)).exists().await?)
     {
         invalid!(notice_id => "The selected notice is invalid.");
+    }
+    if let Some(cause_id) = cause_id
+        && !(core::held(cause_id) && Notice::query().filter(Notice::id.eq(cause_id)).exists().await?)
+    {
+        invalid!(cause_id => "The selected cause is invalid.");
     }
 
     Ok(())

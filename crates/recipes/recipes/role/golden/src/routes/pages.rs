@@ -7,7 +7,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::{handover, recent_incidents, upkeep};
+use crate::http::handlers::{handover, incident_costs, recent_incidents, upkeep};
 use crate::roles::{Role, only};
 
 /// Every page's route: a page anyone may open, then each for a signed-in
@@ -17,6 +17,9 @@ pub fn routes(route: &mut Router) {
         route.middleware(only(&[Role::ShiftLead])).group(|route| {
             route.get("/handover", handover::show);
             route.post("/handover", handover::submit);
+        });
+        route.middleware(only(&[Role::Admin, Role::ShiftLead])).group(|route| {
+            route.get("/incident-costs", incident_costs::show);
         });
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/recent-incidents", recent_incidents::show);
@@ -33,6 +36,7 @@ pub fn routes(route: &mut Router) {
 pub fn nav() -> Value {
     json!([
         { "label": "Handover", "href": "/handover", "roles": ["shift-lead"] },
+        { "label": "Incident costs", "href": "/incident-costs", "roles": ["admin", "shift-lead"] },
         { "label": "Recent incidents", "href": "/recent-incidents", "roles": ["admin"] },
         { "label": "Upkeep", "href": "/upkeep", "roles": ["admin"] },
     ])

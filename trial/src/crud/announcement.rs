@@ -8,9 +8,11 @@
 //! `src/http/handlers/announcements.rs` are the app's half.
 
 use laravel::model::{create, update};
+use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::validation::invalid;
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::crud::core::{self, Save};
 use crate::crud::database::{self, Choices};
@@ -33,6 +35,8 @@ pub struct Create {
     pub body: Option<String>,
     #[serde(default)]
     pub urgent: bool,
+    #[validate(decimal(0, 2), between(-99999999.99, 99999999.99), min_value(0))]
+    pub cost: Option<Decimal>,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -48,7 +52,12 @@ pub struct Edit {
     pub body: Option<String>,
     #[serde(default)]
     pub urgent: bool,
+    #[validate(decimal(0, 2), between(-99999999.99, 99999999.99), min_value(0))]
+    pub cost: Option<Decimal>,
 }
+
+/// Who may see each field that not everyone who reads the rows may.
+const PRIVATE: &[(&str, &[Role])] = &[("cost", &[Role::Admin])];
 
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = 20;
@@ -58,11 +67,22 @@ pub const PER_PAGE: u64 = 20;
 #[laravel::query]
 pub struct Search {
     pub search: Option<String>,
+    pub urgent: Option<bool>,
+    pub cost_from: Option<Decimal>,
+    pub cost_to: Option<Decimal>,
+    pub sort: Option<String>,
+    pub order: Option<String>,
 }
 
-/// What each filter is set to.
+/// What each filter is set to. One by a field the user may not see is not sent.
 #[derive(Serialize)]
-pub struct Filters {}
+pub struct Filters {
+    pub urgent: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_from: Option<Option<Decimal>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_to: Option<Option<Decimal>>,
+}
 
 /// What the filters with no values of their own may be set to: the values the
 /// rows have, or the rows they refer to, each with its name.
@@ -80,7 +100,13 @@ pub struct SortedBy {
 
 /// What is said of every row that matches, on whichever page it is.
 #[derive(Serialize)]
-pub struct Totals {}
+pub struct Totals {
+    /// How many there are.
+    pub count: u64,
+    /// The sum of each one's `cost`; none when none has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<Option<Decimal>>,
+}
 
 /// What the page is given.
 #[derive(Serialize)]
@@ -108,14 +134,18 @@ pub struct Row {
     pub id: u64,
     pub title: String,
     pub urgent: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<Option<Decimal>>,
 }
 
-impl From<Announcement> for Row {
-    fn from(row: Announcement) -> Self {
+impl Row {
+    /// What `user` may see of `row`.
+    fn of(row: Announcement, user: &User) -> Self {
         Self {
             id: row.id,
             title: row.title,
             urgent: row.urgent,
+            cost: roles::sees(PRIVATE, user, "cost").then_some(row.cost),
         }
     }
 }
@@ -141,7 +171,7 @@ fn may(user: &User) -> May {
 /// What `announcements/Show` is given.
 #[derive(Serialize)]
 pub struct ShowProps {
-    pub row: Announcement,
+    pub row: Value,
     /// What the user may do with it.
     pub may: May,
 }
@@ -150,13 +180,15 @@ pub struct ShowProps {
 #[derive(Serialize)]
 pub struct FormProps {
     /// The row an edit opens with; none for a new one.
-    pub row: Option<Announcement>,
+    pub row: Option<Value>,
     /// The row's version, which the edit form posts back.
     pub version: Option<String>,
     /// Whether the row changed after the form the user posted was opened.
     pub stale: bool,
     /// What each reference may be set to, by its field.
     pub choices: Choices,
+    /// The fields the user may not see, which the form leaves out.
+    pub hidden: Vec<&'static str>,
 }
 
 /// What became of an edit.
@@ -166,6 +198,25 @@ pub enum Saved {
     /// The row changed after the form read it. Nothing was written, and
     /// these props show the row as it is now.
     Stale(FormProps),
+}
+
+/// `row` as `user` may see it: a field for other roles is not in it.
+fn seen(row: &Announcement, user: &User) -> laravel::Result<Value> {
+    let mut seen = serde_json::to_value(row)?;
+    if let Some(fields) = seen.as_object_mut() {
+        fields.retain(|name, _| roles::sees(PRIVATE, user, name));
+    }
+
+    Ok(seen)
+}
+
+/// The fields `user` may not see.
+fn hidden(user: &User) -> Vec<&'static str> {
+    PRIVATE
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| !roles::sees(PRIVATE, user, name))
+        .collect()
 }
 
 /// The path of `row`'s page.
@@ -186,23 +237,61 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<IndexProps> {
     if !term.is_empty() {
         query = query.filter(Announcement::title.contains(&term) | Announcement::body.contains(&term));
     }
-    let filters = Filters {};
+    let filters = Filters {
+        urgent: asked.urgent,
+        cost_from: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_from),
+        cost_to: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_to),
+    };
+    if let Some(value) = &filters.urgent {
+        query = query.filter(Announcement::urgent.eq(*value));
+    }
+    if let Some(Some(value)) = &filters.cost_from {
+        query = query.filter(Announcement::cost.ge(value.clone()));
+    }
+    if let Some(Some(value)) = &filters.cost_to {
+        query = query.filter(Announcement::cost.le(value.clone()));
+    }
+    let by = match asked.sort.as_deref() {
+        Some("title") => Some("title"),
+        Some("cost") if roles::sees(PRIVATE, user, "cost") => Some("cost"),
+        _ => None,
+    };
     let order = SortedBy {
-        by: "created_at",
-        descending: true,
+        by: by.unwrap_or("created_at"),
+        descending: match by {
+            Some(_) => asked.order.as_deref() == Some("desc"),
+            None => true,
+        },
+    };
+    let ordered = match (order.by, order.descending) {
+        ("title", false) => Announcement::title.asc(),
+        ("title", true) => Announcement::title.desc(),
+        ("cost", false) => Announcement::cost.asc(),
+        ("cost", true) => Announcement::cost.desc(),
+        _ => Announcement::created_at.desc(),
     };
     // Rows that are alike keep their places from page to page.
-    let sorted = query
-        .order_by(Announcement::created_at.desc())
-        .order_by(Announcement::id.desc());
+    let last = if order.descending {
+        Announcement::id.desc()
+    } else {
+        Announcement::id.asc()
+    };
+    let sorted = query.clone().order_by(ordered).order_by(last);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
     }
 
     Ok(IndexProps {
-        totals: Totals {},
-        rows: rows.with_query_string().map(Row::from),
+        totals: Totals {
+            count: rows.total(),
+            cost: if roles::sees(PRIVATE, user, "cost") {
+                Some(query.sum(Announcement::cost).await?)
+            } else {
+                None
+            },
+        },
+        rows: rows.with_query_string().map(|row| Row::of(row, user)),
         search: Some(term),
         filters,
         options: Offered {},
@@ -231,7 +320,7 @@ pub async fn find(_user: &User, id: u64) -> laravel::Result<Announcement> {
 /// What [`find`] returns.
 pub async fn show(user: &User, id: u64) -> laravel::Result<ShowProps> {
     Ok(ShowProps {
-        row: find(user, id).await?,
+        row: seen(&find(user, id).await?, user)?,
         may: may(user),
     })
 }
@@ -241,12 +330,13 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<ShowProps> {
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn blank(_user: &User) -> laravel::Result<FormProps> {
+pub async fn blank(user: &User) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
         version: None,
         stale: false,
         choices: Choices::new(),
+        hidden: hidden(user),
     })
 }
 
@@ -255,7 +345,10 @@ pub async fn blank(_user: &User) -> laravel::Result<FormProps> {
 /// # Errors
 ///
 /// When the row cannot be written.
-pub async fn store(_user: &User, input: Create) -> laravel::Result<Announcement> {
+pub async fn store(user: &User, mut input: Create) -> laravel::Result<Announcement> {
+    if !roles::sees(PRIVATE, user, "cost") {
+        input.cost = None;
+    }
     create!(Announcement { ..input }).await
 }
 
@@ -265,7 +358,7 @@ pub async fn store(_user: &User, input: Create) -> laravel::Result<Announcement>
 ///
 /// What [`find`] returns.
 pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
-    Ok(form(find(user, id).await?))
+    form(user, &find(user, id).await?)
 }
 
 /// Writes an edit to the row `id`, unless the row changed after the
@@ -275,17 +368,20 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<FormProps> {
 /// # Errors
 ///
 /// What [`find`] returns, and what [`store`] does.
-pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(stale(form(row)));
+        return Ok(stale(form(user, &row)?));
+    }
+    if !roles::sees(PRIVATE, user, "cost") {
+        input.cost.clone_from(&row.cost);
     }
     let read = Announcement::query().filter(Announcement::id.eq(row.id) & Announcement::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        stale(form(row))
+        stale(form(user, &row)?)
     } else {
         Saved::Written(row)
     })
@@ -311,11 +407,12 @@ fn stale(form: FormProps) -> Saved {
 }
 
 /// The edit form's props for `row`.
-fn form(row: Announcement) -> FormProps {
-    FormProps {
+fn form(user: &User, row: &Announcement) -> laravel::Result<FormProps> {
+    Ok(FormProps {
         version: Some(database::version(row.updated_at)),
-        row: Some(row),
+        row: Some(seen(row, user)?),
         stale: false,
         choices: Choices::new(),
-    }
+        hidden: hidden(user),
+    })
 }

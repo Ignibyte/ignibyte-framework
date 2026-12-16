@@ -2,6 +2,7 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 use laravel::model::{BelongsTo, model};
+use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 
 use crate::models::Notice;
@@ -11,9 +12,14 @@ pub struct Incident {
     pub id: u64,
     pub title: String,
     pub notice_id: Option<u64>,
+    pub cost: Option<Decimal>,
+    pub cause_id: Option<u64>,
+    pub insurer: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub notice: BelongsTo<Option<Notice>>,
+    #[belongs_to]
+    pub cause: BelongsTo<Option<Notice>>,
 }

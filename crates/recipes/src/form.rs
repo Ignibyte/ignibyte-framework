@@ -76,6 +76,10 @@ impl Form {
         out.extend(unposted.map(|(field, _)| {
             format!("field `{field}` is set by the app, and a form has the fields it posts alone")
         }));
+        let for_some = self.fields.iter().filter(|(_, field)| field.read.is_some());
+        out.extend(for_some.map(|(field, _)| {
+            format!("field `{field}` says who may `read` it, and whoever opens a form fills all of it in")
+        }));
         for (field, given) in &self.fields {
             let reason = match given.ty {
                 Type::Reference => "its choices are an entity's rows; `ignibyte make:crud` has one",

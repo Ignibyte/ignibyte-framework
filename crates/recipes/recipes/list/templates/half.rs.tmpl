@@ -1,3 +1,13 @@
+{% set hidden = list.private | map(attribute="name") | list %}
+{% if list.private %}
+/// Who may see each field that not everyone who reads the rows may.
+const PRIVATE: &[(&str, &[Role])] = &[
+{% for field in list.private %}
+    ("{{ field.name }}", {{ field.roles }}),
+{% endfor %}
+];
+
+{% endif %}
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = {{ list.per_page }};
 
@@ -17,12 +27,18 @@ pub struct {{ asked }} {
 {% endif %}
 }
 
-/// What each filter is set to.
+/// What each filter is set to.{% if list.private %} One by a field the user may not see is not sent.{% endif %}
+
 #[derive(Serialize)]
 pub struct Filters {
 {% for filter in list.filters %}
 {% for part in filter.parts %}
+{% if filter.name in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub {{ part.name }}: Option<Option<{{ part.rust }}>>,
+{% else %}
     pub {{ part.name }}: Option<{{ part.rust }}>,
+{% endif %}
 {% endfor %}
 {% endfor %}
 }
@@ -58,7 +74,12 @@ pub struct Totals {
 {% endif %}
 {% for sum in list.sums %}
     /// The sum of each one's `{{ sum.name }}`; none when none has one.
+{% if sum.name in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub {{ sum.name }}: Option<Option<{{ sum.summed }}>>,
+{% else %}
     pub {{ sum.name }}: Option<{{ sum.summed }}>,
+{% endif %}
 {% endfor %}
 }
 
@@ -89,14 +110,48 @@ pub struct {{ props }} {
 pub struct Row {
     pub id: u64,
 {% for field in list.columns %}
+{% if field.name in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub {{ field.name }}: Option<{{ field.held }}>,
+{% else %}
     pub {{ field.name }}: {{ field.held }},
+{% endif %}
 {% endfor %}
 {% for reference in list.related %}
     /// The name of the row `{{ reference.column }}` points at.
+{% if reference.relation in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub {{ reference.relation }}: Option<Value>,
+{% else %}
     pub {{ reference.relation }}: Value,
+{% endif %}
 {% endfor %}
 }
 
+{% if list.hides %}
+impl Row {
+    /// What `user` may see of `row`.
+    fn of(row: {{ list.model }}, user: &User) -> Self {
+        Self {
+            id: row.id,
+{% for field in list.columns %}
+{% if field.name in hidden %}
+            {{ field.name }}: roles::sees(PRIVATE, user, "{{ field.name }}").then_some(row.{{ field.name }}),
+{% else %}
+            {{ field.name }}: row.{{ field.name }},
+{% endif %}
+{% endfor %}
+{% for reference in list.related %}
+{% if reference.relation in hidden %}
+            {{ reference.relation }}: roles::sees(PRIVATE, user, "{{ reference.relation }}").then(|| {{ reference.named }}),
+{% else %}
+            {{ reference.relation }}: {{ reference.named }},
+{% endif %}
+{% endfor %}
+        }
+    }
+}
+{% else %}
 impl From<{{ list.model }}> for Row {
     fn from(row: {{ list.model }}) -> Self {
         Self {
@@ -110,3 +165,4 @@ impl From<{{ list.model }}> for Row {
         }
     }
 }
+{% endif %}

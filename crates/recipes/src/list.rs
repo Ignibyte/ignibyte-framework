@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::crud::{self, Input, Listed, Reference};
+use crate::crud::{self, Input, Listed, Private, Reference};
 use crate::entity::{self, Field, Spec, Type};
 use crate::members;
 use crate::module;
@@ -149,6 +149,13 @@ pub(crate) struct Half {
     columns: Vec<Input>,
     /// The references among the columns, which a row is sent the names of.
     related: Vec<Reference>,
+    /// The fields of them, and of what it is narrowed by and adds up, that
+    /// not everyone who opens its page may see.
+    pub(crate) private: Vec<Private>,
+    /// Whether one of them is in a row.
+    hides: bool,
+    /// The names of them that a row has, as a type.
+    pub(crate) private_text: String,
     /// The fields it may be narrowed by.
     filters: Vec<Filter>,
     /// The columns it may be ordered by.
@@ -283,6 +290,18 @@ fn parts(spec: &Spec, name: &str, field: &Field) -> Vec<Part> {
     }
 }
 
+/// `private`, as the start of a sentence on them.
+fn are(private: &[Private]) -> String {
+    let names: Vec<String> = private
+        .iter()
+        .map(|one| format!("`{}`", one.name))
+        .collect();
+    match names.as_slice() {
+        [name] => format!("{name} is"),
+        names => format!("{} are", names.join(", ")),
+    }
+}
+
 /// The names `spec`'s fields have that are columns when a list names none.
 fn shown(spec: &Spec) -> Vec<String> {
     let shown = spec.fields.iter().filter(|(name, field)| {
@@ -401,8 +420,25 @@ impl List {
         if self.columns.is_empty() {
             out.push("it has no column; name one with `--column <field>`".to_owned());
         }
-        out.extend(self.refused(spec, all));
+        out.extend(self.refused(spec, all, access));
+        let private = self.private(spec, access);
+        if *access == Access::Anyone && !private.is_empty() {
+            out.push(format!(
+                "`access` is \"anyone\", and {} for some roles alone, which a signed-out visitor \
+                 has none of",
+                are(&private)
+            ));
+        }
         out
+    }
+
+    /// A line for each role that may see a field of its rows and is none of
+    /// the app's `roles`.
+    pub(crate) fn strangers(&self, all: &[Listed<'_>], roles: &[String]) -> Vec<String> {
+        all.iter()
+            .filter(|(_, spec)| self.entity.as_ref() == Some(&spec.name))
+            .flat_map(|(path, spec)| crud::strangers(path, spec, roles))
+            .collect()
     }
 
     /// What in the `[list]` of the entity `spec` is refused, one line each.
@@ -411,12 +447,38 @@ impl List {
         if self.entity.is_some() {
             out.push("its `[list]` names an `entity`, which is itself: take it out".to_owned());
         }
-        out.extend(self.refused(spec, all));
+        out.extend(self.refused(spec, all, spec.readers()));
         out
     }
 
-    /// What is refused of a list of `spec`'s rows, wherever it is.
-    fn refused(&self, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
+    /// The fields of `spec` this list has a use for that not all of `audience`
+    /// may see.
+    fn private(&self, spec: &Spec, audience: &Access) -> Vec<Private> {
+        let sums = self.totals.iter().filter_map(|one| one.strip_prefix(SUM));
+        let columns = if self.columns.is_empty() {
+            shown(spec)
+        } else {
+            self.columns.clone()
+        };
+        let mut named: Vec<String> = columns
+            .iter()
+            .chain(&self.filters)
+            .map(String::as_str)
+            .chain(sums)
+            .flat_map(|name| {
+                let column = spec.field(name).map(|field| field.column(name));
+                column.into_iter().chain([name.to_owned()])
+            })
+            .collect();
+        named.dedup();
+        let mut out = crud::private(spec, audience);
+        out.retain(|one| named.contains(&one.name));
+        out
+    }
+
+    /// What is refused of a list of `spec`'s rows, which `audience` opens,
+    /// wherever it is.
+    fn refused(&self, spec: &Spec, all: &[Listed<'_>], audience: &Access) -> Vec<String> {
         let mut out = Vec::new();
         // The rows are everyone's, and what each refers to is sent with it.
         if spec.owner.is_none() {
@@ -435,6 +497,20 @@ impl List {
             }
         }
         out.extend(self.misfits(spec, all));
+        let private = crud::private(spec, audience);
+        let is_private = |name: &str| private.iter().any(|one| one.name == name);
+        for name in self.search.iter().flatten().filter(|name| is_private(name)) {
+            out.push(format!(
+                "the searched field `{name}` is for some roles alone, and what a search finds would \
+                 tell the others of it"
+            ));
+        }
+        if let Some((name, _)) = self.ordered().filter(|(name, _)| is_private(name)) {
+            out.push(format!(
+                "the rows are in the order of `{name}`, which is for some roles alone: their places \
+                 would tell the others of it"
+            ));
+        }
         let mut asked: Vec<String> = ASKED.map(str::to_owned).to_vec();
         for name in &self.filters {
             let Some(field) = spec.field(name) else {
@@ -587,7 +663,9 @@ impl List {
 
     /// What the templates are given of the list of `spec`'s rows; none when a
     /// field it names is none of them.
-    pub(crate) fn half(&self, spec: &Spec, all: &[Listed<'_>]) -> Option<Half> {
+    /// Its page is for `audience`.
+    pub(crate) fn half(&self, spec: &Spec, all: &[Listed<'_>], audience: &Access) -> Option<Half> {
+        let hidden = crud::private(spec, audience);
         let (by, descending) = self.ordered()?;
         let columns = if self.columns.is_empty() {
             shown(spec)
@@ -629,7 +707,7 @@ impl List {
             None => spec
                 .fields
                 .iter()
-                .filter(|(_, field)| text(field))
+                .filter(|(name, field)| text(field) && !hidden.iter().any(|one| one.name == *name))
                 .map(|(name, _)| name.clone())
                 .collect(),
         };
@@ -637,12 +715,16 @@ impl List {
             .iter()
             .map(|name| format!("{}::{name}.contains(&term)", spec.name))
             .collect();
+        let unsent = crud::unsent(&inputs, &hidden);
         Some(Half {
             model: spec.name.clone(),
             owned: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
             searched: (!searched.is_empty()).then(|| searched.join(" | ")),
+            hides: !unsent.is_empty(),
+            private_text: rules::union("Private", &unsent),
             columns: inputs,
             related,
+            private: self.private(spec, audience),
             filters,
             sorts: self.sort.clone(),
             sorts_text: rules::constant("sorts", self.sort.iter().map(|name| format!("'{name}'"))),
@@ -655,10 +737,12 @@ impl List {
     }
 
     /// What the templates are given for the list of `page`; none when its
-    /// entity is not one of `all`. `cruds` are the entities with a crud.
+    /// entity is not one of `all`. `access` says who may open the page, and
+    /// `cruds` are the entities with a crud.
     pub(crate) fn view<'page>(
         &self,
         page: &'page Page,
+        access: &Access,
         all: &[Listed<'_>],
         cruds: &[Listed<'_>],
     ) -> Option<View<'page>> {
@@ -668,7 +752,7 @@ impl List {
             .iter()
             .any(|(_, with)| with.name == spec.name)
             .then(|| format!("/{}", spec.table));
-        self.view_of(page, spec, self.half(spec, all)?, item)
+        self.view_of(page, spec, self.half(spec, all, access)?, item)
     }
 
     /// What the templates are given for `half`, the list of `spec`'s rows on
@@ -698,7 +782,7 @@ impl List {
                 models.push(entity::enum_name(spec, name));
             }
         }
-        if spec.owner.is_some() {
+        if spec.owner.is_some() || !half.private.is_empty() {
             models.push("User".to_owned());
         }
         models.sort();

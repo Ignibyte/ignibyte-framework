@@ -15,13 +15,15 @@ interface Props {
     row: object;
 }
 
-/** One row of a crud: each field's label and value. */
+/** One row of a crud: the label and value of each field the visitor may see, which are the ones the server sends. */
 function DetailView({ fields, row }: Props) {
+    const shown = fields.filter((field) => field.name in row);
+
     return (
         <Card data-slot="detail-view">
             <CardContent>
                 <dl className="grid gap-4">
-                    {fields.map((field) => (
+                    {shown.map((field) => (
                         <div key={field.name} className="grid gap-1">
                             <dt className="text-sm text-muted-foreground">{field.label}</dt>
                             <dd data-field={field.name}>

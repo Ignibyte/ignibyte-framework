@@ -9,6 +9,9 @@
 {% endfor %}
 
 use crate::models::{{ models }};
+{% if list.private %}
+use crate::roles::{self, Role};
+{% endif %}
 
 {% include "half.rs.tmpl" %}
 

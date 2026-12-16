@@ -108,6 +108,9 @@ export type May = {
     delete: boolean;
 };
 
+/** `Row`, with those of its fields that are `Private` there for whoever may see them, and for no one else. */
+export type Sent<Row, Private> = Omit<Row, Private & PropertyKey> & Partial<Pick<Row, keyof Row & Private>>;
+
 /** A value as text: a string as it is, a number in digits, and anything else empty. */
 export function textOf(value: unknown): string {
     if (typeof value === 'string') {

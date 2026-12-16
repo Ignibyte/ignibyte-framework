@@ -10,7 +10,9 @@ props = { fields = { from = "fields" }, rows = { from = "rows" }, path = { from 
 
 [list]
 entity = "Announcement"
-columns = ["title", "urgent"]
-filters = ["urgent"]
+columns = ["title", "urgent", "cost"]
+filters = ["urgent", "cost"]
+sort = ["cost"]
+totals = ["sum:cost"]
 order = "created_at:desc"
 per_page = 20

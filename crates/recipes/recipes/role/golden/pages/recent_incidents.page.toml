@@ -10,6 +10,6 @@ props = { fields = { from = "fields" }, rows = { from = "rows" }, path = { from 
 
 [list]
 entity = "Incident"
-columns = ["title", "notice"]
+columns = ["title", "notice", "cost", "cause", "insurer"]
 order = "created_at:desc"
 per_page = 20

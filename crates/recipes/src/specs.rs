@@ -502,6 +502,40 @@ pub(crate) fn assumed(root: &Path, name: &str) -> Result<Vec<String>, Error> {
     Ok(named(root, name)?.map_or_else(Vec::new, |spec| spec.answers.assumed()))
 }
 
+/// What everyone who reads a row of an entity the spec `name` is for sees of
+/// it, a line for each entity: nothing but the plan says whether that is
+/// meant.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn shown(root: &Path, name: &str) -> Result<Vec<String>, Error> {
+    let Some(spec) = named(root, name)? else {
+        return Ok(Vec::new());
+    };
+    let model = product::model(root)?;
+    let uses: Vec<&str> = model
+        .capabilities
+        .iter()
+        .filter(|(_, one)| spec.capabilities.contains(&one.name))
+        .flat_map(|(_, one)| one.uses.iter().map(String::as_str))
+        .collect();
+    let entities = entity::specs(root)?;
+    let touched = entities.iter().filter(|(_, one)| {
+        let table = format!("page:{}/", one.table);
+        uses.iter()
+            .any(|thing| *thing == format!("entity:{}", one.name) || thing.starts_with(&table))
+    });
+    Ok(touched
+        .filter(|(_, one)| one.access.is_some())
+        .map(|(_, one)| {
+            let open = one.fields.iter().filter(|(_, field)| field.read.is_none());
+            let names: Vec<&str> = open.map(|(name, _)| name.as_str()).collect();
+            format!("{}, for {}: {}", one.name, one.readers(), names.join(", "))
+        })
+        .collect())
+}
+
 /// Puts the spec `name` in `state`; it is left alone when it is in it, and
 /// when there is none.
 ///

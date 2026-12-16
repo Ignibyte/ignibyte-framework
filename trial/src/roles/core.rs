@@ -10,3 +10,13 @@
 pub fn allows<R: PartialEq>(named: &[R], role: Option<R>) -> bool {
     role.is_some_and(|role| named.contains(&role))
 }
+
+/// Whether a user whose role is `role` may see the field `name`. `private` has
+/// each field that is for some roles, with those; any other is everyone's.
+#[must_use]
+pub fn sees<R: Copy + PartialEq>(private: &[(&str, &[R])], role: Option<R>, name: &str) -> bool {
+    private
+        .iter()
+        .filter(|(field, _)| *field == name)
+        .all(|(_, named)| allows(named, role))
+}

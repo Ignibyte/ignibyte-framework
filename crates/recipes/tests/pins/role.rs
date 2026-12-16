@@ -61,6 +61,12 @@ const INCIDENT: &[&str] = &[
     "title:string:120",
     "--field",
     "notice:reference:Notice:optional",
+    "--field",
+    "cost:decimal:10,2:optional:read(admin)",
+    "--field",
+    "cause:reference:Notice:optional:read(admin)",
+    "--field",
+    "insurer:string:60:optional:read(admin)",
     "--read",
     "admin,shift-lead",
     "--at",
@@ -75,6 +81,36 @@ const LIST: &[&str] = &[
     "Incident",
     "--access",
     "admin",
+];
+
+/// One for both roles, of fields that one of them alone may see.
+const COSTS: &[&str] = &[
+    "make:list",
+    "IncidentCosts",
+    "--entity",
+    "Incident",
+    "--access",
+    "admin,shift-lead",
+    "--column",
+    "title",
+    "--column",
+    "cost",
+    "--column",
+    "cause",
+    "--filter",
+    "cost",
+    "--filter",
+    "cause",
+    "--filter",
+    "insurer",
+    "--sort",
+    "title",
+    "--sort",
+    "cost",
+    "--total",
+    "count",
+    "--total",
+    "sum:cost",
 ];
 
 /// A page for one role.
@@ -111,6 +147,7 @@ fn the_role_recipe_matches_its_golden() -> Result<(), String> {
             &["make:crud", "Notice"],
             &["make:crud", "Incident"],
             LIST,
+            COSTS,
             PAGE,
             FORM,
             &["regenerate", "--check"],
@@ -287,6 +324,7 @@ fn a_role_goes_once_no_spec_names_it() -> Result<(), String> {
     for path in [
         "entities/incident.entity.toml",
         "entities/notice.entity.toml",
+        "pages/incident_costs.page.toml",
     ] {
         support::edit(&app, path, ", \"shift-lead\"]", "]")?;
     }
@@ -302,4 +340,73 @@ fn a_role_goes_once_no_spec_names_it() -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+#[test]
+fn a_field_for_some_roles_is_refused_where_it_would_tell_the_others() -> Result<(), String> {
+    let app = support::scratch("role-field", &golden())?;
+    let spec = "entities/incident.entity.toml";
+    let cost = "cost = { type = \"decimal\", read = [\"admin\"], precision = 10, scale = 2, optional = true }";
+    let list = "\n[list]\ncolumns = [\"title\"]\norder = \"title\"\nper_page = 20\n";
+    for (to, wanted) in [
+        (
+            "cost = { type = \"decimal\", read = [\"admin\"], precision = 10, scale = 2 }",
+            "field `cost` has `read = [\"admin\"]` and is required, and `access.write` is \
+             [\"admin\", \"shift-lead\"]: who may not see it could make no row",
+        ),
+        (
+            "cost = { type = \"decimal\", read = [\"boss\"], precision = 10, scale = 2, optional = true }",
+            "who may not read a row sees no field of it",
+        ),
+        (
+            "cost = { type = \"decimal\", read = \"user\", precision = 10, scale = 2, optional = true }",
+            "who may not read a row sees no field of it",
+        ),
+    ] {
+        support::edit(&app, spec, cost, to)?;
+        support::refused(&app, &["regenerate"], &[wanted])?;
+        support::edit(&app, spec, to, cost)?;
+    }
+    let path = app.join(spec);
+    let text = std::fs::read_to_string(&path).map_err(|error| error.to_string())?;
+    for (added, wanted) in [
+        (
+            list.replace("order = \"title\"", "search = [\"title\", \"insurer\"]"),
+            "the searched field `insurer` is for some roles alone",
+        ),
+        (
+            list.replace("\"title\"\n", "\"cost\"\n"),
+            "the rows are in the order of `cost`, which is for some roles alone",
+        ),
+        (
+            "\n[[index]]\nfields = [\"insurer\"]\nunique = true\n".to_owned(),
+            "the refusal of a row would tell who may not see it what another row has",
+        ),
+    ] {
+        std::fs::write(&path, format!("{text}{added}")).map_err(|error| error.to_string())?;
+        support::refused(&app, &["regenerate"], &[wanted])?;
+    }
+    std::fs::write(&path, text).map_err(|error| error.to_string())?;
+    let field = ["--field", "cost:int:optional:read(admin)"];
+    let owned = [
+        &[
+            "make:entity",
+            "Trip",
+            "--field",
+            "by:reference:User",
+            "--owner",
+            "by",
+        ][..],
+        &field,
+    ];
+    support::refused(
+        &app,
+        &owned.concat(),
+        &["which is for an entity with an `[access]`"],
+    )?;
+    support::refused(
+        &app,
+        &[&["make:form", "Claim"][..], &field].concat(),
+        &["whoever opens a form fills all of it in"],
+    )
 }

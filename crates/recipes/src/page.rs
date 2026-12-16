@@ -880,7 +880,8 @@ fn refused(
             out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
         }
         if let Some(list) = &spec.list {
-            let problems = list.problems(&spec.access, all);
+            let mut problems = list.problems(&spec.access, all);
+            problems.extend(list.strangers(all, roles));
             out.extend(problems.into_iter().map(|line| format!("{at}: {line}")));
         }
         if let Some(list) = &spec.members {
@@ -939,7 +940,7 @@ fn plan(
         let list = spec
             .list
             .as_ref()
-            .and_then(|list| list.view(&page, all, cruds));
+            .and_then(|list| list.view(&page, &spec.access, all, cruds));
         let form = spec.form.as_ref().map(|form| form.view(&page));
         let users = spec
             .members

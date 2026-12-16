@@ -13,9 +13,17 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
                 .nullable()
                 .references("notices")
                 .restrict_on_delete();
+            table.decimal("cost", 10, 2).nullable();
+            table
+                .foreign_id("cause_id")
+                .nullable()
+                .references("notices")
+                .restrict_on_delete();
+            table.string("insurer").length(60).nullable();
             table.timestamps();
 
             table.index(["notice_id"]);
+            table.index(["cause_id"]);
         })
         .await
 }

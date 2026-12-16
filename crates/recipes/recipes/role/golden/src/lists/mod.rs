@@ -2,4 +2,5 @@
 
 //! The generated halves of the app's lists, one module each.
 
+pub mod incident_costs;
 pub mod recent_incidents;

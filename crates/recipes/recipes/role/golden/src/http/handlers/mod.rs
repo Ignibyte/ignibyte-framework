@@ -12,6 +12,7 @@ pub mod notices;
 
 // @generated:begin ignibyte pages
 pub mod handover;
+pub mod incident_costs;
 pub mod recent_incidents;
 pub mod upkeep;
 // @generated:end

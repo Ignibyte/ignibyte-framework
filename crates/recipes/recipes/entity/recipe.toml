@@ -17,7 +17,7 @@ value_name = "Name"
 
 [[argument]]
 id = "field"
-help = "A field, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`: `string[:<max>]`, `decimal:<precision>,<scale>`, `enum:<value>,…`, `reference:<Model>[,cascade|restrict|set_null]`, or text, int, bigint, bool, date, datetime or json. A rule is `min(<limit>)`, `max(<limit>)`, `lower`, `check(<Name>)`, `app` (the app sets it, and no form), `counter(<from>)` or a string's `counter(<prefix>,<digits>)`; a limit is a number, or `this_year+1`; a `pattern` is written in the spec"
+help = "A field, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`: `string[:<max>]`, `decimal:<precision>,<scale>`, `enum:<value>,…`, `reference:<Model>[,cascade|restrict|set_null]`, or text, int, bigint, bool, date, datetime or json. A rule is `min(<limit>)`, `max(<limit>)`, `lower`, `check(<Name>)`, `app` (the app sets it, and no form), `read(<role>,<role>)` (who may see it, in an entity with `--read`; everyone who reads the row when left out), `counter(<from>)` or a string's `counter(<prefix>,<digits>)`; a limit is a number, or `this_year+1`; a `pattern` is written in the spec"
 form = "many"
 value_name = "FIELD"
 
@@ -96,7 +96,7 @@ value_name = "VERSION"
 id = "spec"
 path = "entities/{{ file }}.entity.toml"
 kind = "seam"
-note = "the spec, the one declaration of the table: `name`, `table`, `about`, `owner`, `[fields]` (string, text, int, bigint, decimal, bool, date, datetime, enum, reference, json; `optional`; `default` for string, text, enum, int, bigint and bool) and `[[index]]`; `id`, `created_at` and `updated_at` are implied; `file` is the name in snake case"
+note = "the spec, the one declaration of the table: `name`, `table`, `about`, `owner`, `[fields]` (string, text, int, bigint, decimal, bool, date, datetime, enum, reference, json; `optional`; `default` for string, text, enum, int, bigint and bool; `read`, the roles that may see one) and `[[index]]`; `id`, `created_at` and `updated_at` are implied; `file` is the name in snake case"
 
 [[output]]
 id = "snapshot"

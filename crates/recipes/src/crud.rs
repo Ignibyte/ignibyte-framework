@@ -59,6 +59,14 @@ const EXACT_DIGITS: u32 = 15;
 /// The `use` line of a list that names the row a reference points at.
 pub(crate) const JSON: &str = "use serde_json::{Value, json};";
 
+/// The `use` lines every crud has.
+const USES: [&str; 4] = [
+    "use laravel::model::{create, update};",
+    "use laravel::pagination::Paginator;",
+    "use laravel::validation::invalid;",
+    "use serde::Serialize;",
+];
+
 /// The most characters a form takes for a `text`, whose column has no bound.
 const TEXT_MAX: u32 = 65_535;
 
@@ -128,6 +136,9 @@ struct Crud {
     references: Vec<Reference>,
     /// Those of these that a form posts.
     chosen: Vec<Reference>,
+    /// The fields that not all who may write a row may see, which each of
+    /// those leaves as it is.
+    kept: Vec<String>,
     /// What the rules of its fields need beside Laravel's.
     needs: Needs,
     /// Whether the choices of one are the user's own rows.
@@ -145,6 +156,16 @@ struct Unique {
     field: String,
     /// The error.
     message: String,
+}
+
+/// A field, or what it is of the row it points at, that not everyone who
+/// opens a page may see.
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct Private {
+    /// Its key in a row: `cost`, `supplier_id`, `supplier`.
+    pub(crate) name: String,
+    /// The roles that may, as a Rust slice.
+    roles: String,
 }
 
 /// One reference of a crud, whose choices are the rows of another entity.
@@ -360,7 +381,7 @@ fn named<'specs>(to: &str, all: &[Listed<'specs>]) -> Option<(&'specs Spec, &'sp
     let shows = spec
         .fields
         .iter()
-        .find(|(_, field)| field.ty == Type::String && !field.optional)?;
+        .find(|(_, field)| field.ty == Type::String && !field.optional && field.read.is_none())?;
     Some((spec, shows.0.as_str()))
 }
 
@@ -393,6 +414,7 @@ fn problems(
             out.extend(found.into_iter().map(|line| format!("{path}: {line}")));
         }
     }
+    out.extend(strangers(path, spec, roles));
     let owner = spec.owner.as_deref();
     match owner.and_then(|name| spec.field(name)) {
         None if spec.access.is_some() => {}
@@ -425,8 +447,8 @@ fn problems(
                 if Some(name.as_str()) != owner
                     && named(field.to.as_deref().unwrap_or_default(), all).is_none() =>
             {
-                "its choices are named by a `string` field that every row of an entity has, and \
-                 what it references has none or is no entity"
+                "its choices are named by a `string` field that every row of an entity has and \
+                 everyone who reads it sees, and what it references has none or is no entity"
             }
             Type::String
             | Type::Text
@@ -450,6 +472,52 @@ fn problems(
         out.extend(problems.into_iter().map(|line| format!("{path}: {line}")));
     }
     out
+}
+
+/// A line for each role that may see a field of `spec`, at `path`, and is none
+/// of `roles`.
+pub(crate) fn strangers(path: &str, spec: &Spec, roles: &[String]) -> Vec<String> {
+    let named = spec.fields.iter().filter_map(|(name, field)| {
+        let read = field.read.as_ref()?;
+        Some(read.problems(&format!("fields.{name}.read"), roles))
+    });
+    named
+        .flatten()
+        .map(|line| format!("{path}: {line}"))
+        .collect()
+}
+
+/// The fields of `spec` that not all of `audience`, who open a page, may see.
+/// A reference is two: its column, and the row it points at.
+pub(crate) fn private(spec: &Spec, audience: &Access) -> Vec<Private> {
+    let mut out = Vec::new();
+    for (name, field) in &spec.fields {
+        let read = field.read.as_ref().filter(|read| !audience.is_within(read));
+        let Some(roles) = read.and_then(Access::rust) else {
+            continue;
+        };
+        let column = field.column(name);
+        if column != *name {
+            out.push(Private {
+                name: name.clone(),
+                roles: roles.clone(),
+            });
+        }
+        out.push(Private {
+            name: column,
+            roles,
+        });
+    }
+    out
+}
+
+/// The names of the `fields` that are `private`.
+pub(crate) fn unsent<'fields>(fields: &'fields [Input], private: &[Private]) -> Vec<&'fields str> {
+    fields
+        .iter()
+        .map(|one| one.name.as_str())
+        .filter(|name| private.iter().any(|field| field.name == *name))
+        .collect()
 }
 
 /// A line for each reference of `spec` whose rows fewer may read than may
@@ -704,12 +772,7 @@ pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option
 /// What the templates are given for the entity at `path`, one of `all`.
 fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     let relation = spec.owner.clone().unwrap_or_default();
-    let mut uses = vec![
-        "use laravel::model::{create, update};".to_owned(),
-        "use laravel::pagination::Paginator;".to_owned(),
-        "use laravel::validation::invalid;".to_owned(),
-        "use serde::Serialize;".to_owned(),
-    ];
+    let mut uses = USES.map(str::to_owned).to_vec();
     let within = module::of(path).is_some();
     let mut models = vec![spec.name.clone()];
     if !within {
@@ -717,7 +780,14 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     }
     let mut fields = Vec::new();
     let mut references = Vec::new();
-    let list = spec.list.clone().unwrap_or_default().half(spec, all)?;
+    let readers = spec.readers();
+    let mut list = spec
+        .list
+        .clone()
+        .unwrap_or_default()
+        .half(spec, all, readers)?;
+    // Its other pages show the fields its list does not.
+    list.private = private(spec, readers);
     let posted = spec.fields.iter().filter(|(name, _)| *name != relation);
     for (name, field) in posted {
         // What no form posts and no row of the list has is the model's alone.
@@ -740,7 +810,12 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     for (at, field) in fields.iter_mut().enumerate() {
         field.list = columns.contains(&at);
     }
+    list.private_text = rules::union("Private", &unsent(&fields, &list.private));
     uses.extend(list.uses());
+    let has_json = uses.iter().any(|line| line == JSON);
+    if !list.private.is_empty() && !has_json {
+        uses.push("use serde_json::Value;".to_owned());
+    }
     models.extend(list.models());
     let named = |of: fn(&Shared) -> &Access| spec.access.as_ref().and_then(|one| of(one).rust());
     let [reads, writes, deletes] = [
@@ -751,8 +826,6 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     uses.sort();
     uses.dedup();
     models.extend(references.iter().map(|reference| reference.model.clone()));
-    models.sort();
-    models.dedup();
     let file = spec.file();
     let lower = file.replace('_', " ");
     let lower_list = spec.table.replace('_', " ");
@@ -778,10 +851,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         relation,
         uses,
         module: within,
-        models: match models.as_slice() {
-            [model] => model.clone(),
-            models => format!("{{{}}}", models.join(", ")),
-        },
+        models: braced(models),
         list,
         asked: "Search",
         props: "IndexProps",
@@ -797,10 +867,31 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
             .cloned()
             .collect(),
         needs: Needs::of(&spec.fields),
+        kept: kept(spec),
         references,
         table: spec.table.clone(),
         file,
     })
+}
+
+/// `models`, each once, as a `use` line names them.
+fn braced(mut models: Vec<String>) -> String {
+    models.sort();
+    models.dedup();
+    match models.as_slice() {
+        [model] => model.clone(),
+        models => format!("{{{}}}", models.join(", ")),
+    }
+}
+
+/// The columns of `spec` a form posts that not all who may write a row may
+/// see.
+fn kept(spec: &Spec) -> Vec<String> {
+    spec.fields
+        .iter()
+        .filter(|(_, field)| field.is_posted() && spec.is_written_unseen(field))
+        .map(|(name, field)| field.column(name))
+        .collect()
 }
 
 /// What the form says for each unique index of `spec`, whose owner is the

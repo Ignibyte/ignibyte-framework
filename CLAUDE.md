@@ -239,6 +239,16 @@ directory, or on `--root <dir>`.
   crud's routes are held to the roles by `only`, before a body is read. Who may
   write may read. A list, and a reference's names, are shown to no one who may not
   read the rows: the recipes refuse the spec. A module has no `[access]`.
+- A field of an entity with an `[access]` may have `read`, the roles that see it
+  (`--field "cost:decimal:10,2:optional:read(admin)"`); one without is seen by whoever
+  reads the row, and nothing is generated for it. `role::core::sees` decides, and Kani
+  proves it. The server sends no key of such a field to anyone else (a row's, a
+  filter's, a total's), ignores their filter and order by it, and keeps what it was
+  when they post it. The library draws the fields it was sent. A search and the first
+  order never use one, and one that a writer may not see is `optional` and in no
+  unique index. A `make:list` page that shows one is given the user: when a field gets
+  its `read` later, the handler, a seam, passes `&user` to `index`. After code passes,
+  `wf status` names the fields everyone sees.
 - `ignibyte make:crud <Entity>` writes the entity's crud.
   The handlers (`src/http/handlers/<table>.rs`) and the specs of the four
   pages (`pages/<table>/`) are seams, written once. The inputs,

@@ -70,6 +70,11 @@ function Header({ field, sorts, order }: { field: FieldSpec; sorts: boolean; ord
     );
 }
 
+/** Those of `fields` that `held` has a key of, or the two ends of: the server sends no key of a field its visitor may not see. */
+function sentIn(held: object, fields: readonly FieldSpec[]): readonly FieldSpec[] {
+    return fields.filter((field) => field.name in held || `${field.name}_from` in held);
+}
+
 /**
  * A list of rows: what it is searched for and narrowed by, a table whose first column
  * links to each row's page, the totals, and the way to the other pages.
@@ -89,13 +94,17 @@ function ListView({
     sums = {},
     empty,
 }: Props) {
-    const columns = fields.filter((field) => field.list);
+    const [first] = rows.data;
+    const listed = fields.filter((field) => field.list);
+    const columns = first === undefined ? listed : sentIn(first, listed);
+    const narrowing = sentIn(values, filters);
+    const added = sentIn(sums, totals);
     const filtered = Object.values(values).some((value) => value !== null);
 
     return (
         <div data-slot="list-view" className="grid gap-4">
-            {search === null && filters.length === 0 ? null : (
-                <ListForm path={path} search={search} filters={filters} values={values} options={options} />
+            {search === null && narrowing.length === 0 ? null : (
+                <ListForm path={path} search={search} filters={narrowing} values={values} options={options} />
             )}
             <p role="status" className="sr-only">
                 {rows.total === 1 ? '1 row' : `${rows.total} rows`}
@@ -135,9 +144,9 @@ function ListView({
                     </TableBody>
                 </Table>
             )}
-            {totals.length === 0 ? null : (
+            {added.length === 0 ? null : (
                 <dl data-slot="list-totals" className="flex flex-wrap justify-end gap-x-6 gap-y-1 text-sm">
-                    {totals.map((field) => (
+                    {added.map((field) => (
                         <div key={field.name} className="flex gap-2">
                             <dt className="text-muted-foreground">{field.label}</dt>
                             <dd className="font-medium tabular-nums">

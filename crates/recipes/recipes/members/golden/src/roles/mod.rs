@@ -65,6 +65,13 @@ pub fn may(named: &[Role], user: &User) -> bool {
     core::allows(named, Role::of(user))
 }
 
+/// Whether `user` may see the field `name` of a row, where `private` has each
+/// field that is for some roles alone.
+#[must_use]
+pub fn sees(private: &[(&str, &[Role])], user: &User, name: &str) -> bool {
+    core::sees(private, Role::of(user), name)
+}
+
 /// Answers 403 to whoever may not do what is for the roles `named`, before
 /// the request's body is read. It stands behind `Authenticate`.
 #[middleware]

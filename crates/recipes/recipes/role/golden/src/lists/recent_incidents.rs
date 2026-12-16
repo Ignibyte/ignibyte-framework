@@ -4,6 +4,7 @@
 //! The generated half of the `RecentIncidents` list: what its query string may
 //! hold, what its page is given, and its query of all the rows.
 
+use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -66,8 +67,13 @@ pub struct Row {
     pub id: u64,
     pub title: String,
     pub notice_id: Option<u64>,
+    pub cost: Option<Decimal>,
+    pub cause_id: Option<u64>,
+    pub insurer: Option<String>,
     /// The name of the row `notice_id` points at.
     pub notice: Value,
+    /// The name of the row `cause_id` points at.
+    pub cause: Value,
 }
 
 impl From<Incident> for Row {
@@ -76,7 +82,11 @@ impl From<Incident> for Row {
             id: row.id,
             title: row.title,
             notice_id: row.notice_id,
+            cost: row.cost,
+            cause_id: row.cause_id,
+            insurer: row.insurer,
             notice: json!(row.notice.as_ref().map(|named| json!({ "title": named.title }))),
+            cause: json!(row.cause.as_ref().map(|named| json!({ "title": named.title }))),
         }
     }
 }
@@ -91,7 +101,7 @@ pub async fn index(asked: Asked) -> laravel::Result<Props> {
     let mut query = Incident::query();
     let term = asked.search.unwrap_or_default().replace('\0', "");
     if !term.is_empty() {
-        query = query.filter(Incident::title.contains(&term));
+        query = query.filter(Incident::title.contains(&term) | Incident::insurer.contains(&term));
     }
     let filters = Filters {};
     let order = SortedBy {
@@ -102,7 +112,7 @@ pub async fn index(asked: Asked) -> laravel::Result<Props> {
     let sorted = query
         .order_by(Incident::created_at.desc())
         .order_by(Incident::id.desc());
-    let sorted = sorted.with(Incident::notice);
+    let sorted = sorted.with(Incident::notice).with(Incident::cause);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;

@@ -555,7 +555,8 @@ fn need(
         if spec.owner.as_ref() == Some(name) {
             continue;
         }
-        if !field.is_posted() {
+        // Whoever makes the row may be one who does not see the field.
+        if !field.is_posted() || (spec.is_written_unseen(field) && field.example.is_none()) {
             continue;
         }
         if field.ty == Type::Reference {

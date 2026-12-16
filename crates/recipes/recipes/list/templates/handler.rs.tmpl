@@ -2,18 +2,18 @@
 //! make:list` wrote it once and never rewrites it. The page's route is
 //! generated from `{{ spec }}`.
 
-{% if list.owned %}
+{% if list.owned or list.private %}
 use laravel::auth::Authenticated;
 {% endif %}
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
 use crate::lists::{{ file }}::{self, Asked};
-{% if list.owned %}
+{% if list.owned or list.private %}
 use crate::models::User;
 {% endif %}
 
 /// The page, with the rows the query string asks for.
-pub async fn show({% if list.owned %}user: Authenticated<User>, {% endif %}Query(asked): Query<Asked>) -> laravel::Result<Page> {
-    Ok(inertia::render("{{ name }}", {{ file }}::index({% if list.owned %}&user, {% endif %}asked).await?))
+pub async fn show({% if list.owned or list.private %}user: Authenticated<User>, {% endif %}Query(asked): Query<Asked>) -> laravel::Result<Page> {
+    Ok(inertia::render("{{ name }}", {{ file }}::index({% if list.owned or list.private %}&user, {% endif %}asked).await?))
 }

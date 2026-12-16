@@ -24,6 +24,30 @@ export const fields = [
         relation: 'notice',
         shows: 'title',
     },
+    {
+        name: 'cost',
+        label: 'Cost',
+        type: 'decimal',
+        required: false,
+        list: true,
+    },
+    {
+        name: 'cause_id',
+        label: 'Cause',
+        type: 'reference',
+        required: false,
+        list: true,
+        relation: 'cause',
+        shows: 'title',
+    },
+    {
+        name: 'insurer',
+        label: 'Insurer',
+        type: 'string',
+        required: false,
+        list: true,
+        max: 60,
+    },
 ] as const satisfies readonly FieldSpec[];
 
 /** The fields the list may be narrowed by; a number or a date from one value to another. */

@@ -1,0 +1,9 @@
+--- a/crates/recipes/recipes/role/templates/core.rs
++++ b/crates/recipes/recipes/role/templates/core.rs
+@@ -18,5 +18,5 @@
+     private
+         .iter()
+         .filter(|(field, _)| *field == name)
+-        .all(|(_, named)| allows(named, role))
++        .any(|(_, named)| allows(named, role))
+ }

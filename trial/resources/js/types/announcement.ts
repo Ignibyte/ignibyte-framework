@@ -6,6 +6,7 @@ export interface Announcement {
     title: string;
     body: string | null;
     urgent: boolean;
+    cost: string | null;
     created_at: string;
     updated_at: string;
 }

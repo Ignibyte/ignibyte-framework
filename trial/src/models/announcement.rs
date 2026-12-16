@@ -2,6 +2,7 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 use laravel::model::model;
+use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 
 /// What everyone on the team must know.
@@ -12,6 +13,7 @@ pub struct Announcement {
     pub body: Option<String>,
     #[default]
     pub urgent: bool,
+    pub cost: Option<Decimal>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

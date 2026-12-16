@@ -135,6 +135,9 @@ pub(crate) struct Field {
     pub(crate) check: Option<String>,
     /// Who sets it, when no form does.
     pub(crate) set_by: Option<Setter>,
+    /// Who may see it, of those who may read the row; all of them when left
+    /// out.
+    pub(crate) read: Option<Access>,
     /// The numbers the database gives it.
     pub(crate) counter: Option<Counter>,
     /// A `decimal`'s digits.
@@ -311,6 +314,7 @@ impl Field {
             lower: false,
             check: None,
             set_by: None,
+            read: None,
             counter: None,
             precision: None,
             scale: None,
@@ -334,6 +338,7 @@ impl Field {
             lower: false,
             check: None,
             set_by: None,
+            read: None,
             counter: field.counter.clone().map(|counter| Counter {
                 by: None,
                 ..counter
@@ -510,6 +515,10 @@ impl Spec {
         if let Some(shared) = &self.access {
             out.extend(shared.problems(self.owner.as_deref()));
         }
+        for (name, field) in &self.fields {
+            let problems = field.read.iter().flat_map(|read| self.unseen(name, read));
+            out.extend(problems.map(|problem| format!("field `{name}` {problem}")));
+        }
         for (nth, index) in self.indexes.iter().enumerate() {
             let named = index.fields.join(", ");
             if index.fields.is_empty() {
@@ -534,6 +543,66 @@ impl Spec {
                 .iter()
                 .filter(|field| self.field(field).is_none() && !IMPLIED.contains(&field.as_str()));
             out.extend(unknown.map(|field| format!("an index names `{field}`, which is no field")));
+        }
+        out
+    }
+
+    /// Who may read a row: any signed-in user, when its spec does not say.
+    pub(crate) fn readers(&self) -> &Access {
+        self.access
+            .as_ref()
+            .map_or(&Access::User, |shared| &shared.read)
+    }
+
+    /// Whether someone may write a row and not see the field `field` of it.
+    pub(crate) fn is_written_unseen(&self, field: &Field) -> bool {
+        let writers = self.access.as_ref().map(|shared| &shared.write);
+        field
+            .read
+            .as_ref()
+            .zip(writers)
+            .is_some_and(|(read, writers)| !writers.is_within(read))
+    }
+
+    /// Why the field `name` cannot be for `read` alone, each to follow
+    /// ``field `<name>` ``.
+    fn unseen(&self, name: &str, read: &Access) -> Vec<String> {
+        let Some(shared) = &self.access else {
+            return vec![
+                "says who may `read` it, which is for an entity with an `[access]`: other rows \
+                 are each seen by their owner alone"
+                    .to_owned(),
+            ];
+        };
+        let mut out = Vec::new();
+        if !read.is_within(&shared.read) {
+            out.push(format!(
+                "has `read = {read}`, and `access.read` is {}: who may not read a row sees no \
+                 field of it",
+                shared.read
+            ));
+        }
+        let Some(field) = self
+            .field(name)
+            .filter(|field| field.is_posted() && self.is_written_unseen(field))
+        else {
+            return out;
+        };
+        if !field.optional {
+            out.push(format!(
+                "has `read = {read}` and is required, and `access.write` is {}: who may not see it \
+                 could make no row; let it be `optional`, or let no one write a row who may not \
+                 see all of it",
+                shared.write
+            ));
+        }
+        let is_unique = |index: &&Index| index.unique && index.fields.iter().any(|one| one == name);
+        if self.indexes.iter().any(|index| is_unique(&index)) {
+            out.push(format!(
+                "has `read = {read}` and is in a unique index, and `access.write` is {}: the \
+                 refusal of a row would tell who may not see it what another row has",
+                shared.write
+            ));
         }
         out
     }
@@ -932,6 +1001,7 @@ pub(crate) fn fields_text(fields: &[(String, Field)]) -> String {
         if field.set_by.is_some() {
             parts.push("set_by = \"app\"".to_owned());
         }
+        parts.extend(field.read.as_ref().map(|read| format!("read = {read}")));
         if let Some(counter) = &field.counter {
             parts.push(format!("counter = {}", counter.text()));
         }

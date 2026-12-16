@@ -1,10 +1,11 @@
+{% set hidden = list.private | map(attribute="name") | list %}
     rows: Paginated<Row>;
     search: string | null;
 {% if list.filters %}
     filters: {
 {% for filter in list.filters %}
 {% for part in filter.parts %}
-        {{ part.name }}: {{ list.model }}['{{ filter.name }}'] | null;
+        {{ part.name }}{% if filter.name in hidden %}?{% endif %}: {{ list.model }}['{{ filter.name }}'] | null;
 {% endfor %}
 {% endfor %}
     };
@@ -19,7 +20,7 @@
         count: number;
 {% endif %}
 {% for sum in list.sums %}
-        {{ sum.name }}: {{ 'number' if sum.summed == 'i64' else 'string' }} | null;
+        {{ sum.name }}{% if sum.name in hidden %}?{% endif %}: {{ 'number' if sum.summed == 'i64' else 'string' }} | null;
 {% endfor %}
     };
 {% else %}

@@ -138,7 +138,7 @@
 {"kind":"page","component":"tasks/Edit","path":"resources/js/pages/tasks/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
 {"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
 {"kind":"page","component":"tasks/Show","path":"resources/js/pages/tasks/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
-{"kind":"entity","name":"Announcement","about":"What everyone on the team must know.","table":"announcements","fields":["title: string","body: text","urgent: bool"],"path":"entities/announcement.entity.toml"}
+{"kind":"entity","name":"Announcement","about":"What everyone on the team must know.","table":"announcements","fields":["title: string","body: text","urgent: bool","cost: decimal, seen by [\"admin\"]"],"path":"entities/announcement.entity.toml"}
 {"kind":"entity","name":"Note","about":"A note a user keeps.","table":"notes","fields":["title: string","body: text","owner: reference to User"],"path":"entities/note.entity.toml"}
 {"kind":"entity","name":"Parcel","about":"A parcel on its way to somebody.","table":"parcels","fields":["number: string","ticket: bigint","barcode: string","email: string","year: int","weight: decimal","state: enum","sent_at: datetime","owner: reference to User"],"path":"entities/parcel.entity.toml"}
 {"kind":"entity","name":"Sample","about":"One field of every type.","table":"samples","fields":["label: string","notes: text","quantity: int","total_cents: bigint","amount: decimal","active: bool","due: date","sent_at: datetime","status: enum","note: reference to Note","data: json"],"path":"entities/sample.entity.toml"}
