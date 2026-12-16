@@ -645,7 +645,10 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
     let list = list::Arguments {
         entity: given.one("entity"),
         columns: given.many("column"),
+        search: given.many("search"),
         filters: given.many("filter"),
+        sort: given.many("sort"),
+        totals: given.many("total"),
         order: given.one("order"),
         per_page: given.one("per-page"),
     };

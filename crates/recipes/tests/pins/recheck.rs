@@ -445,7 +445,7 @@ fn a_list_for_everyone_shows_no_owner_s_rows() -> Result<(), String> {
             "--column",
             "task",
         ],
-        &["the column `task` is a `Task`, whose rows are their owners'"],
+        &["the column or filter `task` is a `Task`, whose rows are their owners'"],
     )
 }
 

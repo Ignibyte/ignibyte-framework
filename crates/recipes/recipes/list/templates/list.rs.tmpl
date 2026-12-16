@@ -2,7 +2,7 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 //! The generated half of the `{{ name }}` list: what its query string may
-//! hold, what its page is given, and its query of {% if owner %}one user's{% else %}all the{% endif %} rows.
+//! hold, what its page is given, and its query of {% if list.owned %}one user's{% else %}all the{% endif %} rows.
 
 {% for line in uses %}
 {{ line }}
@@ -10,102 +10,6 @@
 
 use crate::models::{{ models }};
 
-/// The rows on one page of the list.
-pub const PER_PAGE: u64 = {{ per_page }};
+{% include "half.rs.tmpl" %}
 
-/// What the list is asked for, from the query string. A value that is none
-/// of a filter's is ignored.
-#[laravel::query]
-pub struct Asked {
-    pub search: Option<String>,
-{% for filter in filters %}
-    pub {{ filter.name }}: Option<{{ filter.rust }}>,
-{% endfor %}
-}
-
-/// What each filter is set to.
-#[derive(Serialize)]
-pub struct Filters {
-{% for filter in filters %}
-    pub {{ filter.name }}: Option<{{ filter.rust }}>,
-{% endfor %}
-}
-
-/// One row of the list: its id and its columns. A field that is no column
-/// is not sent.
-#[derive(Serialize)]
-pub struct Row {
-    pub id: u64,
-{% for field in columns %}
-    pub {{ field.name }}: {{ field.held }},
-{% endfor %}
-{% for reference in references %}
-    /// The name of the row `{{ reference.column }}` points at.
-    pub {{ reference.relation }}: Value,
-{% endfor %}
-}
-
-impl From<{{ model }}> for Row {
-    fn from(row: {{ model }}) -> Self {
-        Self {
-            id: row.id,
-{% for field in columns %}
-            {{ field.name }}: row.{{ field.name }},
-{% endfor %}
-{% for reference in references %}
-            {{ reference.relation }}: {{ reference.named }},
-{% endfor %}
-        }
-    }
-}
-
-/// What the page is given.
-#[derive(Serialize)]
-pub struct Props {
-    /// One page of the rows.
-    pub rows: Paginator<Row>,
-    /// What the list was searched for; none when no field can be searched.
-    pub search: Option<String>,
-    /// What it was narrowed by.
-    pub filters: Filters,
-}
-
-/// One page of {% if owner %}`user`'s{% else %}the{% endif %} rows, and only those `asked` for.
-///
-/// # Errors
-///
-/// When the database cannot be read.
-pub async fn index({% if owner %}user: &User, {% endif %}{% if not searched and not filters %}_{% endif %}asked: Asked) -> laravel::Result<Props> {
-    let {% if searched or filters %}mut {% endif %}query = {{ model }}::query(){% if owner %}.filter({{ model }}::{{ owner }}.eq(user.id)){% endif %};
-{% if searched %}
-    let term = asked.search.unwrap_or_default().replace('\0', "");
-    if !term.is_empty() {
-        query = query.filter({{ searched }});
-    }
-{% endif %}
-{% for filter in filters %}
-    if let Some(value) = asked.{{ filter.name }} {
-        query = query.filter({{ model }}::{{ filter.name }}.eq(value));
-    }
-{% endfor %}
-    let rows = query
-{% for reference in references %}
-        .with({{ model }}::{{ reference.relation }})
-{% endfor %}
-        .order_by({{ model }}::{{ by }}.{{ direction }}())
-        .order_by({{ model }}::id.{{ direction }}())
-        .paginate(PER_PAGE)
-        .await?
-        .with_query_string()
-        .map(Row::from);
-
-    Ok(Props {
-        rows,
-        search: {% if searched %}Some(term){% else %}None{% endif %},
-        filters: Filters {
-{% for filter in filters %}
-            {{ filter.name }}: asked.{{ filter.name }},
-{% endfor %}
-        },
-    })
-}
+{% include "index.rs.tmpl" %}

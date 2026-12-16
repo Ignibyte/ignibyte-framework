@@ -73,9 +73,9 @@ cd "$home/shop"
 "$ignibyte" make:page Help
 # A list with no crud behind it, one with no text to search, a form with no
 # entity, and a component and a layout of the app's own.
-"$ignibyte" make:list Categories --entity Category --order name --path /all-categories
-"$ignibyte" make:list Unpaid --entity Invoice --column number --column total --filter paid
-"$ignibyte" make:list Upcoming --entity Reminder --order at
+"$ignibyte" make:list Categories --entity Category --filter name --sort name --total count --order name --path /all-categories
+"$ignibyte" make:list Unpaid --entity Invoice --column number --column total --filter paid --filter total --total sum:total
+"$ignibyte" make:list Upcoming --entity Reminder --filter invoice --filter category --sort at --order at
 "$ignibyte" make:form Contact --access anyone \
     --field subject:enum:sales,support --field message:text --field budget:decimal:8,2:optional
 "$ignibyte" make:form Pause --field until:date
@@ -114,9 +114,30 @@ rm entities/news.entity.toml.bak
 "$ignibyte" make:check PostCode --about "A post code of the country."
 "$ignibyte" make:entity Delivery --field "number:string:30:counter(D-,4)" --field "turn:int:counter" \
     --field "email:string:120:lower" --field "year:int:max(this_year)" --field "weight:decimal:6,2:min(5)" \
-    --field sent_at:datetime:app:optional \
+    --field sent_at:datetime:app:optional --field place:string:40:optional --field booked:bigint:optional \
     --field owner:reference:User --owner owner --at 2026_01_01_000500
 "$ignibyte" make:crud Delivery
+# The entity's own list: what is searched, a filter and a sum of each kind,
+# and a list of everybody's rows with nothing to search.
+cat >>entities/delivery.entity.toml <<'TOML'
+
+[list]
+columns = ["number", "place", "year", "weight", "booked", "email", "sent_at", "turn"]
+search = ["number", "place"]
+filters = ["place", "weight", "booked", "turn"]
+sort = ["number", "place", "year", "weight", "booked", "email", "sent_at", "turn"]
+totals = ["sum:weight", "sum:booked", "sum:turn"]
+order = "weight:desc"
+per_page = 15
+TOML
+cat >>entities/coupon.entity.toml <<'TOML'
+
+[list]
+search = []
+filters = ["source"]
+sort = ["code"]
+TOML
+"$ignibyte" regenerate --at 2026_01_01_000600
 "$ignibyte" make:form Arrival --field "post_code:string:10:check(PostCode)" --field "year:int:min(this_year-1)"
 cargo build --quiet
 "$ignibyte" surface

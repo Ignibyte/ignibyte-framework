@@ -11,6 +11,7 @@ use serde::Deserialize;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
+use crate::list::List;
 use crate::page;
 use crate::role::Access;
 use crate::rules;
@@ -45,6 +46,8 @@ pub(crate) struct Spec {
     /// Who may do what with its rows, when they are the business's and not
     /// each a user's.
     pub(crate) access: Option<Shared>,
+    /// The list of its crud, when it says more than its fields do.
+    pub(crate) list: Option<List>,
     /// The icon of its list's entry in the nav.
     pub(crate) icon: Option<String>,
     /// The group of the nav that entry stands in.
@@ -671,6 +674,9 @@ impl Spec {
                 index.unique
             );
         }
+        if let Some(list) = &self.list {
+            out.push_str(&list.text());
+        }
         out
     }
 
@@ -712,6 +718,7 @@ impl Spec {
             about: arguments.about.map(str::to_owned),
             owner: arguments.owner.map(str::to_owned),
             access: arguments.access.clone(),
+            list: None,
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
             example: None,

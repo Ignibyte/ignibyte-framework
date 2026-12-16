@@ -63,7 +63,8 @@
 {"kind":"component","name":"Allowed","about":"what is drawn only for a visitor who may use it","path":"resources/js/components/ui/allowed.tsx"}
 {"kind":"component","name":"EmptyState","about":"what a list shows when it has no row","path":"resources/js/components/ui/empty-state.tsx"}
 {"kind":"component","name":"Pager","about":"the way to a list's other pages","path":"resources/js/components/ui/pager.tsx"}
-{"kind":"component","name":"ListView","about":"a crud's list: search, the table and the pager","path":"resources/js/components/ui/list-view.tsx"}
+{"kind":"component","name":"ListForm","about":"what a list is searched for and narrowed by: the list alone is asked for, after a pause","path":"resources/js/components/ui/list-form.tsx"}
+{"kind":"component","name":"ListView","about":"a list: what it is searched for and narrowed by, the table with headers that sort it, the totals and the pager","path":"resources/js/components/ui/list-view.tsx"}
 {"kind":"component","name":"DetailView","about":"one row of a crud, and its edit and delete actions","path":"resources/js/components/ui/detail-view.tsx"}
 {"kind":"component","name":"FormView","about":"a crud's form: the summary, the controls, the version and the stale message","path":"resources/js/components/ui/form-view.tsx"}
 {"kind":"component","name":"SignInForm","about":"the email and password of a user, posted to `/sign-in`","path":"resources/js/components/ui/sign-in-form.tsx"}

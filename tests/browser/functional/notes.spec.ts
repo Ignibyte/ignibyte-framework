@@ -173,13 +173,10 @@ test('an id no row can have is not there, and a NUL in a search is no error', as
   await expect(page.getByRole('link', { name: 'Baking' }).first()).toBeVisible();
 });
 
-test('a page past the last says so, and leads to the first', async ({ page }) => {
+test('a page past the last is the last', async ({ page }) => {
   await signIn(page, ada);
   await createNote(page, 'Only one', 'Here');
   await page.goto('/notes?page=99');
-  const empty = page.locator('[data-slot="empty-state"]');
-  await expect(empty).toContainText('There is no page 99.');
-  await empty.getByRole('link', { name: 'Go to the first page' }).click();
   await expect(page.getByRole('link', { name: 'Only one' })).toBeVisible();
 });
 

@@ -5,9 +5,9 @@ id = "list"
 goal = "build"
 marks = ["handler", "input"]
 beside = ["handler", "input"]
-capability = "A list of an entity's rows on a page of its own, beside the entity's crud or with none: its columns, filters, order and page size are in the page's spec, its query is generated, and its handler and its React page are the app's"
+capability = "A list of an entity's rows on a page of its own, beside the entity's crud or with none: its columns, search, filters, headers that sort, totals, order and page size are in the page's spec, its query is generated, and its handler and its React page are the app's"
 command = "ignibyte make:list <Name>"
-about = "Make a page that lists an entity's rows: its spec, its handler and its React page, and from the spec its query"
+about = "Make a page that lists an entity's rows: its spec, its handler and its React page, and from the spec its query: what to search, filter, sort and sum"
 golden = "crates/recipes/recipes/list/golden"
 pin = "crates/recipes/tests/pins/list.rs::the_list_form_component_and_layout_recipes_match_their_golden"
 
@@ -31,8 +31,26 @@ value_name = "FIELD"
 [[argument]]
 id = "filter"
 form = "many"
-help = "An `enum` or `bool` field a visitor may narrow the list by, given once for each"
+help = "A field a visitor may narrow the list by, given once for each: an `enum`, a `bool`, a `string` (by the values the rows have), a `reference`, or a range of a number or a `date`"
 value_name = "FIELD"
+
+[[argument]]
+id = "search"
+form = "many"
+help = "A `string` or `text` field a search reads, given once for each; all of them if left out"
+value_name = "FIELD"
+
+[[argument]]
+id = "sort"
+form = "many"
+help = "A column whose header a visitor may sort the list by, given once for each"
+value_name = "FIELD"
+
+[[argument]]
+id = "total"
+form = "many"
+help = "What is said of every row that matches: `count`, or `sum:<field>` of a number, given once for each"
+value_name = "TOTAL"
 
 [[argument]]
 id = "order"
@@ -80,7 +98,7 @@ value_name = "WHO"
 id = "spec"
 path = "pages/{{ file }}.page.toml"
 kind = "seam"
-note = "the page's spec with its `[list]`: `entity`, `columns`, `filters`, `order` and `per_page`"
+note = "the page's spec with its `[list]`: `entity`, `columns`, `search`, `filters`, `sort`, `totals`, `order` and `per_page`"
 
 [[output]]
 id = "handler"
@@ -126,7 +144,7 @@ note = "the app declares the generated module"
 
 [[seam]]
 place = "pages/<file>.page.toml"
-edit = "the `[list]` table: a column, a filter, the order; `ignibyte regenerate` then rewrites the query and the field list, and no handler or page"
+edit = "the `[list]` table: a column, a filter, a total, the order; `ignibyte regenerate` then rewrites the query and the field list, and no handler or page"
 
 [[seam]]
 place = "src/http/handlers/<file>.rs"

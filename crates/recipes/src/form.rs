@@ -60,6 +60,7 @@ impl Form {
             about: None,
             owner: None,
             access: None,
+            list: None,
             icon: None,
             group: None,
             example: None,

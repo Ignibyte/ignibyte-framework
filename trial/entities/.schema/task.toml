@@ -21,3 +21,12 @@ owner = { type = "reference", to = "User", on_delete = "restrict" }
 [[index]]
 fields = ["owner", "created_at"]
 unique = false
+
+[list]
+columns = ["title", "priority", "budget", "done", "due", "status"]
+search = ["title", "details"]
+filters = ["status", "priority", "due"]
+sort = ["title", "priority", "due"]
+totals = ["count", "sum:budget"]
+order = "created_at:desc"
+per_page = 20

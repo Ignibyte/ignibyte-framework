@@ -4,6 +4,7 @@
 //! The generated half of the `OpenTasks` list: what its query string may
 //! hold, what its page is given, and its query of one user's rows.
 
+use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::time::civil::Date;
 use serde::Serialize;
@@ -13,13 +14,17 @@ use crate::models::{Task, TaskStatus, User};
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = 5;
 
-/// What the list is asked for, from the query string. A value that is none
-/// of a filter's is ignored.
+/// What the list is asked for, from the query string. A value that cannot be
+/// read is as none.
 #[laravel::query]
 pub struct Asked {
     pub search: Option<String>,
     pub status: Option<TaskStatus>,
     pub done: Option<bool>,
+    pub priority_from: Option<i32>,
+    pub priority_to: Option<i32>,
+    pub sort: Option<String>,
+    pub order: Option<String>,
 }
 
 /// What each filter is set to.
@@ -27,6 +32,48 @@ pub struct Asked {
 pub struct Filters {
     pub status: Option<TaskStatus>,
     pub done: Option<bool>,
+    pub priority_from: Option<i32>,
+    pub priority_to: Option<i32>,
+}
+
+/// What the filters with no values of their own may be set to: the values the
+/// user's rows have, or the rows they refer to, each with its name.
+#[derive(Serialize)]
+pub struct Offered {}
+
+/// What the rows are ordered by.
+#[derive(Serialize)]
+pub struct SortedBy {
+    /// The column.
+    pub by: &'static str,
+    /// Whether the largest is first.
+    pub descending: bool,
+}
+
+/// What is said of every row that matches, on whichever page it is.
+#[derive(Serialize)]
+pub struct Totals {
+    /// How many there are.
+    pub count: u64,
+    /// The sum of each one's `budget`; none when none has one.
+    pub budget: Option<Decimal>,
+}
+
+/// What the page is given.
+#[derive(Serialize)]
+pub struct Props {
+    /// One page of the rows.
+    pub rows: Paginator<Row>,
+    /// What the list was searched for; none when no field can be searched.
+    pub search: Option<String>,
+    /// What it was narrowed by.
+    pub filters: Filters,
+    /// What it may be narrowed to.
+    pub options: Offered,
+    /// What it is ordered by.
+    pub order: SortedBy,
+    /// What is said of every row that matches.
+    pub totals: Totals,
 }
 
 /// One row of the list: its id and its columns. A field that is no column
@@ -50,18 +97,8 @@ impl From<Task> for Row {
     }
 }
 
-/// What the page is given.
-#[derive(Serialize)]
-pub struct Props {
-    /// One page of the rows.
-    pub rows: Paginator<Row>,
-    /// What the list was searched for; none when no field can be searched.
-    pub search: Option<String>,
-    /// What it was narrowed by.
-    pub filters: Filters,
-}
-
-/// One page of `user`'s rows, and only those `asked` for.
+/// One page of `user`'s rows, and only those `asked` for. A page past the
+/// last is the last.
 ///
 /// # Errors
 ///
@@ -70,28 +107,66 @@ pub async fn index(user: &User, asked: Asked) -> laravel::Result<Props> {
     let mut query = Task::query().filter(Task::owner_id.eq(user.id));
     let term = asked.search.unwrap_or_default().replace('\0', "");
     if !term.is_empty() {
-        query = query.filter(Task::title.contains(&term) | Task::details.contains(&term));
+        query = query.filter(Task::title.contains(&term));
     }
-    if let Some(value) = asked.status {
-        query = query.filter(Task::status.eq(value));
+    let filters = Filters {
+        status: asked.status,
+        done: asked.done,
+        priority_from: asked.priority_from,
+        priority_to: asked.priority_to,
+    };
+    if let Some(value) = &filters.status {
+        query = query.filter(Task::status.eq(*value));
     }
-    if let Some(value) = asked.done {
-        query = query.filter(Task::done.eq(value));
+    if let Some(value) = &filters.done {
+        query = query.filter(Task::done.eq(*value));
     }
-    let rows = query
-        .order_by(Task::due.asc())
-        .order_by(Task::id.asc())
-        .paginate(PER_PAGE)
-        .await?
-        .with_query_string()
-        .map(Row::from);
+    if let Some(value) = &filters.priority_from {
+        query = query.filter(Task::priority.ge(*value));
+    }
+    if let Some(value) = &filters.priority_to {
+        query = query.filter(Task::priority.le(*value));
+    }
+    let by = match asked.sort.as_deref() {
+        Some("title") => Some("title"),
+        Some("due") => Some("due"),
+        _ => None,
+    };
+    let order = SortedBy {
+        by: by.unwrap_or("due"),
+        descending: match by {
+            Some(_) => asked.order.as_deref() == Some("desc"),
+            None => false,
+        },
+    };
+    let ordered = match (order.by, order.descending) {
+        ("title", false) => Task::title.asc(),
+        ("title", true) => Task::title.desc(),
+        ("due", false) => Task::due.asc(),
+        ("due", true) => Task::due.desc(),
+        _ => Task::due.asc(),
+    };
+    // Rows that are alike keep their places from page to page.
+    let last = if order.descending {
+        Task::id.desc()
+    } else {
+        Task::id.asc()
+    };
+    let sorted = query.clone().order_by(ordered).order_by(last);
+    let mut rows = sorted.paginate(PER_PAGE).await?;
+    if rows.items().is_empty() && rows.total() > 0 {
+        rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
+    }
 
     Ok(Props {
-        rows,
-        search: Some(term),
-        filters: Filters {
-            status: asked.status,
-            done: asked.done,
+        totals: Totals {
+            count: rows.total(),
+            budget: query.sum(Task::budget).await?,
         },
+        rows: rows.with_query_string().map(Row::from),
+        search: Some(term),
+        filters,
+        options: Offered {},
+        order,
     })
 }

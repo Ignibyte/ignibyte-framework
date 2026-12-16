@@ -28,6 +28,18 @@ const LIST: &[&str] = &[
     "status",
     "--filter",
     "done",
+    "--filter",
+    "priority",
+    "--search",
+    "title",
+    "--sort",
+    "title",
+    "--sort",
+    "due",
+    "--total",
+    "count",
+    "--total",
+    "sum:budget",
     "--order",
     "due",
     "--per-page",
@@ -111,7 +123,13 @@ fn make_list_refuses_what_is_not_a_list() -> Result<(), String> {
             "--column",
             "nothing",
             "--filter",
-            "title",
+            "details",
+            "--search",
+            "due",
+            "--sort",
+            "budget",
+            "--total",
+            "sum:title",
             "--order",
             "details",
             "--per-page",
@@ -119,7 +137,10 @@ fn make_list_refuses_what_is_not_a_list() -> Result<(), String> {
         ]),
         &[
             "the column `nothing` is no field of `Task`",
-            "the filter `title` is a `string`",
+            "the filter `details` is a `text`",
+            "the searched field `due` is a `date`",
+            "the sort `budget` is no column",
+            "the total `title` is a `string`",
             "the order `details` is not one",
             "`per_page` is 0",
         ],
@@ -201,7 +222,7 @@ fn regenerate_carries_an_edit_of_a_list_and_a_form_to_the_generated_files_alone(
     support::edit(
         &app,
         "pages/open_tasks.page.toml",
-        "filters = [\"status\", \"done\"]",
+        "filters = [\"status\", \"done\", \"priority\"]",
         "filters = [\"status\"]",
     )?;
     support::edit(
@@ -228,4 +249,40 @@ fn regenerate_carries_an_edit_of_a_list_and_a_form_to_the_generated_files_alone(
     } else {
         Err(changed.join("\n"))
     }
+}
+
+#[test]
+fn an_entity_says_how_its_crud_lists_its_rows() -> Result<(), String> {
+    let app = support::scratch("list-own", &golden())?;
+    let spec = "entities/task.entity.toml";
+    let own = "[list]\ncolumns = [\"title\", \"budget\"]\nfilters = [\"budget\"]\nsort = [\"budget\"]\n\
+               totals = [\"sum:budget\"]\n\n[fields]\n";
+    support::edit(&app, spec, "[fields]\n", own)?;
+    let before = support::tree(&app)?;
+    support::done(&app, &["regenerate"])?;
+    let changed = support::differences(&before, &support::tree(&app)?);
+    // No column changed, so there is no migration and no seam is touched.
+    let expected = [
+        "entities/.schema/task.toml",
+        "resources/js/crud/task.ts",
+        "src/crud/task.rs",
+    ];
+    let named = |line: &String| expected.iter().any(|path| line.contains(path));
+    if changed.len() != expected.len() || !changed.iter().all(named) {
+        return Err(changed.join("\n"));
+    }
+    support::edit(
+        &app,
+        spec,
+        "filters = [\"budget\"]",
+        "filters = [\"nothing\"]\nentity = \"Note\"",
+    )?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &[
+            "the filter `nothing` is no field of `Task`",
+            "its `[list]` names an `entity`",
+        ],
+    )
 }

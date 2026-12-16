@@ -18,9 +18,6 @@ use crate::crud::database::{self, Choice, Choices};
 use crate::models::{Book, Loan};
 use crate::provider::Owner;
 
-/// The rows on one page of the list.
-pub const PER_PAGE: u64 = 20;
-
 /// What the create form posts.
 #[laravel::input(fills = Loan)]
 #[validate(authenticated)]
@@ -50,14 +47,67 @@ pub struct Edit {
     pub returned_at: Option<Timestamp>,
 }
 
-/// What the list is searched for, from the query string.
+/// The rows on one page of the list.
+pub const PER_PAGE: u64 = 20;
+
+/// What the list is asked for, from the query string. A value that cannot be
+/// read is as none.
 #[laravel::query]
 pub struct Search {
     pub search: Option<String>,
+    pub borrower: Option<String>,
+    pub book_id: Option<u64>,
+    pub sort: Option<String>,
+    pub order: Option<String>,
 }
 
-/// One row of the list: its id and its columns. A field the list does not
-/// show is not sent.
+/// What each filter is set to.
+#[derive(Serialize)]
+pub struct Filters {
+    pub borrower: Option<String>,
+    pub book_id: Option<u64>,
+}
+
+/// What the filters with no values of their own may be set to: the values the
+/// user's rows have, or the rows they refer to, each with its name.
+#[derive(Serialize)]
+pub struct Offered {
+    pub borrower: Vec<String>,
+    pub book_id: Vec<(u64, String)>,
+}
+
+/// What the rows are ordered by.
+#[derive(Serialize)]
+pub struct SortedBy {
+    /// The column.
+    pub by: &'static str,
+    /// Whether the largest is first.
+    pub descending: bool,
+}
+
+/// What is said of every row that matches, on whichever page it is.
+#[derive(Serialize)]
+pub struct Totals {}
+
+/// What the page is given.
+#[derive(Serialize)]
+pub struct IndexProps {
+    /// One page of the rows.
+    pub rows: Paginator<Row>,
+    /// What the list was searched for; none when no field can be searched.
+    pub search: Option<String>,
+    /// What it was narrowed by.
+    pub filters: Filters,
+    /// What it may be narrowed to.
+    pub options: Offered,
+    /// What it is ordered by.
+    pub order: SortedBy,
+    /// What is said of every row that matches.
+    pub totals: Totals,
+}
+
+/// One row of the list: its id and its columns. A field that is no column
+/// is not sent.
 #[derive(Serialize)]
 pub struct Row {
     pub id: u64,
@@ -80,15 +130,6 @@ impl From<Loan> for Row {
             book: json!({ "title": row.book.title }),
         }
     }
-}
-
-/// What `loans/Index` is given.
-#[derive(Serialize)]
-pub struct IndexProps {
-    /// One page of the user's rows.
-    pub rows: Paginator<Row>,
-    /// What the list was searched for; none when no field can be searched.
-    pub search: Option<String>,
 }
 
 /// What `loans/Show` is given.
@@ -125,30 +166,82 @@ pub fn path(row: &Loan) -> String {
     format!("/loans/{}", row.id)
 }
 
-/// One page of `user`'s rows, newest first, and only those holding
-/// `search` in a text field when one is given.
+/// One page of `user`'s rows, and only those `asked` for. A page past the
+/// last is the last.
 ///
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn index(user: &Owner, search: Search) -> laravel::Result<IndexProps> {
-    let term = core::term(search.search);
+pub async fn index(user: &Owner, asked: Search) -> laravel::Result<IndexProps> {
     let mut query = Loan::query().filter(Loan::owner_id.eq(user.id));
+    let term = core::term(asked.search);
     if !term.is_empty() {
         query = query.filter(Loan::borrower.contains(&term));
     }
-    let rows = query
-        .with(Loan::book)
-        .order_by(Loan::created_at.desc())
-        .order_by(Loan::id.desc())
-        .paginate(PER_PAGE)
-        .await?
-        .with_query_string()
-        .map(Row::from);
+    let filters = Filters {
+        borrower: asked.borrower.filter(|value| !value.contains('\0')),
+        book_id: asked.book_id.filter(|id| i64::try_from(*id).is_ok()),
+    };
+    if let Some(value) = &filters.borrower {
+        query = query.filter(Loan::borrower.eq(value.clone()));
+    }
+    if let Some(value) = &filters.book_id {
+        query = query.filter(Loan::book_id.eq(*value));
+    }
+    let by = match asked.sort.as_deref() {
+        Some("borrower") => Some("borrower"),
+        Some("due_at") => Some("due_at"),
+        _ => None,
+    };
+    let order = SortedBy {
+        by: by.unwrap_or("created_at"),
+        descending: match by {
+            Some(_) => asked.order.as_deref() == Some("desc"),
+            None => true,
+        },
+    };
+    let ordered = match (order.by, order.descending) {
+        ("borrower", false) => Loan::borrower.asc(),
+        ("borrower", true) => Loan::borrower.desc(),
+        ("due_at", false) => Loan::due_at.asc(),
+        ("due_at", true) => Loan::due_at.desc(),
+        _ => Loan::created_at.desc(),
+    };
+    // Rows that are alike keep their places from page to page.
+    let last = if order.descending {
+        Loan::id.desc()
+    } else {
+        Loan::id.asc()
+    };
+    let sorted = query.order_by(ordered).order_by(last);
+    let sorted = sorted.with(Loan::book);
+    let mut rows = sorted.paginate(PER_PAGE).await?;
+    if rows.items().is_empty() && rows.total() > 0 {
+        rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
+    }
 
     Ok(IndexProps {
-        rows,
+        totals: Totals {},
+        rows: rows.with_query_string().map(Row::from),
         search: Some(term),
+        filters,
+        options: Offered {
+            borrower: Loan::query()
+                .filter(Loan::owner_id.eq(user.id))
+                .distinct()
+                .order_by(Loan::borrower.asc())
+                .pluck(Loan::borrower)
+                .await?,
+            book_id: Book::query()
+                .filter(Book::owner_id.eq(user.id))
+                .order_by(Book::title.asc())
+                .order_by(Book::id.asc())
+                .select_column(Book::id)
+                .add_select(["title"])
+                .get()
+                .await?,
+        },
+        order,
     })
 }
 

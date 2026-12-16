@@ -16,8 +16,15 @@ text = "{labels.create}"
 component = "ListView"
 
 [regions.main.props]
-fields = { from = "fields" }
+fields = { from = "columns" }
 rows = { from = "rows" }
 path = { from = "path" }
 search = { from = "search" }
+filters = { from = "filters" }
+values = { from = "values" }
+options = { from = "options" }
+sorts = { from = "sorts" }
+order = { from = "order" }
+totals = { from = "totals" }
+sums = { from = "sums" }
 empty = { from = "labels.empty" }

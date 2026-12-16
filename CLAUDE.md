@@ -270,7 +270,8 @@ directory, or on `--root <dir>`.
   draft comes out unlike, the fault is in a rule or a library part: fix that,
   never the tolerance, and keep the draft in `crates/vibe/golden/`.
 - `ignibyte make:list <Name> --entity <Entity> [--column <field>]…
-  [--filter <field>]… [--order <field>[:desc]] [--per-page <n>]` writes a
+  [--search <field>]… [--filter <field>]… [--sort <field>]…
+  [--total count|sum:<field>]… [--order <field>[:desc]] [--per-page <n>]` writes a
   page that lists an entity's rows: the user's own, or all of them when the
   entity has no owner. `ignibyte make:form <Name> --field …` writes a page
   with a form of its own fields. Both take `make:page`'s options. Each is a
@@ -278,6 +279,14 @@ directory, or on `--root <dir>`.
   regenerate. `src/lists/`, `src/forms/`, `resources/js/lists/` and
   `resources/js/forms/` are generated; the handler (a form's is `submit`)
   is a seam. A list takes no module's entity.
+- An entity's own `[list]`, in its spec with no `entity`, is its crud's list: the same
+  table, and no column changes with it. Both are `crates/recipes/src/list.rs`
+  (`List`, what a spec says; `Half`, what a template is given) and the four
+  templates of `recipes/list/` that the crud's include: `half.rs.tmpl`,
+  `index.rs.tmpl`, `half.ts.tmpl`, `props.ts.tmpl`. Change a list there, once. The
+  browser's side is the shell's `list-form.tsx` and `list-view.tsx`; they ask for
+  the six list props alone (`LIST`), so a seam's own prop is not asked for again
+  as a visitor types. A page past the last is the last.
 - `ignibyte make:component <Name> --about <text>` writes a component of the
   app's own in `resources/js/components/app/`, and `ignibyte make:layout
   <Name> --about <text> --region <name>[:optional]…` a layout in

@@ -127,6 +127,30 @@ the base look. The recipes' pages stand on those files in both, so
 `ignibyte check` is red when a component, one of its props or a region of the
 layout that a page needs is gone.
 
+### What a list does
+
+An entity's spec may say how its crud lists its rows, and a page of `make:list`
+has the same table in its own spec, with the `entity` it lists:
+
+```toml
+[list]
+columns = ["number", "make", "price", "status"]
+search = ["number", "make"]                  # every string and text when left out
+filters = ["make", "status", "price"]        # see below
+sort = ["number", "price"]                   # columns whose headers sort the list
+totals = ["count", "sum:price"]              # of every row that matches
+order = "created_at:desc"
+per_page = 15
+```
+
+A filter is a choice for an `enum`, a `bool`, a `string` (the values the visitor's
+rows have) or a `reference` (the rows they may see, by name), and the two ends of a
+range for a number or a `date`. The list alone is asked for, 300 ms after the last
+key or as soon as a choice is made. All of it is in the address, so a list can be
+sent to somebody and Back leaves a search. A value in the address that cannot be
+read is as if it were not there. Editing the table changes no column: run
+`ignibyte regenerate`.
+
 ### What the product is for
 
 An app says what it does in `product/`, in TOML, through three recipes:

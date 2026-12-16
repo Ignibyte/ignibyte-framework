@@ -48,6 +48,12 @@ export type Choice = { value: number; label: string };
 /** What each reference of a form may be set to, by its field's name. */
 export type Choices = Readonly<Record<string, readonly Choice[]>>;
 
+/** What a list is ordered by. */
+export type SortedBy = { by: string; descending: boolean };
+
+/** What a list's filters may be set to, by name: the values of a `string`, or a row's id and its name. */
+export type Offered = Readonly<Record<string, readonly (string | readonly [number, string])[]>>;
+
 /** What every row of a crud has. */
 export type Row = { id: number };
 

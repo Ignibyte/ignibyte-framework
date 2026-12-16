@@ -362,12 +362,20 @@ look = true
 note = "the way to a list's other pages"
 
 [[output]]
+id = "list-form"
+path = "resources/js/components/ui/list-form.tsx"
+template = "list-form.tsx"
+kind = "generated"
+look = true
+note = "what a list is searched for and narrowed by: the list alone is asked for, after a pause"
+
+[[output]]
 id = "list-view"
 path = "resources/js/components/ui/list-view.tsx"
 template = "list-view.tsx"
 kind = "generated"
 look = true
-note = "a crud's list: search, the table and the pager"
+note = "a list: what it is searched for and narrowed by, the table with headers that sort it, the totals and the pager"
 
 [[output]]
 id = "detail-view"

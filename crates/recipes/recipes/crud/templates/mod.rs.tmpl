@@ -73,7 +73,7 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 pub fn nav() -> Value {
     json!([
 {% for crud in cruds %}
-        { "label": "{{ crud.list }}", "href": "/{{ crud.table }}"{% if crud.icon %}, "icon": "{{ crud.icon }}"{% endif %}{% if crud.group %}, "group": "{{ crud.group }}"{% endif %}{% if crud.links %}, "roles": {{ crud.links }}{% endif %} },
+        { "label": "{{ crud.heading }}", "href": "/{{ crud.table }}"{% if crud.icon %}, "icon": "{{ crud.icon }}"{% endif %}{% if crud.group %}, "group": "{{ crud.group }}"{% endif %}{% if crud.links %}, "roles": {{ crud.links }}{% endif %} },
 {% endfor %}
     ])
 }

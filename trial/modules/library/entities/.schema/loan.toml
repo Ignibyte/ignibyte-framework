@@ -21,3 +21,10 @@ unique = false
 [[index]]
 fields = ["book"]
 unique = false
+
+[list]
+columns = ["borrower", "book", "due_at", "returned_at"]
+filters = ["borrower", "book"]
+sort = ["borrower", "due_at"]
+order = "created_at:desc"
+per_page = 20

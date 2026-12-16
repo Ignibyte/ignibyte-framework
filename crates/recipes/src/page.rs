@@ -266,7 +266,8 @@ impl Spec {
             (Some(_), _) => Block::new(
                 "ListView",
                 given(&[
-                    "fields", "rows", "path", "item", "search", "filters", "values", "empty",
+                    "fields", "rows", "path", "item", "search", "filters", "values", "options",
+                    "sorts", "order", "totals", "sums", "empty",
                 ]),
             ),
             (None, Some(_)) => Block::new(
@@ -295,7 +296,9 @@ impl Spec {
             (Some(_), _) => Scope {
                 half: Some((
                     format!("@/lists/{file}"),
-                    vec!["empty", "fields", "filters", "item", "path"],
+                    vec![
+                        "empty", "fields", "filters", "item", "path", "sorts", "totals",
+                    ],
                 )),
                 props: Some((
                     "Props",
@@ -303,6 +306,9 @@ impl Spec {
                         ("rows", "rows"),
                         ("search", "search"),
                         ("filters", "values"),
+                        ("options", "options"),
+                        ("order", "order"),
+                        ("totals", "sums"),
                     ],
                 )),
                 ..Scope::default()

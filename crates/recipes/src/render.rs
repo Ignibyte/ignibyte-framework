@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use minijinja::{Environment, UndefinedBehavior};
 use serde::Serialize;
 
+use crate::catalog;
 use crate::catalog::Recipe;
 use crate::error::Error;
 
@@ -36,6 +37,12 @@ pub(crate) fn template(
     environment
         .add_template(name, text)
         .map_err(|error| fault(&error))?;
+    // What a page's list and a crud's are both written with.
+    for (part, text) in catalog::parts()? {
+        environment
+            .add_template(part, text)
+            .map_err(|error| fault(&error))?;
+    }
     let template = environment
         .get_template(name)
         .map_err(|error| fault(&error))?;

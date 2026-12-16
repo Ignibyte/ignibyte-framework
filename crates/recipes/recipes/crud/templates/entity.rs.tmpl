@@ -26,8 +26,6 @@ use crate::provider::Owner;
 use crate::roles::{% if writes or deletes %}{self, Role}{% else %}Role{% endif %};
 {% endif %}
 
-/// The rows on one page of the list.
-pub const PER_PAGE: u64 = 20;
 {% if reads %}
 
 /// Who may open the list and a row.
@@ -79,39 +77,7 @@ pub struct Edit {
 {% endfor %}
 }
 
-/// What the list is searched for, from the query string.
-#[laravel::query]
-pub struct Search {
-    pub search: Option<String>,
-}
-
-/// One row of the list: its id and its columns. A field the list does not
-/// show is not sent.
-#[derive(Serialize)]
-pub struct Row {
-    pub id: u64,
-{% for field in fields if field.list %}
-    pub {{ field.name }}: {{ field.held }},
-{% endfor %}
-{% for reference in references %}
-    /// The name of the row `{{ reference.column }}` points at.
-    pub {{ reference.relation }}: Value,
-{% endfor %}
-}
-
-impl From<{{ name }}> for Row {
-    fn from(row: {{ name }}) -> Self {
-        Self {
-            id: row.id,
-{% for field in fields if field.list %}
-            {{ field.name }}: row.{{ field.name }},
-{% endfor %}
-{% for reference in references %}
-            {{ reference.relation }}: {{ reference.named }},
-{% endfor %}
-        }
-    }
-}
+{% include "half.rs.tmpl" %}
 
 {% if shared %}
 /// What the user may do besides reading: a page offers nothing its route
@@ -133,19 +99,6 @@ fn may({% if not writes and not deletes %}_{% endif %}user: &User) -> May {
 }
 
 {% endif %}
-/// What `{{ table }}/Index` is given.
-#[derive(Serialize)]
-pub struct IndexProps {
-    /// One page of the {% if not shared %}user's {% endif %}rows.
-    pub rows: Paginator<Row>,
-    /// What the list was searched for; none when no field can be searched.
-    pub search: Option<String>,
-{% if shared %}
-    /// What the user may do with them.
-    pub may: May,
-{% endif %}
-}
-
 /// What `{{ table }}/Show` is given.
 #[derive(Serialize)]
 pub struct ShowProps {
@@ -184,56 +137,7 @@ pub fn path(row: &{{ name }}) -> String {
     format!("/{{ table }}/{}", row.id)
 }
 
-{% if searched %}
-/// One page of {% if shared %}the{% else %}`user`'s{% endif %} rows, newest first, and only those holding
-/// `search` in a text field when one is given.
-///
-/// # Errors
-///
-/// When the database cannot be read.
-pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, search: Search) -> laravel::Result<IndexProps> {
-    let term = core::term(search.search);
-    let mut query = {{ name }}::query(){% if not shared %}.filter({{ name }}::{{ owner }}.eq(user.id)){% endif %};
-    if !term.is_empty() {
-        query = query.filter({{ searched }});
-    }
-    let rows = query
-{% for reference in references %}
-        .with({{ name }}::{{ reference.relation }})
-{% endfor %}
-        .order_by({{ name }}::created_at.desc())
-        .order_by({{ name }}::id.desc())
-        .paginate(PER_PAGE)
-        .await?
-        .with_query_string()
-        .map(Row::from);
-
-    Ok(IndexProps { rows, search: Some(term){% if shared %}, may: may(user){% endif %} })
-}
-{% else %}
-/// One page of {% if shared %}the{% else %}`user`'s{% endif %} rows, newest first. No field of the entity is
-/// text, so there is nothing to search.
-///
-/// # Errors
-///
-/// When the database cannot be read.
-pub async fn index(user: &{% if module %}Owner{% else %}User{% endif %}, _search: Search) -> laravel::Result<IndexProps> {
-    let rows = {{ name }}::query()
-{% if not shared %}
-        .filter({{ name }}::{{ owner }}.eq(user.id))
-{% endif %}
-{% for reference in references %}
-        .with({{ name }}::{{ reference.relation }})
-{% endfor %}
-        .order_by({{ name }}::created_at.desc())
-        .order_by({{ name }}::id.desc())
-        .paginate(PER_PAGE)
-        .await?
-        .map(Row::from);
-
-    Ok(IndexProps { rows, search: None{% if shared %}, may: may(user){% endif %} })
-}
-{% endif %}
+{% include "index.rs.tmpl" %}
 
 /// {% if shared %}The{% else %}`user`'s{% endif %} row `id`.
 ///

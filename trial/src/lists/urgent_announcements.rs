@@ -12,8 +12,8 @@ use crate::models::Announcement;
 /// The rows on one page of the list.
 pub const PER_PAGE: u64 = 20;
 
-/// What the list is asked for, from the query string. A value that is none
-/// of a filter's is ignored.
+/// What the list is asked for, from the query string. A value that cannot be
+/// read is as none.
 #[laravel::query]
 pub struct Asked {
     pub search: Option<String>,
@@ -24,6 +24,41 @@ pub struct Asked {
 #[derive(Serialize)]
 pub struct Filters {
     pub urgent: Option<bool>,
+}
+
+/// What the filters with no values of their own may be set to: the values the
+/// rows have, or the rows they refer to, each with its name.
+#[derive(Serialize)]
+pub struct Offered {}
+
+/// What the rows are ordered by.
+#[derive(Serialize)]
+pub struct SortedBy {
+    /// The column.
+    pub by: &'static str,
+    /// Whether the largest is first.
+    pub descending: bool,
+}
+
+/// What is said of every row that matches, on whichever page it is.
+#[derive(Serialize)]
+pub struct Totals {}
+
+/// What the page is given.
+#[derive(Serialize)]
+pub struct Props {
+    /// One page of the rows.
+    pub rows: Paginator<Row>,
+    /// What the list was searched for; none when no field can be searched.
+    pub search: Option<String>,
+    /// What it was narrowed by.
+    pub filters: Filters,
+    /// What it may be narrowed to.
+    pub options: Offered,
+    /// What it is ordered by.
+    pub order: SortedBy,
+    /// What is said of every row that matches.
+    pub totals: Totals,
 }
 
 /// One row of the list: its id and its columns. A field that is no column
@@ -45,18 +80,8 @@ impl From<Announcement> for Row {
     }
 }
 
-/// What the page is given.
-#[derive(Serialize)]
-pub struct Props {
-    /// One page of the rows.
-    pub rows: Paginator<Row>,
-    /// What the list was searched for; none when no field can be searched.
-    pub search: Option<String>,
-    /// What it was narrowed by.
-    pub filters: Filters,
-}
-
-/// One page of the rows, and only those `asked` for.
+/// One page of the rows, and only those `asked` for. A page past the
+/// last is the last.
 ///
 /// # Errors
 ///
@@ -67,20 +92,29 @@ pub async fn index(asked: Asked) -> laravel::Result<Props> {
     if !term.is_empty() {
         query = query.filter(Announcement::title.contains(&term) | Announcement::body.contains(&term));
     }
-    if let Some(value) = asked.urgent {
-        query = query.filter(Announcement::urgent.eq(value));
+    let filters = Filters { urgent: asked.urgent };
+    if let Some(value) = &filters.urgent {
+        query = query.filter(Announcement::urgent.eq(*value));
     }
-    let rows = query
+    let order = SortedBy {
+        by: "created_at",
+        descending: true,
+    };
+    // Rows that are alike keep their places from page to page.
+    let sorted = query
         .order_by(Announcement::created_at.desc())
-        .order_by(Announcement::id.desc())
-        .paginate(PER_PAGE)
-        .await?
-        .with_query_string()
-        .map(Row::from);
+        .order_by(Announcement::id.desc());
+    let mut rows = sorted.paginate(PER_PAGE).await?;
+    if rows.items().is_empty() && rows.total() > 0 {
+        rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
+    }
 
     Ok(Props {
-        rows,
+        totals: Totals {},
+        rows: rows.with_query_string().map(Row::from),
         search: Some(term),
-        filters: Filters { urgent: asked.urgent },
+        filters,
+        options: Offered {},
+        order,
     })
 }

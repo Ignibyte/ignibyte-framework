@@ -17,9 +17,6 @@ use crate::crud::database::{self, Choices};
 use crate::models::{Announcement, User};
 use crate::roles::{self, Role};
 
-/// The rows on one page of the list.
-pub const PER_PAGE: u64 = 20;
-
 /// Who may create a row and edit one.
 pub const WRITE: &[Role] = &[Role::Admin, Role::Editor];
 
@@ -53,14 +50,59 @@ pub struct Edit {
     pub urgent: bool,
 }
 
-/// What the list is searched for, from the query string.
+/// The rows on one page of the list.
+pub const PER_PAGE: u64 = 20;
+
+/// What the list is asked for, from the query string. A value that cannot be
+/// read is as none.
 #[laravel::query]
 pub struct Search {
     pub search: Option<String>,
 }
 
-/// One row of the list: its id and its columns. A field the list does not
-/// show is not sent.
+/// What each filter is set to.
+#[derive(Serialize)]
+pub struct Filters {}
+
+/// What the filters with no values of their own may be set to: the values the
+/// rows have, or the rows they refer to, each with its name.
+#[derive(Serialize)]
+pub struct Offered {}
+
+/// What the rows are ordered by.
+#[derive(Serialize)]
+pub struct SortedBy {
+    /// The column.
+    pub by: &'static str,
+    /// Whether the largest is first.
+    pub descending: bool,
+}
+
+/// What is said of every row that matches, on whichever page it is.
+#[derive(Serialize)]
+pub struct Totals {}
+
+/// What the page is given.
+#[derive(Serialize)]
+pub struct IndexProps {
+    /// One page of the rows.
+    pub rows: Paginator<Row>,
+    /// What the list was searched for; none when no field can be searched.
+    pub search: Option<String>,
+    /// What it was narrowed by.
+    pub filters: Filters,
+    /// What it may be narrowed to.
+    pub options: Offered,
+    /// What it is ordered by.
+    pub order: SortedBy,
+    /// What is said of every row that matches.
+    pub totals: Totals,
+    /// What the user may do with them.
+    pub may: May,
+}
+
+/// One row of the list: its id and its columns. A field that is no column
+/// is not sent.
 #[derive(Serialize)]
 pub struct Row {
     pub id: u64,
@@ -94,17 +136,6 @@ fn may(user: &User) -> May {
         write: roles::may(WRITE, user),
         delete: roles::may(DELETE, user),
     }
-}
-
-/// What `announcements/Index` is given.
-#[derive(Serialize)]
-pub struct IndexProps {
-    /// One page of the rows.
-    pub rows: Paginator<Row>,
-    /// What the list was searched for; none when no field can be searched.
-    pub search: Option<String>,
-    /// What the user may do with them.
-    pub may: May,
 }
 
 /// What `announcements/Show` is given.
@@ -143,29 +174,39 @@ pub fn path(row: &Announcement) -> String {
     format!("/announcements/{}", row.id)
 }
 
-/// One page of the rows, newest first, and only those holding
-/// `search` in a text field when one is given.
+/// One page of the rows, and only those `asked` for. A page past the
+/// last is the last.
 ///
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn index(user: &User, search: Search) -> laravel::Result<IndexProps> {
-    let term = core::term(search.search);
+pub async fn index(user: &User, asked: Search) -> laravel::Result<IndexProps> {
     let mut query = Announcement::query();
+    let term = core::term(asked.search);
     if !term.is_empty() {
         query = query.filter(Announcement::title.contains(&term) | Announcement::body.contains(&term));
     }
-    let rows = query
+    let filters = Filters {};
+    let order = SortedBy {
+        by: "created_at",
+        descending: true,
+    };
+    // Rows that are alike keep their places from page to page.
+    let sorted = query
         .order_by(Announcement::created_at.desc())
-        .order_by(Announcement::id.desc())
-        .paginate(PER_PAGE)
-        .await?
-        .with_query_string()
-        .map(Row::from);
+        .order_by(Announcement::id.desc());
+    let mut rows = sorted.paginate(PER_PAGE).await?;
+    if rows.items().is_empty() && rows.total() > 0 {
+        rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
+    }
 
     Ok(IndexProps {
-        rows,
+        totals: Totals {},
+        rows: rows.with_query_string().map(Row::from),
         search: Some(term),
+        filters,
+        options: Offered {},
+        order,
         may: may(user),
     })
 }

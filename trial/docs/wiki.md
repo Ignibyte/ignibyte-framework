@@ -147,7 +147,8 @@
 - `Allowed`: what is drawn only for a visitor who may use it; in `resources/js/components/ui/allowed.tsx`
 - `EmptyState`: what a list shows when it has no row; in `resources/js/components/ui/empty-state.tsx`
 - `Pager`: the way to a list's other pages; in `resources/js/components/ui/pager.tsx`
-- `ListView`: a crud's list: search, the table and the pager; in `resources/js/components/ui/list-view.tsx`
+- `ListForm`: what a list is searched for and narrowed by: the list alone is asked for, after a pause; in `resources/js/components/ui/list-form.tsx`
+- `ListView`: a list: what it is searched for and narrowed by, the table with headers that sort it, the totals and the pager; in `resources/js/components/ui/list-view.tsx`
 - `DetailView`: one row of a crud, and its edit and delete actions; in `resources/js/components/ui/detail-view.tsx`
 - `FormView`: a crud's form: the summary, the controls, the version and the stale message; in `resources/js/components/ui/form-view.tsx`
 - `SignInForm`: the email and password of a user, posted to `/sign-in`; in `resources/js/components/ui/sign-in-form.tsx`

@@ -22,6 +22,7 @@ use crate::entity::{self, Field, Needs, Shared, Spec, Type};
 use crate::error::Error;
 use crate::icons;
 use crate::library;
+use crate::list::Half;
 use crate::module;
 use crate::page;
 use crate::part;
@@ -79,7 +80,7 @@ struct Crud {
     /// The table, which is also the path and the pages' folder: `notes`.
     table: String,
     /// The list's title: `Notes`.
-    list: String,
+    heading: String,
     /// One row's title: `Note`.
     one: String,
     /// One row, inside a sentence: `note`.
@@ -111,8 +112,16 @@ struct Crud {
     uses: Vec<String>,
     /// The models the Rust file names, as a `use` list.
     models: String,
-    /// The condition a search adds to the list; none when no field is text.
-    searched: Option<String>,
+    /// Its list.
+    list: Half,
+    /// The name of what is asked of the list: `Search`.
+    asked: &'static str,
+    /// The name of what its page is given: `IndexProps`.
+    props: &'static str,
+    /// The type of the signed-in user.
+    user: &'static str,
+    /// The line of TypeScript that names the list's columns, in its order.
+    columns_text: String,
     /// The fields its pages show, in the spec's order.
     fields: Vec<Input>,
     /// Those of them that are references.
@@ -170,7 +179,7 @@ pub(crate) struct Input {
     /// The label.
     label: String,
     /// The spec's type.
-    ty: &'static str,
+    pub(crate) ty: &'static str,
     /// Whether a form must give a value.
     required: bool,
     /// Whether a form posts it.
@@ -427,6 +436,10 @@ fn problems(
         ));
     }
     out.extend(shown(path, spec, all));
+    if let Some(list) = &spec.list {
+        let problems = list.own_problems(spec, all);
+        out.extend(problems.into_iter().map(|line| format!("{path}: {line}")));
+    }
     out
 }
 
@@ -502,11 +515,13 @@ fn pages(
     within: Option<&str>,
     crud: &Crud,
 ) -> Result<Vec<Planned>, Error> {
+    /// What the list's page is given.
+    const LIST: [&str; 6] = ["rows", "search", "filters", "options", "order", "totals"];
     /// What a form's page is given.
     const FORM: [&str; 4] = ["row", "version", "stale", "choices"];
     /// Each page, the type of its props, and what it is given.
     const PAGES: [(&str, &str, &[&str]); 4] = [
-        ("Index", "IndexProps", &["rows", "search"]),
+        ("Index", "IndexProps", &LIST),
         ("Show", "ShowProps", &["row"]),
         ("Create", "FormProps", &FORM),
         ("Edit", "FormProps", &FORM),
@@ -522,7 +537,9 @@ fn pages(
         let scope = Scope {
             half: Some((
                 format!("@/crud/{}", crud.file),
-                vec!["fields", "labels", "path"],
+                vec![
+                    "columns", "fields", "filters", "labels", "path", "sorts", "totals",
+                ],
             )),
             props: Some((
                 props,
@@ -530,7 +547,12 @@ fn pages(
                     .iter()
                     .copied()
                     .chain(may)
-                    .map(|name| (name, name))
+                    .map(|name| match (props, name) {
+                        // The file names the filters and the totals themselves so.
+                        ("IndexProps", "filters") => (name, "values"),
+                        ("IndexProps", "totals") => (name, "sums"),
+                        _ => (name, name),
+                    })
                     .collect(),
             )),
             ..Scope::default()
@@ -561,7 +583,7 @@ fn half(
 ) -> Result<Vec<Planned>, Error> {
     let cruds: Vec<Crud> = with
         .iter()
-        .map(|(path, spec)| crud(path, spec, all))
+        .filter_map(|(path, spec)| crud(path, spec, all))
         .collect();
     let mut out = Vec::new();
     let mut composed = Vec::new();
@@ -671,7 +693,7 @@ pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option
 }
 
 /// What the templates are given for the entity at `path`, one of `all`.
-fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
+fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     let relation = spec.owner.clone().unwrap_or_default();
     let mut uses = vec![
         "use laravel::model::{create, update};".to_owned(),
@@ -686,32 +708,31 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     }
     let mut fields = Vec::new();
     let mut references = Vec::new();
-    let mut searched = Vec::new();
+    let list = spec.list.clone().unwrap_or_default().half(spec, all)?;
     let posted = spec.fields.iter().filter(|(name, _)| *name != relation);
     for (name, field) in posted {
+        // What no form posts and no row of the list has is the model's alone.
+        let named = field.is_posted() || list.columns().any(|one| one == field.column(name));
         match field.ty {
-            Type::Enum => models.push(entity::enum_name(spec, name)),
-            Type::String | Type::Text => {
-                searched.push(format!("{}::{name}.contains(&term)", spec.name));
-            }
+            Type::Enum if named => models.push(entity::enum_name(spec, name)),
             Type::Reference => references.extend(reference(name, field, all)),
             _ => {}
         }
         if field.is_posted() {
             uses.extend(field.rule_use().map(str::to_owned));
         }
-        uses.extend(used(field.ty).map(str::to_owned));
+        uses.extend(used(field.ty).filter(|_| named).map(str::to_owned));
         fields.push(input(spec, name, field, references.last()));
     }
-    // A list needs a column: an entity whose fields are all long text shows
-    // its first.
-    let listed = fields.iter().any(|field| field.list);
-    if let Some(first) = fields.first_mut().filter(|_| !listed) {
-        first.list = true;
+    let columns: Vec<usize> = list
+        .columns()
+        .filter_map(|column| fields.iter().position(|field| field.name == column))
+        .collect();
+    for (at, field) in fields.iter_mut().enumerate() {
+        field.list = columns.contains(&at);
     }
-    if !references.is_empty() {
-        uses.push(JSON.to_owned());
-    }
+    uses.extend(list.uses());
+    models.extend(list.models());
     let named = |of: fn(&Shared) -> &Access| spec.access.as_ref().and_then(|one| of(one).rust());
     let [reads, writes, deletes] = [
         named(|shared| &shared.read),
@@ -726,10 +747,10 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     let file = spec.file();
     let lower = file.replace('_', " ");
     let lower_list = spec.table.replace('_', " ");
-    Crud {
+    Some(Crud {
         spec: path.to_owned(),
         name: spec.name.clone(),
-        list: rules::sentence(&lower_list),
+        heading: rules::sentence(&lower_list),
         icon: spec.icon.clone(),
         group: spec
             .group
@@ -752,7 +773,11 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
             [model] => model.clone(),
             models => format!("{{{}}}", models.join(", ")),
         },
-        searched: (!searched.is_empty()).then(|| searched.join(" | ")),
+        list,
+        asked: "Search",
+        props: "IndexProps",
+        user: if within { "Owner" } else { USER },
+        columns_text: rules::constant("columns", columns.iter().map(|at| format!("fields[{at}]"))),
         fields,
         scoped: references
             .iter()
@@ -766,7 +791,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
         references,
         table: spec.table.clone(),
         file,
-    }
+    })
 }
 
 /// What the form says for each unique index of `spec`, whose owner is the

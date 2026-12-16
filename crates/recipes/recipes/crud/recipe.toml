@@ -4,9 +4,9 @@
 id = "crud"
 goal = "build"
 marks = ["handler", "input"]
-capability = "An entity's crud for its owner: list with search and pages, show, create, edit with a version check, and delete; the handlers and the four React pages are the app's, and the inputs, queries, props and field list are generated from the entity's spec"
+capability = "An entity's crud for its owner: list with search and pages, show, create, edit with a version check, and delete; the handlers and the four React pages are the app's, and the inputs, queries, props and field list are generated from the entity's spec. The spec's `[list]` says what the list searches, filters, sorts and sums"
 command = "ignibyte make:crud <Entity>"
-about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, queries, props and field list"
+about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, queries, props and field list; the spec's `[list]` says what to search, filter, sort and sum"
 golden = "crates/recipes/recipes/crud/golden"
 pin = "crates/recipes/tests/pins/crud.rs::the_crud_recipe_matches_its_golden"
 
