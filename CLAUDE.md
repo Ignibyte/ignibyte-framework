@@ -335,7 +335,8 @@ directory, or on `--root <dir>`.
   route is told by the page it serves (`page` on its line of the surface,
   for a route a recipe wrote) or by name, `route:DELETE /tasks/{id}`. What
   no capability uses is an `[[untold]]` of `product/product.toml`, with a
-  reason. A role no capability has as its `actor` is untold too. So a new page,
+  reason. A role no capability has as its `actor` is untold too. An `actor` may be a role not made
+  yet, for a run to plan; the trace is red until it is. So a new page,
   route, entity, job or command needs a capability,
   then `just surface`.
 - Each `[[scenario]]` is a seam, `tests/product/<capability>/<id>.spec.ts`:

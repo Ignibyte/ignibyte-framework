@@ -198,3 +198,39 @@ fn each_planted_difference_is_named() -> Result<(), String> {
     }
     Ok(())
 }
+
+#[test]
+fn a_capability_may_name_a_role_not_made_yet() -> Result<(), String> {
+    let app = told("trace-role-planned")?;
+    let run = support::done(
+        &app,
+        &[
+            "make:capability",
+            "clear-tasks",
+            "--about",
+            "Take every task off the list.",
+            "--actor",
+            "shift-lead",
+            "--use",
+            "entity:Task",
+            "--starts",
+            "a user has two tasks",
+            "--step",
+            "clear the list",
+            "--outcome",
+            "it is empty",
+        ],
+    )?;
+    let said = "`ignibyte make:role shift-lead --about …` makes it";
+    if !run.stdout.contains(said) {
+        return Err(format!(
+            "it does not say how to get the role:\n{}",
+            run.stdout
+        ));
+    }
+    support::refused(
+        &app,
+        &["trace"],
+        &["unbuilt role:shift-lead: product/capabilities/clear-tasks.toml says it does it"],
+    )
+}

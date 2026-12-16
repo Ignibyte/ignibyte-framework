@@ -201,8 +201,8 @@ fn a_capability_is_refused_for_what_it_lacks() -> Result<(), String> {
             &["needs `steps`, each one line of at most 90 characters"],
         ),
         (
-            &["make:capability", "add-task", "--actor", "robot"],
-            &["--actor robot: who does it is `anyone`, `user`, `system` or a role of the app's"],
+            &["make:capability", "add-task", "--actor", "Sales_Manager"],
+            &["the actor `Sales_Manager` is none: who does it is `anyone`"],
         ),
         (
             MODEL.get(1).copied().unwrap_or_default(),

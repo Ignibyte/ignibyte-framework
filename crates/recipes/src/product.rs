@@ -371,6 +371,12 @@ impl Record for Capability {
         if !says(&self.about) {
             out.push("a capability needs `about`, one line saying what it is for".to_owned());
         }
+        if let Some(name) = self.role().filter(|name| !is_kebab(name, 1)) {
+            out.push(format!(
+                "the actor `{name}` is none: who does it is `anyone`, `user`, `system` or a role, in \
+                 lower case joined by `-`, as `sales-manager`"
+            ));
+        }
         if self.uses.is_empty() {
             out.push("a capability needs `uses`, what of the app it uses".to_owned());
         }
@@ -517,14 +523,15 @@ pub(crate) fn capability(
 ) -> Result<Vec<String>, Error> {
     let actor = given.actor.unwrap_or("user");
     let actor = Actor::from(actor.to_owned());
-    if let Actor::Role(name) = &actor
-        && !role::names(root)?.contains(name)
-    {
-        return Err(Error::Specs(vec![format!(
-            "--actor {name}: who does it is `anyone`, `user`, `system` or a role of the app's, \
-             which `ignibyte make:role` makes"
-        )]));
-    }
+    // A run plans what a role does before it makes the role, which is code.
+    // `ignibyte trace` is red until it has.
+    let told = match &actor {
+        Actor::Role(name) if !role::names(root)?.contains(name) => Some(format!(
+            "`{name}` is no role of the app's yet; `ignibyte make:role {name} --about …` makes it, \
+             once the plan has passed"
+        )),
+        _ => None,
+    };
     let capability = Capability {
         name: given.name.to_owned(),
         about: given.about.to_owned(),
@@ -544,14 +551,18 @@ pub(crate) fn capability(
     let mut all = record::load(root, CAPABILITIES, SUFFIX)?;
     all.push((seam.path.clone(), capability));
     all.sort_by(|(left, _), (right, _)| left.cmp(right));
-    make(
+    let mut lines = make(
         root,
         "capability",
         given.name,
         seam,
         scenarios::planned(&all)?,
         mode,
-    )
+    )?;
+    if mode == Mode::Write {
+        lines.extend(told);
+    }
+    Ok(lines)
 }
 
 /// `ignibyte make:rule`: the rule `name`, which says `says` and is shown by

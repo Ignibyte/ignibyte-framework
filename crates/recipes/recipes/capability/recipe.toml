@@ -23,7 +23,7 @@ value_name = "TEXT"
 [[argument]]
 id = "actor"
 form = "option"
-help = "Who does it: `user` (if left out), `anyone`, `system` or a role"
+help = "Who does it: `user` (if left out), `anyone`, `system` or a role, which may be made after"
 value_name = "ACTOR"
 
 [[argument]]
