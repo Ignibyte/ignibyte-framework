@@ -2,6 +2,11 @@ name = "OpenTasks"
 path = "/open-tasks"
 label = "Open tasks"
 access = "user"
+template = "list"
+
+[[regions.main]]
+component = "ListView"
+props = { fields = { from = "fields" }, rows = { from = "rows" }, path = { from = "path" }, item = { from = "item" }, search = { from = "search" }, filters = { from = "filters" }, values = { from = "values" }, empty = { from = "empty" } }
 
 [list]
 entity = "Task"

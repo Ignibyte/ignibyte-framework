@@ -10,7 +10,7 @@ fn refused(name: &str) -> Result<(), String> {
     match ignibyte_vibe::rebuild(&draft, "Planted") {
         Ok(rebuilt) => Err(format!(
             "planted/{name}.tsx was rebuilt, and must be refused: {}",
-            rebuilt.page
+            rebuilt.title
         )),
         Err(faults) => {
             let lines: String = faults.iter().map(|fault| format!("{fault}\n")).collect();

@@ -164,7 +164,8 @@ fn the_dry_run_of_make_crud_writes_nothing() -> Result<(), String> {
     let run = support::done(&app, &["make:crud", "Note", "--dry-run"])?;
     for want in [
         "would write src/crud/note.rs",
-        "would write resources/js/pages/notes/Index.tsx (seam)",
+        "would write pages/notes/index.page.toml (seam)",
+        "would write resources/js/pages/notes/Index.tsx\n",
         "would wire src/lib.rs",
     ] {
         if !run.stdout.contains(want) {
@@ -246,9 +247,9 @@ fn a_seam_the_app_edited_is_left_as_it_is() -> Result<(), String> {
     let app = support::scratch("crud-seam", &golden())?;
     support::edit(
         &app,
-        "resources/js/pages/notes/Index.tsx",
-        "title={labels.list}",
-        "title=\"My notes\"",
+        "pages/notes/index.page.toml",
+        "title = { from = \"labels.list\" }",
+        "title = \"My notes\"",
     )?;
     support::edit(
         &app,
@@ -257,10 +258,15 @@ fn a_seam_the_app_edited_is_left_as_it_is() -> Result<(), String> {
         "Redirect::to(\"/account\")",
     )?;
     let edited = support::tree(&app)?;
-    support::done(&app, &["regenerate", "--check"])?;
     support::done(&app, &["regenerate"])?;
     let written = support::differences(&edited, &support::tree(&app)?);
-    if written.is_empty() {
+    // The page is the spec's, so it follows; the two seams stay as edited.
+    let page = "resources/js/pages/notes/Index.tsx";
+    let text = std::fs::read_to_string(app.join(page)).map_err(|error| error.to_string())?;
+    if written.len() == 1
+        && written.iter().all(|line| line.contains(page))
+        && text.contains("title=\"My notes\"")
+    {
         Ok(())
     } else {
         Err(written.join("\n"))

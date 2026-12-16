@@ -1,0 +1,18 @@
+# The `Book` crud's create form. It composes `resources/js/pages/books/Create.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = { from = "labels.create" }
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+fields = { from = "fields" }
+action = { from = "path" }
+method = "post"
+row = { from = "row" }
+version = { from = "version" }
+stale = { from = "stale" }
+choices = { from = "choices" }
+submit = { from = "labels.store" }
+cancel = { from = "path" }

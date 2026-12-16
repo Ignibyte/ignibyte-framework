@@ -366,10 +366,10 @@ cargo build --quiet
 "$ignibyte" surface
 grep '^vibe = "sha256:' pages/pricing.page.toml pages/activity.page.toml
 "$ignibyte" vibe likeness
-sed -i.bak 's/<Grid columns={3}/<Grid columns={2}/' resources/js/pages/Pricing.tsx
-rm resources/js/pages/Pricing.tsx.bak
+sed -i.bak 's/<Grid columns={3}/<Grid columns={2}/' resources/js/components/app/pricing-part1.tsx
+rm resources/js/components/app/pricing-part1.tsx.bak
 held "a page that is not like its draft" "check:likeness is red"
-rm resources/js/pages/Pricing.tsx
+rm resources/js/pages/Pricing.tsx resources/js/components/app/pricing-part1.tsx
 "$ignibyte" make:page Pricing --vibe
 "$ignibyte" wf pass
 "$ignibyte" wf pass

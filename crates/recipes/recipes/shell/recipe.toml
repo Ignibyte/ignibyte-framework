@@ -293,36 +293,72 @@ kind = "generated"
 note = "the type of the props every page is given: `name`, `status` and `auth.user`"
 
 [[output]]
+id = "sign-in-spec"
+path = "pages/shell/sign_in.page.toml"
+template = "sign-in.page.toml"
+kind = "seam"
+note = "what composes the sign-in page"
+
+[[output]]
 id = "sign-in-page"
 path = "resources/js/pages/auth/SignIn.tsx"
-template = "sign-in.tsx"
 kind = "generated"
-look = true
 note = "the sign-in page"
+
+[[output]]
+id = "account-spec"
+path = "pages/shell/account.page.toml"
+template = "account.page.toml"
+kind = "seam"
+note = "what composes the signed-in user's page"
 
 [[output]]
 id = "account-page"
 path = "resources/js/pages/Account.tsx"
-template = "account.tsx"
 kind = "generated"
-look = true
 note = "the signed-in user's page"
+
+[[output]]
+id = "welcome-spec"
+path = "pages/shell/welcome.page.toml"
+template = "welcome.page.toml"
+kind = "seam"
+note = "what composes the home page"
 
 [[output]]
 id = "welcome-page"
 path = "resources/js/pages/Welcome.tsx"
-template = "welcome.tsx"
 kind = "generated"
-look = true
 note = "the home page, in place of the starter's hand-built one"
+
+[[output]]
+id = "error-spec"
+path = "pages/shell/error.page.toml"
+template = "error.page.toml"
+kind = "seam"
+note = "what composes the page of an error status"
 
 [[output]]
 id = "error-page"
 path = "resources/js/pages/Error.tsx"
-template = "error.tsx"
+kind = "generated"
+note = "the page Laravel renders for an error status, in place of the starter's hand-built one"
+
+[[output]]
+id = "sign-in-form"
+path = "resources/js/components/ui/sign-in-form.tsx"
+template = "sign-in-form.tsx"
 kind = "generated"
 look = true
-note = "the page Laravel renders for an error status, in place of the starter's hand-built one"
+note = "the email and password of a user, posted to `/sign-in`"
+
+[[output]]
+id = "account-card"
+path = "resources/js/components/ui/account-card.tsx"
+template = "account-card.tsx"
+kind = "generated"
+look = true
+note = "the signed-in user's name and email"
 
 [[output]]
 id = "page-rules"

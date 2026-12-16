@@ -1,149 +1,51 @@
-// The `Everything` page. This page is the app's: `ignibyte make:page` wrote it once, from its draft.
-
-import { Link } from '@inertiajs/react';
-import { Callout } from '@/components/app/callout';
-import { Counter } from '@/components/app/counter';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldFrame } from '@/components/ui/field';
-import { Grid } from '@/components/ui/grid';
-import { Heading } from '@/components/ui/heading';
-import { Input } from '@/components/ui/input';
-import { List, ListItem } from '@/components/ui/list';
-import { Row } from '@/components/ui/row';
-import { Select, SelectOption } from '@/components/ui/select';
-import { Stack } from '@/components/ui/stack';
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Text } from '@/components/ui/text';
-import { Textarea } from '@/components/ui/textarea';
-import AppLayout from '@/layouts/app-layout';
-
-interface Plan {
-    name: string;
-    cents: number;
-}
-
-const plans: Plan[] = [
-    { name: 'Small', cents: 900 },
-    { name: 'Large', cents: 2900 },
-];
-
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-
-export default function Everything() {
-    const cheapest = plans[0];
-
-    return (
-        <AppLayout title="Everything" about="One of each part a rule takes.">
-            <Row gap="sm" justify="end">
-                <Button type="button">Save</Button>
-                <Button type="submit" variant="outline" size="sm" disabled>Small</Button>
-                <Button type="button" variant="secondary">Second</Button>
-                <Button type="button" variant="destructive">Remove</Button>
-                <Button type="button" variant="ghost">Quiet</Button>
-            </Row>
-            <Stack gap="sm">
-                <Heading level={2} size="lg">A large heading</Heading>
-                <Heading level={3}>A heading under it</Heading>
-                <Heading level={4} size="sm">A small one</Heading>
-                <Text size="lg" strong align="center">A strong line in the middle.</Text>
-                <Text size="sm" tone="destructive" align="end">A warning at the end.</Text>
-                <Text>Words with <Text inline strong>weight</Text>, stress, code and <Text inline tone="muted">a quiet part</Text>, from {money(cheapest.cents)}.</Text>
-                <Text>A line in a div.</Text>
-                words alone
-            </Stack>
-            <Alert variant="destructive">
-                <AlertTitle>It failed</AlertTitle>
-                <AlertDescription>
-                    <Text>Try it again.</Text>
-                </AlertDescription>
-            </Alert>
-            <Alert>
-                <AlertDescription>Only a line.</AlertDescription>
-            </Alert>
-            <Grid columns={2} gap="lg">
-                {plans.map((plan) => (
-                    <Card key={plan.name} compact>
-    <CardHeader>
-        <Heading level={3} size="sm">{plan.name}</Heading>
-        <CardDescription>{money(plan.cents)} a month</CardDescription>
-    </CardHeader>
-    <CardContent>
-        <Text>{plan.cents > 1000 && <Badge variant="outline">Best</Badge>}<Text inline tone="link" strong><Link href={`/plans/${plan.name}`}>Choose it</Link></Text></Text>
-    </CardContent>
-</Card>
-                ))}
-            </Grid>
-            <Card>
-                <CardContent>
-                    <Text>A box with no heading.</Text>
-                </CardContent>
-            </Card>
-            <List mark="disc" gap="lg">
-                <ListItem>One</ListItem>
-                <ListItem><Text inline strong>Two</Text></ListItem>
-                {plans.map((plan) => (
-                    <ListItem key={plan.name}>{plan.name}</ListItem>
-                ))}
-            </List>
-            <List mark="decimal" gap="none">
-                <ListItem>First</ListItem>
-            </List>
-            <Card>
-                <CardContent>
-                    <List divided>
-                        <ListItem>
-                            <Row gap="none" align="start" justify="between">
-                                <Text inline>Left</Text>
-                                <Link href="/right">Right</Link>
-                            </Row>
-                        </ListItem>
-                    </List>
-                </CardContent>
-            </Card>
-            <Stack>
-                <Field label="Email" name="email" need="required" placeholder="you@example.com" type="email" />
-                <Field label="Full name" name="full_name" defaultValue="Ada" />
-                <FieldFrame label="Send me news" name="news" inline>
-                    {(control) => <Checkbox {...control} defaultChecked />}
-                </FieldFrame>
-                <FieldFrame label="Plan" name="plan">
-                    {(control) => <Select {...control}>
-    {plans.map((plan) => (
-                            <SelectOption key={plan.name} value={plan.name}>{plan.name}</SelectOption>
-                        ))}
-</Select>}
-                </FieldFrame>
-                <FieldFrame label="Why" name="why">
-                    {(control) => <Textarea {...control} rows={4} />}
-                </FieldFrame>
-                <Input aria-label="Search" type="search" />
-            </Stack>
-            <Table>
-                <TableCaption>Each plan</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Plan</TableHead>
-                        <TableHead align="right">Price</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow>
-                        <TableCell><Text inline strong>Small</Text></TableCell>
-                        <TableCell align="right"><Text inline tone="muted">$9.00</Text></TableCell>
-                    </TableRow>
-                    <TableRow>
-                        <TableCell colSpan={2} />
-                    </TableRow>
-                </TableBody>
-            </Table>
-            <Counter from={3} />
-            <Callout>
-                <Text>What a component of the app's holds is rebuilt too.</Text>
-            </Callout>
-        </AppLayout>
-    );
-}
+title: Everything
+about: Some("One of each part a rule takes.")
+centered: false
+width: None
+actions:
+main:
+  Row gap=Text("sm") justify=Text("end")
+    Button type=Text("button"): Save
+    Button type=Text("submit") variant=Text("outline") size=Text("sm") disabled=Flag(true): Small
+    Button type=Text("button") variant=Text("secondary"): Second
+    Button type=Text("button") variant=Text("destructive"): Remove
+    Button type=Text("button") variant=Text("ghost"): Quiet
+  EverythingALargeHeading
+  Alert variant=Text("destructive")
+    AlertTitle: It failed
+    AlertDescription
+      Text: Try it again.
+  Alert
+    AlertDescription: Only a line.
+  EverythingPart1
+  Card
+    CardContent
+      Text: A box with no heading.
+  EverythingPart2
+  List mark=Text("decimal") gap=Text("none")
+    ListItem: First
+  Card
+    CardContent
+      List divided=Flag(true)
+        ListItem
+          Row gap=Text("none") align=Text("start") justify=Text("between")
+            Text inline=Flag(true): Left
+            Link href=Text("/right"): Right
+  EverythingPart3
+  Table
+    TableCaption: Each plan
+    TableHeader
+      TableRow
+        TableHead: Plan
+        TableHead align=Text("right"): Price
+    TableBody
+      TableRow
+        TableCell
+          Text inline=Flag(true) strong=Flag(true): Small
+        TableCell align=Text("right")
+          Text inline=Flag(true) tone=Text("muted"): $9.00
+      TableRow
+        TableCell colSpan=Number(2)
+  Counter from=Number(3)
+  Callout
+    Text: What a component of the app's holds is rebuilt too.

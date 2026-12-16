@@ -2,3 +2,18 @@ name = "AboutUs"
 path = "/about-us"
 label = "About us"
 access = "anyone"
+template = "plain"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "CardHeader"
+
+[[regions.main.holds.holds]]
+component = "CardTitle"
+text = "About us"
+
+[[regions.main.holds.holds]]
+component = "CardDescription"
+text = "Nothing is here yet."

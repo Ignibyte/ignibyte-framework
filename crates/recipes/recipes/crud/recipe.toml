@@ -65,32 +65,56 @@ region = "crud"
 note = "the cruds' handler modules, between the markers"
 
 [[output]]
+id = "index-spec"
+path = "pages/{{ table }}/index.page.toml"
+template = "index.page.toml.tmpl"
+kind = "seam"
+note = "what composes the list page: the layout, a link to the create page, and `ListView`"
+
+[[output]]
 id = "index-page"
 path = "resources/js/pages/{{ table }}/Index.tsx"
-template = "Index.tsx.tmpl"
+kind = "generated"
+note = "the React page its spec composes"
+
+[[output]]
+id = "show-spec"
+path = "pages/{{ table }}/show.page.toml"
+template = "show.page.toml.tmpl"
 kind = "seam"
-note = "the list page: the layout, a link to the create page, and `ListView`"
+note = "what composes one row's page: the layout, `DetailActions` and `DetailView`"
 
 [[output]]
 id = "show-page"
 path = "resources/js/pages/{{ table }}/Show.tsx"
-template = "Show.tsx.tmpl"
+kind = "generated"
+note = "the React page its spec composes"
+
+[[output]]
+id = "create-spec"
+path = "pages/{{ table }}/create.page.toml"
+template = "create.page.toml.tmpl"
 kind = "seam"
-note = "one row's page: the layout, `DetailActions` and `DetailView`"
+note = "what composes the create page: the layout and `FormView`"
 
 [[output]]
 id = "create-page"
 path = "resources/js/pages/{{ table }}/Create.tsx"
-template = "Create.tsx.tmpl"
+kind = "generated"
+note = "the React page its spec composes"
+
+[[output]]
+id = "edit-spec"
+path = "pages/{{ table }}/edit.page.toml"
+template = "edit.page.toml.tmpl"
 kind = "seam"
-note = "the create page: the layout and `FormView`"
+note = "what composes the edit page: the layout and `FormView`, with the row's version"
 
 [[output]]
 id = "edit-page"
 path = "resources/js/pages/{{ table }}/Edit.tsx"
-template = "Edit.tsx.tmpl"
-kind = "seam"
-note = "the edit page: the layout and `FormView`, with the row's version"
+kind = "generated"
+note = "the React page its spec composes"
 
 [[output]]
 id = "module-wire"
@@ -121,8 +145,8 @@ place = "src/http/handlers/<table>.rs"
 edit = "what a handler does around the generated query: a redirect's target, a flash, another prop"
 
 [[seam]]
-place = "resources/js/pages/<table>/"
-edit = "a page's title, what stands in `actions`, anything around the pattern component; a page writes no markup of its own"
+place = "pages/<table>/<page>.page.toml"
+edit = "a page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
 
 [[seam]]
 place = "entities/<file>.entity.toml"

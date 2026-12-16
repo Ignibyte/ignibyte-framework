@@ -41,10 +41,11 @@ const FOLDERS: [&str; 20] = [
 ];
 
 /// What in a module's folder the detector judges, relative to it.
-const MODULE: [&str; 5] = [
+const MODULE: [&str; 6] = [
     "Cargo.toml",
     "build.rs",
     "entities",
+    "pages",
     "src/crud",
     "src/provider.rs",
 ];

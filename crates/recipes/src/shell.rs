@@ -10,8 +10,13 @@
 use std::path::Path;
 
 use crate::catalog::{self, Kind, Output, Recipe};
+use crate::compose;
+use crate::compose::ByHand;
+use crate::compose::Scope;
+use crate::compose::Target;
 use crate::engine::{self, Anchor, Mode, Planned};
 use crate::error::Error;
+use crate::library;
 use crate::look;
 use crate::look::Look;
 use crate::look::Whose;
@@ -41,7 +46,9 @@ pub(crate) fn make(root: &Path, look: Whose, mode: Mode) -> Result<Vec<String>, 
         )));
     }
     packages(root, &recipe)?;
-    engine::apply(root, &plan(&recipe, &Look::plain(look))?, mode)
+    let mut files = plan(&recipe, &Look::plain(look))?;
+    files.extend(pages(root, &recipe, &files, ByHand::Starter)?);
+    engine::apply(root, &files, mode)
 }
 
 /// What `regenerate` writes for the shell: everything `make:shell` does when
@@ -56,7 +63,71 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     }
     let recipe = catalog::recipe("shell")?;
     let look = look::current(root, &recipe)?;
-    plan(&recipe, &look)
+    let mut files = plan(&recipe, &look)?;
+    files.extend(pages(root, &recipe, &files, ByHand::Kept)?);
+    Ok(files)
+}
+
+/// The files of the look, the shell's components and its layout among them, as
+/// the app has them; none in an app without the shell.
+///
+/// # Errors
+///
+/// What [`look::current`] and [`plan`] return.
+pub(crate) fn library(root: &Path) -> Result<Vec<Planned>, Error> {
+    if !present(root)? {
+        return Ok(Vec::new());
+    }
+    let recipe = catalog::recipe("shell")?;
+    let look = look::current(root, &recipe)?;
+    recipe
+        .outputs
+        .iter()
+        .filter(|output| output.look && output.template.is_some())
+        .map(|output| look.settle(&recipe, &output.id, planned(&recipe, output)?))
+        .collect()
+}
+
+/// The shell's pages, each composed as its spec, one of `files`, says.
+/// `by_hand` is what a page without Ignibyte's mark there is.
+///
+/// # Errors
+///
+/// What [`compose::fixed`] returns.
+fn pages(
+    root: &Path,
+    recipe: &Recipe,
+    files: &[Planned],
+    by_hand: ByHand,
+) -> Result<Vec<Planned>, Error> {
+    /// Each page's component, the output that is its spec, and the one that
+    /// is its file.
+    const PAGES: [(&str, &str, &str); 4] = [
+        ("SignIn", "sign-in-spec", "sign-in-page"),
+        ("Account", "account-spec", "account-page"),
+        ("Welcome", "welcome-spec", "welcome-page"),
+        ("Error", "error-spec", "error-page"),
+    ];
+    let library = library::shelved(root, files)?;
+    let mut out = Vec::new();
+    for (name, spec, page) in PAGES {
+        let target = Target {
+            name,
+            command: "ignibyte make:shell",
+            recipe: &recipe.id,
+            path: recipe.output(page)?.path.clone(),
+            by_hand,
+        };
+        let spec = planned(recipe, recipe.output(spec)?)?;
+        out.push(compose::fixed(
+            root,
+            &spec,
+            target,
+            &library,
+            &Scope::default(),
+        )?);
+    }
+    Ok(out)
 }
 
 /// The routes the shell writes for its pages, and the starter's home page,
@@ -158,6 +229,8 @@ fn plan(recipe: &Recipe, look: &Look) -> Result<Vec<Planned>, Error> {
     recipe
         .outputs
         .iter()
+        // A page has no template: its spec composes it.
+        .filter(|output| output.template.is_some() || output.text.is_some())
         .map(|output| look.settle(recipe, &output.id, planned(recipe, output)?))
         .collect()
 }

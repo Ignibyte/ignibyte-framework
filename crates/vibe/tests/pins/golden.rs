@@ -2,13 +2,41 @@
 //! and what it does not keep. `Everything` has one of each part a rule takes;
 //! the others are pages as people build them.
 
+use ignibyte_vibe::Placed;
+
 use crate::support;
+
+/// Adds `block` to `out`, `depth` levels in: its name, its props and its text,
+/// then what it holds.
+fn shown(block: &Placed, depth: usize, out: &mut String) {
+    out.push_str(&format!("{}{}", "  ".repeat(depth), block.component));
+    for (name, given) in &block.props {
+        out.push_str(&format!(" {name}={given:?}"));
+    }
+    if let Some(text) = &block.text {
+        out.push_str(&format!(": {text}"));
+    }
+    out.push('\n');
+    for one in &block.holds {
+        shown(one, depth + 1, out);
+    }
+}
 
 /// Holds what the draft `golden/<name>.tsx` gives to the files beside it.
 fn held(name: &str) -> Result<(), String> {
     let rebuilt = ignibyte_vibe::rebuild(&support::read(&format!("golden/{name}.tsx"))?, name)
         .map_err(|faults| format!("the draft {name} is refused: {faults:?}"))?;
-    support::hold(&format!("golden/{name}.page.golden"), &rebuilt.page)?;
+    let mut page = format!(
+        "title: {}\nabout: {:?}\ncentered: {}\nwidth: {:?}\n",
+        rebuilt.title, rebuilt.about, rebuilt.centered, rebuilt.width
+    );
+    for (region, blocks) in [("actions", &rebuilt.actions), ("main", &rebuilt.main)] {
+        page.push_str(&format!("{region}:\n"));
+        for block in blocks {
+            shown(block, 1, &mut page);
+        }
+    }
+    support::hold(&format!("golden/{name}.page.golden"), &page)?;
     let parts: String = rebuilt
         .parts
         .iter()

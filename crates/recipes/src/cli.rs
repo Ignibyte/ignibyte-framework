@@ -173,8 +173,8 @@ fn look_command() -> Command {
         .subcommand(
             Command::new("own")
                 .about(
-                    "Make the look the app's own: its components, layout, stylesheet and first \
-                     pages are yours to change, and no command writes over them again",
+                    "Make the look the app's own: its components, layout and stylesheet \
+                     are yours to change, and no command writes over them again",
                 )
                 .args(dry_run()),
         )

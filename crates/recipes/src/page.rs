@@ -7,10 +7,24 @@
 
 use std::path::Path;
 
+use ignibyte_vibe::Given;
+use ignibyte_vibe::Placed;
+use ignibyte_vibe::Rebuilt;
 use serde::{Deserialize, Serialize};
+use toml::Table;
+use toml::Value;
 
 use crate::catalog;
 use crate::catalog::Kind;
+use crate::compose;
+use crate::compose::Block;
+use crate::compose::ByHand;
+use crate::compose::Composed;
+use crate::compose::Library;
+use crate::compose::Regions;
+use crate::compose::Scope;
+use crate::compose::Target;
+use crate::compose::Template;
 use crate::crud::{self, Listed};
 use crate::engine::{self, Mode, Planned};
 use crate::error::Error;
@@ -46,9 +60,24 @@ struct Spec {
     label: String,
     /// Who may open the page.
     access: Access,
+    /// What kind of page it is; a page without one is refused.
+    template: Option<Template>,
+    /// The layout it stands in; the app's when left out.
+    layout: Option<String>,
+    /// Its title; the label when left out.
+    title: Option<Value>,
     /// The hash of the draft it was made from, when it was: its likeness is
     /// held to that draft until the line is taken out.
     vibe: Option<String>,
+    /// What its handler gives a plain page, each name with its type.
+    #[serde(default)]
+    given: Table,
+    /// The layout's other props.
+    #[serde(default)]
+    frame: Table,
+    /// The components of each region.
+    #[serde(default)]
+    regions: Regions,
     /// The list it shows, when `make:list` made it.
     list: Option<List>,
     /// The form it shows, when `make:form` made it.
@@ -148,9 +177,23 @@ impl Spec {
                 .label
                 .map_or_else(|| rules::sentence(&words), str::to_owned),
             access,
+            template: Some(match (&arguments.list, &arguments.form) {
+                (Some(_), _) => Template::List,
+                (None, Some(_)) => Template::Form,
+                (None, None) => Template::Plain,
+            }),
+            layout: None,
+            title: None,
             vibe: None,
+            given: Table::new(),
+            frame: Table::new(),
+            regions: Regions::new(),
             list: arguments.list.clone(),
             form: arguments.form.clone(),
+        };
+        let spec = Self {
+            regions: Regions::from([("main".to_owned(), vec![spec.begun()])]),
+            ..spec
         };
         let problems = spec.problems();
         if problems.is_empty() {
@@ -175,10 +218,156 @@ impl Spec {
         }
     }
 
+    /// The spec with what the draft whose hash is `stamp` became.
+    fn drafted(self, rebuilt: &Rebuilt, stamp: String) -> Self {
+        let text = |text: &str| Value::String(text.to_owned());
+        let mut frame = Table::new();
+        if let Some(about) = &rebuilt.about {
+            frame.insert("about".to_owned(), text(about));
+        }
+        if rebuilt.centered {
+            frame.insert("align".to_owned(), text("center"));
+        }
+        if let Some(width) = rebuilt.width {
+            frame.insert("width".to_owned(), text(width));
+        }
+        let blocks = |all: &[Placed]| all.iter().map(placed).collect::<Vec<Block>>();
+        let regions = [("actions", &rebuilt.actions), ("main", &rebuilt.main)]
+            .into_iter()
+            .filter(|(_, all)| !all.is_empty())
+            .map(|(name, all)| (name.to_owned(), blocks(all)))
+            .collect();
+        Self {
+            template: Some(Template::Plain),
+            title: (rebuilt.title != self.label).then(|| text(&rebuilt.title)),
+            vibe: Some(stamp),
+            frame,
+            regions,
+            ..self
+        }
+    }
+
+    /// What a new page's `main` region holds.
+    fn begun(&self) -> Block {
+        let given = |names: &[&'static str]| -> Vec<(&str, Value)> {
+            names
+                .iter()
+                .map(|name| (*name, compose::from(name)))
+                .collect()
+        };
+        let text = |text: &str| Value::String(text.to_owned());
+        match (&self.list, &self.form) {
+            (Some(_), _) => Block::new(
+                "ListView",
+                given(&[
+                    "fields", "rows", "path", "item", "search", "filters", "values", "empty",
+                ]),
+            ),
+            (None, Some(_)) => Block::new(
+                "FormView",
+                vec![
+                    ("fields", compose::from("fields")),
+                    ("action", compose::from("path")),
+                    ("method", text("post")),
+                    ("submit", text("Send")),
+                    ("cancel", text("/")),
+                ],
+            ),
+            (None, None) => Block::new("Card", Vec::new()).holding(vec![
+                Block::new("CardHeader", Vec::new()).holding(vec![
+                    Block::new("CardTitle", Vec::new()).saying(&self.label),
+                    Block::new("CardDescription", Vec::new()).saying("Nothing is here yet."),
+                ]),
+            ]),
+        }
+    }
+
+    /// What the page's recipe gives it.
+    fn scope(&self, all: &[Listed<'_>]) -> Scope {
+        let file = self.file();
+        match (&self.list, &self.form) {
+            (Some(_), _) => Scope {
+                half: Some((
+                    format!("@/lists/{file}"),
+                    vec!["empty", "fields", "filters", "item", "path"],
+                )),
+                props: Some((
+                    "Props",
+                    vec![
+                        ("rows", "rows"),
+                        ("search", "search"),
+                        ("filters", "values"),
+                    ],
+                )),
+                ..Scope::default()
+            },
+            (None, Some(_)) => Scope {
+                half: Some((format!("@/forms/{file}"), vec!["fields", "path"])),
+                ..Scope::default()
+            },
+            (None, None) => Scope {
+                types: all
+                    .iter()
+                    .map(|(_, spec)| (spec.name.clone(), format!("@/types/{}", spec.file())))
+                    .collect(),
+                ..Scope::default()
+            },
+        }
+    }
+
+    /// The page's React file, as the spec at `at` composes it.
+    ///
+    /// # Errors
+    ///
+    /// What [`compose::file`] returns.
+    fn page(
+        &self,
+        root: &Path,
+        at: &str,
+        library: &Library,
+        all: &[Listed<'_>],
+    ) -> Result<Planned, Error> {
+        let recipe = catalog::recipe(self.recipe())?;
+        let text = match engine::read(&root.join(at))? {
+            // A page made again from its draft has a new spec.
+            Some(text) if toml::from_str::<Self>(&text).is_ok_and(|held| held == *self) => text,
+            _ => self.text(),
+        };
+        let label = Value::String(self.label.clone());
+        let composed = Composed {
+            template: self.template.unwrap_or(Template::Plain),
+            layout: self.layout.as_deref(),
+            title: self.title.as_ref().unwrap_or(&label),
+            frame: &self.frame,
+            given: &self.given,
+            regions: &self.regions,
+        };
+        let target = Target {
+            name: &self.name,
+            command: &format!("ignibyte make:{}", recipe.id),
+            recipe: &recipe.id,
+            path: render::path(
+                &recipe,
+                &recipe.output("page")?.path,
+                &[("name", &self.name)],
+            )?,
+            by_hand: ByHand::Kept,
+        };
+        compose::file(
+            root,
+            at,
+            &text,
+            &composed,
+            target,
+            library,
+            &self.scope(all),
+        )
+    }
+
     /// The spec's text, as its command writes it.
     fn text(&self) -> String {
         format!(
-            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\naccess = \"{}\"\n{}{}{}",
+            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\naccess = \"{}\"\n{}{}{}{}{}{}{}{}{}",
             self.name,
             self.path,
             self.label,
@@ -186,10 +375,18 @@ impl Spec {
                 Access::User => "user",
                 Access::Anyone => "anyone",
             },
-            self.vibe
-                .as_ref()
-                .map(|hash| format!("vibe = \"{hash}\"\n"))
-                .unwrap_or_default(),
+            line(
+                "template",
+                self.template
+                    .map(|one| Value::String(one.name().to_owned()))
+                    .as_ref()
+            ),
+            line("layout", self.layout.clone().map(Value::String).as_ref()),
+            line("title", self.title.as_ref()),
+            line("vibe", self.vibe.clone().map(Value::String).as_ref()),
+            table("given", &self.given),
+            table("frame", &self.frame),
+            compose::written(&self.regions),
             self.list.as_ref().map(List::text).unwrap_or_default(),
             self.form.as_ref().map(Form::text).unwrap_or_default()
         )
@@ -239,6 +436,13 @@ impl Record for Spec {
                 self.label
             ));
         }
+        if self.template.is_none() {
+            out.push(
+                "it names no `template`, so nothing composes its page; give it `list`, `detail`, \
+                 `form` or `plain`, and its components as `[[regions.main]]`"
+                    .to_owned(),
+            );
+        }
         if self.list.is_some() && self.form.is_some() {
             out.push("it has both a `[list]` and a `[form]`; a page has one".to_owned());
         }
@@ -247,6 +451,46 @@ impl Record for Spec {
         }
         out
     }
+}
+
+/// A component of a draft, as a page's spec has it.
+fn placed(from: &Placed) -> Block {
+    Block {
+        component: from.component.clone(),
+        props: from
+            .props
+            .iter()
+            .map(|(name, given)| {
+                let value = match given {
+                    Given::Text(text) => Value::String(text.clone()),
+                    Given::Number(number) => Value::Integer(*number),
+                    Given::Flag(flag) => Value::Boolean(*flag),
+                };
+                (name.clone(), value)
+            })
+            .collect(),
+        text: from.text.clone(),
+        holds: from.holds.iter().map(placed).collect(),
+    }
+}
+
+/// The line giving `key` the value `value`; nothing for none.
+fn line(key: &str, value: Option<&Value>) -> String {
+    value
+        .map(|value| format!("{key} = {}\n", compose::toml(value)))
+        .unwrap_or_default()
+}
+
+/// The table `name` with a line for each of `held`; nothing for none.
+fn table(name: &str, held: &Table) -> String {
+    if held.is_empty() {
+        return String::new();
+    }
+    let lines: String = held
+        .iter()
+        .map(|(key, value)| line(key, Some(value)))
+        .collect();
+    format!("\n[{name}]\n{lines}")
 }
 
 /// Whether `text` may be a nav link's.
@@ -294,7 +538,7 @@ pub(crate) fn make(
     }
     let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
     absent(root, &spec, &["spec", "handler", "page"])?;
-    let plan = joined(root, spec, all)?;
+    let plan = joined(root, spec, &library::shelf(root, &[])?, all)?;
     engine::apply(root, &plan, mode)
 }
 
@@ -318,43 +562,42 @@ fn made_again(
         .find(|(_, spec)| spec.name == arguments.name && spec.vibe.is_some());
     let parts = library::lifted(&rebuilt.parts, arguments.name)?;
     let components: Vec<String> = parts.iter().map(|part| part.path.clone()).collect();
+    let library = library::shelf(root, &parts)?;
     let mut plan = if let Some((at, spec)) = before {
         absent(root, &spec, &["page"])?;
-        let text = engine::read(&root.join(&at))?.unwrap_or_default();
-        let held = spec.vibe.clone().unwrap_or_default();
-        let mut plan = given(root, all, &crud::with(root, all)?)?;
-        for planned in plan.iter_mut().filter(|planned| planned.path == at) {
+        let drafted = spec.clone().drafted(&rebuilt, stamp);
+        let changed = drafted != spec;
+        let mut plan = joined(root, drafted, &library, all)?;
+        // The draft is what the spec is written from, this time too. One that
+        // says the same stays as the app has it, its comments with it.
+        for planned in plan
+            .iter_mut()
+            .filter(|planned| changed && planned.path == at)
+        {
             planned.kind = Kind::Generated;
-            planned.text = text.replace(&held, &stamp);
         }
-        plan.extend(parts);
         plan
     } else {
         let label = arguments
             .label
-            .or(rebuilt.title.as_deref().filter(|title| is_label(title)));
-        let mut spec = Spec::from_arguments(&Arguments {
+            .or(Some(rebuilt.title.as_str()).filter(|title| is_label(title)));
+        let spec = Spec::from_arguments(&Arguments {
             label,
             list: None,
             form: None,
             ..*arguments
         })
-        .map_err(Error::Specs)?;
-        spec.vibe = Some(stamp);
+        .map_err(Error::Specs)?
+        .drafted(&rebuilt, stamp);
         absent(root, &spec, &["spec", "handler", "page"])?;
         record::absent(
             root,
             &format!("make:page {} --vibe", arguments.name),
             &parts,
         )?;
-        let mut plan = joined(root, spec, all)?;
-        plan.extend(parts);
-        plan
+        joined(root, spec, &library, all)?
     };
-    let page = format!("resources/js/pages/{}.tsx", arguments.name);
-    for planned in plan.iter_mut().filter(|planned| planned.path == page) {
-        planned.text.clone_from(&rebuilt.page);
-    }
+    plan.extend(parts);
     let mut written = Vec::new();
     let mut kept = Vec::new();
     for planned in &plan {
@@ -407,8 +650,14 @@ fn absent(root: &Path, spec: &Spec, ids: &[&str]) -> Result<(), Error> {
 /// # Errors
 ///
 /// [`Error::Specs`] naming each page that cannot be.
-fn joined(root: &Path, spec: Spec, all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+fn joined(
+    root: &Path,
+    spec: Spec,
+    library: &Library,
+    all: &[Listed<'_>],
+) -> Result<Vec<Planned>, Error> {
     let mut pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    pages.retain(|(_, other)| other.name != spec.name);
     // The new page is last, so a path two pages want is refused as its.
     pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
     let refused = refused(&pages, all);
@@ -416,7 +665,7 @@ fn joined(root: &Path, spec: Spec, all: &[Listed<'_>]) -> Result<Vec<Planned>, E
         return Err(Error::Specs(refused));
     }
     pages.sort_by(|(left, _), (right, _)| left.cmp(right));
-    plan(&pages, all, &crud::with(root, all)?)
+    plan(root, &pages, library, all, &crud::with(root, all)?)
 }
 
 /// What `regenerate` writes for the pages: the whole plan of every spec in
@@ -464,7 +713,11 @@ pub(crate) fn given(
     cruds: &[Listed<'_>],
 ) -> Result<Vec<Planned>, Error> {
     let pages = record::load(root, SPECS, SUFFIX)?;
-    let mut out = plan(&pages, all, cruds)?;
+    let mut out = if pages.is_empty() {
+        Vec::new()
+    } else {
+        plan(root, &pages, &library::shelf(root, &[])?, all, cruds)?
+    };
     // Where the last list, form or page is gone, what declared them is
     // rewritten empty.
     for id in ["list", "form", "page"] {
@@ -559,7 +812,9 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>]) -> Vec<String> {
 ///
 /// [`Error::Specs`] naming each page that cannot be.
 fn plan(
+    root: &Path,
     pages: &[(String, Spec)],
+    library: &Library,
     all: &[Listed<'_>],
     cruds: &[Listed<'_>],
 ) -> Result<Vec<Planned>, Error> {
@@ -597,9 +852,9 @@ fn plan(
             .and_then(|list| list.view(&page, all, cruds));
         let form = spec.form.as_ref().map(|form| form.view(&page));
         let own: &[&str] = if list.is_some() || form.is_some() {
-            &["handler", "page", "half", "fields"]
+            &["handler", "half", "fields"]
         } else {
-            &["handler", "page"]
+            &["handler"]
         };
         for id in own {
             let output = recipe.output(id)?;
@@ -609,6 +864,7 @@ fn plan(
                 (None, None) => crud::rendered(&recipe, output, &names, &page)?,
             });
         }
+        out.push(spec.page(root, at, library, all)?);
         if list.is_some() {
             lists.push(page.clone());
         } else if form.is_some() {

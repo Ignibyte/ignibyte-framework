@@ -216,6 +216,9 @@ fn regenerate_carries_an_edit_of_a_list_and_a_form_to_the_generated_files_alone(
     let expected = [
         "resources/js/forms/feedback.ts",
         "resources/js/lists/open_tasks.ts",
+        // Each page carries its spec's hash.
+        "resources/js/pages/Feedback.tsx",
+        "resources/js/pages/OpenTasks.tsx",
         "src/forms/feedback.rs",
         "src/lists/open_tasks.rs",
     ];

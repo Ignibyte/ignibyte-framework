@@ -2,6 +2,21 @@ name = "Feedback"
 path = "/feedback"
 label = "Feedback"
 access = "anyone"
+template = "form"
+layout = "Focus"
+
+[[regions.header]]
+component = "Link"
+props = { href = "/" }
+text = "Ignibyte Trial"
+
+[[regions.aside]]
+component = "Callout"
+text = "Someone reads every message."
+
+[[regions.main]]
+component = "FormView"
+props = { fields = { from = "fields" }, action = { from = "path" }, method = "post", submit = "Send", cancel = "/" }
 
 [form.fields]
 topic = { type = "enum", values = ["question", "fault", "idea"], default = "question" }

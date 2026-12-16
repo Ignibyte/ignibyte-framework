@@ -82,30 +82,30 @@
 {"kind":"command","name":"workflow:retry","about":"Continue failed workflow runs from the step that failed"}
 {"kind":"command","name":"workflow:show","about":"Show a workflow run with its steps"}
 {"kind":"module","name":"library"}
-{"kind":"page","component":"Account","path":"resources/js/pages/Account.tsx","recipe":"shell"}
-{"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell"}
-{"kind":"page","component":"Feedback","path":"resources/js/pages/Feedback.tsx","recipe":"form"}
-{"kind":"page","component":"OpenTasks","path":"resources/js/pages/OpenTasks.tsx","recipe":"list"}
-{"kind":"page","component":"Overview","path":"resources/js/pages/Overview.tsx","recipe":"page"}
-{"kind":"page","component":"Reports","path":"resources/js/pages/Reports.tsx","recipe":"page"}
-{"kind":"page","component":"Welcome","path":"resources/js/pages/Welcome.tsx","recipe":"shell"}
-{"kind":"page","component":"auth/SignIn","path":"resources/js/pages/auth/SignIn.tsx","recipe":"shell"}
-{"kind":"page","component":"books/Create","path":"resources/js/pages/books/Create.tsx","recipe":"crud"}
-{"kind":"page","component":"books/Edit","path":"resources/js/pages/books/Edit.tsx","recipe":"crud"}
-{"kind":"page","component":"books/Index","path":"resources/js/pages/books/Index.tsx","recipe":"crud"}
-{"kind":"page","component":"books/Show","path":"resources/js/pages/books/Show.tsx","recipe":"crud"}
-{"kind":"page","component":"loans/Create","path":"resources/js/pages/loans/Create.tsx","recipe":"crud"}
-{"kind":"page","component":"loans/Edit","path":"resources/js/pages/loans/Edit.tsx","recipe":"crud"}
-{"kind":"page","component":"loans/Index","path":"resources/js/pages/loans/Index.tsx","recipe":"crud"}
-{"kind":"page","component":"loans/Show","path":"resources/js/pages/loans/Show.tsx","recipe":"crud"}
-{"kind":"page","component":"notes/Create","path":"resources/js/pages/notes/Create.tsx","recipe":"crud"}
-{"kind":"page","component":"notes/Edit","path":"resources/js/pages/notes/Edit.tsx","recipe":"crud"}
-{"kind":"page","component":"notes/Index","path":"resources/js/pages/notes/Index.tsx","recipe":"crud"}
-{"kind":"page","component":"notes/Show","path":"resources/js/pages/notes/Show.tsx","recipe":"crud"}
-{"kind":"page","component":"tasks/Create","path":"resources/js/pages/tasks/Create.tsx","recipe":"crud"}
-{"kind":"page","component":"tasks/Edit","path":"resources/js/pages/tasks/Edit.tsx","recipe":"crud"}
-{"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud"}
-{"kind":"page","component":"tasks/Show","path":"resources/js/pages/tasks/Show.tsx","recipe":"crud"}
+{"kind":"page","component":"Account","path":"resources/js/pages/Account.tsx","recipe":"shell","template":"plain","regions":["main: AccountCard"]}
+{"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell","template":"plain","regions":["main: EmptyState"]}
+{"kind":"page","component":"Feedback","path":"resources/js/pages/Feedback.tsx","recipe":"form","template":"form","layout":"Focus","regions":["aside: Callout","header: Link","main: FormView"]}
+{"kind":"page","component":"OpenTasks","path":"resources/js/pages/OpenTasks.tsx","recipe":"list","template":"list","regions":["main: ListView"]}
+{"kind":"page","component":"Overview","path":"resources/js/pages/Overview.tsx","recipe":"page","template":"plain","regions":["actions: Row, Button, Link","main: OverviewPart1, OverviewWhoHasWhat, OverviewDoneEachDay, OverviewPart2"]}
+{"kind":"page","component":"Reports","path":"resources/js/pages/Reports.tsx","recipe":"page","template":"plain","regions":["main: Card, CardHeader, CardTitle, CardDescription"]}
+{"kind":"page","component":"Welcome","path":"resources/js/pages/Welcome.tsx","recipe":"shell","template":"plain","regions":["main: Card, CardHeader, CardTitle, CardDescription"]}
+{"kind":"page","component":"auth/SignIn","path":"resources/js/pages/auth/SignIn.tsx","recipe":"shell","template":"plain","regions":["main: SignInForm"]}
+{"kind":"page","component":"books/Create","path":"resources/js/pages/books/Create.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"books/Edit","path":"resources/js/pages/books/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"books/Index","path":"resources/js/pages/books/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
+{"kind":"page","component":"books/Show","path":"resources/js/pages/books/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
+{"kind":"page","component":"loans/Create","path":"resources/js/pages/loans/Create.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"loans/Edit","path":"resources/js/pages/loans/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"loans/Index","path":"resources/js/pages/loans/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
+{"kind":"page","component":"loans/Show","path":"resources/js/pages/loans/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
+{"kind":"page","component":"notes/Create","path":"resources/js/pages/notes/Create.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"notes/Edit","path":"resources/js/pages/notes/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"notes/Index","path":"resources/js/pages/notes/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
+{"kind":"page","component":"notes/Show","path":"resources/js/pages/notes/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
+{"kind":"page","component":"tasks/Create","path":"resources/js/pages/tasks/Create.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"tasks/Edit","path":"resources/js/pages/tasks/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
+{"kind":"page","component":"tasks/Show","path":"resources/js/pages/tasks/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
 {"kind":"entity","name":"Note","about":"A note a user keeps.","table":"notes","fields":["title: string","body: text","owner: reference to User"],"path":"entities/note.entity.toml"}
 {"kind":"entity","name":"Sample","about":"One field of every type.","table":"samples","fields":["label: string","notes: text","quantity: int","total_cents: bigint","amount: decimal","active: bool","due: date","sent_at: datetime","status: enum","note: reference to Note","data: json"],"path":"entities/sample.entity.toml"}
 {"kind":"entity","name":"Task","about":"A task a user tracks.","table":"tasks","fields":["title: string","details: text","priority: int","estimate: bigint","budget: decimal","done: bool","due: date","status: enum","owner: reference to User"],"path":"entities/task.entity.toml"}
@@ -143,7 +143,13 @@
 {"kind":"component","name":"ListView","about":"a crud's list: search, the table and the pager","path":"resources/js/components/ui/list-view.tsx"}
 {"kind":"component","name":"DetailView","about":"one row of a crud, and its edit and delete actions","path":"resources/js/components/ui/detail-view.tsx"}
 {"kind":"component","name":"FormView","about":"a crud's form: the summary, the controls, the version and the stale message","path":"resources/js/components/ui/form-view.tsx"}
+{"kind":"component","name":"SignInForm","about":"the email and password of a user, posted to `/sign-in`","path":"resources/js/components/ui/sign-in-form.tsx"}
+{"kind":"component","name":"AccountCard","about":"the signed-in user's name and email","path":"resources/js/components/ui/account-card.tsx"}
 {"kind":"component","name":"Callout","about":"A short note set apart from the text around it.","path":"resources/js/components/app/callout.tsx"}
+{"kind":"component","name":"OverviewDoneEachDay","about":"\"Done each day\", on the page `Overview`.","path":"resources/js/components/app/overview-done-each-day.tsx"}
+{"kind":"component","name":"OverviewPart1","about":"A part of the page `Overview`.","path":"resources/js/components/app/overview-part1.tsx"}
+{"kind":"component","name":"OverviewPart2","about":"A part of the page `Overview`.","path":"resources/js/components/app/overview-part2.tsx"}
+{"kind":"component","name":"OverviewWhoHasWhat","about":"\"Who has what\", on the page `Overview`.","path":"resources/js/components/app/overview-who-has-what.tsx"}
 {"kind":"component","name":"WeekBars","about":"A bar for each day of the week.","path":"resources/js/components/app/week-bars.tsx"}
 {"kind":"layout","name":"FocusLayout","about":"A page with one thing to do, and no nav.","regions":["header","main","aside:optional"],"path":"resources/js/layouts/focus-layout.tsx"}
 {"kind":"capability","name":"add-user","about":"Give a person an account.","uses":["command:user:create"],"path":"product/capabilities/add-user.toml"}

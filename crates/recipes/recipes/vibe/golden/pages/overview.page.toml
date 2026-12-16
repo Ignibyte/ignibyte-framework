@@ -2,4 +2,43 @@ name = "Overview"
 path = "/overview"
 label = "Team overview"
 access = "anyone"
+template = "plain"
 vibe = "sha256:20bf88f54f4178b4274a6da4e09a68e60fbe1f6bd9c3a2a2e276427ec920eee4"
+
+[frame]
+about = "What the team has in hand this week."
+width = "wide"
+
+[[regions.actions]]
+component = "Row"
+props = { gap = "sm", align = "start" }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { asChild = true, variant = "outline" }
+
+[[regions.actions.holds.holds]]
+component = "Link"
+props = { href = "/tasks" }
+text = "See all tasks"
+
+[[regions.actions.holds]]
+component = "Button"
+props = { asChild = true }
+
+[[regions.actions.holds.holds]]
+component = "Link"
+props = { href = "/tasks/create" }
+text = "New task"
+
+[[regions.main]]
+component = "OverviewPart1"
+
+[[regions.main]]
+component = "OverviewWhoHasWhat"
+
+[[regions.main]]
+component = "OverviewDoneEachDay"
+
+[[regions.main]]
+component = "OverviewPart2"

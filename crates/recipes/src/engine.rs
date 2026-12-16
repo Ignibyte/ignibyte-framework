@@ -33,7 +33,7 @@ pub enum Mode {
 }
 
 /// One file a command plans to write.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Planned {
     /// The path in the app.
     pub(crate) path: String,

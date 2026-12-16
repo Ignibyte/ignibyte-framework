@@ -54,9 +54,8 @@ note = "the page's handler, `show`, which renders the page; its props are the ap
 [[output]]
 id = "page"
 path = "resources/js/pages/{{ name }}.tsx"
-template = "page.tsx.tmpl"
-kind = "seam"
-note = "the React page: the layout with the page's title, and one card to replace"
+kind = "generated"
+note = "the React page, composed as its spec says"
 
 [[output]]
 id = "routes"
@@ -105,8 +104,8 @@ place = "src/http/handlers/<file>.rs"
 edit = "what the page is given: a query, a prop, the signed-in user"
 
 [[seam]]
-place = "resources/js/pages/<Name>.tsx"
-edit = "the page's title and what stands in it, from the library's components; a page writes no markup of its own"
+place = "pages/<file>.page.toml, its regions"
+edit = "the page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
 
 [[detector]]
 path = "crates/recipes/tests/pins/page.rs"

@@ -146,7 +146,7 @@ fn an_own_look_is_the_bases_files_without_their_header() -> Result<(), String> {
         }
         handed += 1;
     }
-    // The components, the layout, the stylesheet and the four pages.
+    // The components, the layout and the stylesheet.
     if handed < 30 {
         return Err(format!("only {handed} files of the look are the app's"));
     }

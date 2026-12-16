@@ -105,7 +105,13 @@ fn a_page_is_made_again_once_its_file_is_removed() -> Result<(), String> {
     support::done(&app, &["regenerate"])?;
     let draft = read(&app, "vibe/Parts.tsx")?.replace("The other.", "The second.");
     write(&app, "vibe/Parts.tsx", &draft)?;
-    fs::remove_file(app.join(page)).map_err(|error| format!("cannot remove {page}: {error}"))?;
+    // What of the page holds code is a component of its own, kept until it is
+    // removed as well.
+    let part = "resources/js/components/app/parts-part1.tsx";
+    for file in [page, part] {
+        fs::remove_file(app.join(file))
+            .map_err(|error| format!("cannot remove {file}: {error}"))?;
+    }
     support::done(&app, &["make:page", "Parts", "--vibe"])?;
     let after = read(&app, spec)?;
     if !after.contains("path = \"/all-parts\"") {
@@ -114,7 +120,7 @@ fn a_page_is_made_again_once_its_file_is_removed() -> Result<(), String> {
     if after == before.replace("/parts", "/all-parts") {
         return Err("the spec has the hash of the draft as it was".to_owned());
     }
-    if !read(&app, page)?.contains("The second.") {
+    if !read(&app, part)?.contains("The second.") {
         return Err("the page is not the draft's as it is now".to_owned());
     }
     support::done(&app, &["regenerate", "--check"]).map(|_| ())
@@ -137,7 +143,7 @@ fn a_component_that_is_kept_is_told() -> Result<(), String> {
     remove(&page)?;
     remove(&app.join(component))?;
     let said = support::done(&app, &["make:page", "Overview", "--vibe"])?.stdout;
-    if said.contains("kept ") || !app.join(component).is_file() {
+    if said.contains(&kept) || !app.join(component).is_file() {
         return Err(format!("`{component}` was not made again: {said}"));
     }
     Ok(())

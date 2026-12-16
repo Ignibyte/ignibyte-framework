@@ -56,9 +56,8 @@ note = "the page's handlers: `show`, which renders the form, and `submit`, which
 [[output]]
 id = "page"
 path = "resources/js/pages/{{ name }}.tsx"
-template = "page.tsx.tmpl"
-kind = "seam"
-note = "the React page: the layout and `FormView`"
+kind = "generated"
+note = "the React page, composed as its spec says"
 
 [[output]]
 id = "half"
@@ -98,8 +97,8 @@ place = "src/http/handlers/<file>.rs"
 edit = "`submit`: what the app does with a post, and where it sends the visitor"
 
 [[seam]]
-place = "resources/js/pages/<Name>.tsx"
-edit = "the page's title, the submit button's text, where Cancel goes; a page writes no markup of its own"
+place = "pages/<file>.page.toml, its regions"
+edit = "the page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
 
 [[detector]]
 path = "crates/recipes/tests/pins/list.rs"

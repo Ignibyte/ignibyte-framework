@@ -205,8 +205,21 @@ directory, or on `--root <dir>`.
   library's first components, the home and error pages, and the page
   rules (`resources/js/lint/pages.ts`, wired into `vite.config.ts`).
   Every file is generated, or the look's are the app's (below). It refuses while
-  `package.json` lacks a
-  package the library imports.
+  `package.json` lacks a package the library imports.
+- A page is composed (`crates/recipes/src/compose.rs`). Its spec is a seam: its
+  `template` (`list`, `detail`, `form`, `plain`), its `layout`, its `title`, the
+  layout's other props (`[frame]`), what a plain page's handler gives it
+  (`[given]`), and the components of each region (`[[regions.main]]`, with `props`
+  and `text` or `holds`). Its React file is generated from it, stamped with the
+  spec's SHA-256. The app's own specs are `pages/<name>.page.toml`, a crud's
+  `pages/<table>/<page>.page.toml` (a module's in the module), the shell's
+  `pages/shell/`. A component's props are read from its own file
+  (`crates/vibe/src/library.rs`), so there is no second list of them. A spec holds
+  no code: a page that needs some gets a component, by `make:component`. The
+  printer lays a page out as the app's formatter does; when `npm run check` would
+  change a generated page, the fault is in the printer. A React page with no
+  `@generated` line is refused and never written over, but for the starter's,
+  which `make:shell` replaces.
 - The look (`crates/recipes/src/look.rs`): `look.toml` says `base` or `own`
   (`--look` on `new` and `make:shell`). The shell's outputs with `look = true` in
   its `recipe.toml` are generated in the first, with `look.toml`'s colors, radius
@@ -214,17 +227,17 @@ directory, or on `--root <dir>`.
   is no way back by command. A new library component gets `look = true`. No command
   writes over a look file with no `@generated` line.
 - `ignibyte make:crud <Entity>` writes the entity's crud for its owner.
-  The handlers (`src/http/handlers/<table>.rs`) and the four pages
-  (`resources/js/pages/<table>/`) are seams, written once. The inputs,
+  The handlers (`src/http/handlers/<table>.rs`) and the specs of the four
+  pages (`pages/<table>/`) are seams, written once. The inputs,
   props and queries (`src/crud/<name>.rs`) and the field list and props
   types (`resources/js/crud/<name>.ts`) are generated. It refuses an
   entity with no `owner`, or with a `json` field, or with a reference whose
   target is no entity or has no required `string` field to name a row by.
 - `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
   user|anyone]` writes a page of the app's own. Its spec
-  (`pages/<name>.page.toml`), its handler
-  (`src/http/handlers/<name>.rs`) and its React page
-  (`resources/js/pages/<Name>.tsx`) are seams. Its route and its nav link
+  (`pages/<name>.page.toml`) and its handler
+  (`src/http/handlers/<name>.rs`) are seams. Its React page
+  (`resources/js/pages/<Name>.tsx`) is composed. Its route and its nav link
   (`src/routes/pages.rs`) are generated from every spec in `pages/`. It
   refuses a path with a parameter, a path the shell, another page or an
   entity's table has, and a file that exists.
@@ -234,8 +247,10 @@ directory, or on `--root <dir>`.
   from it. The rules are `crates/vibe` (`rules.rs` for an element, `classes.rs`
   for a class), pure text to text: a new rule goes in `golden/Everything.tsx`,
   a new refusal in `planted/`, then `just goldens`. The page's spec gets `vibe`,
-  the draft's hash. Remove the page's React file to have it made again; its
-  spec, its handler and each component whose file is there stay. A draft is `Area::Draft`: no run, no lint, no build.
+  the draft's hash, and the components: a block of the draft with code in it
+  becomes a component of the app's, `<Page><Heading>`. Remove the page's React file,
+  and those of the components to change, to have it made again; its path, its
+  handler and each component whose file is there stay. A draft is `Area::Draft`: no run, no lint, no build.
 - `ignibyte vibe likeness [<Name>]` holds each page whose spec has `vibe` to its
   draft. `crates/recipes/src/likeness/` is the harness, written into the app's
   `target/likeness/` on each run: it draws both sides and measures them
@@ -251,7 +266,7 @@ directory, or on `--root <dir>`.
   `[list]` or `[form.fields]` table in the page's spec: edit it, then
   regenerate. `src/lists/`, `src/forms/`, `resources/js/lists/` and
   `resources/js/forms/` are generated; the handler (a form's is `submit`)
-  and the page are seams. A list takes no module's entity.
+  is a seam. A list takes no module's entity.
 - `ignibyte make:component <Name> --about <text>` writes a component of the
   app's own in `resources/js/components/app/`, and `ignibyte make:layout
   <Name> --about <text> --region <name>[:optional]…` a layout in
@@ -378,8 +393,8 @@ documents the fields, and `build.rs` embeds them.
 - A crud's page changes in three places, by what is changing: a field,
   its label or its rule in the entity's spec; how every list or form
   looks in the shell's templates (`list-view.tsx`, `form-view.tsx`,
-  `field-input.tsx`, `field-display.tsx`); one page's own title or
-  actions in its seam. A seam page writes no markup and no `className`.
+  `field-input.tsx`, `field-display.tsx`); one page's own title,
+  layout or components in its spec, `pages/<table>/<page>.page.toml`.
 - A reference's choices are the target's rows the user owns, or all of them
   when the target has no owner; the server holds a post to the same rows.
   A row others refer to is kept on delete, and its page says why.
@@ -453,14 +468,14 @@ documents the fields, and `build.rs` embeds them.
   `make:crud Task`, `make:page Reports`, and from `tests/pins/module.rs`
   `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
   Its `OpenTasks`, `Feedback`, `Callout` and `Focus` are the four commands
-  in `tests/pins/list.rs`; `Feedback.tsx` then uses the other two.
+  in `tests/pins/list.rs`; `Feedback`'s spec then uses the other two.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.
 - The nav has three props: `nav`, the app's cruds' lists, `modules`, the
   modules', and `pages`, the app's own pages for a signed-in user. The
   layout renders one after the other. A page for anyone has no link.
-- A page's title is in its TSX seam; `label` in its spec is the nav
+- A page's title is `title` in its spec, or its `label`, which is also the nav
   link's text.
 
 ## Rules a session keeps

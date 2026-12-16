@@ -94,7 +94,7 @@ line that is behind, and the gate's `surface` lane runs it on the trial.
 its font, and `ignibyte regenerate` writes them into the stylesheet.
 
 `ignibyte new shop --look own` starts from the same files, as the app's: the
-components, the layout, the stylesheet and the first pages are yours to change, and
+components, the layout and the stylesheet are yours to change, and
 no command writes over them. `ignibyte look own` makes the same of an app that has
 the base look. The recipes' pages stand on those files in both, so
 `ignibyte check` is red when a component, one of its props or a region of the
@@ -167,7 +167,8 @@ needs no open run. `ignibyte vibe check` names each line that cannot be rebuilt
 and what to do there, and the classes the page will not keep. `ignibyte
 make:page <Name> --vibe` then makes the page: each element becomes the library's
 component for it, by rules over the parsed file, and each component the draft
-declares is moved into `resources/js/components/app/`. The same draft always
+declares is moved into `resources/js/components/app/`, as is each block of the page with
+code in it; the page's spec names them. The same draft always
 gives the same page, and the page's spec keeps the draft's SHA-256.
 
 `ignibyte vibe likeness` holds each such page to its draft. It draws both in one
@@ -187,11 +188,42 @@ takes it in: a run in which the page gets its capability, its scenario and its
 likeness check. `bin/new-app.sh` works both in a fresh app on every full gate,
 with the two drafts in `crates/vibe/golden/`.
 
+### A page is composed
+
+A page's spec names its template, its layout and the components in each region.
+`ignibyte regenerate` writes the React file from it, stamped with its recipe, its
+spec and the spec's SHA-256, and nobody edits that file:
+
+```toml
+name = "Feedback"
+path = "/feedback"
+label = "Feedback"
+access = "anyone"
+template = "form"                # list, detail, form or plain
+layout = "Focus"                 # the app's layout when left out
+
+[[regions.aside]]
+component = "Callout"
+text = "Someone reads every message."
+
+[[regions.main]]
+component = "FormView"
+props = { fields = { from = "fields" }, action = { from = "path" }, method = "post", submit = "Send", cancel = "/" }
+```
+
+A prop is a string, a number, `true`, `false`, or `{ from = "…" }`, something the
+page is given; a string may hold one in braces, `"{path}/{row.id}"`. A plain page
+says in `[given]` what its handler gives it. A spec holds no code. What no
+component does is a component of the app's, `ignibyte make:component`, and that
+file is the one part written by hand. A region the layout has not, a component the
+app has not, and a prop the component's own file does not name are each refused,
+by region and component, with nothing written.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may
-open it), a handler and a React page, all three the app's, written once.
-The route and the nav link are generated from the specs
+open it, and what it is composed of) and a handler, both the app's, written once.
+The React page, the route and the nav link are generated from the specs
 (`src/routes/pages.rs`): edit a spec, then `ignibyte regenerate`.
 `--path` and `--label` set the path and the label; they default to the
 name in kebab case and in words.
@@ -200,10 +232,9 @@ name in kebab case and in words.
 and delete for the user who owns each row, in two halves.
 
 - **The app's half**, written once: the handlers in
-  `src/http/handlers/<table>.rs` and four pages in
-  `resources/js/pages/<table>/`. A page fills the layout with a pattern
-  component (`ListView`, `DetailView`, `FormView`) and writes no markup of
-  its own.
+  `src/http/handlers/<table>.rs` and the specs of four pages in
+  `pages/<table>/`. Each fills the layout with a pattern component
+  (`ListView`, `DetailView`, `FormView`).
 - **The generated half**, rewritten by `regenerate`: in
   `src/crud/<name>.rs` the `Create` and `Edit` inputs with Laravel's
   validation rules, the props each page is given and the queries; in

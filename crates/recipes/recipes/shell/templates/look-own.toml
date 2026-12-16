@@ -1,6 +1,6 @@
 # The app's look. It is the app's own: the components in
-# `resources/js/components/ui/`, the layout, the stylesheet and the first pages
-# are yours to change, and no command writes over them. The recipes' pages still
+# `resources/js/components/ui/`, the layout and the stylesheet are yours to
+# change, and no command writes over them. The recipes' pages still
 # stand on them: keep each component, its props and the layout's regions, and
 # `ignibyte check` says what is missing.
 look = "own"

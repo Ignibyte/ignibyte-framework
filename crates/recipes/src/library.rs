@@ -6,9 +6,12 @@
 use std::path::Path;
 
 use ignibyte_vibe::Part;
+use ignibyte_vibe::Takes;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog;
+use crate::catalog::Kind;
+use crate::compose::Library;
 use crate::crud;
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
@@ -264,6 +267,100 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     let mut out = components(&record::load(root, "components", ".component.toml")?)?;
     out.extend(layouts(&record::load(root, "layouts", ".layout.toml")?)?);
     Ok(out)
+}
+
+/// The folders of the components, the shell's and the app's own.
+const COMPONENTS: [&str; 2] = ["resources/js/components/ui", "resources/js/components/app"];
+
+/// The folder of the layouts.
+const LAYOUTS: &str = "resources/js/layouts";
+
+/// The library a page is composed from: the shell's, each component and
+/// layout of the app's own, and those in `new`, which are not written yet.
+///
+/// # Errors
+///
+/// What [`shell::library`] returns, and [`Error::Io`] when a file cannot be
+/// read.
+pub(crate) fn shelf(root: &Path, new: &[Planned]) -> Result<Library, Error> {
+    let mut shell = shell::library(root)?;
+    shell.extend(new.iter().cloned());
+    shelved(root, &shell)
+}
+
+/// [`shelf`], of the files `planned` and those the app has beside them.
+///
+/// # Errors
+///
+/// [`Error::Io`] when a file cannot be read.
+pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error> {
+    let mut texts: Vec<(String, String)> = Vec::new();
+    for planned in planned {
+        // A seam is as the app has it.
+        let held = if planned.kind == Kind::Seam {
+            engine::read(&root.join(&planned.path))?
+        } else {
+            None
+        };
+        texts.push((
+            planned.path.clone(),
+            held.unwrap_or_else(|| planned.text.clone()),
+        ));
+    }
+    for folder in [COMPONENTS[1], LAYOUTS] {
+        for stem in engine::stems(&root.join(folder), ".tsx")? {
+            let path = format!("{folder}/{stem}.tsx");
+            if !texts.iter().any(|(other, _)| *other == path) {
+                let text = engine::read(&root.join(&path))?.unwrap_or_default();
+                texts.push((path, text));
+            }
+        }
+    }
+    let mut out = Library::default();
+    // Inertia's link is the one component of a page that no file here has.
+    out.components.insert(
+        "Link".to_owned(),
+        (
+            "@inertiajs/react".to_owned(),
+            Takes {
+                props: [("href".to_owned(), true)].into(),
+                open: true,
+            },
+        ),
+    );
+    for (path, text) in &texts {
+        let Some((folder, stem)) = path
+            .strip_suffix(".tsx")
+            .and_then(|path| path.rsplit_once('/'))
+        else {
+            continue;
+        };
+        let module = format!("@/{}/{stem}", folder.trim_start_matches("resources/js/"));
+        if COMPONENTS.contains(&folder) {
+            for (name, takes) in ignibyte_vibe::library(text) {
+                out.components.insert(name, (module.clone(), takes));
+            }
+        } else if folder == LAYOUTS {
+            for (name, takes) in ignibyte_vibe::library(text) {
+                let Some(short) = name.strip_suffix("Layout") else {
+                    continue;
+                };
+                let regions = regions(text);
+                out.layouts
+                    .insert(short.to_owned(), (module.clone(), takes, regions));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The regions the layout `text` marks, in order.
+fn regions(text: &str) -> Vec<String> {
+    text.split("data-region={region('")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('\''))
+        .map(|(name, _)| name.to_owned())
+        .collect()
 }
 
 /// The library as the surface names it: the shell's components and layout,

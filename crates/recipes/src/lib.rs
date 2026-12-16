@@ -11,6 +11,7 @@ mod app;
 mod catalog;
 mod check;
 mod cli;
+mod compose;
 mod crud;
 mod engine;
 mod entity;

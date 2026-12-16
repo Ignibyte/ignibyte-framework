@@ -4,6 +4,7 @@
 
 mod app;
 mod catalog;
+mod compose;
 mod crud;
 mod dry_run;
 mod golden;

@@ -76,6 +76,15 @@ pub(crate) fn read(source: &str) -> (Option<Draft>, Vec<Fault>) {
     (draft, reader.faults)
 }
 
+/// The names the TSX `code`, an element or a statement, uses.
+pub(crate) fn uses(code: &str) -> BTreeSet<String> {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, code, SourceType::tsx()).parse();
+    let mut seen = Seen::default();
+    seen.visit_program(&parsed.program);
+    seen.uses
+}
+
 /// The line the byte `at` of `source` is on.
 fn line(source: &str, at: usize) -> usize {
     source

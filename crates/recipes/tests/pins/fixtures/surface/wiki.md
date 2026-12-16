@@ -25,20 +25,20 @@
 
 ## Pages
 
-- `Account`; in `resources/js/pages/Account.tsx`
-- `Error`; in `resources/js/pages/Error.tsx`
-- `Feedback`; in `resources/js/pages/Feedback.tsx`
-- `OpenTasks`; in `resources/js/pages/OpenTasks.tsx`
-- `Welcome`; in `resources/js/pages/Welcome.tsx`
-- `auth/SignIn`; in `resources/js/pages/auth/SignIn.tsx`
-- `notes/Create`; in `resources/js/pages/notes/Create.tsx`
-- `notes/Edit`; in `resources/js/pages/notes/Edit.tsx`
-- `notes/Index`; in `resources/js/pages/notes/Index.tsx`
-- `notes/Show`; in `resources/js/pages/notes/Show.tsx`
-- `tasks/Create`; in `resources/js/pages/tasks/Create.tsx`
-- `tasks/Edit`; in `resources/js/pages/tasks/Edit.tsx`
-- `tasks/Index`; in `resources/js/pages/tasks/Index.tsx`
-- `tasks/Show`; in `resources/js/pages/tasks/Show.tsx`
+- `Account`; template `plain`; regions `main: AccountCard`; in `resources/js/pages/Account.tsx`
+- `Error`; template `plain`; regions `main: EmptyState`; in `resources/js/pages/Error.tsx`
+- `Feedback`; template `form`; regions `main: FormView`; in `resources/js/pages/Feedback.tsx`
+- `OpenTasks`; template `list`; regions `main: ListView`; in `resources/js/pages/OpenTasks.tsx`
+- `Welcome`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Welcome.tsx`
+- `auth/SignIn`; template `plain`; regions `main: SignInForm`; in `resources/js/pages/auth/SignIn.tsx`
+- `notes/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Create.tsx`
+- `notes/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Edit.tsx`
+- `notes/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/notes/Index.tsx`
+- `notes/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/notes/Show.tsx`
+- `tasks/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Create.tsx`
+- `tasks/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Edit.tsx`
+- `tasks/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/tasks/Index.tsx`
+- `tasks/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/tasks/Show.tsx`
 
 ## Layouts
 
@@ -74,6 +74,8 @@
 - `ListView`: a crud's list: search, the table and the pager; in `resources/js/components/ui/list-view.tsx`
 - `DetailView`: one row of a crud, and its edit and delete actions; in `resources/js/components/ui/detail-view.tsx`
 - `FormView`: a crud's form: the summary, the controls, the version and the stale message; in `resources/js/components/ui/form-view.tsx`
+- `SignInForm`: the email and password of a user, posted to `/sign-in`; in `resources/js/components/ui/sign-in-form.tsx`
+- `AccountCard`: the signed-in user's name and email; in `resources/js/components/ui/account-card.tsx`
 - `Callout`: A short note set apart from the text around it; in `resources/js/components/app/callout.tsx`
 
 ## Commands

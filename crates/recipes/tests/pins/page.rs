@@ -1,5 +1,6 @@
 //! The `page` recipe: its golden, its refusals, and what `regenerate
-//! --check` names when a page's seam is gone or its spec is edited.
+//! --check` names when a page's file is gone or its spec is edited. What its
+//! spec may compose is in `compose.rs`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -109,7 +110,7 @@ fn make_page_refuses_a_file_that_exists() -> Result<(), String> {
 }
 
 #[test]
-fn check_names_a_page_seam_that_is_gone_and_an_edited_spec() -> Result<(), String> {
+fn check_names_a_page_that_is_gone_and_an_edited_spec() -> Result<(), String> {
     let app = support::scratch("page-check", &golden())?;
     // Planted: the React page deleted, and the spec's path edited.
     fs::remove_file(app.join("resources/js/pages/Reports.tsx"))
@@ -139,14 +140,8 @@ fn check_names_a_page_seam_that_is_gone_and_an_edited_spec() -> Result<(), Strin
 }
 
 #[test]
-fn a_page_seam_the_app_edited_is_left_as_it_is() -> Result<(), String> {
+fn a_handler_the_app_edited_is_left_as_it_is() -> Result<(), String> {
     let app = support::scratch("page-seam", &golden())?;
-    support::edit(
-        &app,
-        "resources/js/pages/Reports.tsx",
-        "Nothing is here yet.",
-        "Sales by month.",
-    )?;
     support::edit(
         &app,
         "src/http/handlers/reports.rs",

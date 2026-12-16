@@ -80,9 +80,8 @@ note = "the page's handler, `show`, which reads the query string and renders the
 [[output]]
 id = "page"
 path = "resources/js/pages/{{ name }}.tsx"
-template = "page.tsx.tmpl"
-kind = "seam"
-note = "the React page: the layout and `ListView`"
+kind = "generated"
+note = "the React page, composed as its spec says"
 
 [[output]]
 id = "half"
@@ -122,8 +121,8 @@ place = "src/http/handlers/<file>.rs"
 edit = "what the page is given beside its rows"
 
 [[seam]]
-place = "resources/js/pages/<Name>.tsx"
-edit = "the page's title, what stands in `actions`, anything around `ListView`; a page writes no markup of its own"
+place = "pages/<file>.page.toml, its regions"
+edit = "the page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
 
 [[detector]]
 path = "crates/recipes/tests/pins/list.rs"

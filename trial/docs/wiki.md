@@ -55,30 +55,30 @@
 
 ## Pages
 
-- `Account`; in `resources/js/pages/Account.tsx`
-- `Error`; in `resources/js/pages/Error.tsx`
-- `Feedback`; in `resources/js/pages/Feedback.tsx`
-- `OpenTasks`; in `resources/js/pages/OpenTasks.tsx`
-- `Overview`; in `resources/js/pages/Overview.tsx`
-- `Reports`; in `resources/js/pages/Reports.tsx`
-- `Welcome`; in `resources/js/pages/Welcome.tsx`
-- `auth/SignIn`; in `resources/js/pages/auth/SignIn.tsx`
-- `books/Create`; in `resources/js/pages/books/Create.tsx`
-- `books/Edit`; in `resources/js/pages/books/Edit.tsx`
-- `books/Index`; in `resources/js/pages/books/Index.tsx`
-- `books/Show`; in `resources/js/pages/books/Show.tsx`
-- `loans/Create`; in `resources/js/pages/loans/Create.tsx`
-- `loans/Edit`; in `resources/js/pages/loans/Edit.tsx`
-- `loans/Index`; in `resources/js/pages/loans/Index.tsx`
-- `loans/Show`; in `resources/js/pages/loans/Show.tsx`
-- `notes/Create`; in `resources/js/pages/notes/Create.tsx`
-- `notes/Edit`; in `resources/js/pages/notes/Edit.tsx`
-- `notes/Index`; in `resources/js/pages/notes/Index.tsx`
-- `notes/Show`; in `resources/js/pages/notes/Show.tsx`
-- `tasks/Create`; in `resources/js/pages/tasks/Create.tsx`
-- `tasks/Edit`; in `resources/js/pages/tasks/Edit.tsx`
-- `tasks/Index`; in `resources/js/pages/tasks/Index.tsx`
-- `tasks/Show`; in `resources/js/pages/tasks/Show.tsx`
+- `Account`; template `plain`; regions `main: AccountCard`; in `resources/js/pages/Account.tsx`
+- `Error`; template `plain`; regions `main: EmptyState`; in `resources/js/pages/Error.tsx`
+- `Feedback`; template `form`; layout `Focus`; regions `aside: Callout`, `header: Link`, `main: FormView`; in `resources/js/pages/Feedback.tsx`
+- `OpenTasks`; template `list`; regions `main: ListView`; in `resources/js/pages/OpenTasks.tsx`
+- `Overview`; template `plain`; regions `actions: Row, Button, Link`, `main: OverviewPart1, OverviewWhoHasWhat, OverviewDoneEachDay, OverviewPart2`; in `resources/js/pages/Overview.tsx`
+- `Reports`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Reports.tsx`
+- `Welcome`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Welcome.tsx`
+- `auth/SignIn`; template `plain`; regions `main: SignInForm`; in `resources/js/pages/auth/SignIn.tsx`
+- `books/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/books/Create.tsx`
+- `books/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/books/Edit.tsx`
+- `books/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/books/Index.tsx`
+- `books/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/books/Show.tsx`
+- `loans/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/loans/Create.tsx`
+- `loans/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/loans/Edit.tsx`
+- `loans/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/loans/Index.tsx`
+- `loans/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/loans/Show.tsx`
+- `notes/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Create.tsx`
+- `notes/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Edit.tsx`
+- `notes/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/notes/Index.tsx`
+- `notes/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/notes/Show.tsx`
+- `tasks/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Create.tsx`
+- `tasks/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Edit.tsx`
+- `tasks/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/tasks/Index.tsx`
+- `tasks/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/tasks/Show.tsx`
 
 ## Layouts
 
@@ -114,7 +114,13 @@
 - `ListView`: a crud's list: search, the table and the pager; in `resources/js/components/ui/list-view.tsx`
 - `DetailView`: one row of a crud, and its edit and delete actions; in `resources/js/components/ui/detail-view.tsx`
 - `FormView`: a crud's form: the summary, the controls, the version and the stale message; in `resources/js/components/ui/form-view.tsx`
+- `SignInForm`: the email and password of a user, posted to `/sign-in`; in `resources/js/components/ui/sign-in-form.tsx`
+- `AccountCard`: the signed-in user's name and email; in `resources/js/components/ui/account-card.tsx`
 - `Callout`: A short note set apart from the text around it; in `resources/js/components/app/callout.tsx`
+- `OverviewDoneEachDay`: "Done each day", on the page `Overview`; in `resources/js/components/app/overview-done-each-day.tsx`
+- `OverviewPart1`: A part of the page `Overview`; in `resources/js/components/app/overview-part1.tsx`
+- `OverviewPart2`: A part of the page `Overview`; in `resources/js/components/app/overview-part2.tsx`
+- `OverviewWhoHasWhat`: "Who has what", on the page `Overview`; in `resources/js/components/app/overview-who-has-what.tsx`
 - `WeekBars`: A bar for each day of the week; in `resources/js/components/app/week-bars.tsx`
 
 ## Commands

@@ -6,10 +6,8 @@ use crate::classes::Classes;
 use crate::draft::Child;
 use crate::draft::Draft;
 use crate::draft::Element;
-use crate::draft::Piece;
 use crate::fault::Fault;
 use crate::lift;
-use crate::node::Built;
 use crate::node::Node;
 use crate::read;
 use crate::rules::Rules;
@@ -73,23 +71,54 @@ pub struct Part {
 /// What a draft became.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rebuilt {
-    /// The text of the page's file.
-    pub page: String,
-    /// The page's title, when it is words and no code.
-    pub title: Option<String>,
-    /// The components the page needs that the draft declared.
+    /// The page's title.
+    pub title: String,
+    /// The line under it.
+    pub about: Option<String>,
+    /// Whether the two stand in the middle.
+    pub centered: bool,
+    /// The layout's width, when it is not the usual one.
+    pub width: Option<&'static str>,
+    /// What stands beside the title: the `actions` region.
+    pub actions: Vec<Placed>,
+    /// What stands under it: the `main` region.
+    pub main: Vec<Placed>,
+    /// The components the page needs that the app has not: those the draft
+    /// declared, and one for each block of it that holds code.
     pub parts: Vec<Part>,
     /// What of the draft the page does not keep, in the draft's order.
     pub lost: Vec<Fault>,
 }
 
+/// A component of the page, with nothing in it that is code.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placed {
+    /// Its name.
+    pub component: String,
+    /// Its props, in order.
+    pub props: Vec<(String, Given)>,
+    /// The text in it.
+    pub text: Option<String>,
+    /// The components in it.
+    pub holds: Vec<Placed>,
+}
+
+/// A prop's value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Given {
+    /// Text.
+    Text(String),
+    /// A whole number.
+    Number(i64),
+    /// Yes or no.
+    Flag(bool),
+}
+
 /// The top of a page.
 #[derive(Debug, Default)]
 struct Top {
-    /// The layout's `title`, as a prop.
-    title: String,
     /// The title's words.
-    words: Option<String>,
+    title: String,
     /// The line under it.
     about: Option<String>,
     /// Whether the two stand in the middle.
@@ -146,14 +175,248 @@ pub fn rebuild(source: &str, name: &str) -> Result<Rebuilt, Vec<Fault>> {
     }
     rules.lost.sort();
     rules.lost.dedup();
-    let words = top.words.clone();
-    let layout = layout(&mut rules, top, width, body);
+    let mut lifter = Lifter {
+        draft: &draft,
+        rules: &rules,
+        kept: &kept,
+        page: name,
+        parts,
+    };
+    let actions = lifter.placed(&top.actions);
+    let main = lifter.placed(&body);
+    let parts = lifter.parts;
     Ok(Rebuilt {
-        page: written(&rules, name, &kept, &draft.locals, &layout),
-        title: words,
+        title: top.title,
+        about: top.about,
+        centered: top.centered,
+        width: width.filter(|width| *width != "normal"),
+        actions,
+        main,
         parts,
         lost: rules.lost,
     })
+}
+
+/// Takes each block of the page that holds code out, as a component.
+struct Lifter<'page> {
+    /// The draft.
+    draft: &'page Draft,
+    /// The rules, with what they imported.
+    rules: &'page Rules,
+    /// The declarations the page's own code needs, each with its name.
+    kept: &'page [(String, String)],
+    /// The page's name.
+    page: &'page str,
+    /// The components so far.
+    parts: Vec<Part>,
+}
+
+impl Lifter<'_> {
+    /// `nodes` as components alone: each one that holds code is a component of
+    /// its own.
+    fn placed(&mut self, nodes: &[Node]) -> Vec<Placed> {
+        let mut out = Vec::new();
+        // A block with no heading of its own is told by the one above it.
+        let mut above = None;
+        for node in nodes {
+            if let Some(placed) = plain(node) {
+                above = match placed.component.as_str() {
+                    "Heading" => placed.text.clone(),
+                    _ => None,
+                };
+                out.push(placed);
+            } else {
+                let heading = heading(node).or_else(|| above.take());
+                out.push(self.lift(node, heading.as_deref()));
+            }
+        }
+        out
+    }
+
+    /// The component that `node`, which stands under `heading`, becomes.
+    fn lift(&mut self, node: &Node, heading: Option<&str>) -> Placed {
+        let name = self.name(heading);
+        let printed = match node {
+            Node::Element(_) => node.print(2),
+            other => other.value(2),
+        };
+        let mut uses = read::uses(&printed);
+        // A constant of the page's head goes with what uses it, and may use
+        // another above it.
+        let mut locals: Vec<&str> = Vec::new();
+        for local in self.draft.locals.iter().rev() {
+            if bound(local).iter().any(|name| uses.contains(*name)) {
+                uses.extend(read::uses(local));
+                locals.insert(0, local);
+            }
+        }
+        let stated = lift::needed(self.draft, &uses);
+        for one in &stated {
+            if !one.is_component() {
+                uses.extend(one.uses.iter().cloned());
+            }
+        }
+        let mut text = format!(
+            "// The `{name}` component, from the draft of the page `{}`. This file is the app's: \
+             `ignibyte make:page` wrote it once.\n\n",
+            self.page
+        );
+        text.push_str(&imported(self.rules, &uses));
+        for (other, declared) in self.kept {
+            if stated.iter().any(|one| one.name == *other) {
+                text.push_str(&format!("{declared}\n\n"));
+            }
+        }
+        let about = match heading {
+            Some(heading) => format!("\"{heading}\", on the page `{}`.", self.page),
+            None => format!("A part of the page `{}`.", self.page),
+        };
+        text.push_str(&format!("/** {about} */\nfunction {name}() {{\n"));
+        for local in &locals {
+            text.push_str(&format!("    {local}\n"));
+        }
+        if !locals.is_empty() {
+            text.push('\n');
+        }
+        text.push_str(&format!(
+            "    return (\n        {printed}\n    );\n}}\n\nexport {{ {name} }};\n"
+        ));
+        self.parts.push(Part {
+            name: name.clone(),
+            about: Some(about),
+            text,
+        });
+        Placed {
+            component: name,
+            props: Vec::new(),
+            text: None,
+            holds: Vec::new(),
+        }
+    }
+
+    /// A name no other component of the page has, from the `heading` of what
+    /// it holds.
+    fn name(&self, heading: Option<&str>) -> String {
+        /// The longest name a component of the app's may have.
+        const LONGEST: usize = 30;
+        let words: String = heading
+            .unwrap_or_default()
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter_map(|word| {
+                let mut letters = word.chars();
+                let first = letters.next()?.to_ascii_uppercase();
+                Some(std::iter::once(first).chain(letters).collect::<String>())
+            })
+            .collect();
+        let taken = |name: &str| {
+            TAKEN.contains(&name)
+                || self.draft.stated.iter().any(|one| one.name == name)
+                || self.parts.iter().any(|part| part.name == name)
+        };
+        let wanted = format!("{}{words}", self.page);
+        if !words.is_empty() && wanted.len() <= LONGEST && !taken(&wanted) {
+            return wanted;
+        }
+        let mut nth = 1;
+        loop {
+            let name = format!("{}Part{nth}", self.page);
+            if !taken(&name) {
+                return name;
+            }
+            nth += 1;
+        }
+    }
+}
+
+/// `node` with no code in it; none when it holds some, or text beside an
+/// element.
+fn plain(node: &Node) -> Option<Placed> {
+    let Node::Element(built) = node else {
+        return None;
+    };
+    if built.name.is_empty() {
+        return None;
+    }
+    let props = built
+        .props
+        .iter()
+        .map(|prop| given(prop))
+        .collect::<Option<Vec<_>>>()?;
+    let mut text = None;
+    let mut holds = Vec::new();
+    match built.children.as_slice() {
+        [Node::Text(only)] => text = Some(only.trim().to_owned()),
+        [Node::Several(nodes)] if matches!(nodes.as_slice(), [Node::Text(_)]) => {
+            if let [Node::Text(only)] = nodes.as_slice() {
+                text = Some(only.trim().to_owned());
+            }
+        }
+        children => {
+            holds = children.iter().map(plain).collect::<Option<Vec<_>>>()?;
+        }
+    }
+    Some(Placed {
+        component: built.name.clone(),
+        props,
+        text,
+        holds,
+    })
+}
+
+/// The prop `written`, when its value is no code but a number, `true` or
+/// `false`.
+fn given(written: &str) -> Option<(String, Given)> {
+    let Some((name, value)) = written.split_once('=') else {
+        return Some((written.to_owned(), Given::Flag(true)));
+    };
+    let value = if let Some(text) = value
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    {
+        // A brace in text is a value's in a page's spec.
+        if text.contains(['{', '}']) {
+            return None;
+        }
+        Given::Text(text.to_owned())
+    } else {
+        let code = value.strip_prefix('{')?.strip_suffix('}')?.trim();
+        match code {
+            "true" => Given::Flag(true),
+            "false" => Given::Flag(false),
+            number => Given::Number(number.parse().ok()?),
+        }
+    };
+    Some((name.to_owned(), value))
+}
+
+/// The words of the first heading in `node`, when they are words alone.
+fn heading(node: &Node) -> Option<String> {
+    match node {
+        Node::Element(built) => {
+            let titles = ["Heading", "CardTitle", "AlertTitle"].contains(&built.name.as_str());
+            match built.children.as_slice() {
+                [Node::Text(text)] if titles => Some(text.trim().to_owned()),
+                children => children.iter().find_map(heading),
+            }
+        }
+        Node::Several(nodes) => nodes.iter().find_map(heading),
+        Node::Text(_) | Node::Code(_) => None,
+    }
+}
+
+/// The names the constant `local` gives a value to.
+fn bound(local: &str) -> Vec<&str> {
+    local
+        .trim_start()
+        .strip_prefix("const ")
+        .and_then(|rest| rest.split_once('='))
+        .map(|(names, _)| {
+            names
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '$'))
+                .filter(|name| !name.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// What stands in the page once the elements that only center it and give it
@@ -238,21 +501,16 @@ fn top(rules: &mut Rules, root: &Element, children: &[Child]) -> (Top, Vec<Child
     };
     match title.children.as_slice() {
         [Child::Text(text)] => {
-            top.words = Some(text.trim().to_owned());
-            top.title = format!("title=\"{}\"", text.trim().replace('"', "&quot;"));
+            text.trim().clone_into(&mut top.title);
         }
-        [Child::Code(pieces)] => match Node::Code(pieces.iter().map(piece).collect()) {
-            code @ Node::Code(_) => top.title = format!("title={}", code.print(0)),
-            _ => rules.faults.push(untitled(title.line)),
-        },
         _ => rules.faults.push(Fault::new(
             title.line,
-            "the title is words alone, with no element in them",
+            "the title is words alone, with no element and no code in them",
         )),
     }
     if let Some(about) = about {
         if let Some(says) = about.says() {
-            top.about = Some(format!("about=\"{}\"", says.replace('"', "&quot;")));
+            top.about = Some(says.to_owned());
             if from_rest {
                 rest.remove(0);
             }
@@ -262,14 +520,6 @@ fn top(rules: &mut Rules, root: &Element, children: &[Child]) -> (Top, Vec<Child
     }
     top.actions = rules.children(&beside, Within::Flow);
     (top, rest)
-}
-
-/// The text of `piece`, which holds no element in a title.
-fn piece(piece: &Piece) -> String {
-    match piece {
-        Piece::Text(text) => text.clone(),
-        Piece::Element(_) => String::new(),
-    }
 }
 
 /// Whether `element` only holds others.
@@ -286,8 +536,9 @@ fn untitled(line: usize) -> Fault {
     )
 }
 
-/// The declarations the page's own code needs, as written.
-fn kept(draft: &Draft, rules: &mut Rules) -> Vec<String> {
+/// The declarations the page's own code needs, each with its name and as
+/// written.
+fn kept(draft: &Draft, rules: &mut Rules) -> Vec<(String, String)> {
     let needed = lift::needed(draft, &draft.uses);
     for (import, names) in lift::imported(draft, &draft.uses, &needed) {
         let allowed = import.plain
@@ -317,7 +568,10 @@ fn kept(draft: &Draft, rules: &mut Rules) -> Vec<String> {
             rules.faults.push(Fault::new(one.line, says));
         } else {
             let comment = one.comment.iter().map(|text| format!("{text}\n"));
-            out.push(comment.chain([one.text.clone()]).collect());
+            out.push((
+                one.name.clone(),
+                comment.chain([one.text.clone()]).collect(),
+            ));
         }
     }
     out
@@ -357,73 +611,34 @@ fn parts(draft: &Draft, rules: &mut Rules, page: &str) -> Vec<Part> {
     out
 }
 
-/// The layout around `body`.
-fn layout(rules: &mut Rules, top: Top, width: Option<&'static str>, body: Vec<Node>) -> Node {
-    let mut actions = top.actions;
-    let action = match actions.len() {
-        0 => None,
-        1 => actions.pop(),
-        _ => {
-            rules.import("@/components/ui/row", "Row");
-            Some(Built::new("Row", actions).set("gap", Some("sm")).into())
+/// The lines that import those of `uses` that the rules did, Inertia's first.
+fn imported(rules: &Rules, uses: &BTreeSet<String>) -> String {
+    let (own, others): (Vec<_>, Vec<_>) = rules
+        .imports
+        .iter()
+        .partition(|(module, _)| module.starts_with("@/"));
+    let mut out = String::new();
+    for (module, names) in others.into_iter().chain(own) {
+        let names: Vec<&str> = names
+            .iter()
+            .filter(|name| uses.contains(*name))
+            .map(String::as_str)
+            .collect();
+        if names.is_empty() {
+            continue;
         }
-    };
-    Built::new("AppLayout", body)
-        .with(Some(top.title))
-        .with(top.about)
-        .set("align", top.centered.then_some("center"))
-        .set("width", width.filter(|width| *width != "normal"))
-        .with(action.map(|action| format!("actions={{{}}}", action.value(2))))
-        .into()
-}
-
-/// The page's file.
-fn written(rules: &Rules, name: &str, kept: &[String], locals: &[String], layout: &Node) -> String {
-    let mut text = format!(
-        "// The `{name}` page. This page is the app's: `ignibyte make:page` wrote it once, from \
-         its draft.\n\n"
-    );
-    let mut import = |module: &str, names: &BTreeSet<String>| {
         let kind = if module.starts_with("@/types/") {
             "import type"
         } else {
             "import"
         };
-        let names: Vec<&str> = names.iter().map(String::as_str).collect();
-        text.push_str(&format!(
+        out.push_str(&format!(
             "{kind} {{ {} }} from '{module}';\n",
             names.join(", ")
         ));
-    };
-    for (module, names) in rules
-        .imports
-        .iter()
-        .filter(|(module, _)| !module.starts_with("@/"))
-    {
-        import(module, names);
     }
-    for (module, names) in rules
-        .imports
-        .iter()
-        .filter(|(module, _)| module.starts_with("@/"))
-    {
-        import(module, names);
+    if !out.is_empty() {
+        out.push('\n');
     }
-    text.push_str("import AppLayout from '@/layouts/app-layout';\n\n");
-    for one in kept {
-        text.push_str(one);
-        text.push_str("\n\n");
-    }
-    text.push_str(&format!("export default function {name}() {{\n"));
-    for local in locals {
-        text.push_str(&format!("    {local}\n"));
-    }
-    if !locals.is_empty() {
-        text.push('\n');
-    }
-    text.push_str(&format!(
-        "    return (\n        {}\n    );\n}}\n",
-        layout.print(2)
-    ));
-    text
+    out
 }

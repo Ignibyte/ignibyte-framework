@@ -84,6 +84,11 @@ fn thing(line: &Value) -> String {
     if let Some(about) = text(line, "about") {
         out.push_str(&format!(": {}", about.trim_end_matches('.')));
     }
+    for key in ["template", "layout"] {
+        if let Some(held) = text(line, key) {
+            out.push_str(&format!("; {key} `{held}`"));
+        }
+    }
     for key in ["fields", "regions", "uses"] {
         let held: Vec<String> = line
             .get(key)

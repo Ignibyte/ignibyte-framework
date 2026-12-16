@@ -1,0 +1,7 @@
+# The signed-in user's page. It composes `resources/js/pages/Account.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Account"
+
+[[regions.main]]
+component = "AccountCard"

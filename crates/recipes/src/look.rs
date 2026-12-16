@@ -1,11 +1,11 @@
 //! The app's look: `look.toml`, and who its files belong to.
 //!
 //! The shell's recipe marks the files a look is made of: the library's
-//! components, the layout, the stylesheet and the shell's own pages. On the
-//! base look they are generated, with the colors, the radius and the font
-//! `look.toml` sets. In an app with its own look they are seams. The regions,
-//! the types and the page rules are generated in both: they are what every
-//! other recipe's pages stand on.
+//! components, the layout and the stylesheet. On the base look they are
+//! generated, with the colors, the radius and the font `look.toml` sets. In an
+//! app with its own look they are seams. The regions, the types and the page
+//! rules are generated in both: they are what every other recipe's pages stand
+//! on.
 
 use std::collections::BTreeMap;
 use std::path::Path;

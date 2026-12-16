@@ -12,9 +12,15 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::catalog::{self, Output, Recipe};
+use crate::compose;
+use crate::compose::ByHand;
+use crate::compose::Library;
+use crate::compose::Scope;
+use crate::compose::Target;
 use crate::engine::{self, Mode, Planned};
 use crate::entity::{self, Field, Spec, Type};
 use crate::error::Error;
+use crate::library;
 use crate::module;
 use crate::page;
 use crate::record;
@@ -197,9 +203,9 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
     with.sort_by_key(|(path, _)| *path);
     let entities: Vec<&str> = listed.iter().map(|(path, _)| *path).collect();
     let cruds: Vec<&str> = with.iter().map(|(path, _)| *path).collect();
-    let alone = plan(&recipe, &[(path.as_str(), spec)], &listed)?;
+    let alone = plan(root, &recipe, &[(path.as_str(), spec)], &listed)?;
     record::absent(root, &format!("make:crud {name}"), &alone)?;
-    let mut plan = plan(&recipe, &with, &listed)?;
+    let mut plan = plan(root, &recipe, &with, &listed)?;
     plan.extend(module::current(root, &entities, &cruds)?);
     // A list of these rows now links each to its page.
     plan.extend(page::given(root, &listed, &with)?);
@@ -261,7 +267,7 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
 pub(crate) fn current(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("crud")?;
     let with = with(root, entities)?;
-    let mut out = plan(&recipe, &with, entities)?;
+    let mut out = plan(root, &recipe, &with, entities)?;
     // Where the last crud is gone, what declared them is rewritten empty.
     let modules = module::names(root)?;
     for within in std::iter::once(None).chain(modules.iter().map(|name| Some(name.as_str()))) {
@@ -269,7 +275,14 @@ pub(crate) fn current(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<Planne
         let emptied = !with.iter().any(|(path, _)| module::of(path) == within)
             && engine::read(&root.join(listing))?.is_some();
         if emptied {
-            out.extend(half(&recipe, within, &[], entities)?);
+            out.extend(half(
+                root,
+                &recipe,
+                &Library::default(),
+                within,
+                &[],
+                entities,
+            )?);
         }
     }
     Ok(out)
@@ -360,7 +373,16 @@ fn problems(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
 /// # Errors
 ///
 /// [`Error::Specs`] naming each entity that cannot have a crud.
-fn plan(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+fn plan(
+    root: &Path,
+    recipe: &Recipe,
+    with: &[Listed<'_>],
+    all: &[Listed<'_>],
+) -> Result<Vec<Planned>, Error> {
+    if with.is_empty() {
+        return Ok(Vec::new());
+    }
+    let library = library::shelf(root, &[])?;
     let refused: Vec<String> = with
         .iter()
         .flat_map(|(path, spec)| problems(path, spec, all))
@@ -371,7 +393,56 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<
     let mut out = Vec::new();
     for side in with.chunk_by(|(left, _), (right, _)| module::of(left) == module::of(right)) {
         let within = side.first().and_then(|(path, _)| module::of(path));
-        out.extend(half(recipe, within, side, all)?);
+        out.extend(half(root, recipe, &library, within, side, all)?);
+    }
+    Ok(out)
+}
+
+/// The four pages of `crud`, of the app or of the module `within`: each one's spec, and the React file it composes.
+///
+/// # Errors
+///
+/// What [`compose::fixed`] returns.
+fn pages(
+    root: &Path,
+    recipe: &Recipe,
+    library: &Library,
+    within: Option<&str>,
+    crud: &Crud,
+) -> Result<Vec<Planned>, Error> {
+    /// What a form's page is given.
+    const FORM: [&str; 4] = ["row", "version", "stale", "choices"];
+    /// Each page, the type of its props, and what it is given.
+    const PAGES: [(&str, &str, &[&str]); 4] = [
+        ("Index", "IndexProps", &["rows", "search"]),
+        ("Show", "ShowProps", &["row"]),
+        ("Create", "FormProps", &FORM),
+        ("Edit", "FormProps", &FORM),
+    ];
+    let mut out = Vec::new();
+    for (name, props, given) in PAGES {
+        let id = name.to_lowercase();
+        let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
+        let mut spec = rendered(recipe, recipe.output(&format!("{id}-spec"))?, &names, crud)?;
+        // A page names its spec's path, and the spec of a module's is in it.
+        spec.path = module::place(within, &spec.path);
+        let scope = Scope {
+            half: Some((
+                format!("@/crud/{}", crud.file),
+                vec!["fields", "labels", "path"],
+            )),
+            props: Some((props, given.iter().map(|name| (*name, *name)).collect())),
+            ..Scope::default()
+        };
+        let target = Target {
+            name,
+            command: "ignibyte make:crud",
+            recipe: &recipe.id,
+            path: render::path(recipe, &recipe.output(&format!("{id}-page"))?.path, &names)?,
+            by_hand: ByHand::Kept,
+        };
+        let page = compose::fixed(root, &spec, target, library, &scope)?;
+        out.extend([spec, page]);
     }
     Ok(out)
 }
@@ -380,7 +451,9 @@ fn plan(recipe: &Recipe, with: &[Listed<'_>], all: &[Listed<'_>]) -> Result<Vec<
 /// module's provider calls its cruds' routes and the app's `modules` prop
 /// lists them, so the wires are the app's alone.
 fn half(
+    root: &Path,
     recipe: &Recipe,
+    library: &Library,
     within: Option<&str>,
     with: &[Listed<'_>],
     all: &[Listed<'_>],
@@ -390,20 +463,14 @@ fn half(
         .map(|(path, spec)| crud(path, spec, all))
         .collect();
     let mut out = Vec::new();
+    let mut composed = Vec::new();
     let mut modules = String::new();
     for crud in &cruds {
         let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
-        for id in [
-            MARK,
-            "fields",
-            "handlers",
-            "index-page",
-            "show-page",
-            "create-page",
-            "edit-page",
-        ] {
+        for id in [MARK, "fields", "handlers"] {
             out.push(rendered(recipe, recipe.output(id)?, &names, crud)?);
         }
+        composed.extend(pages(root, recipe, library, within, crud)?);
         modules.push_str(&format!("pub mod {};\n", crud.table));
     }
     for id in SHARED {
@@ -427,6 +494,7 @@ fn half(
     for planned in &mut out {
         planned.path = module::place(within, &planned.path);
     }
+    out.extend(composed);
     if within.is_none() {
         for id in ["module-wire", "routes-wire", "nav-wire"] {
             out.push(shell::planned(recipe, recipe.output(id)?)?);

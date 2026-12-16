@@ -16,6 +16,7 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::compose::Told;
 use crate::crud;
 use crate::engine::{self, Mode};
 use crate::entity;
@@ -162,6 +163,15 @@ struct Page {
     path: String,
     /// The recipe that wrote it; none for a file no recipe wrote.
     recipe: Option<String>,
+    /// Its template, when a spec composed it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    template: Option<String>,
+    /// Its layout, when it is not the app's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    layout: Option<String>,
+    /// Each region with the components in it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    regions: Vec<String>,
 }
 
 /// `ignibyte surface`: writes the app's surface, or in [`Mode::Check`]
@@ -459,10 +469,15 @@ fn pages(root: &Path) -> Result<Vec<Page>, Error> {
                     .iter()
                     .find(|file| file.path == Path::new(&path))
                     .map(|file| file.recipe.clone());
+                let text = engine::read(&root.join(&path))?.unwrap_or_default();
+                let told = Told::of(root, &text)?.unwrap_or_default();
                 out.push(Page {
                     component: component.to_owned(),
                     path,
                     recipe,
+                    regions: told.regions(),
+                    template: told.template,
+                    layout: told.layout,
                 });
             }
         }
