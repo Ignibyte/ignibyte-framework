@@ -1,0 +1,6 @@
+{
+    "/srv/stacks/lotline-ignibyte": {
+        "address": "git@github.com:Ignibyte/lotline_ignibyte_framework.git",
+        "branch": "main"
+    }
+}

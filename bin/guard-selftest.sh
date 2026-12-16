@@ -37,6 +37,8 @@ expect() {
 }
 
 write() { printf '{"tool_input":{"file_path":"%s"}}' "$1"; }
+# bash_in <folder> <command>: the command, begun in the folder.
+bash_in() { /usr/bin/python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":sys.argv[2]}}))' "$1" "$2"; }
 bash_cmd() { /usr/bin/python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$1"; }
 
 spec="$scratch/docs/planning/pipeline/active/T.spec.md"
@@ -103,6 +105,34 @@ expect 2 pre-bash "$(bash_cmd 'git push --force --porcelain origin HEAD:main')" 
 expect 2 pre-bash "$(bash_cmd 'git push origin main')" "push in another form"
 expect 2 pre-bash "$(bash_cmd 'git push --porcelain origin :main')" "deleting push"
 expect 0 pre-bash "$(bash_cmd 'git -C docs/planning push --porcelain origin HEAD:main')" "planning push"
+
+# Another repository is pushed when the list names it, and not otherwise (§15).
+other=$(cd "$(mktemp -d "$scratch/.git/other.XXXXXX")" && pwd -P)
+git -C "$other" init -q -b main
+git -C "$other" -c user.name=pin -c user.email=pin@example.invalid commit -q --allow-empty -m base
+git -C "$other" remote add origin git@example.invalid:other.git
+ours="git -C $other push --porcelain origin HEAD:main"
+expect 2 pre-bash "$(bash_cmd "cd $other && git push --porcelain origin HEAD:main")" "a folder changed before a push"
+expect 2 pre-bash "$(bash_in "$other" 'git push --porcelain origin HEAD:main')" "push begun in another folder"
+expect 2 pre-bash "$(bash_cmd "$ours")" "push of a repository no list names"
+printf '{"%s": {"address": "git@example.invalid:other.git", "branch": "main"}}\n' "$other" > "$scratch/.claude/hooks/pushes.json"
+expect 0 pre-bash "$(bash_cmd "$ours")" "push of a listed repository"
+expect 0 pre-bash "$(bash_cmd "git -C $other push --porcelain -u origin HEAD:main")" "its first push"
+expect 2 pre-bash "$(bash_cmd "git -C $other commit -F m")" "commit in a listed repository"
+expect 2 pre-bash "$(bash_cmd "git -C $other push --force --porcelain origin HEAD:main")" "its forced push"
+expect 2 pre-bash "$(bash_cmd "git -C $other push origin main")" "its push in another form"
+expect 2 pre-bash "$(bash_cmd "git -C $other push --porcelain origin HEAD:side")" "its push to another branch"
+expect 0 pre-bash "$(bash_in "$scratch/src" 'git -C docs/planning push --porcelain origin HEAD:main')" "planning push begun in a folder of ours"
+git -C "$other" remote set-url --push origin git@example.invalid:elsewhere.git
+expect 2 pre-bash "$(bash_cmd "$ours")" "its push to another address"
+git -C "$other" remote set-url --push origin git@example.invalid:other.git
+printf 'left\n' > "$other/left.txt"
+expect 2 pre-bash "$(bash_cmd "$ours")" "its push with a change left uncommitted"
+rm "$other/left.txt"
+git -C "$other" checkout -q -b side
+expect 2 pre-bash "$(bash_cmd "$ours")" "its push from another branch"
+rm "$scratch/.claude/hooks/pushes.json"
+
 printf 'changed\n' > "$scratch/src/main.rs"
 expect 2 pre-bash "$(bash_cmd 'git push --porcelain origin HEAD:main')" "push with uncommitted gated changes"
 expect 2 pre-bash "$(bash_cmd 'git commit -F "unterminated')" "a commit the guard cannot read"

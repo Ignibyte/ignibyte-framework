@@ -91,7 +91,7 @@ Visual baselines render on this server, and nowhere else.
 | Hook | Enforces |
 |---|---|
 | PreToolUse Write/Edit | A gated write needs one active spec at Plan PASS or later, with a filled `## Recipes` row (§3, §20). |
-| PreToolUse Bash | A `git commit` needs a gate receipt that matches the tree. A `git push` needs HEAD's gated content to match the receipt, no active spec, and exactly `git push --porcelain [-u] <remote> HEAD:<branch>`, never forced (§0, §15). |
+| PreToolUse Bash | A `git commit` needs a gate receipt that matches the tree. A `git push` needs HEAD's gated content to match the receipt, no active spec, and exactly `git push --porcelain [-u] <remote> HEAD:<branch>`, never forced (§0, §15). Lotline is pushed with `git -C /srv/stacks/lotline-ignibyte push --porcelain origin HEAD:main`, because `.claude/hooks/pushes.json` names it: its address, its branch, and a clean tree. |
 
 - **Gated paths:** everything outside `docs/`, `README.md` and `CLAUDE.md`.
 - **The fingerprint:** `bin/fingerprint.sh`, shared by the gate and the

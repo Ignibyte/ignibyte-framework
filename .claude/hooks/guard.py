@@ -31,6 +31,7 @@ SHELLS = {"sh", "bash", "dash", "zsh", "ksh", "eval"}
 # git's own options that take the next word as their value.
 VALUED = {"-C", "-c", "--config-env", "--git-dir", "--work-tree", "--namespace",
           "--exec-path", "--super-prefix", "--attr-source"}
+PUSHES = ".claude/hooks/pushes.json"
 PUSH_FORM = "git push --porcelain [-u] <remote> HEAD:<branch>"
 
 
@@ -120,6 +121,49 @@ def receipt(base):
     refuse("§0", f"{path} holds no fingerprint line.")
 
 
+def push_form(args):
+    """The remote and the branch of a push in the one form allowed."""
+    words = [arg for arg in args if arg not in ("-u", "--set-upstream")]
+    if (len(words) != 3 or words[0] != "--porcelain"
+            or not re.fullmatch(r"HEAD:[A-Za-z0-9._/-]+", words[2])
+            or words[1].startswith("-")):
+        refuse("§15", f"only `{PUSH_FORM}` is authorized.")
+    return words[1], words[2].removeprefix("HEAD:")
+
+
+def push_elsewhere(base, place, args):
+    """Judges a push of another repository: one the list names, from its one
+    branch to its one address, with nothing left uncommitted."""
+    path = base / PUSHES
+    listed = json.loads(path.read_text()) if path.is_file() else {}
+    allowed = listed.get(str(place))
+    if allowed is None:
+        refuse("§15", f"{place} is not a repository this one may push ({PUSHES}).")
+    remote, branch = push_form(args)
+    if branch != allowed["branch"]:
+        refuse("§15", f"{place} is pushed to `{allowed['branch']}` alone.")
+    if git(place, "rev-parse", "--show-toplevel") != str(place):
+        refuse("§15", f"{place} is not the top of a repository.")
+    if git(place, "symbolic-ref", "--short", "HEAD") != branch:
+        refuse("§15", f"{place} is not on its branch `{branch}`.")
+    if git(place, "remote", "get-url", "--push", "--all", remote) != allowed["address"]:
+        refuse("§15", f"`{remote}` of {place} is not {allowed['address']}.")
+    if git(place, "status", "--porcelain"):
+        refuse("§0", f"{place} has changes that are not committed.")
+
+
+def started(event, base):
+    """The repository a command begins in, as git has it; the folder itself
+    when it is in none."""
+    given = event.get("cwd")
+    if not given:
+        return base
+    done = subprocess.run(["git", "-C", given, "rev-parse", "--show-toplevel"],
+                          capture_output=True, text=True)
+    top = done.stdout.strip() if done.returncode == 0 else given
+    return Path(os.path.realpath(top))
+
+
 def tokens(command):
     """The command's words. A run of `;&|()<>`, a backtick or a new line is a
     word of its own, and parts one simple command from the next. A `#` hides
@@ -177,6 +221,7 @@ def git_calls(command):
 
 def pre_bash(event, base):
     command = (event.get("tool_input") or {}).get("command") or ""
+    start = started(event, base)
     for folders, verb, args, extra in git_calls(command):
         if any("alias." in given for given in extra):
             refuse("§15", "an alias hides the verb from the guard.")
@@ -185,9 +230,14 @@ def pre_bash(event, base):
         if extra:
             refuse("§15", f"`{extra[0]}` before `git {verb}`: no option but `-C` and "
                           "`--no-pager`, and no `GIT_` variable.")
-        place = Path(os.path.realpath(base.joinpath(*folders)))
+        if verb == "push" and re.search(r"(^|[^\w./-])(cd|pushd|popd)([^\w./-]|$)", command):
+            refuse("§15", "a push is a command of its own: name the repository with `-C`, not `cd`.")
+        place = Path(os.path.realpath(start.joinpath(*folders)))
         if place == base / "docs/planning":
             continue  # the planning repository holds no gated path
+        if place != base and verb == "push":
+            push_elsewhere(base, place, args)
+            continue
         if place != base:
             refuse("§15", f"`git -C {place} {verb}` is not this repository's planning repository.")
         if verb == "commit":
@@ -196,11 +246,7 @@ def pre_bash(event, base):
             if receipt(base) != fingerprint(base):
                 refuse("§0", "the tree differs from the gate receipt. Run `bin/gate.sh --diff` to green.")
         else:
-            words = [arg for arg in args if arg not in ("-u", "--set-upstream")]
-            if (len(words) != 3 or words[0] != "--porcelain"
-                    or not re.fullmatch(r"HEAD:[A-Za-z0-9._/-]+", words[2])
-                    or words[1].startswith("-")):
-                refuse("§15", f"only `{PUSH_FORM}` is authorized.")
+            push_form(args)
             if active_specs(base):
                 refuse("§3", "a pipeline is still active: finish /pipeline:document first.")
             sealed = receipt(base)

@@ -110,6 +110,8 @@ The guard is a discipline scaffold, not a security boundary. The checks
 that carry the load are the commit and push walls on the receipt.
 - Commit with `git commit -F <scratchpad file>`.
 - Push exactly `git push --porcelain [-u] <remote> HEAD:<branch>`.
+- Another repository is pushed in the same form, and only when
+  `.claude/hooks/pushes.json` names it, its one address and its one branch.
 - Never force, delete, mirror or push tags without the operator.
 
 ## §18 — Explore (binding)
