@@ -10,6 +10,7 @@ use std::env;
 use std::iter;
 use std::path::Path;
 
+use crate::audit;
 use crate::engine::Mode;
 use crate::entity::{self, Drops};
 use crate::error::Error;
@@ -53,7 +54,7 @@ pub(crate) fn names() -> impl Iterator<Item = &'static str> {
         .chain(DETECTORS)
         .chain(["surface", "trace"])
         .chain(TOOLS.iter().map(|(name, _, _)| *name))
-        .chain(["likeness", "scenarios"])
+        .chain(["likeness", "scenarios", "audit"])
 }
 
 /// Which checks to run.
@@ -61,7 +62,7 @@ pub(crate) fn names() -> impl Iterator<Item = &'static str> {
 pub(crate) enum Scope {
     /// Every one.
     All,
-    /// Those that need no database: all but the scenarios.
+    /// Those that need no database: all but the scenarios and the audit.
     Static,
 }
 
@@ -139,6 +140,7 @@ pub(crate) fn judged(root: &Path, scope: Scope) -> Judged {
     judge("likeness", &|| likeness::run(root, None));
     if scope == Scope::All {
         judge("scenarios", &|| scenarios::run(root));
+        judge("audit", &|| audit::run(root));
     }
     out
 }

@@ -91,7 +91,7 @@ pub(crate) fn changes(
                 }
                 adds.push(Change::AddField(name.clone(), field.clone()));
             }
-            Some(before) if before == field => {}
+            Some(before) if field.is_column_of(before) => {}
             Some(before) => match refusal(before, field) {
                 Some(reason) => problems.push(format!("{path}: field `{name}` {reason}")),
                 None => alters.push(Change::AlterField(name.clone(), field.clone())),

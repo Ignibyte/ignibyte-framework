@@ -225,34 +225,67 @@ fn code(text: &str) -> String {
     out
 }
 
-/// `ignibyte scenarios`: builds the app at `root`, empties and migrates the
-/// scenarios' database, and runs every spec on it.
+/// A built app with an empty, migrated database of its own, and an address to
+/// serve it at.
+#[derive(Debug)]
+pub(crate) struct Ready {
+    /// The database's URL.
+    database: String,
+    /// The app's binary.
+    binary: String,
+    /// The address, with its port.
+    address: String,
+}
+
+impl Ready {
+    /// What its runner finds in the environment.
+    pub(crate) fn environment(&self) -> [(&str, &str); 3] {
+        [
+            (OWN, &self.database),
+            ("SCENARIO_BINARY", &self.binary),
+            ("SCENARIO_ADDRESS", &self.address),
+        ]
+    }
+}
+
+/// Builds the app at `root`, and empties and migrates the scenarios'
+/// database.
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] when the app has no product model, names no database
-/// for the scenarios or names its own, when a build or the migrations fail,
-/// and when a scenario does.
-pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
-    let model = product::model(root)?;
+/// [`Error::Refused`] when the app names no database for the scenarios or
+/// names its own, and when a build or the migrations fail.
+pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
     let database = database(root)?;
     tool::run(root, "cargo", &["build", "--quiet", "--locked"], &[])?;
     tool::run(root, "npm", &["run", "--silent", "build"], &[])?;
     let binary = std::path::absolute(root.join(surface::built(root)?))
         .map_err(Error::io("find the app's binary"))?;
-    let binary = binary.to_string_lossy();
+    let binary = binary.to_string_lossy().into_owned();
     let of = [(OWN, database.as_str())];
     tool::run(root, &binary, &["migrate:fresh", "--force"], &of)?;
-    let address = free()?;
+    Ok(Ready {
+        database,
+        binary,
+        address: free()?,
+    })
+}
+
+/// `ignibyte scenarios`: builds the app at `root`, empties and migrates the
+/// scenarios' database, and runs every spec on it.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no product model and when a scenario
+/// fails, and what [`ready`] returns.
+pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
+    let model = product::model(root)?;
+    let ready = ready(root)?;
     tool::run(
         root,
         "npx",
         &["--no-install", "playwright", "test", "--config", FOLDER],
-        &[
-            (OWN, &database),
-            ("SCENARIO_BINARY", &binary),
-            ("SCENARIO_ADDRESS", &address),
-        ],
+        &ready.environment(),
     )?;
     let count: usize = model
         .capabilities

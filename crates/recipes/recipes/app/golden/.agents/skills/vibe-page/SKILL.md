@@ -13,6 +13,7 @@ A draft is one file, `vibe/<Name>.tsx`. It is no part of the app: no build ships
 2. Write it as you like: any HTML element, any Tailwind class, sample data in the file. Keep to these, which the rebuild needs:
     - The page begins with its title, an `h1`. One paragraph may follow it, and its buttons may stand beside it.
     - What has state, answers a click, or is drawn by hand (a chart, a picture, a tab strip) is a component of its own, declared in the same file with a comment above it that says what it is for.
+    - A component of your own keeps its classes in the app, on a light page and on a dark one. Give text and what it stands on their colors together, or use the app's, which change with the page: `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`.
     - A form is not drawn here. `ignibyte make:form` makes one that works.
 3. Check it: `ignibyte vibe check <Name>`. Exit 1 names each line that cannot be rebuilt and what to do there. Fix each, and run it again until it exits 0. It also lists the classes the page will not keep, most of them colors: the page gets the app's own.
 4. Open the pull request with `vibe/<Name>.tsx` and nothing else. Do not write the page in `resources/js/pages/`: the rebuild does that. Say who the page is for and what they do on it, which the file cannot say.

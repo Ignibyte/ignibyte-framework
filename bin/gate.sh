@@ -147,7 +147,8 @@ lane_app() { bash bin/new-app.sh; }
 # ignibyte_trial_gate: what the product model promises, run.
 lane_scenarios() {
     cargo build --quiet --locked -p ignibyte-recipes || return 1
-    bash bin/trial.sh scenarios
+    bash bin/trial.sh scenarios || return 1
+    bash bin/trial.sh audit
 }
 
 # The trial app's frontend (trial/, Laravel's starter): its own type check

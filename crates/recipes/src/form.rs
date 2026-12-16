@@ -58,6 +58,7 @@ impl Form {
             owner: None,
             icon: None,
             group: None,
+            example: None,
             fields: self.fields.clone(),
             indexes: Vec::new(),
         }

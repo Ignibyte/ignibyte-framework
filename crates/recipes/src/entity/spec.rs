@@ -3,6 +3,7 @@
 //! table, and writes it back in its canonical form, which is also the
 //! snapshot's.
 
+use std::fmt;
 use std::fmt::Write as _;
 
 use serde::Deserialize;
@@ -41,6 +42,9 @@ pub(crate) struct Spec {
     pub(crate) icon: Option<String>,
     /// The group of the nav that entry stands in.
     pub(crate) group: Option<String>,
+    /// The command of the app's that makes a row of an entity no form makes,
+    /// for the audit to open a page on.
+    pub(crate) example: Option<String>,
     /// The fields, in the spec's order.
     #[serde(deserialize_with = "fields")]
     pub(crate) fields: Vec<(String, Field)>,
@@ -73,6 +77,34 @@ pub(crate) struct Field {
     pub(crate) optional: bool,
     /// The column's default.
     pub(crate) default: Option<toml::Value>,
+    /// What the audit gives it when it makes a row: a value that fits its
+    /// type when left out.
+    pub(crate) example: Option<Example>,
+}
+
+/// What the audit gives a field's control.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(
+    untagged,
+    expecting = "an `example` is text, a whole number, `true` or `false`; write a decimal, a date or a moment as text"
+)]
+pub(crate) enum Example {
+    /// Text, as it is typed.
+    Text(String),
+    /// A whole number.
+    Number(i64),
+    /// Whether a box is ticked.
+    Flag(bool),
+}
+
+impl fmt::Display for Example {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Text(text) => f.write_str(text),
+            Self::Number(number) => write!(f, "{number}"),
+            Self::Flag(flag) => write!(f, "{flag}"),
+        }
+    }
 }
 
 /// A field's type.
@@ -206,7 +238,17 @@ impl Field {
             on_delete: None,
             optional: false,
             default: None,
+            example: None,
         }
+    }
+
+    /// Whether its column is that of `other`: an example is no part of one.
+    pub(crate) fn is_column_of(&self, other: &Self) -> bool {
+        let bare = |field: &Self| Self {
+            example: None,
+            ..field.clone()
+        };
+        bare(self) == bare(other)
     }
 
     /// The column that holds the field named `name`: `<name>_id` for a
@@ -275,6 +317,24 @@ impl Spec {
         self
     }
 
+    /// What of the spec's own text is refused, one line each.
+    fn lines(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if self
+            .about
+            .as_ref()
+            .is_some_and(|about| about.chars().any(char::is_control))
+        {
+            out.push("`about` is more than one line".to_owned());
+        }
+        if self.example.as_ref().is_some_and(|command| {
+            command.trim().is_empty() || command.chars().any(char::is_control)
+        }) {
+            out.push("`example` is no command of the app's, on one line".to_owned());
+        }
+        out
+    }
+
     /// What in the spec cannot be a model or a table, one line each.
     pub(crate) fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -304,13 +364,7 @@ impl Spec {
                 self.table
             ));
         }
-        if self
-            .about
-            .as_ref()
-            .is_some_and(|about| about.chars().any(char::is_control))
-        {
-            out.push("`about` is more than one line".to_owned());
-        }
+        out.extend(self.lines());
         out.extend(page::nav_problems(
             self.icon.as_deref(),
             self.group.as_deref(),
@@ -478,7 +532,11 @@ impl Spec {
         if let Some(owner) = &self.owner {
             out.push_str(&format!("owner = {}\n", quote(owner)));
         }
-        for (key, value) in [("icon", &self.icon), ("group", &self.group)] {
+        for (key, value) in [
+            ("icon", &self.icon),
+            ("group", &self.group),
+            ("example", &self.example),
+        ] {
             if let Some(value) = value {
                 out.push_str(&format!("{key} = {}\n", quote(value)));
             }
@@ -535,6 +593,7 @@ impl Spec {
             owner: arguments.owner.map(str::to_owned),
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
+            example: None,
             fields,
             indexes: arguments
                 .indexes
@@ -749,6 +808,11 @@ pub(crate) fn fields_text(fields: &[(String, Field)]) -> String {
             Some(toml::Value::Integer(number)) => parts.push(format!("default = {number}")),
             Some(toml::Value::Boolean(flag)) => parts.push(format!("default = {flag}")),
             _ => {}
+        }
+        match &field.example {
+            Some(Example::Text(text)) => parts.push(format!("example = {}", quote(text))),
+            Some(other) => parts.push(format!("example = {other}")),
+            None => {}
         }
         // Writing to a String cannot fail.
         let _ = writeln!(out, "{name} = {{ {} }}", parts.join(", "));

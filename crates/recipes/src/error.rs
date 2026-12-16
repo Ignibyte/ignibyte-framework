@@ -20,6 +20,8 @@ pub enum Error {
     /// One or more pages are not like the drafts they were made from, one line
     /// for each way.
     Unlike(Vec<String>),
+    /// `audit` opened the app's pages, and some have faults, one line each.
+    Audit(Vec<String>),
     /// `regenerate --check` found files that differ from what the recipes
     /// write, one line each.
     Drift(Vec<String>),
@@ -69,6 +71,13 @@ impl fmt::Display for Error {
             Self::Unlike(lines) => {
                 write!(f, "a page is not like its draft:\n  {}", lines.join("\n  "))
             }
+            Self::Audit(lines) => {
+                write!(
+                    f,
+                    "a page of the app's has a fault:\n  {}",
+                    lines.join("\n  ")
+                )
+            }
             Self::Drift(lines) => write!(
                 f,
                 "generated files differ from what `ignibyte regenerate` writes; run it:\n  {}",
@@ -98,6 +107,7 @@ impl std::error::Error for Error {
             | Self::Specs(_)
             | Self::Drafts(_)
             | Self::Unlike(_)
+            | Self::Audit(_)
             | Self::Drift(_)
             | Self::Trace(_)
             | Self::Recipe(_)

@@ -15,7 +15,7 @@ This app grows through `ignibyte`, and this section comes before the rest of thi
 - A page may begin as a draft in `vibe/`, built with any markup, which needs no run. The skills `vibe-page` and `vibe-intake` say how one is written and how it becomes a page.
 - Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
 - After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.
-- Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it.
+- Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it. It ends with `ignibyte audit`, which opens every page light and dark and is red for what breaks WCAG 2.1 A or AA; no setting turns a rule off, so mend the component it names.
 
 ## Project Layout
 

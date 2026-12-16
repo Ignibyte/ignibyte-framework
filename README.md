@@ -152,7 +152,26 @@ written once with the model's step names for the app to fill in. The names
 are typed from the model, so a spec that falls behind does not compile, and
 the trace is red for a step nobody wrote. `ignibyte scenarios` builds the
 app, empties the database `SCENARIO_DATABASE_URL` names (never the app's
-own) and runs them all; `ignibyte check` ends with it.
+own) and runs them all, and `ignibyte check` runs it.
+
+### Every page is audited
+
+`ignibyte audit` opens each page of the app's surface in a browser, light and dark,
+signed in or out as its route says, and is red for:
+
+- an element that breaks a rule of WCAG 2.1 A or AA, named with the page, the rule
+  and, for a contrast, the two colors and what was measured;
+- a region its layout requires that is missing, one that is there twice, and one the
+  layout has not;
+- a page that answers an error, throws one, or cannot be opened.
+
+It runs on the scenarios' database, and `ignibyte check` ends with it. A crud's page
+of one row needs a row: the audit makes one through the crud's own form, with values
+that fit the fields. When the app has a rule of its own that refuses one, the entity's
+spec says what to give: `code = { type = "string", example = "P-100" }`. An entity
+with no form names a command that makes a row, `example = "kinds:add One"`.
+
+No option, setting or file of the app's turns a rule off.
 
 `ignibyte make:spec <name>` says what one change ships and names the
 capabilities it is for. From it and the model the recipe writes a record,

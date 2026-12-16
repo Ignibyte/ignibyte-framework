@@ -15,7 +15,8 @@
 #    their drafts, and one changed after is refused (Phase 6's exit);
 # 6. a model written by hand turns `ignibyte check` red, and so does a service;
 # 7. the app takes its look for its own and restyles it, and is green; a
-#    component short of a prop, and a layout short of a region, are refused.
+#    component short of a prop, a layout short of a region, a color no one can
+#    read, a field with no label and a region drawn twice are refused.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -222,6 +223,18 @@ held() {
         *) printf '%s\n' "new-app: the run did not say: $2" "$output" >&2; exit 1 ;;
     esac
 }
+# faulty <what> <want>: the audit is red for <what>, and says <want>.
+faulty() {
+    echo "=== audited: $1 ==="
+    if output=$("$ignibyte" audit 2>&1); then
+        echo "new-app: the audit passed $1" >&2
+        exit 1
+    fi
+    case "$output" in
+        *"$2"*) printf '%s\n' "$output" | grep -F -m 1 -- "$2" ;;
+        *) printf '%s\n' "new-app: the audit did not say: $2" "$output" >&2; exit 1 ;;
+    esac
+}
 saved "A shop"
 git ls-files --error-unmatch .claude/settings.json .codex/hooks.json
 
@@ -366,6 +379,14 @@ cargo build --quiet
 "$ignibyte" surface
 grep '^vibe = "sha256:' pages/pricing.page.toml pages/activity.page.toml
 "$ignibyte" vibe likeness
+# The draft was drawn light, and has two colors no one held to a rule.
+faulty "a draft's pale green behind white words" "Activity (light and dark): [color-contrast]"
+faulty "a draft's white box on a dark page" "Activity (dark): [color-contrast]"
+sed -i.bak 's/bg-emerald-600/bg-emerald-800/' resources/js/components/app/avatar.tsx
+sed -i.bak -e 's/bg-gray-100/bg-muted/' -e 's/bg-white/bg-background/' -e 's/text-gray-600/text-foreground/' \
+    resources/js/components/app/filter.tsx
+rm resources/js/components/app/avatar.tsx.bak resources/js/components/app/filter.tsx.bak
+"$ignibyte" vibe likeness
 sed -i.bak 's/<Grid columns={3}/<Grid columns={2}/' resources/js/components/app/pricing-part1.tsx
 rm resources/js/components/app/pricing-part1.tsx.bak
 held "a page that is not like its draft" "check:likeness is red"
@@ -417,12 +438,19 @@ for file in resources/js/components/ui/button.tsx resources/js/components/ui/log
     fi
 done
 sed -i.bak 's/rounded-md/rounded-none/g' resources/js/components/ui/button.tsx
-sed -i.bak 's/^    --primary: .*/    --primary: oklch(0.4 0.15 250);/' resources/css/ignibyte.css
-rm resources/js/components/ui/button.tsx.bak resources/css/ignibyte.css.bak
+# The light page's alone: it comes first in the file.
+python3 - <<'PY'
+import re
+path = "resources/css/ignibyte.css"
+text = open(path).read()
+open(path, "w").write(re.sub(r"(?m)^    --primary: .*", "    --primary: oklch(0.4 0.15 250);", text, count=1))
+PY
+rm resources/js/components/ui/button.tsx.bak
 "$ignibyte" check
 
-# unfit <what> <file> <from> <to> <want>: the check is red, and says <want>,
-# with <from> made <to> in a file of the app's look.
+# unfit <what> <file> <from> <to> <want> [<command>]: `ignibyte check`, or the
+# command named, is red and says <want>, with <from> made <to> in a file of the
+# app's look.
 unfit() {
     echo "=== planted: $1 ==="
     cp "$2" "$home/kept"
@@ -434,8 +462,8 @@ if text.count(before) != 1:
     sys.exit(f"{path} holds {before!r} {text.count(before)} times, not once")
 open(path, "w").write(text.replace(before, after))
 PY
-    if output=$("$ignibyte" check 2>&1); then
-        echo "new-app: the check passed $1" >&2
+    if output=$("$ignibyte" "${6:-check}" 2>&1); then
+        echo "new-app: the ${6:-check} passed $1" >&2
         exit 1
     fi
     cp "$home/kept" "$2"
@@ -450,5 +478,16 @@ unfit "a component short of a prop" resources/js/components/ui/page-header.tsx \
 unfit "a layout short of a region" resources/js/layouts/app-layout.tsx \
     " data-region={region('footer')}" "" \
     "regionless resources/js/layouts/app-layout.tsx: it lacks \`data-region={region('footer')}\`"
+unfit "a dark page no one can read" resources/css/ignibyte.css \
+    "    --muted-foreground: oklch(0.708 0 0);" "    --muted-foreground: oklch(0.35 0 0);" \
+    "(dark): [color-contrast]" audit
+unfit "a field with no label" resources/js/components/ui/field.tsx \
+    "<Label htmlFor={id}>
+" "<Label>
+" "(light and dark): [label]" audit
+unfit "a region drawn twice" resources/js/layouts/app-layout.tsx \
+    "                </footer>" "                </footer>
+                <div data-region={region('footer')} />" \
+    "the region \`footer\` is there 2 times" audit
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in and matched, a hand-written model and service refused, a look taken and restyled"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in and matched, a hand-written model and service refused, a look taken, restyled and audited"

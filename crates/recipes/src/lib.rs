@@ -8,6 +8,7 @@
 //! for the pins, its golden output.
 
 mod app;
+pub mod audit;
 mod catalog;
 mod check;
 mod cli;

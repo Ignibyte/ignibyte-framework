@@ -208,3 +208,20 @@ pub(crate) fn refused(app: &Path, arguments: &[&str], wanted: &[&str]) -> Result
         ))
     }
 }
+
+/// Holds `found` to the committed file `path` of this crate, or writes it
+/// there when `IGNIBYTE_GOLDEN` is `write`.
+pub(crate) fn hold_text(path: &str, found: &str) -> Result<(), String> {
+    let file = folder(path);
+    if std::env::var("IGNIBYTE_GOLDEN").as_deref() == Ok("write") {
+        return fs::write(&file, found).map_err(|error| format!("cannot write {path}: {error}"));
+    }
+    let wanted = fs::read_to_string(&file).map_err(|error| format!("{path}: {error}"))?;
+    if wanted == found {
+        Ok(())
+    } else {
+        Err(format!(
+            "{path} is\n{wanted}\nand what was found is\n{found}\n`just goldens` rewrites it, for review"
+        ))
+    }
+}

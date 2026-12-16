@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
 use crate::app;
+use crate::audit;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
@@ -91,7 +92,7 @@ fn command() -> Result<Command, Error> {
     }
     Ok(command
         .subcommand(Command::new("check").about(
-            "Run the app's gate: what is generated, the detectors, the surface, the product model, the app's own format, lints and types, and the scenarios",
+            "Run the app's gate: what is generated, the detectors, the surface, the product model, the app's own format, lints and types, the scenarios, and the audit of its pages",
         ))
         .subcommand(surface_command())
         .subcommand(Command::new("trace").about(
@@ -99,6 +100,9 @@ fn command() -> Result<Command, Error> {
         ))
         .subcommand(Command::new("scenarios").about(
             "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
+        ))
+        .subcommand(Command::new("audit").about(
+            "Open each page of the app's surface in a browser, light and dark, and hold it to WCAG 2.1 A and AA and to its layout's regions, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
         .subcommand(look_command())
         .subcommand(vibe_command())
@@ -418,6 +422,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         ),
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root),
+        "audit" => audit::run(&root),
         "new" => {
             let arguments = app::Arguments {
                 name: given.required("name"),

@@ -1,0 +1,623 @@
+//! `ignibyte audit`: each page of the app's surface, opened in a browser in
+//! light and in dark, and held to WCAG 2.1 A and AA and to its layout's
+//! regions.
+//!
+//! The browser's program is in this binary and is written into the app's
+//! `target/audit/` afresh on every run, so an app has no file that turns a rule
+//! off. It measures; [`judge`] judges.
+
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::fmt;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fs;
+use std::path::Path;
+
+use serde::Deserialize;
+use serde::Serialize;
+use serde_json::Value as Json;
+
+use crate::engine;
+use crate::entity;
+use crate::entity::Field;
+use crate::entity::Spec;
+use crate::entity::Type;
+use crate::error::Error;
+use crate::scenarios;
+use crate::surface;
+use crate::tool;
+use crate::wiki;
+
+/// Where the program runs. It is cargo's folder, which git ignores.
+const FOLDER: &str = "target/audit";
+
+/// The program.
+const PROGRAM: &str = include_str!("audit/audit.ts");
+
+/// The layouts' folder.
+const LAYOUTS: &str = "resources/js/layouts";
+
+/// The regions of the app's own layout, which names itself in no page.
+const REGIONS: &str = "regions.ts";
+
+/// What the name of another layout's regions ends in.
+const SUFFIX: &str = "-layout.regions.ts";
+
+/// The page an error is answered with, which no route opens.
+const ERROR: &str = "Error";
+
+/// An address no app has, which that page answers.
+const NOWHERE: &str = "/no-page-of-this-app";
+
+/// What the browser is asked to open, and what its pages are held to.
+#[derive(Debug, Default, Deserialize, Serialize)]
+pub struct Asked {
+    /// The rows the pages with a parameter are opened on, in the order they
+    /// are made.
+    pub rows: Vec<Row>,
+    /// Each page to open.
+    pub visits: Vec<Visit>,
+    /// The regions of each layout by its name in the markup: the app's own is
+    /// the empty one.
+    pub layouts: BTreeMap<String, Vec<Region>>,
+}
+
+/// A row to make, by the form of its crud or by a command of the app's.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Row {
+    /// Its table.
+    pub table: String,
+    /// The entity's spec, which says what it is made of.
+    pub spec: String,
+    /// The address of the form; none when the command makes it.
+    pub form: Option<String>,
+    /// The command and its arguments.
+    pub command: Vec<String>,
+    /// What each control is given.
+    pub values: Vec<Value>,
+    /// The tables it needs a row of first.
+    pub needs: Vec<String>,
+}
+
+/// What a control of a form is given.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Value {
+    /// The field.
+    pub name: String,
+    /// How it is given.
+    pub kind: Control,
+    /// What it is given; empty for [`Control::First`].
+    #[serde(rename = "value")]
+    pub text: String,
+}
+
+/// How a control takes its value.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Control {
+    /// It is typed.
+    Text,
+    /// It is ticked, or not.
+    Tick,
+    /// It is chosen from a list.
+    Choice,
+    /// The first of the list is chosen: which rows there are is not known.
+    First,
+}
+
+/// A page to open.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Visit {
+    /// Its component.
+    pub page: String,
+    /// Its address, with its parameter.
+    pub path: String,
+    /// Whether a user opens it, or a guest.
+    pub signed_in: bool,
+    /// The table whose row stands in for the parameter.
+    pub row: Option<String>,
+    /// The status it is answered with.
+    pub status: u16,
+}
+
+/// A region of a layout.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Region {
+    /// Its name.
+    pub name: String,
+    /// Whether every page has it.
+    pub required: bool,
+}
+
+/// What the browser saw.
+#[derive(Debug, Default, Deserialize)]
+pub struct Seen {
+    /// How each row went.
+    pub rows: Vec<Made>,
+    /// Each page, in each theme.
+    pub visits: Vec<Sight>,
+}
+
+/// How making a row went.
+#[derive(Debug, Deserialize)]
+pub struct Made {
+    /// Its table.
+    pub table: String,
+    /// Why it was refused; nothing when it was made.
+    pub refused: Vec<String>,
+}
+
+/// A page as the browser drew it.
+#[derive(Debug, Deserialize)]
+pub struct Sight {
+    /// The component that was asked for.
+    pub page: String,
+    /// The address that was opened.
+    pub path: String,
+    /// How it was drawn.
+    pub theme: Theme,
+    /// The status it was answered with.
+    pub status: u16,
+    /// The component that came; none when the answer was no page.
+    pub opened: Option<String>,
+    /// The layout it names in its markup; empty for the app's own.
+    pub layout: String,
+    /// Each region in the document, as often as it is there.
+    pub regions: Vec<String>,
+    /// Each error no one caught.
+    pub thrown: Vec<String>,
+    /// Each element a rule was broken by.
+    pub violations: Vec<Violation>,
+}
+
+/// How a page is drawn.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    /// For a light system.
+    Light,
+    /// For a dark one.
+    Dark,
+}
+
+/// An element that breaks a rule.
+#[derive(Debug, Deserialize)]
+pub struct Violation {
+    /// The rule, by axe's name for it.
+    pub rule: String,
+    /// What the rule asks.
+    pub help: String,
+    /// The element, as a selector.
+    pub element: String,
+    /// What was measured, of a contrast.
+    pub measured: Option<String>,
+}
+
+impl Theme {
+    /// Both.
+    const ALL: [Self; 2] = [Self::Light, Self::Dark];
+}
+
+impl Display for Theme {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Light => "light",
+            Self::Dark => "dark",
+        })
+    }
+}
+
+/// Each way what was `seen` is not what was `asked`, a line each; none when
+/// every page was opened, in both themes, with no fault.
+#[must_use]
+pub fn judge(asked: &Asked, seen: &Seen) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut unmade = BTreeSet::new();
+    for row in &asked.rows {
+        if let Some(table) = row.needs.iter().find(|one| unmade.contains(one.as_str())) {
+            out.push(format!(
+                "`{}`: no example row was made, for want of a row of `{table}`",
+                row.table
+            ));
+            unmade.insert(row.table.as_str());
+            continue;
+        }
+        let refused = match seen.rows.iter().find(|made| made.table == row.table) {
+            Some(made) if made.refused.is_empty() => continue,
+            Some(made) => made.refused.join("; "),
+            None => "it was not tried".to_owned(),
+        };
+        out.push(match &row.form {
+            Some(form) => format!(
+                "`{}`: the form at `{form}` made no example row: {refused}; give the field an \
+                 `example` it takes, in `{}`",
+                row.table, row.spec
+            ),
+            None => format!(
+                "`{}`: `{}`, the `example` of `{}`, made no row: {refused}",
+                row.table,
+                row.command.join(" "),
+                row.spec
+            ),
+        });
+        unmade.insert(row.table.as_str());
+    }
+    for visit in &asked.visits {
+        if let Some(table) = visit.row.as_deref().filter(|table| unmade.contains(table)) {
+            out.push(format!(
+                "{}: not opened, for want of a row of `{table}`",
+                visit.page
+            ));
+            continue;
+        }
+        // The same fault light and dark is told once.
+        let mut told: Vec<(String, Vec<Theme>)> = Vec::new();
+        for theme in Theme::ALL {
+            let sight = seen
+                .visits
+                .iter()
+                .find(|sight| sight.page == visit.page && sight.theme == theme);
+            let faults = sight.map_or_else(
+                || vec!["it was not opened".to_owned()],
+                |sight| faults(visit, sight, &asked.layouts),
+            );
+            for fault in faults {
+                match told.iter_mut().find(|(held, _)| *held == fault) {
+                    Some((_, themes)) => themes.push(theme),
+                    None => told.push((fault, vec![theme])),
+                }
+            }
+        }
+        out.extend(told.into_iter().map(|(fault, themes)| {
+            let themes: Vec<String> = themes.iter().map(ToString::to_string).collect();
+            format!("{} ({}): {fault}", visit.page, themes.join(" and "))
+        }));
+    }
+    out
+}
+
+/// What is wrong with `sight`, which is of `visit`.
+fn faults(visit: &Visit, sight: &Sight, layouts: &BTreeMap<String, Vec<Region>>) -> Vec<String> {
+    let opened = sight.opened.as_deref();
+    if sight.status != visit.status || opened != Some(&visit.page) {
+        // What came is another page, and is judged as itself or not at all.
+        let opened =
+            opened.map_or_else(|| "no page".to_owned(), |page| format!("the page `{page}`"));
+        return vec![format!(
+            "`{}` answered {} with {opened}, not {} with the page `{}`",
+            sight.path, sight.status, visit.status, visit.page
+        )];
+    }
+    let mut out: Vec<String> = sight
+        .thrown
+        .iter()
+        .map(|thrown| format!("an error no one caught: {thrown}"))
+        .collect();
+    out.extend(miscounted(&sight.layout, &sight.regions, layouts));
+    out.extend(sight.violations.iter().map(|one| {
+        let measured = one
+            .measured
+            .as_ref()
+            .map(|measured| format!(" ({measured})"))
+            .unwrap_or_default();
+        format!("[{}] {}: {}{measured}", one.rule, one.help, one.element)
+    }));
+    out
+}
+
+/// What is wrong with the `regions` of a page that stands in `layout`.
+fn miscounted(
+    layout: &str,
+    regions: &[String],
+    layouts: &BTreeMap<String, Vec<Region>>,
+) -> Vec<String> {
+    let name = if layout.is_empty() {
+        "the app's layout".to_owned()
+    } else {
+        format!("the layout `{layout}`")
+    };
+    let Some(held) = layouts.get(layout) else {
+        return vec![format!("it stands in {name}, which the app has not")];
+    };
+    let mut out = Vec::new();
+    for Region { name, required } in held {
+        let count = regions.iter().filter(|one| *one == name).count();
+        if count == 0 && *required {
+            out.push(format!("the region `{name}` is missing"));
+        } else if count > 1 {
+            out.push(format!("the region `{name}` is there {count} times"));
+        }
+    }
+    let strange: BTreeSet<&String> = regions
+        .iter()
+        .filter(|one| !held.iter().any(|region| region.name == **one))
+        .collect();
+    out.extend(strange.iter().map(|one| {
+        if one.is_empty() {
+            return "a region has no name".to_owned();
+        }
+        let names: Vec<String> = held
+            .iter()
+            .map(|region| format!("`{}`", region.name))
+            .collect();
+        format!(
+            "`{one}` is no region of {name}; it has {}",
+            names.join(", ")
+        )
+    }));
+    out
+}
+
+/// `ignibyte audit`: builds the app at `root`, empties and migrates the
+/// scenarios' database, and opens each page of the surface on it.
+///
+/// # Errors
+///
+/// [`Error::Audit`] with each fault, a page that cannot be opened among them,
+/// and what [`scenarios::ready`] and [`tool::run`] return.
+pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
+    let (asked, mut faults) = asked(root)?;
+    let ready = scenarios::ready(root)?;
+    let home = root.join(FOLDER);
+    if home.exists() {
+        fs::remove_dir_all(&home).map_err(Error::io(format!("empty {FOLDER}")))?;
+    }
+    fs::create_dir_all(&home).map_err(Error::io(format!("make {FOLDER}")))?;
+    let asking = serde_json::to_string_pretty(&asked)
+        .map_err(|error| Error::Refused(format!("the pages cannot be written down: {error}")))?;
+    for (file, text) in [("audit.ts", PROGRAM), ("asked.json", asking.as_str())] {
+        fs::write(home.join(file), text).map_err(Error::io(format!("write {FOLDER}/{file}")))?;
+    }
+    let program = format!("{FOLDER}/audit.ts");
+    tool::run(root, "node", &[&program], &ready.environment())?;
+    let file = format!("{FOLDER}/seen.json");
+    let text = engine::read(&root.join(&file))?.unwrap_or_default();
+    let seen: Seen = serde_json::from_str(&text)
+        .map_err(|error| Error::Refused(format!("`{file}` cannot be read: {error}")))?;
+    faults.extend(judge(&asked, &seen));
+    if !faults.is_empty() {
+        return Err(Error::Audit(faults));
+    }
+    let mut lines: Vec<String> = asked
+        .visits
+        .iter()
+        .map(|visit| {
+            let who = if visit.signed_in {
+                "signed in"
+            } else {
+                "signed out"
+            };
+            format!("{}: `{}`, {who}", visit.page, visit.path)
+        })
+        .collect();
+    lines.push(format!(
+        "ignibyte audit: {} pages, light and dark, with no violation of WCAG 2.1 A or AA and \
+         each region in its place",
+        asked.visits.len()
+    ));
+    Ok(lines)
+}
+
+/// What the browser is asked of the app at `root`, and each page it cannot
+/// be asked of.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no surface, and [`Error::Io`] when a
+/// layout's regions cannot be read.
+fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
+    let lines = surface::committed(root)?;
+    let specs = entity::specs(root)?;
+    let mut asked = Asked {
+        layouts: layouts(root)?,
+        ..Asked::default()
+    };
+    let mut faults = Vec::new();
+    let of = |kind: &'static str| {
+        lines
+            .iter()
+            .filter(move |line| wiki::text(line, "kind") == Some(kind))
+    };
+    let routes: Vec<&Json> = of("route")
+        .filter(|line| holds(line, "methods", |method| method == "GET"))
+        .collect();
+    for page in of("page").filter_map(|line| wiki::text(line, "component")) {
+        let mut opening = routes
+            .iter()
+            .filter(|line| wiki::text(line, "page") == Some(page))
+            .peekable();
+        if page == ERROR {
+            asked.visits.push(Visit {
+                page: page.to_owned(),
+                path: NOWHERE.to_owned(),
+                signed_in: false,
+                row: None,
+                status: 404,
+            });
+        } else if opening.peek().is_none() {
+            faults.push(format!(
+                "{page}: no route of `surface.jsonl` opens it, so it is not audited; give it \
+                 one, or remove its spec"
+            ));
+        }
+        for route in opening {
+            let path = wiki::text(route, "uri").unwrap_or_default();
+            let mut row = None;
+            if path.contains('{') {
+                let table = page.split('/').next().unwrap_or_default();
+                if let Err(reason) = need(table, &specs, &routes, &mut Vec::new(), &mut asked.rows)
+                {
+                    faults.push(format!(
+                        "{page}: `{path}` has a parameter and no example, so it is not audited: \
+                         {reason}"
+                    ));
+                    continue;
+                }
+                row = Some(table.to_owned());
+            }
+            asked.visits.push(Visit {
+                page: page.to_owned(),
+                path: path.to_owned(),
+                signed_in: holds(route, "middleware", |one| {
+                    one.ends_with("::middleware::Authenticate")
+                }),
+                row,
+                status: 200,
+            });
+        }
+    }
+    Ok((asked, faults))
+}
+
+/// Whether an entry of the list `key` of `line` is what `wanted` says.
+fn holds(line: &Json, key: &str, wanted: impl Fn(&str) -> bool) -> bool {
+    line.get(key)
+        .and_then(Json::as_array)
+        .is_some_and(|all| all.iter().filter_map(Json::as_str).any(wanted))
+}
+
+/// Puts a row of `table` in `rows`, after each row it refers to. `within` is
+/// the tables whose rows wait for this one.
+///
+/// # Errors
+///
+/// Why none can be made, with what to write so that one can.
+fn need(
+    table: &str,
+    specs: &[(String, Spec)],
+    routes: &[&Json],
+    within: &mut Vec<String>,
+    rows: &mut Vec<Row>,
+) -> Result<(), String> {
+    if rows.iter().any(|row| row.table == table) {
+        return Ok(());
+    }
+    if within.iter().any(|one| one == table) {
+        return Err(format!(
+            "a row of `{table}` needs another of `{table}` before it, by way of what it refers \
+             to; make one of those references `optional`"
+        ));
+    }
+    let Some((path, spec)) = specs.iter().find(|(_, spec)| spec.table == table) else {
+        return Err(format!("no entity of the app has the table `{table}`"));
+    };
+    let create = format!("{table}/Create");
+    let form = routes
+        .iter()
+        .find(|line| wiki::text(line, "page") == Some(&create))
+        .and_then(|line| wiki::text(line, "uri"));
+    let mut row = Row {
+        table: table.to_owned(),
+        spec: path.clone(),
+        form: form.map(str::to_owned),
+        command: Vec::new(),
+        values: Vec::new(),
+        needs: Vec::new(),
+    };
+    if form.is_none() {
+        let Some(command) = &spec.example else {
+            return Err(format!(
+                "a `{}` has no form to make one by; name a command of the app's that does in \
+                 `{path}`: `example = \"<command>\"`",
+                spec.name
+            ));
+        };
+        row.command = command.split_whitespace().map(str::to_owned).collect();
+        rows.push(row);
+        return Ok(());
+    }
+    within.push(table.to_owned());
+    for (name, field) in &spec.fields {
+        if spec.owner.as_ref() == Some(name) {
+            continue;
+        }
+        if field.ty == Type::Reference {
+            // A row that may do without another is made without it.
+            if field.optional {
+                continue;
+            }
+            let to = field.to.as_deref().unwrap_or_default();
+            let target = specs.iter().find(|(_, spec)| spec.name == to);
+            let (_, target) = target.ok_or_else(|| format!("`{to}` is no entity of the app"))?;
+            need(&target.table, specs, routes, within, rows)?;
+            row.needs.push(target.table.clone());
+        }
+        row.values.extend(given(name, field));
+    }
+    within.pop();
+    rows.push(row);
+    Ok(())
+}
+
+/// What the control of the field `name` is given: its `example`, or a value
+/// that fits its type; none for a type no form has.
+fn given(name: &str, field: &Field) -> Option<Value> {
+    let (kind, fitting) = match field.ty {
+        Type::String => {
+            let longest = usize::try_from(field.longest()).unwrap_or(usize::MAX);
+            (Control::Text, "Example".chars().take(longest).collect())
+        }
+        Type::Text => (Control::Text, "An example.".to_owned()),
+        // With every digit after the point, nothing but zero is sure to fit.
+        Type::Decimal if field.precision == field.scale => (Control::Text, "0".to_owned()),
+        Type::Int | Type::Bigint | Type::Decimal => (Control::Text, "1".to_owned()),
+        Type::Bool => (Control::Tick, "true".to_owned()),
+        Type::Date => (Control::Text, "2030-01-15".to_owned()),
+        Type::Datetime => (Control::Text, "2030-01-15T09:30".to_owned()),
+        Type::Enum => {
+            let first = field.values.iter().flatten().next();
+            (Control::Choice, first.cloned().unwrap_or_default())
+        }
+        Type::Reference => (Control::First, String::new()),
+        Type::Json => return None,
+    };
+    let text = field.example.as_ref().map_or(fitting, ToString::to_string);
+    Some(Value {
+        name: field.column(name),
+        kind,
+        text,
+    })
+}
+
+/// The regions of each layout of the app at `root`, from the files its
+/// layouts are typed by.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the folder or a file cannot be read, and
+/// [`Error::Refused`] for a file that names no region.
+fn layouts(root: &Path) -> Result<BTreeMap<String, Vec<Region>>, Error> {
+    let mut out = BTreeMap::new();
+    let folder = fs::read_dir(root.join(LAYOUTS)).map_err(Error::io(format!("read {LAYOUTS}")))?;
+    for entry in folder {
+        let entry = entry.map_err(Error::io(format!("read {LAYOUTS}")))?;
+        let file = entry.file_name().to_string_lossy().into_owned();
+        let name = if file == REGIONS {
+            ""
+        } else if let Some(name) = file.strip_suffix(SUFFIX) {
+            name
+        } else {
+            continue;
+        };
+        let text = engine::read(&entry.path())?.unwrap_or_default();
+        let regions: Vec<Region> = text.lines().filter_map(region).collect();
+        if regions.is_empty() {
+            return Err(Error::Refused(format!(
+                "`{LAYOUTS}/{file}` names no region; `ignibyte regenerate` writes it"
+            )));
+        }
+        out.insert(name.to_owned(), regions);
+    }
+    Ok(out)
+}
+
+/// The region a line of such a file names: `main: { required: true },`.
+fn region(line: &str) -> Option<Region> {
+    let (name, rest) = line.trim().split_once(": { required: ")?;
+    let required = rest.strip_suffix(" },")?.parse().ok()?;
+    Some(Region {
+        name: name.to_owned(),
+        required,
+    })
+}

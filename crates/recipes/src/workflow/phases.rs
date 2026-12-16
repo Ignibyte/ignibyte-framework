@@ -7,6 +7,7 @@ use rustal_wf::Area;
 use rustal_wf::Phase;
 use rustal_wf::Run;
 
+use crate::audit;
 use crate::check;
 use crate::check::Scope;
 use crate::engine::Mode;
@@ -131,7 +132,7 @@ fn measured(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<(), Err
     Ok(())
 }
 
-/// Code: every check but the scenarios.
+/// Code: every check but the scenarios and the audit.
 fn code(root: &Path, reasons: &mut Vec<String>) -> Vec<String> {
     let judged = check::judged(root, Scope::Static);
     reasons.extend(judged.red.iter().map(|name| format!("check:{name} is red")));
@@ -142,7 +143,8 @@ fn code(root: &Path, reasons: &mut Vec<String>) -> Vec<String> {
         .collect()
 }
 
-/// Test: the scenarios, each of which the model tells. They prove each
+/// Test: the scenarios, each of which the model tells, and the audit of the
+/// app's pages. They prove each
 /// requirement the checks of code did not.
 fn test(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>, Error> {
     match scenarios::run(root) {
@@ -152,6 +154,14 @@ fn test(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
             }
         }
         Err(error) => reasons.push(format!("the scenarios are red: {error}")),
+    }
+    match audit::run(root) {
+        Ok(lines) => {
+            for line in lines {
+                println!("{line}");
+            }
+        }
+        Err(error) => reasons.push(format!("the audit is red: {error}")),
     }
     Ok(specs::promise(root, run.name())?.proofs)
 }

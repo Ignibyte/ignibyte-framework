@@ -1,0 +1,181 @@
+{
+  "rows": [
+    {
+      "table": "tasks",
+      "spec": "entities/tasks.entity.toml",
+      "form": "/tasks/create",
+      "command": [],
+      "values": [],
+      "needs": []
+    },
+    {
+      "table": "plans",
+      "spec": "entities/plans.entity.toml",
+      "form": "/plans/create",
+      "command": [],
+      "values": [],
+      "needs": []
+    },
+    {
+      "table": "kinds",
+      "spec": "entities/kinds.entity.toml",
+      "form": null,
+      "command": [
+        "kinds:add",
+        "One"
+      ],
+      "values": [],
+      "needs": []
+    },
+    {
+      "table": "seats",
+      "spec": "entities/seats.entity.toml",
+      "form": "/seats/create",
+      "command": [],
+      "values": [],
+      "needs": [
+        "plans"
+      ]
+    }
+  ],
+  "visits": [
+    {
+      "page": "Sound",
+      "path": "/sound",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Pale",
+      "path": "/pale",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Broken",
+      "path": "/broken",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Doubled",
+      "path": "/doubled",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Renamed",
+      "path": "/renamed",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Elsewhere",
+      "path": "/elsewhere",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Failing",
+      "path": "/failing",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Thrown",
+      "path": "/thrown",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Unopened",
+      "path": "/unopened",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Once",
+      "path": "/once",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "Unknown",
+      "path": "/unknown",
+      "signed_in": true,
+      "row": null,
+      "status": 200
+    },
+    {
+      "page": "tasks/Show",
+      "path": "/tasks/{id}",
+      "signed_in": true,
+      "row": "tasks",
+      "status": 200
+    },
+    {
+      "page": "plans/Show",
+      "path": "/plans/{id}",
+      "signed_in": true,
+      "row": "plans",
+      "status": 200
+    },
+    {
+      "page": "kinds/Show",
+      "path": "/kinds/{id}",
+      "signed_in": true,
+      "row": "kinds",
+      "status": 200
+    },
+    {
+      "page": "Error",
+      "path": "/nowhere",
+      "signed_in": false,
+      "row": null,
+      "status": 404
+    },
+    {
+      "page": "seats/Show",
+      "path": "/seats/{id}",
+      "signed_in": true,
+      "row": "seats",
+      "status": 200
+    }
+  ],
+  "layouts": {
+    "": [
+      {
+        "name": "header",
+        "required": true
+      },
+      {
+        "name": "main",
+        "required": true
+      },
+      {
+        "name": "footer",
+        "required": true
+      },
+      {
+        "name": "actions",
+        "required": false
+      }
+    ],
+    "focus": [
+      {
+        "name": "main",
+        "required": true
+      }
+    ]
+  }
+}

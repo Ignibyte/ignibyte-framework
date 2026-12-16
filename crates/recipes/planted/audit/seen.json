@@ -1,0 +1,386 @@
+{
+  "rows": [
+    {
+      "table": "tasks",
+      "refused": []
+    },
+    {
+      "table": "plans",
+      "refused": [
+        "The code field must start with P."
+      ]
+    }
+  ],
+  "visits": [
+    {
+      "page": "Sound",
+      "path": "/sound",
+      "theme": "light",
+      "status": 200,
+      "opened": "Sound",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer",
+        "actions"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Sound",
+      "path": "/sound",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Sound",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer",
+        "actions"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Pale",
+      "path": "/pale",
+      "theme": "light",
+      "status": 200,
+      "opened": "Pale",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Pale",
+      "path": "/pale",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Pale",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": [
+        {
+          "rule": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "element": "p",
+          "measured": "#444444 on #0a0a0a is 2.03, and needs 4.5:1"
+        }
+      ]
+    },
+    {
+      "page": "Broken",
+      "path": "/broken",
+      "theme": "light",
+      "status": 200,
+      "opened": "Broken",
+      "layout": "",
+      "regions": [
+        "header",
+        "main"
+      ],
+      "thrown": [],
+      "violations": [
+        {
+          "rule": "label",
+          "help": "Form elements must have labels",
+          "element": "#field-title",
+          "measured": null
+        }
+      ]
+    },
+    {
+      "page": "Broken",
+      "path": "/broken",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Broken",
+      "layout": "",
+      "regions": [
+        "header",
+        "main"
+      ],
+      "thrown": [],
+      "violations": [
+        {
+          "rule": "label",
+          "help": "Form elements must have labels",
+          "element": "#field-title",
+          "measured": null
+        }
+      ]
+    },
+    {
+      "page": "Doubled",
+      "path": "/doubled",
+      "theme": "light",
+      "status": 200,
+      "opened": "Doubled",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer",
+        "main"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Doubled",
+      "path": "/doubled",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Doubled",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer",
+        "main"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Renamed",
+      "path": "/renamed",
+      "theme": "light",
+      "status": 200,
+      "opened": "Renamed",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "foot",
+        ""
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Renamed",
+      "path": "/renamed",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Renamed",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "foot",
+        ""
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Elsewhere",
+      "path": "/elsewhere",
+      "theme": "light",
+      "status": 200,
+      "opened": "auth/SignIn",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Elsewhere",
+      "path": "/elsewhere",
+      "theme": "dark",
+      "status": 200,
+      "opened": "auth/SignIn",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Failing",
+      "path": "/failing",
+      "theme": "light",
+      "status": 500,
+      "opened": "Error",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Failing",
+      "path": "/failing",
+      "theme": "dark",
+      "status": 500,
+      "opened": "Error",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Thrown",
+      "path": "/thrown",
+      "theme": "light",
+      "status": 200,
+      "opened": "Thrown",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [
+        "it draws nothing"
+      ],
+      "violations": []
+    },
+    {
+      "page": "Thrown",
+      "path": "/thrown",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Thrown",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [
+        "it draws nothing"
+      ],
+      "violations": []
+    },
+    {
+      "page": "Once",
+      "path": "/once",
+      "theme": "light",
+      "status": 200,
+      "opened": "Once",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Unknown",
+      "path": "/unknown",
+      "theme": "light",
+      "status": 200,
+      "opened": "Unknown",
+      "layout": "lost",
+      "regions": [
+        "main"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Unknown",
+      "path": "/unknown",
+      "theme": "dark",
+      "status": 200,
+      "opened": "Unknown",
+      "layout": "lost",
+      "regions": [
+        "main"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "tasks/Show",
+      "path": "/tasks/1",
+      "theme": "light",
+      "status": 200,
+      "opened": "tasks/Show",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "tasks/Show",
+      "path": "/tasks/1",
+      "theme": "dark",
+      "status": 200,
+      "opened": "tasks/Show",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Error",
+      "path": "/nowhere",
+      "theme": "light",
+      "status": 404,
+      "opened": "Error",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    },
+    {
+      "page": "Error",
+      "path": "/nowhere",
+      "theme": "dark",
+      "status": 404,
+      "opened": "Error",
+      "layout": "",
+      "regions": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "thrown": [],
+      "violations": []
+    }
+  ]
+}

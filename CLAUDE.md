@@ -145,7 +145,7 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   `ignibyte check` green, then a hand-written model and service refused; the starter is
   kept in `var/starter/`, the build in `target/new-app-target`; its scenarios run on
   `ignibyte_new_app`), `scenarios` (`bin/trial.sh scenarios`: the trial's
-  product scenarios on `ignibyte_trial_gate`) and `browser`: the
+  product scenarios, then its audit, on `ignibyte_trial_gate`) and `browser`: the
   trial built (`bin/trial.sh build`), `ignibyte_trial_gate` emptied and
   migrated, then `tests/browser/`'s Playwright suite on 8094. The browser
   lane needs the database container up, and refuses any machine but this
@@ -187,7 +187,7 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint`, `likeness` and `scenarios`, each run to
+  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint`, `likeness`, `scenarios` and `audit`, each run to
   its end with a `check-result:` line. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
 - `ignibyte make:module <Name>` makes a module: a Laravel package in
@@ -308,6 +308,15 @@ directory, or on `--root <dir>`.
   `SCENARIO_DATABASE_URL` names (the environment's or `.env`'s; refused when
   it has the name of `DATABASE_URL`'s), and runs the specs on a free port.
   On the trial: `bash bin/trial.sh scenarios`.
+- `ignibyte audit` opens each page of the committed surface, light and dark, with
+  axe (WCAG 2.1 A and AA) and the region census, on the scenarios' database.
+  `crates/recipes/src/audit/audit.ts` is the browser's side, written into the app's
+  `target/audit/` on each run, and measures; `audit.rs` judges, pinned by the planted
+  `crates/recipes/planted/audit/` (`just goldens` writes its `faults.txt`). There is
+  no way to turn a rule off, and none is to be added. Who opens a page is read from
+  its route's middleware. A row for `/{table}/{id}` is made by the crud's form, what
+  it refers to first; a field's `example`, or an entity's (a command), is in the
+  entity's spec and alters no column. On the trial: `bash bin/trial.sh audit`.
 - `ignibyte make:spec <name> --intent --capability <name>… [--recipe
   <command>]… [--out <text>]…` writes the spec of one change,
   `specs/<name>.spec.toml` (a seam), and its record,
@@ -320,8 +329,8 @@ directory, or on `--root <dir>`.
 - `ignibyte wf start <name>`, `pass [--because]`, `status`, `note`, `reopen
   plan|code --because`, `abandon --because` work one change as a run, named as
   its spec. `pass` runs the phase's own checks: plan, a current open spec and
-  nothing built; code, every check but the scenarios; test, the scenarios, on
-  the tree code passed on; document, a change to `docs/` or `README.md`, or
+  nothing built; code, every check but the scenarios and the audit; test,
+  those two, on the tree code passed on; document, a change to `docs/` or `README.md`, or
   why none; complete, the spec done and code's checks again. Each step is a
   line of `runs/<name>.run.jsonl`, chained by hash.
 - `ignibyte make:workflow` writes `.claude/settings.json` and
