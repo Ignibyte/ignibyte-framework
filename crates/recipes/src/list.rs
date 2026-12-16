@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::crud::{self, Input, Listed, Reference};
 use crate::entity::{self, Field, Spec, Type};
+use crate::members;
 use crate::module;
 use crate::page::Page;
 use crate::role::Access;
@@ -301,6 +302,19 @@ fn shown(spec: &Spec) -> Vec<String> {
 }
 
 impl List {
+    /// The list of `columns`, narrowed by `filters`, that says nothing else.
+    /// Its other columns are `read`: a search reads them, and a visitor may order
+    /// it by them.
+    pub(crate) fn of(columns: Vec<String>, filters: Vec<String>, read: Vec<String>) -> Self {
+        Self {
+            columns,
+            search: Some(read.clone()),
+            filters,
+            sort: read,
+            ..Self::default()
+        }
+    }
+
     /// The list `make:list`'s `arguments` describe, of one of `all`. With
     /// no `--column`, its columns are the ones the entity's crud lists.
     ///
@@ -538,9 +552,10 @@ impl List {
         out
     }
 
-    /// The table's text, as `make:list` writes it.
-    pub(crate) fn text(&self) -> String {
-        let mut out = "\n[list]\n".to_owned();
+    /// The text of the table, which a spec names `table`, as a command writes
+    /// it.
+    pub(crate) fn text(&self, table: &str) -> String {
+        let mut out = format!("\n[{table}]\n");
         if let Some(entity) = &self.entity {
             out.push_str(&format!("entity = {}\n", entity::quote(entity)));
         }
@@ -649,7 +664,23 @@ impl List {
     ) -> Option<View<'page>> {
         let entity = self.entity.as_ref()?;
         let (_, spec) = all.iter().find(|(_, spec)| spec.name == *entity)?;
-        let half = self.half(spec, all)?;
+        let item = cruds
+            .iter()
+            .any(|(_, with)| with.name == spec.name)
+            .then(|| format!("/{}", spec.table));
+        self.view_of(page, spec, self.half(spec, all)?, item)
+    }
+
+    /// What the templates are given for `half`, the list of `spec`'s rows on
+    /// `page`; none when a column is no field of `spec`. `item` is the path a
+    /// row's page is under.
+    pub(crate) fn view_of<'page>(
+        &self,
+        page: &'page Page,
+        spec: &Spec,
+        half: Half,
+        item: Option<String>,
+    ) -> Option<View<'page>> {
         let mut uses = vec![
             "use laravel::pagination::Paginator;".to_owned(),
             "use serde::Serialize;".to_owned(),
@@ -685,15 +716,48 @@ impl List {
                 [model] => model.clone(),
                 models => format!("{{{}}}", models.join(", ")),
             },
-            item: cruds
-                .iter()
-                .any(|(_, with)| with.name == spec.name)
-                .then(|| format!("/{}", spec.table)),
+            item,
         })
     }
 }
 
+impl View<'_> {
+    /// It with a user's role as one of the app's ([`Half::naming_roles`]).
+    pub(crate) fn naming_roles(self) -> Self {
+        Self {
+            list: self.list.naming_roles(),
+            ..self
+        }
+    }
+
+    /// Adds the `use` lines `more` of what a template has beside the list.
+    pub(crate) fn add_uses(&mut self, more: &[&str]) {
+        self.uses.extend(more.iter().map(|line| (*line).to_owned()));
+        self.uses.sort();
+        self.uses.dedup();
+    }
+}
+
 impl Half {
+    /// It with a user's role as one of the app's, which is stored as a text:
+    /// its choices are the roles there are, and not those the users have.
+    fn naming_roles(mut self) -> Self {
+        for column in self
+            .columns
+            .iter_mut()
+            .filter(|one| one.name == members::ROLE)
+        {
+            column.name_roles();
+        }
+        for filter in &mut self.filters {
+            if filter.input.name == members::ROLE {
+                filter.input.name_roles();
+                filter.worded = false;
+            }
+        }
+        self
+    }
+
     /// The names of its columns, in its order.
     pub(crate) fn columns(&self) -> impl Iterator<Item = &str> {
         self.columns.iter().map(|column| column.name.as_str())

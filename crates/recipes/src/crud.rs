@@ -196,6 +196,15 @@ pub(crate) struct Input {
     attributes: Vec<String>,
 }
 
+impl Input {
+    /// Makes it one of the app's roles, as `resources/js/types/roles.ts` names
+    /// them, in place of the text it is stored as.
+    pub(crate) fn name_roles(&mut self) {
+        self.ty = Type::Enum.name();
+        self.extra = vec!["values: roles,".to_owned()];
+    }
+}
+
 /// What the module's template is given.
 #[derive(Debug, Serialize)]
 struct Module<'cruds> {

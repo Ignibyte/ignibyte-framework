@@ -130,7 +130,7 @@ pub(crate) fn make(
 fn fresh(root: &Path, recipe: &Recipe, spec: &Spec) -> Result<(), Error> {
     let name = &spec.name;
     let mut taken = rules::is_prelude(name) || rules::is_field_type(name);
-    for id in ["entity", "crud", "list"] {
+    for id in ["entity", "crud", "list", "members"] {
         taken = taken || catalog::recipe(id)?.names().any(|own| own == name);
     }
     if taken {

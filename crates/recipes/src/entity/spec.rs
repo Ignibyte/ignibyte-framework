@@ -675,7 +675,7 @@ impl Spec {
             );
         }
         if let Some(list) = &self.list {
-            out.push_str(&list.text());
+            out.push_str(&list.text("list"));
         }
         out
     }

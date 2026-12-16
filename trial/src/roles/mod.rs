@@ -5,17 +5,21 @@
 
 pub mod core;
 
+use laravel::Enum;
 use laravel::auth::Auth;
 use laravel::http::{Next, Request, Response, middleware};
+use serde::{Deserialize, Serialize};
 
 use crate::models::User;
 
-/// What a user may be.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a user may be. A form posts one by its name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 pub enum Role {
     /// Answers for the team, and may do everything.
+    #[serde(rename = "admin")]
     Admin,
     /// Writes what the team reads.
+    #[serde(rename = "editor")]
     Editor,
 }
 

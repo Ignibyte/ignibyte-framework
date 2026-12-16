@@ -1,0 +1,7 @@
+# The sign-in page. It composes `resources/js/pages/auth/SignIn.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Sign in"
+
+[[regions.main]]
+component = "SignInForm"

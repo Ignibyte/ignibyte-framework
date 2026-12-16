@@ -7,7 +7,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::{feedback, handover, open_tasks, overview, reports, upkeep, urgent_announcements};
+use crate::http::handlers::{feedback, handover, open_tasks, overview, reports, staff, upkeep, urgent_announcements};
 use crate::roles::{Role, only};
 
 /// Every page's route: a page anyone may open, then each for a signed-in
@@ -23,6 +23,10 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/open-tasks", open_tasks::show);
         route.get("/reports", reports::show);
+        route.middleware(only(&[Role::Admin])).group(|route| {
+            route.get("/staff", staff::show);
+            route.post("/staff", staff::submit);
+        });
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/upkeep", upkeep::show);
         });
@@ -40,6 +44,7 @@ pub fn nav() -> Value {
         { "label": "Handover", "href": "/handover", "roles": ["editor"] },
         { "label": "Open tasks", "href": "/open-tasks", "icon": "list-todo", "group": "Insight" },
         { "label": "Reports", "href": "/reports", "icon": "chart-column", "group": "Insight" },
+        { "label": "Staff", "href": "/staff", "icon": "users", "group": "Team", "roles": ["admin"] },
         { "label": "Upkeep", "href": "/upkeep", "roles": ["admin"] },
         { "label": "Urgent announcements", "href": "/urgent-announcements", "roles": ["admin", "editor"] },
     ])

@@ -410,6 +410,28 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
+    name: 'members', component: 'Staff',
+    open: async (page) => {
+      const grace = createUser('Grace', 'editor');
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto(`/staff?search=${grace.email}`);
+      await expect(page.getByRole('cell', { name: 'Grace', exact: true })).toBeVisible();
+      // The email is new each run, and its width moves the columns.
+      await page.getByRole('cell', { name: grace.email }).evaluate((one) => void (one.textContent = 'grace@example.com'));
+    },
+    masked: searched,
+  },
+  {
+    name: 'members-refused', component: 'Staff',
+    // A search no one matches, so the list is the same every run.
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/staff?search=nobody-at-all');
+      await page.getByRole('button', { name: 'Add' }).click();
+      await expect(page.locator('[data-slot="error-summary"]')).toBeVisible();
+    },
+  },
+  {
     name: 'forbidden', component: 'Error',
     open: async (page) => {
       await signedIn(page);

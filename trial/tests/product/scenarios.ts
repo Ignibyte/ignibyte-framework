@@ -2,6 +2,21 @@
 
 /** Every scenario of `product/capabilities/`, by its capability and its id. */
 export const scenarios = {
+    'add-member/adds-an-editor': {
+        starts: 'an admin is signed in',
+        steps: ['add a person as an editor'],
+        outcome: 'they sign in, and may do what an editor may',
+    },
+    'add-member/email-has-an-account': {
+        starts: 'an admin is signed in, and a person has an account',
+        steps: ["add someone with that person's email, in capitals"],
+        outcome: 'the form says the email has an account, and the list has it once',
+    },
+    'add-member/not-an-admin': {
+        starts: 'an editor is signed in',
+        steps: ['look for the staff page in the nav', 'open it by its address'],
+        outcome: 'nothing leads to it, and it answers that it is not theirs',
+    },
     'add-user/from-the-console': {
         starts: 'no account has the email',
         steps: ['run user:create with the email and a password'],

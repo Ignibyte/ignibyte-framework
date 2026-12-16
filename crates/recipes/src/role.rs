@@ -87,6 +87,8 @@ struct View<'role> {
 struct Listing<'role> {
     /// Each role, by its file.
     roles: Vec<View<'role>>,
+    /// The line of TypeScript that names them.
+    typescript: String,
 }
 
 impl Access {
@@ -392,7 +394,9 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
 
 /// What is generated from `roles`, and the lines that call it.
 fn plan(recipe: &Recipe, roles: &[(String, Role)]) -> Result<Vec<Planned>, Error> {
+    let quoted = roles.iter().map(|(_, role)| format!("'{}'", role.name));
     let listing = Listing {
+        typescript: rules::constant("roles", quoted),
         roles: roles
             .iter()
             .map(|(_, role)| View {
@@ -403,7 +407,10 @@ fn plan(recipe: &Recipe, roles: &[(String, Role)]) -> Result<Vec<Planned>, Error
             })
             .collect(),
     };
-    let mut out = vec![crud::rendered(recipe, recipe.output(MARK)?, &[], &listing)?];
+    let mut out = Vec::new();
+    for id in [MARK, "type"] {
+        out.push(crud::rendered(recipe, recipe.output(id)?, &[], &listing)?);
+    }
     for id in ["core", "user-wire", "module-wire"] {
         out.push(shell::planned(recipe, recipe.output(id)?)?);
     }

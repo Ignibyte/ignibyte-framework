@@ -10,21 +10,21 @@ import { checkRegions, expect, gotoExpecting, test, type Page } from '../guard';
 /** Each role, with its label, the pages it may open and the ones it may not. */
 const ROLES = [
   {
-    role: 'admin', label: 'Admin', links: ['Announcements', 'Upkeep', 'Urgent announcements'],
+    role: 'admin', label: 'Admin', links: ['Announcements', 'Upkeep', 'Urgent announcements', 'Staff'],
     refused: ['/handover'], actions: ['Edit', 'Delete'],
   },
   {
     role: 'editor', label: 'Editor', links: ['Announcements', 'Handover', 'Urgent announcements'],
-    refused: ['/upkeep'], actions: ['Edit'],
+    refused: ['/upkeep', '/staff'], actions: ['Edit'],
   },
   {
     role: undefined, label: undefined, links: ['Announcements'],
-    refused: ['/upkeep', '/handover', '/urgent-announcements', '/announcements/create'], actions: [],
+    refused: ['/upkeep', '/staff', '/handover', '/urgent-announcements', '/announcements/create'], actions: [],
   },
 ] as const;
 
 /** The links of the nav that only some may follow, and the shared list's. */
-const BY_ROLE = /^(Announcements|Handover|Upkeep|Urgent announcements)$/;
+const BY_ROLE = /^(Announcements|Handover|Staff|Upkeep|Urgent announcements)$/;
 
 /** Posts an announcement as a new editor, and answers its path. */
 async function posted(page: Page): Promise<string> {

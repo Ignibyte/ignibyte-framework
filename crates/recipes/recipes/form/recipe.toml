@@ -56,7 +56,7 @@ value_name = "WHO"
 id = "spec"
 path = "pages/{{ file }}.page.toml"
 kind = "seam"
-note = "the page's spec with its `[form.fields]`"
+note = "the page's spec with its `[form.fields]`; and `[frame]`, whose `about` is the line under its title, with the layout's other props"
 
 [[output]]
 id = "handler"

@@ -125,6 +125,18 @@ function FieldInput({ field, value, error, choices }: Props) {
                     )}
                 </FieldFrame>
             );
+        // Never opened with a value, and one the browser may offer to make.
+        case 'password':
+            return (
+                <Field
+                    label={label}
+                    name={name}
+                    error={error}
+                    need={need}
+                    type="password"
+                    autoComplete="new-password"
+                />
+            );
         default:
             return unreachable(field.type);
     }

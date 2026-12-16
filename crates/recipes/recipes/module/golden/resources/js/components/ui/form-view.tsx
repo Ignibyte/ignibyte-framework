@@ -28,14 +28,15 @@ interface Props {
     choices?: Choices;
     /** The submit button's text. */
     submit: string;
-    /** Where "Cancel" goes. */
-    cancel: string;
+    /** Where "Cancel" goes; none on a page the form is only a part of. */
+    cancel?: string;
 }
 
 /**
  * A form, a crud's or a page's own: a summary of what is wrong, each field's control with its
  * error, and the version an edit read. When the server answers that the
- * row has changed, the form opens again with the row as it is now.
+ * row has changed, the form opens again with the row as it is now. A post
+ * that is taken and stays on the page leaves the form empty.
  */
 function FormView({
     fields,
@@ -54,7 +55,7 @@ function FormView({
         <Card data-slot="form-view">
             <CardContent>
                 {/* A new version is a new form: its controls open with the row as it is now. */}
-                <Form key={version ?? 'new'} action={action} method={method}>
+                <Form key={version ?? 'new'} action={action} method={method} resetOnSuccess>
                     {({ errors, processing }) => (
                         <Stack>
                             {stale ? (
@@ -80,9 +81,11 @@ function FormView({
                                 <Button type="submit" disabled={processing}>
                                     {submit}
                                 </Button>
-                                <Button asChild variant="outline">
-                                    <Link href={cancel}>Cancel</Link>
-                                </Button>
+                                {cancel === undefined ? null : (
+                                    <Button asChild variant="outline">
+                                        <Link href={cancel}>Cancel</Link>
+                                    </Button>
+                                )}
                             </div>
                         </Stack>
                     )}

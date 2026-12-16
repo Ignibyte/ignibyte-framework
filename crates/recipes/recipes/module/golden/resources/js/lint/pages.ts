@@ -36,10 +36,11 @@ export const pages: OxlintOverride = {
                             '!@/crud/*',
                             '!@/forms/*',
                             '!@/lists/*',
+                            '!@/members/*',
                             '!@/types/*',
                         ],
                         message:
-                            'A page imports only @inertiajs/react, @/components/, @/layouts/, @/crud/, @/forms/, @/lists/ and @/types/.',
+                            'A page imports only @inertiajs/react, @/components/, @/layouts/, @/crud/, @/forms/, @/lists/, @/members/ and @/types/.',
                     },
                 ],
             },

@@ -39,6 +39,9 @@ function FieldDisplay({ field, value }: Props): ReactNode {
             return <Badge variant="secondary">{humanize(textOf(value))}</Badge>;
         case 'json':
             return <pre className="text-xs">{JSON.stringify(value, null, 2)}</pre>;
+        // No page is sent one.
+        case 'password':
+            return NONE;
         default:
             return unreachable(field.type);
     }

@@ -22,6 +22,7 @@ use crate::likeness;
 use crate::list::{self, List};
 use crate::look;
 use crate::look::Whose;
+use crate::members;
 use crate::module;
 use crate::page;
 use crate::part;
@@ -513,7 +514,9 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             mode,
         ),
         "make:crud" => crud::make(root, given.required("entity"), mode),
-        "make:page" | "make:list" | "make:form" => make_page(root, name, given, mode),
+        "make:page" | "make:list" | "make:form" | "make:members" => {
+            make_page(root, name, given, mode)
+        }
         "make:component" => {
             library::component(root, given.required("name"), given.required("about"), mode)
         }
@@ -638,7 +641,8 @@ fn make_module(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>
     module::make(root, given.required("name"), &entities, &cruds, mode)
 }
 
-/// Runs `make:page`, `make:list` or `make:form`, whichever `name` is.
+/// Runs `make:page`, `make:list`, `make:form` or `make:members`, whichever
+/// `name` is.
 fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
     let specs = entity::specs(root)?;
     let all = listed(&specs);
@@ -668,6 +672,7 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
             .then(|| form::Form::from_lines(&given.many("field")))
             .transpose()
             .map_err(Error::Specs)?,
+        members: (name == "make:members").then(members::begun),
     };
     page::make(root, &arguments, &all, mode)
 }

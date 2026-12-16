@@ -112,6 +112,8 @@ rm look.toml.bak
     --read user --write clerk --at 2026_01_01_000410
 "$ignibyte" make:crud Coupon
 "$ignibyte" make:page Till --access clerk
+# The page that lists the users and adds one.
+"$ignibyte" make:members Staff --access clerk
 # Fields with rules: a counter of each kind, a year that moves at one end, a
 # field the app sets, and a check, which refuses until it is written.
 "$ignibyte" make:check PostCode --about "A post code of the country."
@@ -177,7 +179,7 @@ crud take-payment Payment payments
 crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
-crud give-coupon Coupon coupons --actor clerk --use page:Till
+crud give-coupon Coupon coupons --actor clerk --use page:Till --use page:Staff
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:Welcome --use page:auth/SignIn --use page:Account \
     --use "route:POST /sign-out" --use command:user:create --use page:Help --use page:Categories \

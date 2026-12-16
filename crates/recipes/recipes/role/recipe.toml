@@ -49,6 +49,13 @@ kind = "generated"
 note = "the decision behind both, with no I/O and no import. Proved in `crates/proofs`"
 
 [[output]]
+id = "type"
+path = "resources/js/types/roles.ts"
+template = "roles.ts.tmpl"
+kind = "generated"
+note = "the roles' names, for a form that gives one"
+
+[[output]]
 id = "migration"
 path = "database/migrations/{{ version }}_add_role_to_users_table.rs"
 template = "migration.rs"

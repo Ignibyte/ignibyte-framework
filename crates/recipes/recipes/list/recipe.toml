@@ -98,7 +98,7 @@ value_name = "WHO"
 id = "spec"
 path = "pages/{{ file }}.page.toml"
 kind = "seam"
-note = "the page's spec with its `[list]`: `entity`, `columns`, `search`, `filters`, `sort`, `totals`, `order` and `per_page`"
+note = "the page's spec with its `[list]`: `entity`, `columns`, `search`, `filters`, `sort`, `totals`, `order` and `per_page`; and `[frame]`, whose `about` is the line under its title, with the layout's other props"
 
 [[output]]
 id = "handler"

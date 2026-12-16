@@ -17,7 +17,8 @@ export type FieldType =
     | 'datetime'
     | 'enum'
     | 'reference'
-    | 'json';
+    | 'json'
+    | 'password';
 
 export type FieldSpec = {
     /** The key of the field in a row, in a form's post and in its errors. */
@@ -116,9 +117,9 @@ export function textOf(value: unknown): string {
     return typeof value === 'number' ? String(value) : '';
 }
 
-/** A stored value as a person reads it: `in_progress` is "In progress". */
+/** A stored value or a role as a person reads it: `in_progress` is "In progress". */
 export function humanize(value: string): string {
-    const words = value.replaceAll('_', ' ');
+    const words = value.replaceAll(/[_-]/g, ' ');
 
     return words.charAt(0).toUpperCase() + words.slice(1);
 }

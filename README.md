@@ -348,6 +348,17 @@ request is read, and no page or nav offers what its route would refuse. A list
 open to more than may read its entity is refused, and so is a reference that
 would show a row's name to them.
 
+An admin adds people on a page of its own:
+
+```sh
+ignibyte make:members Staff --access admin
+```
+
+It lists the app's users at `/staff`, searches them and narrows them to a role, and its
+form adds one with a name, an email, a password and a role. The person signs in with what was typed. Whoever may open the page may give any role, so it
+is for named roles alone. What else is done when someone is added, as a mail to them, is
+written in its handler.
+
 A field may say what its values are to be, and who sets it:
 
 ```sh

@@ -10,6 +10,7 @@
 
 ## What the product does
 
+- `add-member`: Give a person an account, and say what they may do; uses `page:Staff`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:Feedback`; in `product/capabilities/give-feedback.toml`
 - `hand-over`: Say what the next editor must go on with; uses `page:Handover`; in `product/capabilities/hand-over.toml`
@@ -78,6 +79,7 @@
 - `OpenTasks`; template `list`; regions `main: ListView`; in `resources/js/pages/OpenTasks.tsx`
 - `Overview`; template `plain`; regions `actions: Row, Button, Link`, `main: OverviewPart1, OverviewWhoHasWhat, OverviewDoneEachDay, OverviewPart2`; in `resources/js/pages/Overview.tsx`
 - `Reports`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Reports.tsx`
+- `Staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/js/pages/Staff.tsx`
 - `Upkeep`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Upkeep.tsx`
 - `UrgentAnnouncements`; template `list`; regions `main: ListView`; in `resources/js/pages/UrgentAnnouncements.tsx`
 - `Welcome`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Welcome.tsx`
@@ -222,6 +224,8 @@
 - POST `/handover`: `app::http::handlers::handover::submit`; serves `Handover`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `OpenTasks`
 - GET `/reports`: `app::http::handlers::reports::show`; serves `Reports`
+- GET `/staff`: `app::http::handlers::staff::show`; serves `Staff`
+- POST `/staff`: `app::http::handlers::staff::submit`; serves `Staff`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `Upkeep`
 - GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `UrgentAnnouncements`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`

@@ -13,6 +13,7 @@ mod guard;
 mod icon;
 mod list;
 mod look;
+mod members;
 mod module;
 mod page;
 mod part;

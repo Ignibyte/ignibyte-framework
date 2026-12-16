@@ -239,7 +239,8 @@ const fn asks(phase: Phase) -> &'static str {
     match phase {
         Phase::Plan => {
             "a spec of the run's name, open, its record current; and no change but in \
-             `product/`, `specs/`, `docs/` and `tests/product/`"
+             `product/`, `specs/`, `docs/` and `tests/product/`, and what `ignibyte regenerate` \
+             writes of a newer `ignibyte`"
         }
         Phase::Code => {
             "every check of `ignibyte check` but the scenarios, and no ruler changed that the spec \

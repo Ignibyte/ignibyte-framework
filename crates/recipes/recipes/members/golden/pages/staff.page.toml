@@ -1,0 +1,27 @@
+name = "Staff"
+path = "/staff"
+label = "Staff"
+icon = "users"
+access = ["admin"]
+template = "list"
+
+[[regions.main]]
+component = "ListView"
+props = { fields = { from = "fields" }, rows = { from = "rows" }, path = { from = "path" }, item = { from = "item" }, search = { from = "search" }, filters = { from = "filters" }, values = { from = "values" }, options = { from = "options" }, sorts = { from = "sorts" }, order = { from = "order" }, totals = { from = "totals" }, sums = { from = "sums" }, empty = { from = "empty" } }
+
+[[regions.main]]
+component = "Heading"
+props = { level = 2 }
+text = "Add someone"
+
+[[regions.main]]
+component = "FormView"
+props = { fields = { from = "form" }, action = { from = "path" }, method = "post", submit = "Add" }
+
+[members]
+columns = ["name", "email", "role"]
+search = ["name", "email"]
+filters = ["role"]
+sort = ["name", "email"]
+order = "created_at:desc"
+per_page = 20

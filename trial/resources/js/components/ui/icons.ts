@@ -24,6 +24,7 @@ import {
     SunIcon,
     TrashIcon,
     UserIcon,
+    UsersIcon,
     XIcon,
 } from 'lucide-react';
 
@@ -52,6 +53,7 @@ export const icons = {
     sun: SunIcon,
     trash: TrashIcon,
     user: UserIcon,
+    users: UsersIcon,
     x: XIcon,
 };
 

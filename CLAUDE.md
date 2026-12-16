@@ -281,6 +281,13 @@ directory, or on `--root <dir>`.
   regenerate. `src/lists/`, `src/forms/`, `resources/js/lists/` and
   `resources/js/forms/` are generated; the handler (a form's is `submit`)
   is a seam. A list takes no module's entity.
+- `ignibyte make:members <Name> --access <role>[,<role>]` writes the page that lists the
+  app's users and adds one, with a name, an email, a password and a role. It is for named
+  roles alone: who opens it gives any role. Its `[members]` is a `[list]` with no `entity`,
+  over `name`, `email` and `role`; what a user is to it is `users()` in
+  `crates/recipes/src/members.rs`. `src/members/` and `resources/js/members/` are
+  generated, and the roles it offers are `resources/js/types/roles.ts`, `make:role`'s. A
+  field of type `password` is the library's; no entity and no `make:form` has one.
 - An entity's own `[list]`, in its spec with no `entity`, is its crud's list: the same
   table, and no column changes with it. Both are `crates/recipes/src/list.rs`
   (`List`, what a spec says; `Half`, what a template is given) and the four
@@ -462,13 +469,13 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `src/{checks,crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
-  `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
+  `src/{checks,crud,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
+  `resources/js/{pages,components,layouts,crud,lists,forms,members}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   short of a region its list requires is `regionless`. The lint holds a page to
   the page rules: imports only from `@inertiajs/react`,
-  `@/components/`, `@/layouts/`, `@/crud/`, `@/lists/`, `@/forms/` and
-  `@/types/`, no HTML element, no `className` or `style`.
+  `@/components/`, `@/layouts/`, `@/crud/`, `@/lists/`, `@/forms/`,
+  `@/members/` and `@/types/`, no HTML element, no `className` or `style`.
 - Rust holds no markup: the markup detector names an HTML tag in a string
   literal under `src/`, a `.tsx` outside `resources/js/` and a `.html`
   outside `resources/views/`.
@@ -523,6 +530,7 @@ documents the fields, and `build.rs` embeds them.
   crud, `UrgentAnnouncements`, `Handover` and `Upkeep` (each for some roles) are
   as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so
   a page kind finds its own by a tag in the body.
+  Its `Staff` is `make:members`, for admins.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.
