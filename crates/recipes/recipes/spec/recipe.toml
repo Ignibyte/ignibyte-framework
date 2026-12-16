@@ -44,11 +44,23 @@ form = "many"
 help = "A file that measures the app, which the change means to change: `package.json`"
 value_name = "PATH"
 
+[[argument]]
+id = "answer"
+form = "many"
+help = "What whoever asked for the change said of one of the spec's questions: `see=any signed-in user`. The spec's file has each question; the plan waits for them all"
+value_name = "QUESTION=TEXT"
+
+[[argument]]
+id = "assume"
+form = "many"
+help = "The same, of a question nobody answered and you decide: `ignibyte wf` shows it until the run is done"
+value_name = "QUESTION=TEXT"
+
 [[output]]
 id = "spec"
 path = "specs/{{ file }}.spec.toml"
 kind = "seam"
-note = "the spec: `state` (`open` or `done`), `intent`, `capabilities`, `recipes`, `out`, `rulers` (the files that measure the app which it changes), and a `[[requirement]]` (`id`, `when`, `shall`, `held_by = \"check:<name>\"`) for what no scenario shows"
+note = "the spec: `state` (`open` or `done`), `intent`, `capabilities`, `recipes`, `out`, `rulers` (the files that measure the app which it changes), `[answers.<question>]` (`says`, and `by`: `request` or `assumed`), and a `[[requirement]]` (`id`, `when`, `shall`, `held_by = \"check:<name>\"`) for what no scenario shows"
 
 [[output]]
 id = "record"

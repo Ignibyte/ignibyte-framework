@@ -501,6 +501,8 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 recipes: given.many("recipe"),
                 out: given.many("out"),
                 rulers: given.many("ruler"),
+                answers: given.many("answer"),
+                assumed: given.many("assume"),
             },
             mode,
         ),

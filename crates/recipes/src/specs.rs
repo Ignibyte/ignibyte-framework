@@ -21,6 +21,8 @@ use crate::entity;
 use crate::error::Error;
 use crate::product;
 use crate::product::Model;
+use crate::questions::Answers;
+use crate::questions::Told;
 use crate::record;
 use crate::record::Record;
 use crate::render;
@@ -39,6 +41,10 @@ const CHECK: &str = "check:";
 
 /// What opens the record's hash, in its first line.
 const HASHED: &str = "\"hash\":\"";
+
+/// How a question is answered.
+pub(crate) const ANSWERING: &str = "`by = \"request\"` is what whoever asked for the change said, \
+                                    and `by = \"assumed\"` what you chose";
 
 /// What one change to the app ships.
 #[derive(Clone, Debug, Deserialize)]
@@ -62,6 +68,9 @@ struct Spec {
     /// The files that measure the app which it means to change.
     #[serde(default)]
     rulers: Vec<String>,
+    /// What it answers of who sees it, who changes it and the rest.
+    #[serde(default)]
+    answers: Answers,
     /// What it must do beside its capabilities' scenarios.
     #[serde(default, rename = "requirement")]
     requirements: Vec<Extra>,
@@ -123,6 +132,9 @@ enum Line<'of> {
         /// The files that measure the app which it changes.
         #[serde(skip_serializing_if = "<[String]>::is_empty")]
         rulers: &'of [String],
+        /// What it answers.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        answers: Vec<Told<'of>>,
     },
     /// A capability, as the model has it.
     Capability {
@@ -171,6 +183,10 @@ pub(crate) struct Arguments<'given> {
     pub(crate) out: Vec<String>,
     /// Each `--ruler`.
     pub(crate) rulers: Vec<String>,
+    /// Each `--answer`, which whoever asked for the change gave.
+    pub(crate) answers: Vec<String>,
+    /// Each `--assume`, which nobody gave.
+    pub(crate) assumed: Vec<String>,
 }
 
 impl Record for Spec {
@@ -205,6 +221,7 @@ impl Record for Spec {
                 "a spec names the `capabilities` it is for, or has a `[[requirement]]`".to_owned(),
             );
         }
+        out.extend(self.answers.problems());
         for (nth, one) in self.capabilities.iter().enumerate() {
             if self.capabilities.iter().take(nth).any(|other| other == one) {
                 out.push(format!("the capability `{one}` is given twice"));
@@ -280,8 +297,10 @@ impl Spec {
             entity::array("recipes", &self.recipes),
             entity::array("out", &self.out)
         );
-        if !self.rulers.is_empty() {
-            out.push_str(&entity::array("rulers", &self.rulers));
+        // Written when empty too: a key put after the tables below is one of theirs.
+        out.push_str(&entity::array("rulers", &self.rulers));
+        if self.is_asked() {
+            out.push_str(&self.answers.text());
         }
         for one in &self.requirements {
             out.push_str(&format!(
@@ -305,7 +324,26 @@ impl Spec {
             recipes: &self.recipes,
             out: &self.out,
             rulers: &self.rulers,
+            answers: self.answers.told(),
         }
+    }
+
+    /// Whether the questions are put to it: a change for no capability shows
+    /// nobody anything.
+    const fn is_asked(&self) -> bool {
+        !self.capabilities.is_empty()
+    }
+
+    /// Each question put to it that has no answer, a line each.
+    fn unanswered(&self) -> Vec<String> {
+        if !self.is_asked() {
+            return Vec::new();
+        }
+        self.answers
+            .missing()
+            .into_iter()
+            .map(|(name, question)| format!("`[answers.{name}]`: {question}"))
+            .collect()
     }
 
     /// The record: the spec with what `model` says of its capabilities.
@@ -446,6 +484,24 @@ pub(crate) fn measures(root: &Path, name: &str, path: &str) -> Result<bool, Erro
     Ok(named(root, name)?.is_some_and(|spec| spec.rulers.iter().any(|one| one == path)))
 }
 
+/// The questions the spec `name` leaves open, a line each.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn unanswered(root: &Path, name: &str) -> Result<Vec<String>, Error> {
+    Ok(named(root, name)?.map_or_else(Vec::new, |spec| spec.unanswered()))
+}
+
+/// What the spec `name` assumes and nobody said, a line each.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn assumed(root: &Path, name: &str) -> Result<Vec<String>, Error> {
+    Ok(named(root, name)?.map_or_else(Vec::new, |spec| spec.answers.assumed()))
+}
+
 /// Puts the spec `name` in `state`; it is left alone when it is in it, and
 /// when there is none.
 ///
@@ -537,6 +593,7 @@ fn opened(text: &str) -> Option<String> {
 /// model lacks, [`Error::Refused`] when the app has the spec or has no
 /// product model, and what [`engine::apply`] returns.
 pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let answers = Answers::parse(&given.answers, &given.assumed).map_err(Error::Specs)?;
     let spec = Spec {
         name: given.name.to_owned(),
         state: State::Open,
@@ -545,6 +602,7 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         recipes: given.recipes,
         out: given.out,
         rulers: given.rulers,
+        answers,
         requirements: Vec::new(),
     };
     let mut problems = spec.problems();
@@ -554,7 +612,15 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
     }
     let plan = planned(&spec, &product::model(root)?)?;
     record::absent(root, &format!("make:spec {}", spec.name), &plan)?;
-    engine::apply(root, &plan, mode)
+    let mut lines = engine::apply(root, &plan, mode)?;
+    let open = spec.unanswered();
+    if mode == Mode::Write && !open.is_empty() {
+        lines.push(format!(
+            "the plan waits for an answer to each of these; {ANSWERING}:"
+        ));
+        lines.extend(open.into_iter().map(|line| format!("  {line}")));
+    }
+    Ok(lines)
 }
 
 /// What `regenerate` writes for the app's specs: each open one's record.

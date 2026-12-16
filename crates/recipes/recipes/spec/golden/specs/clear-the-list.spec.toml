@@ -4,3 +4,39 @@ intent = "A finished task leaves the list."
 capabilities = ["finish-task"]
 recipes = ["make:crud Task"]
 out = ["The digest mail."]
+rulers = []
+
+[answers.see]
+# Who may see it? Say it of a signed-out visitor too.
+says = "the user whose task it is"
+by = "request"
+
+[answers.change]
+# Who may add to it, change it and delete it?
+says = ""
+by = "assumed"
+
+[answers.private]
+# Which of its fields may some of those who see it not see?
+says = ""
+by = "assumed"
+
+[answers.delete]
+# When one is deleted, what becomes of what refers to it?
+says = "nothing refers to a task"
+by = "assumed"
+
+[answers.told]
+# Who is told when it happens, and how?
+says = ""
+by = "assumed"
+
+[answers.kept]
+# What is kept of who did it, and when?
+says = ""
+by = "assumed"
+
+[answers.amount]
+# How much of it will there be?
+says = ""
+by = "assumed"

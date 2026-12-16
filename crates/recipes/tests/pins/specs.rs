@@ -9,7 +9,7 @@ use crate::product;
 use crate::support;
 
 /// The command that writes the golden's spec.
-const COMMAND: [&str; 10] = [
+const COMMAND: [&str; 14] = [
     "make:spec",
     "clear-the-list",
     "--intent",
@@ -20,6 +20,10 @@ const COMMAND: [&str; 10] = [
     "make:crud Task",
     "--out",
     "The digest mail.",
+    "--answer",
+    "see=the user whose task it is",
+    "--assume",
+    "delete=nothing refers to a task",
 ];
 
 /// The spec, in the app.
@@ -48,7 +52,26 @@ fn the_spec_recipe_matches_its_golden() -> Result<(), String> {
 #[test]
 fn a_spec_is_refused_what_the_app_does_not_have() -> Result<(), String> {
     let app = support::scratch("spec-refused", &product::golden())?;
-    let cases: [(&[&str], &[&str]); 5] = [
+    let cases: [(&[&str], &[&str]); 8] = [
+        (
+            &["--capability", "finish-task", "--answer", "color=red"],
+            &["`color` is no question a spec is asked", "`see`"],
+        ),
+        (
+            &["--capability", "finish-task", "--assume", "everyone"],
+            &["`everyone` is no answer"],
+        ),
+        (
+            &[
+                "--capability",
+                "finish-task",
+                "--answer",
+                "see=a",
+                "--assume",
+                "see=b",
+            ],
+            &["the question `see` is answered twice"],
+        ),
         (
             &["--capability", "share-task"],
             &["the product model has no capability `share-task`"],

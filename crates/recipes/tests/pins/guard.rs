@@ -147,8 +147,11 @@ fn a_write_waits_for_its_phase() -> Result<(), String> {
     // The spec names one ruler, and the run may change that one alone.
     let file = app.join("specs/clear-the-list.spec.toml");
     let text = fs::read_to_string(&file).map_err(|error| error.to_string())?;
-    fs::write(&file, format!("{text}rulers = [\"package.json\"]\n"))
-        .map_err(|error| error.to_string())?;
+    fs::write(
+        &file,
+        text.replace("rulers = []", "rulers = [\"package.json\"]"),
+    )
+    .map_err(|error| error.to_string())?;
     support::done(&app, &["regenerate"])?;
     support::done(&app, &["wf", "pass"])?;
     for (path, wanted) in [

@@ -94,11 +94,13 @@ pub(crate) fn pass(root: &Path, because: Option<&str>) -> Result<Vec<String>, Er
             };
             store::add(root, run.name(), &mut log, event)?;
             if phase == Phase::Complete {
-                return Ok(vec![format!(
+                let mut out = vec![format!(
                     "the run `{}` is complete, and its spec is done; commit the change with {}",
                     run.name(),
                     store::path(run.name())
-                )]);
+                )];
+                out.extend(assumed(root, run.name())?);
+                return Ok(out);
             }
             status(root)
         }
@@ -210,8 +212,25 @@ pub(crate) fn status(root: &Path) -> Result<Vec<String>, Error> {
             .skip(from)
             .map(|(at, event)| format!("  {at} {}", told(event))),
     );
+    if phase > Phase::Plan {
+        out.extend(assumed(root, run.name())?);
+    }
     out.push(format!("`ignibyte wf pass` holds it to: {}", asks(phase)));
     Ok(out)
+}
+
+/// What the spec `name` assumes, and what to do about it; nothing when it
+/// assumes nothing.
+fn assumed(root: &Path, name: &str) -> Result<Vec<String>, Error> {
+    let lines = specs::assumed(root, name)?;
+    if lines.is_empty() {
+        return Ok(lines);
+    }
+    let head = "nobody said these, and the spec assumes them; tell whoever asked for the change:";
+    Ok([head.to_owned()]
+        .into_iter()
+        .chain(lines.into_iter().map(|line| format!("  {line}")))
+        .collect())
 }
 
 /// `event` in a line of `status`.
@@ -238,7 +257,8 @@ fn told(event: &Event) -> String {
 const fn asks(phase: Phase) -> &'static str {
     match phase {
         Phase::Plan => {
-            "a spec of the run's name, open, its record current; and no change but in \
+            "a spec of the run's name, open, its record current, each of its questions answered; and \
+             no change but in \
              `product/`, `specs/`, `docs/` and `tests/product/`, and what `ignibyte regenerate` \
              writes of a newer `ignibyte`"
         }

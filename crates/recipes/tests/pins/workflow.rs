@@ -52,9 +52,18 @@ pub(crate) fn committed(name: &str) -> Result<PathBuf, String> {
     Ok(app)
 }
 
-/// Makes the run's spec in `app`.
-pub(crate) fn spec(app: &Path) -> Result<(), String> {
-    let arguments = [
+/// The questions a spec is asked.
+const QUESTIONS: [&str; 7] = [
+    "see", "change", "private", "delete", "told", "kept", "amount",
+];
+
+/// Makes the run's spec in `app`, with an answer to each of `answered`.
+fn asked(app: &Path, answered: &[&str]) -> Result<String, String> {
+    let answers: Vec<String> = answered
+        .iter()
+        .map(|question| format!("--answer={question}=as it is"))
+        .collect();
+    let mut arguments = vec![
         "make:spec",
         NAME,
         "--intent",
@@ -62,7 +71,13 @@ pub(crate) fn spec(app: &Path) -> Result<(), String> {
         "--capability",
         "finish-task",
     ];
-    support::done(app, &arguments).map(|_| ())
+    arguments.extend(answers.iter().map(String::as_str));
+    Ok(support::done(app, &arguments)?.stdout)
+}
+
+/// Makes the run's spec in `app`, with every question answered.
+pub(crate) fn spec(app: &Path) -> Result<(), String> {
+    asked(app, &QUESTIONS).map(|_| ())
 }
 
 /// Holds `wf <arguments>` in `app` to exit 1 with `wanted` in its reason. A
@@ -119,6 +134,49 @@ fn a_run_begins_from_a_commit_and_one_at_a_time() -> Result<(), String> {
     let bare = support::scratch("wf-no-commit", &product::golden())?;
     git(&bare, &["init", "--quiet"])?;
     held(&bare, &["wf", "start", NAME], "no commit to begin from")
+}
+
+#[test]
+fn a_plan_waits_for_its_questions() -> Result<(), String> {
+    let app = committed("wf-questions")?;
+    let file = "specs/clear-the-list.spec.toml";
+    support::done(&app, &["wf", "start", NAME])?;
+    let (_, others) = QUESTIONS.split_at(1);
+    let said = asked(&app, others)?;
+    if !said.contains("`[answers.see]`: Who may see it?") || said.contains("[answers.change]") {
+        return Err(format!(
+            "make:spec must name the question left open: {said}"
+        ));
+    }
+    held(&app, &["wf", "pass"], "`[answers.see]`: Who may see it?")?;
+    support::edit(
+        &app,
+        file,
+        "says = \"\"\nby = \"assumed\"",
+        "says = \"any signed-in user\"\nby = \"assumed\"",
+    )?;
+    held(&app, &["wf", "pass"], "clear-the-list.spec.jsonl")?;
+    support::done(&app, &["regenerate"])?;
+    let passed = support::done(&app, &["wf", "pass"])?.stdout;
+    if !passed.contains("nobody said these") || !passed.contains("  see: any signed-in user") {
+        return Err(format!(
+            "a plan that passes must show what it assumes: {passed}"
+        ));
+    }
+    says(&app, "  see: any signed-in user")?;
+    support::edit(
+        &app,
+        file,
+        "says = \"any signed-in user\"\nby = \"assumed\"",
+        "says = \"any signed-in user\"\nby = \"request\"",
+    )?;
+    if support::done(&app, &["wf", "status"])?
+        .stdout
+        .contains("nobody said these")
+    {
+        return Err("what was asked for must not be shown as assumed".to_owned());
+    }
+    Ok(())
 }
 
 #[test]
@@ -211,7 +269,10 @@ fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), St
     )?;
     // Named in the spec, it passes; what is built early does not, beside it.
     let path = format!("specs/{NAME}.spec.toml");
-    put(&path, &format!("{}rulers = [\"{LINT}\"]\n", read(&path)?))?;
+    put(
+        &path,
+        &read(&path)?.replace("rulers = []", &format!("rulers = [\"{LINT}\"]")),
+    )?;
     let home = "pages/shell/welcome.page.toml";
     let kept = read(home)?;
     put(

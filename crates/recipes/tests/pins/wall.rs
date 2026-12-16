@@ -184,18 +184,18 @@ fn a_ruler_in_a_commit_is_one_its_spec_names() -> Result<(), String> {
     for (name, rulers, wanted) in [
         (
             "wall-ruler",
-            "",
+            "rulers = []",
             Err("rustfmt.toml measures the app and is changed"),
         ),
         (
             "wall-ruler-named",
-            "rulers = [\"rustfmt.toml\"]\n",
+            "rulers = [\"rustfmt.toml\"]",
             Ok("is the run `clear-the-list`, complete"),
         ),
     ] {
         let (app, record) = planned(name, |app| {
             let spec = text(app, SPEC)?;
-            put(app, SPEC, &format!("{spec}{rulers}"))?;
+            put(app, SPEC, &spec.replace("rulers = []", rulers))?;
             support::done(app, &["regenerate"]).map(|_| ())
         })?;
         let format = text(&app, "rustfmt.toml")?;

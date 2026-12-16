@@ -366,7 +366,11 @@ directory, or on `--root <dir>`.
   `specs/<name>.spec.jsonl` (generated): a line each for the spec, its
   capabilities, their scenarios as requirements, and the rules, with the
   SHA-256 of the record in its first line. A `[[requirement]]` of the spec's
-  own is held by a check of `ignibyte check`, `check:<name>`. A run sets `state =
+  own is held by a check of `ignibyte check`, `check:<name>`. A spec for a capability answers
+  seven questions (`crates/recipes/src/questions.rs`: who sees it, who changes it, which
+  fields are private, and so on), each `by` the `request` or `assumed` (`--answer`,
+  `--assume`, or in its file). The plan is held until all are answered, and `ignibyte wf`
+  shows what was assumed. A run sets `state =
   "done"` when it completes: the record then stays as it was, and the
   `generated` check is red when it or the spec's fields are edited.
 - `ignibyte wf start <name>`, `pass [--because]`, `status`, `note`, `reopen

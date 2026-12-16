@@ -109,6 +109,14 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
             if let Err(error) = entity::regenerate(root, Drops::Refused, None, Mode::Check) {
                 reasons.push(error.to_string());
             }
+            let open = specs::unanswered(root, run.name())?;
+            if !open.is_empty() {
+                reasons.push(format!(
+                    "the spec leaves questions open; {}:\n    {}",
+                    specs::ANSWERING,
+                    open.join("\n    ")
+                ));
+            }
         }
     }
     // A plan that is opened again has code beside it.

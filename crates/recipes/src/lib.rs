@@ -29,6 +29,7 @@ mod module;
 mod page;
 mod part;
 mod product;
+mod questions;
 mod record;
 mod render;
 mod role;

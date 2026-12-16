@@ -223,8 +223,12 @@ npx --no-install vp check --fix >/dev/null
 "$ignibyte" make:rule own-rows --says "A clerk sees their own rows." \
     --held-by scenario:send-invoice/send-invoice
 # The change as its spec has it, from the model.
+answers=(--answer "see=as the capability says")
+for question in change private delete told kept amount; do
+    answers+=(--assume "$question=nothing that is not there already")
+done
 "$ignibyte" make:spec send-invoices --intent "The shop sends an invoice." \
-    --capability send-invoice --recipe "make:crud Invoice"
+    --capability send-invoice --recipe "make:crud Invoice" "${answers[@]}"
 "$ignibyte" surface
 "$ignibyte" check
 
@@ -323,7 +327,7 @@ asked 2 "the run \`take-returns\` is open" "$with" Bash '{"command": "git commit
 "$ignibyte" make:capability take-return --about "Say how an order comes back." --use page:Returns \
     --starts /returns --step "read the page" --outcome "it is titled Returns"
 "$ignibyte" make:spec take-returns --intent "A user reads how to send an order back." \
-    --capability take-return --recipe "make:page Returns"
+    --capability take-return --recipe "make:page Returns" "${answers[@]}"
 "$ignibyte" wf pass
 held "code with nothing built" "check:trace is red"
 "$ignibyte" make:page Returns
@@ -424,7 +428,7 @@ saved "Two pages, as drafts"
     --actor anyone --use page:Pricing --use page:Activity \
     --starts /pricing --step "open what the team did" --outcome "it is titled Activity"
 "$ignibyte" make:spec take-drafts --intent "A visitor compares the plans." --capability compare-plans \
-    --recipe "make:page Pricing --vibe" --recipe "make:page Activity --vibe"
+    --recipe "make:page Pricing --vibe" --recipe "make:page Activity --vibe" "${answers[@]}"
 "$ignibyte" wf pass
 "$ignibyte" make:page Pricing --vibe --access anyone
 "$ignibyte" make:page Activity --vibe --access anyone
