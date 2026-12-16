@@ -32,6 +32,7 @@ export const pages: OxlintOverride = {
                             '!@inertiajs/react',
                             '!@/components/ui/*',
                             '!@/components/app/*',
+                            '!@/components/blocks/placed',
                             '!@/layouts/*',
                             '!@/crud/*',
                             '!@/forms/*',

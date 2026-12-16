@@ -1,0 +1,19 @@
+name = "Upkeep"
+path = "/upkeep"
+label = "Upkeep"
+access = ["admin"]
+template = "plain"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "CardHeader"
+
+[[regions.main.holds.holds]]
+component = "CardTitle"
+text = "Upkeep"
+
+[[regions.main.holds.holds]]
+component = "CardDescription"
+text = "Nothing is here yet."

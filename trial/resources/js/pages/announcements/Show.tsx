@@ -2,6 +2,7 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 // The spec is sha256:35087a0854e83ea4ee347405e714cb6736856eb49ad4e998daf8642c38136484.
 
+import { YourTasksBlock } from '@/components/blocks/placed';
 import { DetailActions, DetailView } from '@/components/ui/detail-view';
 import { fields, labels, path } from '@/crud/announcement';
 import type { ShowProps } from '@/crud/announcement';
@@ -12,6 +13,7 @@ export default function Show({ row, may }: ShowProps) {
         <AppLayout
             title={labels.one}
             actions={<DetailActions edit={`${path}/${row.id}/edit`} destroy={`${path}/${row.id}`} may={may} />}
+            aside={<YourTasksBlock />}
         >
             <DetailView fields={fields} row={row} />
         </AppLayout>

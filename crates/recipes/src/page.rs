@@ -392,6 +392,7 @@ impl Spec {
                 &recipe.output("page")?.path,
                 &[("name", &self.name)],
             )?,
+            route: Some(&self.path),
             by_hand: ByHand::Kept,
         };
         compose::file(

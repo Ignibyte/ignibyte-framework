@@ -2,12 +2,13 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 // The spec is sha256:31f2cf3777852b6f6ba9ee1ea6a6e9eca93926ed6990523a5670b2c30a7bf2af.
 
+import { YourTasksBlock } from '@/components/blocks/placed';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 
 export default function Reports() {
     return (
-        <AppLayout title="Reports">
+        <AppLayout title="Reports" aside={<YourTasksBlock />}>
             <Card>
                 <CardHeader>
                     <CardTitle>Reports</CardTitle>

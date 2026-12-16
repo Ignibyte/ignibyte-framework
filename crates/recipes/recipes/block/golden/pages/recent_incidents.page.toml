@@ -1,0 +1,15 @@
+name = "RecentIncidents"
+path = "/recent-incidents"
+label = "Recent incidents"
+access = ["admin"]
+template = "list"
+
+[[regions.main]]
+component = "ListView"
+props = { fields = { from = "fields" }, rows = { from = "rows" }, path = { from = "path" }, item = { from = "item" }, search = { from = "search" }, filters = { from = "filters" }, values = { from = "values" }, options = { from = "options" }, sorts = { from = "sorts" }, order = { from = "order" }, totals = { from = "totals" }, sums = { from = "sums" }, empty = { from = "empty" } }
+
+[list]
+entity = "Incident"
+columns = ["title", "notice", "cost", "cause", "insurer"]
+order = "created_at:desc"
+per_page = 20

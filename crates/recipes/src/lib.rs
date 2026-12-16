@@ -9,6 +9,7 @@
 
 mod app;
 pub mod audit;
+mod block;
 mod catalog;
 mod check;
 mod cli;

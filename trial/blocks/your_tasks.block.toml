@@ -1,0 +1,7 @@
+name = "YourTasks"
+about = "What the user still has to do, the soonest due first."
+region = "aside"
+weight = 0
+pages = ["/reports", "/announcements/{id}"]
+except = []
+access = ["admin", "editor"]

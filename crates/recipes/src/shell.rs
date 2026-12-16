@@ -124,22 +124,23 @@ fn pages(
     files: &[Planned],
     by_hand: ByHand,
 ) -> Result<Vec<Planned>, Error> {
-    /// Each page's component, the output that is its spec, and the one that
-    /// is its file.
-    const PAGES: [(&str, &str, &str); 4] = [
-        ("SignIn", "sign-in-spec", "sign-in-page"),
-        ("Account", "account-spec", "account-page"),
-        ("Welcome", "welcome-spec", "welcome-page"),
-        ("Error", "error-spec", "error-page"),
+    /// Each page's component, its route, the output that is its spec, and the
+    /// one that is its file.
+    const PAGES: [(&str, Option<&str>, &str, &str); 4] = [
+        ("SignIn", Some("/sign-in"), "sign-in-spec", "sign-in-page"),
+        ("Account", Some("/account"), "account-spec", "account-page"),
+        ("Welcome", Some("/"), "welcome-spec", "welcome-page"),
+        ("Error", None, "error-spec", "error-page"),
     ];
     let library = library::shelved(root, files)?;
     let mut out = Vec::new();
-    for (name, spec, page) in PAGES {
+    for (name, route, spec, page) in PAGES {
         let target = Target {
             name,
             command: "ignibyte make:shell",
             recipe: &recipe.id,
             path: recipe.output(page)?.path.clone(),
+            route,
             by_hand,
         };
         let spec = planned(recipe, recipe.output(spec)?)?;

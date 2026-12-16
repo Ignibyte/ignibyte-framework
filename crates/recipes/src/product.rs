@@ -35,7 +35,7 @@ const SUFFIX: &str = ".toml";
 const LONGEST: usize = 60;
 
 /// The kinds of thing a capability uses, as the surface names them.
-pub(crate) const KINDS: [&str; 5] = ["entity", "page", "route", "job", "command"];
+pub(crate) const KINDS: [&str; 6] = ["block", "command", "entity", "job", "page", "route"];
 
 /// What opens the name of a scenario in a rule's `held_by`.
 pub(crate) const SCENARIO: &str = "scenario:";

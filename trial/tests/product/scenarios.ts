@@ -142,6 +142,11 @@ export const scenarios = {
         steps: ['look down the members'],
         outcome: 'Grace Okafor is late, and Ada Moreno is on time',
     },
+    'see-what-is-left/beside-the-reports': {
+        starts: 'the editor has one task to do and one done',
+        steps: ['open the reports'],
+        outcome: 'the task to do is beside them, and the one done is not',
+    },
     'track-tasks/add-a-task': {
         starts: '/tasks',
         steps: ['add a task with a title and a due date', 'mark it done'],

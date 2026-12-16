@@ -4,6 +4,7 @@
 
 mod app;
 mod audit;
+mod block;
 mod catalog;
 mod compose;
 mod crud;

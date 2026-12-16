@@ -9,6 +9,7 @@ use ignibyte_vibe::Part;
 use ignibyte_vibe::Takes;
 use serde::{Deserialize, Serialize};
 
+use crate::block;
 use crate::catalog;
 use crate::catalog::Kind;
 use crate::compose::Library;
@@ -329,6 +330,14 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
             },
         ),
     );
+    out.blocks = block::all(root)?;
+    out.blocks.sort_by(|(_, left), (_, right)| {
+        (left.weight, &left.name).cmp(&(right.weight, &right.name))
+    });
+    for (_, one) in &out.blocks {
+        let module = (block::MODULE.to_owned(), Takes::default());
+        out.components.insert(one.component(), module);
+    }
     for (path, text) in &texts {
         let Some((folder, stem)) = path
             .strip_suffix(".tsx")
@@ -536,8 +545,14 @@ fn element(name: &str, required: bool) -> Vec<String> {
     } else {
         ""
     };
+    // A block that its visitor may not see leaves its region with nothing in it.
+    let space = if required {
+        "px-6 py-3"
+    } else {
+        "px-6 py-3 empty:hidden"
+    };
     let element = [
-        format!("<{tag} data-region={{region('{name}')}}{label} className=\"px-6 py-3\">"),
+        format!("<{tag} data-region={{region('{name}')}}{label} className=\"{space}\">"),
         format!("    {{{name}}}"),
         format!("</{tag}>"),
     ];

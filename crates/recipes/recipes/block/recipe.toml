@@ -1,0 +1,128 @@
+# The `block` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+
+id = "block"
+goal = "build"
+capability = "A block: a component with something to show, such as who is online, on every page its patterns match, for the roles that may see it. Its spec places it, `regenerate` puts it into the pages, and the server reads what it shows; nothing of it is in a database"
+command = "ignibyte make:block <Name> --region <region> --on <pattern>… [--except <pattern>]… [--access <who>] [--weight <n>]"
+about = "Make a block and place it: its spec, what the server reads for it, its component, and the pages that match with the block in them"
+golden = "crates/recipes/recipes/block/golden"
+pin = "crates/recipes/tests/pins/block.rs::the_block_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The block, in Pascal case: `OpeningHours`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it shows"
+value_name = "TEXT"
+
+[[argument]]
+id = "region"
+form = "option"
+help = "The region of the layout it stands in: the app's layout has `main`, `aside` and `actions`"
+value_name = "REGION"
+
+[[argument]]
+id = "on"
+form = "many"
+help = "A page it stands on, by its route: a path (`/vehicles/{id}`), every page under one (`/vehicles/*`), or `*`, every page"
+value_name = "PATTERN"
+
+[[argument]]
+id = "except"
+form = "many"
+help = "A page of those it does not stand on, in the same words"
+value_name = "PATTERN"
+
+[[argument]]
+id = "access"
+form = "option"
+help = "Who sees it: `user`, a signed-in user, `anyone`, or roles with a `,` between; `user` if left out"
+value_name = "WHO"
+
+[[argument]]
+id = "weight"
+form = "option"
+help = "Its place among what else is in the region: under 0 before the page's own, 0 and over after it, the lightest first; 0 if left out"
+value_name = "N"
+
+[[output]]
+id = "spec"
+path = "blocks/{{ file }}.block.toml"
+kind = "seam"
+note = "the block's spec: `name`, `about`, `region`, `weight`, `pages`, `except` and `access`"
+
+[[output]]
+id = "read"
+path = "src/blocks/{{ file }}.rs"
+template = "block.rs.tmpl"
+kind = "seam"
+note = "what the block shows, `Shown`, and `read`, which reads it on the server for the user and the page; `None` shows no block"
+
+[[output]]
+id = "component"
+path = "resources/js/components/blocks/{{ kebab }}.tsx"
+template = "block.tsx.tmpl"
+kind = "seam"
+note = "the block's component, whose props are what the server read"
+
+[[output]]
+id = "core"
+path = "src/blocks/core.rs"
+template = "core.rs"
+kind = "generated"
+note = "where a block stands, with no I/O and no import: the function the recipe places a block by too. Proved in `crates/proofs`"
+
+[[output]]
+id = "module"
+path = "src/blocks/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the blocks' modules, and the `blocks` prop: what each block of the page shows, for who may see it"
+
+[[output]]
+id = "placed"
+path = "resources/js/components/blocks/placed.tsx"
+template = "placed.tsx.tmpl"
+kind = "generated"
+note = "each block as a page has it: the component with what it was sent, or nothing"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod blocks;"
+before = "pub mod config;"
+note = "the app declares the generated module"
+
+[[output]]
+id = "prop-wire"
+path = "src/http/middleware/handle_inertia_requests.rs"
+kind = "wire"
+text = "            blocks => crate::blocks::shared(request).await?,"
+after = "Ok(props! {"
+note = "every page is given the `blocks` prop"
+
+[[seam]]
+place = "src/blocks/<file>.rs"
+edit = "`Shown`, the block's fields, and `read`, its query; it is run for each page the block stands on, so keep it one query or two"
+
+[[seam]]
+place = "resources/js/components/blocks/<name>.tsx"
+edit = "its props, which are `Shown`'s fields, and its markup, from the library's components"
+
+[[seam]]
+place = "blocks/<file>.block.toml"
+edit = "where it stands and who sees it; `ignibyte regenerate` then rewrites the pages"
+
+[[detector]]
+path = "crates/recipes/tests/pins/block.rs"
+rule = "a page that has not a block its spec places there is named by `ignibyte regenerate --check`"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `blocks/`, `src/blocks/` or `resources/js/components/` that no recipe wrote is `unwritten`"

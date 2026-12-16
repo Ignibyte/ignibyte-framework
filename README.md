@@ -291,6 +291,12 @@ file is the one part written by hand. A region the layout has not, a component t
 app has not, and a prop the component's own file does not name are each refused,
 by region and component, with nothing written.
 
+What belongs to many pages is a block, `ignibyte make:block`: a component,
+what the server reads for it, and a spec that says which pages, which region
+and which roles. `regenerate` puts it into every page that matches, one made
+later too, and the server sends its data to whoever may see it and to no one
+else. Where it stands is in code, and nothing of it in a database.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may

@@ -6,6 +6,7 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         Ok(props! {
+            blocks => crate::blocks::shared(request).await?,
             modules => crate::modules::nav(),
             pages => crate::routes::pages::nav(),
             nav => crate::crud::nav(),

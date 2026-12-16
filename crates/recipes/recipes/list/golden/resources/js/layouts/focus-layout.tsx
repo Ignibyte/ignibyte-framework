@@ -30,7 +30,7 @@ export default function FocusLayout({ title, header, aside, children }: Props) {
                 {children}
             </main>
             {aside ? (
-                <aside data-region={region('aside')} className="px-6 py-3">
+                <aside data-region={region('aside')} className="px-6 py-3 empty:hidden">
                     {aside}
                 </aside>
             ) : null}

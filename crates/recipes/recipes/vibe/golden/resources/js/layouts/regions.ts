@@ -9,6 +9,7 @@ export const REGIONS = {
     header: { required: true },
     nav: { required: true },
     main: { required: true },
+    aside: { required: false },
     footer: { required: true },
     actions: { required: false },
 } as const;

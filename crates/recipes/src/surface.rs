@@ -4,7 +4,7 @@
 //! wiki; `--check` holds both files to the app.
 //!
 //! The document is JSON Lines: the schema's line, then one line for each
-//! route, command, module, page, entity, part, component, layout,
+//! route, command, module, page, entity, part, component, layout, block,
 //! capability and rule. A
 //! change to the app is then one line of the diff, and an app's formatter, which has its own layout for a `.json`
 //! file, leaves the file alone.
@@ -16,6 +16,7 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::block;
 use crate::compose::Told;
 use crate::crud;
 use crate::engine::{self, Mode};
@@ -126,9 +127,12 @@ pub(crate) struct Item {
     /// An entity's fields, each `<name>: <type>`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) fields: Vec<String>,
-    /// A layout's regions.
+    /// A layout's regions, or the one a block stands in.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) regions: Vec<String>,
+    /// The patterns of the pages a block stands on.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) pages: Vec<String>,
     /// What of the app a capability uses.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) uses: Vec<String>,
@@ -226,6 +230,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     }
     things.extend(role::items(root)?);
     things.extend(library::items(root)?);
+    things.extend(block::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell
@@ -255,7 +260,11 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
 }
 
 /// Every route the recipes write for a page of the app's.
-fn served(root: &Path) -> Result<Vec<Served>, Error> {
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused, and [`Error::Io`].
+pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     let specs = entity::specs(root)?;
     let listed: Vec<crud::Listed<'_>> = specs
         .iter()

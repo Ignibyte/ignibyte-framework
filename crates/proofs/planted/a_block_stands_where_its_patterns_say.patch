@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/block/templates/core.rs
++++ b/crates/recipes/recipes/block/templates/core.rs
+@@ -9,7 +9,7 @@
+ #[must_use]
+ pub(super) fn stands(pages: &[&str], except: &[&str], route: &str) -> bool {
+     let is_at = |pattern: &&str| covers(pattern, route);
+-    pages.iter().any(is_at) && !except.iter().any(is_at)
++    pages.iter().any(is_at) || !except.iter().any(is_at)
+ }
+ 
+ /// Whether `pattern` covers `route`: it is the same path, or ends in `*` and

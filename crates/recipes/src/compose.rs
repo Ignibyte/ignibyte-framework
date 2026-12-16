@@ -16,6 +16,7 @@ use serde::Deserialize;
 use toml::Table;
 use toml::Value;
 
+use crate::block;
 use crate::catalog::Kind;
 use crate::engine;
 use crate::engine::Planned;
@@ -23,6 +24,9 @@ use crate::entity;
 use crate::error::Error;
 use crate::icons;
 use crate::rules;
+
+/// The name of the app's own layout, which a page that names none has.
+const APP: &str = "App";
 
 /// The region every layout has: what stands in the layout itself.
 const MAIN: &str = "main";
@@ -116,6 +120,96 @@ pub(crate) struct Library {
     /// Each layout by its name without the word, with its module, what it
     /// takes and the names of its regions.
     pub(crate) layouts: BTreeMap<String, (String, Takes, Vec<String>)>,
+    /// The app's blocks, each with its spec's path, the lightest first.
+    pub(crate) blocks: Vec<(String, block::Block)>,
+}
+
+impl Library {
+    /// Why no page with the layout `layout`, the app's when none is named, may
+    /// have the block whose spec is at `spec` in `region`; none when it may.
+    pub(crate) fn unfilled(
+        &self,
+        spec: &str,
+        region: &str,
+        layout: Option<&str>,
+    ) -> Option<String> {
+        let layout = layout.unwrap_or(APP);
+        // A layout there is none of is the page's own fault to be told.
+        let (_, takes, regions) = self.layouts.get(layout)?;
+        let can: Vec<&str> = regions
+            .iter()
+            .map(String::as_str)
+            .filter(|name| *name == MAIN || takes.props.contains_key(*name))
+            .collect();
+        (!can.contains(&region)).then(|| {
+            format!(
+                "{spec} puts its block in `{region}`, and the layout `{layout}` of this page lets a \
+                 page fill `{}`; give the block another `region`, or leave the page out with \
+                 `except`",
+                can.join("`, `")
+            )
+        })
+    }
+
+    /// The components of each region of the page whose route is `route`: its
+    /// own, `regions`, and each block that stands on it.
+    ///
+    /// # Errors
+    ///
+    /// A line for each block the page cannot have, and for each its own spec
+    /// names.
+    fn placed(
+        &self,
+        route: Option<&str>,
+        layout: Option<&str>,
+        regions: &Regions,
+    ) -> Result<Regions, Vec<String>> {
+        let mut out = regions.clone();
+        let mut faults = Vec::new();
+        let mut held = Vec::new();
+        for one in regions.values().flatten() {
+            one.names(&mut held);
+        }
+        for (spec, block) in &self.blocks {
+            let name = block.component();
+            if held.contains(&name.as_str()) {
+                faults.push(format!(
+                    "`{name}` is the block of {spec}, which says where it stands; take it out here, \
+                     and name this page in its `pages`"
+                ));
+            }
+            if !route.is_some_and(|route| block.stands(route)) {
+                continue;
+            }
+            if let Some(fault) = self.unfilled(spec, &block.region, layout) {
+                faults.push(fault);
+                continue;
+            }
+            let placed = Block::new(&name, Vec::new());
+            let region = out.entry(block.region.clone()).or_default();
+            if block.weight < 0 {
+                // Before the page's own, after the blocks already put there.
+                let own = regions.get(&block.region).map_or(0, Vec::len);
+                let after = self
+                    .blocks
+                    .iter()
+                    .filter(|(_, other)| {
+                        other.weight >= 0
+                            && other.region == block.region
+                            && region.iter().any(|one| one.component == other.component())
+                    })
+                    .count();
+                region.insert(region.len().saturating_sub(own + after), placed);
+            } else {
+                region.push(placed);
+            }
+        }
+        if faults.is_empty() {
+            Ok(out)
+        } else {
+            Err(faults)
+        }
+    }
 }
 
 /// What a page's recipe gives it.
@@ -165,7 +259,7 @@ pub(crate) fn page(
         used: BTreeSet::new(),
         faults: Vec::new(),
     };
-    let wanted = page.layout.unwrap_or("App");
+    let wanted = page.layout.unwrap_or(APP);
     let Some((module, takes, regions)) = library.layouts.get(wanted) else {
         return Err(vec![format!(
             "there is no layout `{wanted}`; `ignibyte make:layout {wanted} …` makes one"
@@ -926,6 +1020,9 @@ pub(crate) struct Target<'page> {
     pub(crate) recipe: &'page str,
     /// Its path in the app.
     pub(crate) path: String,
+    /// The route that shows it, as `/vehicles/{id}`; none for the page an error
+    /// is drawn on.
+    pub(crate) route: Option<&'page str>,
     /// What one written by hand there is.
     pub(crate) by_hand: ByHand,
 }
@@ -985,20 +1082,24 @@ pub(crate) fn file(
             target.path
         )));
     }
+    let refused = |faults: Vec<String>| {
+        let lines = faults.into_iter().map(|fault| format!("{spec}: {fault}"));
+        Error::Specs(lines.collect())
+    };
+    let regions = library
+        .placed(target.route, composed.layout, composed.regions)
+        .map_err(refused)?;
+    let composed = &Composed {
+        regions: &regions,
+        ..composed.clone()
+    };
     let stamp = Stamp {
         command: target.command,
         recipe: target.recipe,
         spec,
         hash: &digest(text),
     };
-    let text = page(target.name, composed, library, scope, &stamp).map_err(|faults| {
-        Error::Specs(
-            faults
-                .into_iter()
-                .map(|fault| format!("{spec}: {fault}"))
-                .collect(),
-        )
-    })?;
+    let text = page(target.name, composed, library, scope, &stamp).map_err(refused)?;
     Ok(Planned {
         path: target.path,
         kind: Kind::Generated,

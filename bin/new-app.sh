@@ -161,6 +161,10 @@ red() {
         *) printf '%s\n' "new-app: the trace did not say: $2" "$output" >&2; exit 1 ;;
     esac
 }
+# A block on every page but one, those made later too, and one for a role beside a crud's rows.
+"$ignibyte" make:block OpeningHours --about "When the shop is open." --region main --on '*' --except /sign-in \
+    --access anyone --weight -10
+"$ignibyte" make:block TillNotes --about "What the next clerk must know." --region aside --on '/coupons/*' --access clerk
 red "an app that does not say what it is for" "\`ignibyte make:product\` writes it"
 "$ignibyte" make:product --promise "Sends invoices and says which are paid." \
     --audience "A shop with one clerk."
@@ -186,7 +190,7 @@ crud give-coupon Coupon coupons --actor clerk --use page:Till --use page:Staff
     --use entity:Category --use page:Welcome --use page:auth/SignIn --use page:Account \
     --use "route:POST /sign-out" --use command:user:create --use page:Help --use page:Categories \
     --use page:Unpaid --use page:Upcoming --use page:Contact --use page:Pause --use page:Arrival \
-    --use command:month:close --use job:ChargeInvoice \
+    --use command:month:close --use job:ChargeInvoice --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"
 red "a scenario nobody wrote" "unproved tests/product/run-shop/from-home.spec.ts: a step is not written"
 # prove <capability> <scenario> <starts> <step> <outcome>: the spec's three

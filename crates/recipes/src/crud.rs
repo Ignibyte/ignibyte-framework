@@ -596,15 +596,16 @@ fn pages(
     const LIST: [&str; 6] = ["rows", "search", "filters", "options", "order", "totals"];
     /// What a form's page is given.
     const FORM: [&str; 4] = ["row", "version", "stale", "choices"];
-    /// Each page, the type of its props, and what it is given.
-    const PAGES: [(&str, &str, &[&str]); 4] = [
-        ("Index", "IndexProps", &LIST),
-        ("Show", "ShowProps", &["row"]),
-        ("Create", "FormProps", &FORM),
-        ("Edit", "FormProps", &FORM),
+    /// Each page, what follows the table in its route, the type of its props,
+    /// and what it is given.
+    const PAGES: [(&str, &str, &str, &[&str]); 4] = [
+        ("Index", "", "IndexProps", &LIST),
+        ("Show", "/{id}", "ShowProps", &["row"]),
+        ("Create", "/create", "FormProps", &FORM),
+        ("Edit", "/{id}/edit", "FormProps", &FORM),
     ];
     let mut out = Vec::new();
-    for (name, props, given) in PAGES {
+    for (name, rest, props, given) in PAGES {
         let may = (crud.shared && props != "FormProps").then_some("may");
         let id = name.to_lowercase();
         let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
@@ -639,6 +640,7 @@ fn pages(
             command: "ignibyte make:crud",
             recipe: &recipe.id,
             path: render::path(recipe, &recipe.output(&format!("{id}-page"))?.path, &names)?,
+            route: Some(&format!("/{}{rest}", crud.table)),
             by_hand: ByHand::Kept,
         };
         let page = compose::fixed(root, &spec, target, library, &scope)?;

@@ -5,6 +5,8 @@
 //! `generated` check. Nothing here is built but by `bin/proofs.sh`.
 
 #[cfg(kani)]
+pub mod blocks;
+#[cfg(kani)]
 pub mod crud;
 #[cfg(kani)]
 pub mod roles;

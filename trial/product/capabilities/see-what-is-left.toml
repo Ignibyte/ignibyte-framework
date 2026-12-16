@@ -1,0 +1,12 @@
+name = "see-what-is-left"
+about = "See what there is still to do, beside the reports and an announcement."
+actor = "editor"
+uses = ["block:YourTasks"]
+rules = ["own-rows"]
+
+[[scenario]]
+id = "beside-the-reports"
+kind = "primary"
+starts = "the editor has one task to do and one done"
+steps = ["open the reports"]
+outcome = "the task to do is beside them, and the one done is not"

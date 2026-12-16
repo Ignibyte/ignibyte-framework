@@ -1,0 +1,163 @@
+//! The `block` recipe: the golden of an app whose blocks stand on a crud's
+//! page and a page of its own, what a block is refused for, and what becomes
+//! of the pages when one is made, moved or taken away.
+
+use std::path::Path;
+use std::path::PathBuf;
+
+use crate::support;
+
+/// The golden: the role's, with a block for two roles on two pages, and one
+/// for anyone on every page but the sign-in's.
+fn golden() -> PathBuf {
+    support::folder("recipes/block/golden")
+}
+
+/// A block for some roles, beside the pages of an incident and one page.
+const OPEN: &[&str] = &[
+    "make:block",
+    "OpenIncidents",
+    "--about",
+    "The incidents nobody has closed yet.",
+    "--region",
+    "aside",
+    "--on",
+    "/incidents/{id}",
+    "--on",
+    "/upkeep",
+    "--access",
+    "admin,shift-lead",
+];
+
+/// A block for anyone, before what each page has.
+const HOURS: &[&str] = &[
+    "make:block",
+    "OpeningHours",
+    "--about",
+    "When the place is open.",
+    "--region",
+    "main",
+    "--on",
+    "*",
+    "--except",
+    "/sign-in",
+    "--access",
+    "anyone",
+    "--weight",
+    "-10",
+];
+
+/// `OPEN` as another block, with `changes` in place of some of its words.
+fn other(changes: &[(&'static str, &'static str)]) -> Vec<&'static str> {
+    OPEN.iter()
+        .map(|word| match changes.iter().find(|(from, _)| from == word) {
+            Some((_, to)) => to,
+            None if *word == "OpenIncidents" => "Others",
+            None => word,
+        })
+        .collect()
+}
+
+/// The text of the file `path` of `app`.
+fn read(app: &Path, path: &str) -> Result<String, String> {
+    std::fs::read_to_string(app.join(path)).map_err(|error| format!("cannot read {path}: {error}"))
+}
+
+#[test]
+fn the_block_recipe_matches_its_golden() -> Result<(), String> {
+    let app = support::scratch("block-golden", &support::folder("recipes/role/golden"))?;
+    // The role's golden may be a moment behind, as `just goldens` writes this
+    // one first.
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, OPEN)?;
+    support::done(&app, HOURS)?;
+    support::done(&app, &["regenerate", "--check"])?;
+    support::hold(&golden(), &app)
+}
+
+#[test]
+fn a_block_that_cannot_stand_is_refused() -> Result<(), String> {
+    let app = support::scratch("block-refused", &golden())?;
+    for (changes, wanted) in [
+        (
+            [("/upkeep", "/no-such"), ("", "")],
+            "`/no-such` matches no page of the app; its pages are at `/`",
+        ),
+        ([("/upkeep", "upkeep"), ("", "")], "`upkeep` is no page's"),
+        (
+            [("/upkeep", "/incidents*"), ("", "")],
+            "a path that ends in `/*`, or `*`",
+        ),
+        (
+            [("aside", "sidebar"), ("", "")],
+            "puts its block in `sidebar`, and the layout `App` of this page lets a page fill \
+             `main`, `actions`, `aside`",
+        ),
+        (
+            [("admin,shift-lead", "boss"), ("", "")],
+            "`access` names `boss`, which is no role of the app",
+        ),
+        (
+            [("OpenIncidents", "Placed"), ("", "")],
+            "`Placed` names a file that is not the block's",
+        ),
+    ] {
+        support::refused(&app, &other(&changes), &[wanted])?;
+    }
+    support::refused(&app, OPEN, &["`blocks/open_incidents.block.toml` exists"])?;
+    let bare = support::scratch("block-shell", &support::seed())?;
+    support::refused(&bare, HOURS, &["the app has no shell"])
+}
+
+#[test]
+fn a_page_made_later_has_the_blocks_that_match_it() -> Result<(), String> {
+    let app = support::scratch("block-later", &golden())?;
+    support::done(&app, &["make:page", "Rota"])?;
+    let page = read(&app, "resources/js/pages/Rota.tsx")?;
+    if page.contains("<OpeningHoursBlock />") && !page.contains("OpenIncidentsBlock") {
+        Ok(())
+    } else {
+        Err(format!(
+            "a page has not the one block that matches it:\n{page}"
+        ))
+    }
+}
+
+#[test]
+fn a_pages_own_spec_names_no_block() -> Result<(), String> {
+    let app = support::scratch("block-named", &golden())?;
+    let spec = "pages/upkeep.page.toml";
+    let text = read(&app, spec)?;
+    let named = format!("{text}\n[[regions.main]]\ncomponent = \"OpenIncidentsBlock\"\n");
+    std::fs::write(app.join(spec), named).map_err(|error| error.to_string())?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &["`OpenIncidentsBlock` is the block of blocks/open_incidents.block.toml"],
+    )
+}
+
+#[test]
+fn a_block_taken_away_leaves_no_page_with_it() -> Result<(), String> {
+    let app = support::scratch("block-gone", &golden())?;
+    for (name, file) in [
+        ("open_incidents", "open-incidents"),
+        ("opening_hours", "opening-hours"),
+    ] {
+        for path in [
+            format!("blocks/{name}.block.toml"),
+            format!("src/blocks/{name}.rs"),
+            format!("resources/js/components/blocks/{file}.tsx"),
+        ] {
+            std::fs::remove_file(app.join(&path)).map_err(|error| format!("{path}: {error}"))?;
+        }
+    }
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    let page = read(&app, "resources/js/pages/Upkeep.tsx")?;
+    if page.contains("Block") {
+        Err(format!("a page has a block that is gone:\n{page}"))
+    } else {
+        Ok(())
+    }
+}

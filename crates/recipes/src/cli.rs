@@ -9,6 +9,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 
 use crate::app;
 use crate::audit;
+use crate::block;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
@@ -121,7 +122,7 @@ fn make_command(recipe: &Recipe) -> Command {
         let arg = Arg::new(argument.id.clone()).help(argument.help.clone());
         let arg = match argument.form {
             Form::Positional => arg.required(true),
-            Form::Option => arg.long(argument.id.clone()),
+            Form::Option => arg.long(argument.id.clone()).allow_negative_numbers(true),
             Form::Many => arg.long(argument.id.clone()).action(ArgAction::Append),
             Form::Flag => arg.long(argument.id.clone()).action(ArgAction::SetTrue),
         };
@@ -532,6 +533,18 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             };
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)
+        }
+        "make:block" => {
+            let arguments = block::Arguments {
+                name: given.required("name"),
+                about: given.required("about"),
+                region: given.required("region"),
+                pages: given.many("on"),
+                except: given.many("except"),
+                access: given.one("access"),
+                weight: given.one("weight"),
+            };
+            block::make(root, arguments, mode)
         }
         "make:layout" => library::layout(
             root,

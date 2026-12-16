@@ -199,6 +199,7 @@
 {"kind":"component","name":"OverviewWhoHasWhat","about":"\"Who has what\", on the page `Overview`.","path":"resources/js/components/app/overview-who-has-what.tsx"}
 {"kind":"component","name":"WeekBars","about":"A bar for each day of the week.","path":"resources/js/components/app/week-bars.tsx"}
 {"kind":"layout","name":"FocusLayout","about":"A page with one thing to do, and no nav.","regions":["header","main","aside:optional"],"path":"resources/js/layouts/focus-layout.tsx"}
+{"kind":"block","name":"YourTasks","about":"What the user still has to do, the soonest due first.","regions":["aside"],"pages":["/reports","/announcements/{id}"],"path":"blocks/your_tasks.block.toml"}
 {"kind":"capability","name":"add-member","about":"Give a person an account, and say what they may do.","uses":["page:Staff"],"path":"product/capabilities/add-member.toml"}
 {"kind":"capability","name":"add-user","about":"Give a person an account.","uses":["command:user:create"],"path":"product/capabilities/add-user.toml"}
 {"kind":"capability","name":"give-feedback","about":"Say what is wrong without an account.","uses":["page:Feedback"],"path":"product/capabilities/give-feedback.toml"}
@@ -215,6 +216,7 @@
 {"kind":"capability","name":"remove-announcement","about":"Take down what no longer holds, and keep the place in order.","uses":["route:DELETE /announcements/{id}","page:Upkeep"],"path":"product/capabilities/remove-announcement.toml"}
 {"kind":"capability","name":"see-open-tasks","about":"See the tasks by when they are due, and narrow them to what is left.","uses":["page:OpenTasks"],"path":"product/capabilities/see-open-tasks.toml"}
 {"kind":"capability","name":"see-team-overview","about":"See what the team has in hand this week, on one page.","uses":["page:Overview"],"path":"product/capabilities/see-team-overview.toml"}
+{"kind":"capability","name":"see-what-is-left","about":"See what there is still to do, beside the reports and an announcement.","uses":["block:YourTasks"],"path":"product/capabilities/see-what-is-left.toml"}
 {"kind":"capability","name":"track-tasks","about":"Note what there is to do, by when and how much it matters.","uses":["entity:Task","page:tasks/Index","page:tasks/Create","page:tasks/Show","page:tasks/Edit","route:DELETE /tasks/{id}"],"path":"product/capabilities/track-tasks.toml"}
 {"kind":"rule","name":"lent-books","about":"A book that is lent is not deleted.","path":"product/rules/lent-books.toml"}
 {"kind":"rule","name":"own-rows","about":"A user sees and changes only their own rows.","path":"product/rules/own-rows.toml"}

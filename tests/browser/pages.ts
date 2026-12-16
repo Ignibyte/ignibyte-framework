@@ -168,6 +168,20 @@ export const KINDS: readonly Kind[] = [
   },
   // Made from a draft, `trial/vibe/Overview.tsx`.
   {
+    name: 'page-with-block', component: 'Reports',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'editor'));
+      for (const title of ['Order salt', 'Call the plumber']) {
+        await page.goto('/tasks/create');
+        await page.getByLabel('Title').fill(title);
+        await page.getByRole('button', { name: 'Create task' }).click();
+        await expect(page).toHaveURL(/\/tasks\/\d+$/);
+      }
+      await page.goto('/reports');
+      await expect(page.locator('[data-slot="block-your-tasks"]')).toBeVisible();
+    },
+  },
+  {
     name: 'page-from-draft',
     component: 'Overview',
     open: async (page) => {

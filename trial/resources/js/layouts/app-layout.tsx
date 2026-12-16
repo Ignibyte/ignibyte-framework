@@ -26,11 +26,13 @@ interface Props {
     width?: keyof typeof widths;
     /** What the page offers beside its heading: the `actions` region. */
     actions?: ReactNode;
+    /** What stands beside the content, under it where there is no room: the `aside` region. */
+    aside?: ReactNode;
     /** The `main` region. */
     children: ReactNode;
 }
 
-export default function AppLayout({ title, about, align, width = 'normal', actions, children }: Props) {
+export default function AppLayout({ title, about, align, width = 'normal', actions, aside, children }: Props) {
     const { name, auth } = usePage<SharedProps>().props;
 
     return (
@@ -62,17 +64,30 @@ export default function AppLayout({ title, about, align, width = 'normal', actio
                     <ThemeMenu />
                     <UserMenu user={auth.user} />
                 </header>
-                <main
-                    id="main"
-                    data-region={region('main')}
-                    tabIndex={-1}
-                    className={cn('flex w-full flex-1 flex-col gap-6 px-4 py-8 outline-none lg:px-6', widths[width])}
-                >
-                    <PageHeader title={title} about={about} align={align}>
-                        {actions ? <div data-region={region('actions')}>{actions}</div> : null}
-                    </PageHeader>
-                    {children}
-                </main>
+                <div className="flex flex-1 flex-col xl:flex-row">
+                    <main
+                        id="main"
+                        data-region={region('main')}
+                        tabIndex={-1}
+                        className={cn(
+                            'flex w-full flex-1 flex-col gap-6 px-4 py-8 outline-none lg:px-6',
+                            widths[width],
+                        )}
+                    >
+                        <PageHeader title={title} about={about} align={align}>
+                            {actions ? <div data-region={region('actions')}>{actions}</div> : null}
+                        </PageHeader>
+                        {children}
+                    </main>
+                    {aside ? (
+                        <aside
+                            data-region={region('aside')}
+                            className="flex w-full flex-col gap-4 px-4 pb-8 empty:hidden lg:px-6 xl:w-80 xl:shrink-0 xl:pt-8 xl:pl-0"
+                        >
+                            {aside}
+                        </aside>
+                    ) : null}
+                </div>
                 <footer
                     data-region={region('footer')}
                     className="border-t px-4 py-3 text-sm text-muted-foreground lg:px-6"

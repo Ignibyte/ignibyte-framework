@@ -26,6 +26,7 @@
 - `remove-announcement`: Take down what no longer holds, and keep the place in order; uses `route:DELETE /announcements/{id}`, `page:Upkeep`; in `product/capabilities/remove-announcement.toml`
 - `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:OpenTasks`; in `product/capabilities/see-open-tasks.toml`
 - `see-team-overview`: See what the team has in hand this week, on one page; uses `page:Overview`; in `product/capabilities/see-team-overview.toml`
+- `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/Index`, `page:tasks/Create`, `page:tasks/Show`, `page:tasks/Edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps
@@ -108,6 +109,10 @@
 - `tasks/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Edit.tsx`
 - `tasks/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/tasks/Index.tsx`
 - `tasks/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/tasks/Show.tsx`
+
+## Blocks
+
+- `YourTasks`: What the user still has to do, the soonest due first; regions `aside`; pages `/reports`, `/announcements/{id}`; in `blocks/your_tasks.block.toml`
 
 ## Layouts
 

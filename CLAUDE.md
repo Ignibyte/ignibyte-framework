@@ -312,6 +312,17 @@ directory, or on `--root <dir>`.
   `resources/js/layouts/<name>-layout.tsx`. Both are seams; their specs are
   in `components/` and `layouts/`. A layout has a required `main`, and its
   list of regions, `<name>-layout.regions.ts`, is generated.
+- `ignibyte make:block <Name> --about --region --on <pattern>… [--except …] [--access …]
+  [--weight <n>]` writes a block: something shown on many pages. Its spec
+  (`blocks/<name>.block.toml`), what the server reads (`src/blocks/<name>.rs`) and its
+  component (`resources/js/components/blocks/`) are seams. A pattern is a route
+  (`/vehicles/{id}`), every page under one (`/vehicles/*`) or `*`. It is put into the pages
+  that match as they are composed, so a page made later has it, and no page's spec names
+  it. The prop `blocks`, in `src/blocks/mod.rs`, is read as the page is drawn, for who may
+  see the block; one that cannot be read is reported and left out. Where a block stands is
+  `recipes/block/templates/core.rs`, one file for the recipe, the app and Kani
+  (`crates/proofs/src/blocks.rs`). A region a block stands in alone needs `empty:hidden` in
+  its layout. A draft's page is held to its draft without its blocks.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
   read), `pattern` (the whole text; in the file alone), `lower`, and `check`, the
