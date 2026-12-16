@@ -12,6 +12,9 @@ use std::path::Path;
 use crate::catalog::{self, Kind, Output, Recipe};
 use crate::engine::{self, Anchor, Mode, Planned};
 use crate::error::Error;
+use crate::look;
+use crate::look::Look;
+use crate::look::Whose;
 use crate::render;
 use crate::surface::Served;
 
@@ -21,14 +24,15 @@ const MARK: &str = "layout";
 /// The file that lists the app's npm packages.
 const PACKAGES: &str = "package.json";
 
-/// `ignibyte make:shell`: the shell's files, regions and wires.
+/// `ignibyte make:shell`: the shell's files, regions and wires, with the base
+/// look or one of the app's own.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] when the app has the shell already, when its
 /// `package.json` lacks a package the library imports, or when a wire's
 /// anchor line is missing, and what [`engine::apply`] returns.
-pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
+pub(crate) fn make(root: &Path, look: Whose, mode: Mode) -> Result<Vec<String>, Error> {
     let recipe = catalog::recipe("shell")?;
     let mark = &recipe.output(MARK)?.path;
     if engine::read(&root.join(mark))?.is_some() {
@@ -37,7 +41,7 @@ pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
         )));
     }
     packages(root, &recipe)?;
-    engine::apply(root, &plan(&recipe)?, mode)
+    engine::apply(root, &plan(&recipe, &Look::plain(look))?, mode)
 }
 
 /// What `regenerate` writes for the shell: everything `make:shell` does when
@@ -45,12 +49,14 @@ pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
 ///
 /// # Errors
 ///
-/// What [`plan`] returns.
+/// What [`look::current`] and [`plan`] return.
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     if !present(root)? {
         return Ok(Vec::new());
     }
-    plan(&catalog::recipe("shell")?)
+    let recipe = catalog::recipe("shell")?;
+    let look = look::current(root, &recipe)?;
+    plan(&recipe, &look)
 }
 
 /// The routes the shell writes for its pages, and the starter's home page,
@@ -142,17 +148,17 @@ pub(crate) fn present(root: &Path) -> Result<bool, Error> {
     Ok(engine::read(&root.join(&recipe.output(MARK)?.path))?.is_some())
 }
 
-/// Every output of `recipe`, planned.
+/// Every output of `recipe`, planned as `look` has it.
 ///
 /// # Errors
 ///
 /// [`Error::Recipe`] for an output with neither a template nor a text, and
 /// what [`render::rustfmt`] returns.
-fn plan(recipe: &Recipe) -> Result<Vec<Planned>, Error> {
+fn plan(recipe: &Recipe, look: &Look) -> Result<Vec<Planned>, Error> {
     recipe
         .outputs
         .iter()
-        .map(|output| planned(recipe, output))
+        .map(|output| look.settle(recipe, &output.id, planned(recipe, output)?))
         .collect()
 }
 

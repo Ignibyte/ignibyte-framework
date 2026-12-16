@@ -18,7 +18,8 @@
 #   [[output]]:   id, path (with `{{ name }}` placeholders), kind, note, and
 #                 `template`, or `text` for a region's lines or a wire's
 #                 line; a region's `region` name; a wire's `before` or
-#                 `after`, text its anchor line holds;
+#                 `after`, text its anchor line holds; `look`, set on the
+#                 shell's files that are the app's when its look is;
 #   [[seam]]:     place, edit: where a person or an agent edits afterwards;
 #   [[detector]]: path, rule: what holds the recipe's output.
 #

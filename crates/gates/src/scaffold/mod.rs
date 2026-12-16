@@ -4,13 +4,15 @@
 //!
 //! - `unwritten`: a file no recipe writes, generated or seam;
 //! - `marked`: a file holding an `@generated` header line that no recipe
-//!   generates, a seam among them.
+//!   generates, a seam among them;
+//! - `regionless`: a layout without a region its list requires, or with it
+//!   twice, whoever owns the layout.
 //!
 //! The written set is `ignibyte_recipes::written`: the plans `ignibyte
 //! regenerate --check` reads. A seam's text is the app's. A generated
 //! file's text, and the presence of every file in the set, are the `drift`
 //! lane's to judge. The pin
-//! plants both rules in a copy of the crud recipe's golden app.
+//! plants each rule in a copy of the crud recipe's golden app.
 
 mod check;
 mod finding;

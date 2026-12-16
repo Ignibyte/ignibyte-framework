@@ -49,6 +49,9 @@ const MODULE: [&str; 5] = [
     "src/provider.rs",
 ];
 
+/// The folder of the layouts, relative to the root.
+const LAYOUTS: &str = "resources/js/layouts";
+
 /// The comment markers a header line starts with, one per format the
 /// recipes write: Rust and TypeScript, TOML, and CSS.
 const MARKERS: [&str; 3] = ["//", "#", "/*"];
@@ -91,12 +94,66 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
                 Some(_) => None,
             };
             if let Some(rule) = rule {
-                findings.push(Finding { path, rule });
+                findings.push(Finding {
+                    path,
+                    rule,
+                    region: None,
+                });
             }
         }
     }
+    findings.extend(regionless(root)?);
     findings.sort();
     Ok(findings)
+}
+
+/// The regions each layout of the app lacks, or has twice, of those its list
+/// requires. A layout is `<name>-layout.tsx`; its list is the file beside it,
+/// `<name>-layout.regions.ts`, or `regions.ts` for the app's.
+fn regionless(root: &Path) -> Result<Vec<Finding>, Error> {
+    let mut out = Vec::new();
+    for path in walk(root, LAYOUTS)? {
+        let name = path.to_string_lossy().into_owned();
+        let Some(stem) = name.strip_suffix("-layout.tsx") else {
+            continue;
+        };
+        let list = if stem.ends_with("/app") {
+            format!("{LAYOUTS}/regions.ts")
+        } else {
+            format!("{stem}-layout.regions.ts")
+        };
+        let (layout, list) = (text(&root.join(&path))?, root.join(list));
+        // A list that is gone is the drift check's to name.
+        let required = if list.is_file() {
+            text(&list)?
+        } else {
+            String::new()
+        };
+        for region in required
+            .lines()
+            .filter_map(|line| line.trim().strip_suffix(": { required: true },"))
+        {
+            let mark = format!("data-region={{region('{region}')}}");
+            if layout.matches(&mark).count() != 1 {
+                out.push(Finding {
+                    path: path.clone(),
+                    rule: Rule::Regionless,
+                    region: Some(region.to_owned()),
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The file at `path`, with any invalid UTF-8 replaced.
+fn text(path: &Path) -> Result<String, Error> {
+    fs::read(path)
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .map_err(|cause| Error::Read {
+            path: path.to_path_buf(),
+            source: cause,
+        })
 }
 
 /// Every file under `<root>/<folder>`, or the file that it is, relative to
@@ -131,11 +188,7 @@ fn walk(root: &Path, folder: &str) -> Result<Vec<PathBuf>, Error> {
 /// then ` @generated`. The bytes are read as text with any invalid UTF-8
 /// replaced, so an image is judged by its path alone.
 fn marked(path: &Path) -> Result<bool, Error> {
-    let bytes = fs::read(path).map_err(|cause| Error::Read {
-        path: path.to_path_buf(),
-        source: cause,
-    })?;
-    let text = String::from_utf8_lossy(&bytes);
+    let text = text(path)?;
     let mut lines = text.lines().map(str::trim_start);
     Ok(lines.any(|line| {
         MARKERS.iter().any(|marker| {

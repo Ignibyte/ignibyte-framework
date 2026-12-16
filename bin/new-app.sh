@@ -13,7 +13,9 @@
 #    commit out of turn, and the wall a commit made past them;
 # 5. two pages built by hand are taken in as drafts, rebuilt, stamped and held to
 #    their drafts, and one changed after is refused (Phase 6's exit);
-# 6. a model written by hand turns `ignibyte check` red, and so does a service.
+# 6. a model written by hand turns `ignibyte check` red, and so does a service;
+# 7. the app takes its look for its own and restyles it, and is green; a
+#    component short of a prop, and a layout short of a region, are refused.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -404,4 +406,49 @@ planted=src/hand.rs
 printf 'use laravel::container::singleton;\n\npub struct Hand;\n\n#[singleton]\nasync fn hand() -> laravel::Result<Hand> {\n    Ok(Hand)\n}\n' > "$planted"
 refused service "$planted" "elsewhere $planted:5: a \`service\` in a file no recipe wrote for one; \`ignibyte make:service\` makes one"
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in and matched, a hand-written model and service refused"
+# The app's own look: handed over as it is, restyled, and still what every page
+# stands on.
+echo "=== the look is the app's ==="
+"$ignibyte" look own | tail -1
+for file in resources/js/components/ui/button.tsx resources/css/ignibyte.css; do
+    if grep -q '@generated' "$file"; then
+        echo "new-app: $file is still Ignibyte's" >&2
+        exit 1
+    fi
+done
+sed -i.bak 's/rounded-md/rounded-none/g' resources/js/components/ui/button.tsx
+sed -i.bak 's/^    --primary: .*/    --primary: oklch(0.4 0.15 250);/' resources/css/ignibyte.css
+rm resources/js/components/ui/button.tsx.bak resources/css/ignibyte.css.bak
+"$ignibyte" check
+
+# unfit <what> <file> <from> <to> <want>: the check is red, and says <want>,
+# with <from> made <to> in a file of the app's look.
+unfit() {
+    echo "=== planted: $1 ==="
+    cp "$2" "$home/kept"
+    python3 - "$2" "$3" "$4" <<'PY'
+import sys
+path, before, after = sys.argv[1:]
+text = open(path).read()
+if text.count(before) != 1:
+    sys.exit(f"{path} holds {before!r} {text.count(before)} times, not once")
+open(path, "w").write(text.replace(before, after))
+PY
+    if output=$("$ignibyte" check 2>&1); then
+        echo "new-app: the check passed $1" >&2
+        exit 1
+    fi
+    cp "$home/kept" "$2"
+    case "$output" in
+        *"$5"*) printf '%s\n' "$output" | grep -F -m 1 -- "$5" ;;
+        *) printf '%s\n' "new-app: the check did not say: $5" "$output" >&2; exit 1 ;;
+    esac
+}
+unfit "a component short of a prop" resources/js/components/ui/page-header.tsx \
+    "    about?: string;
+" "" "Property 'about' does not exist"
+unfit "a layout short of a region" resources/js/layouts/app-layout.tsx \
+    " data-region={region('footer')}" "" \
+    "regionless resources/js/layouts/app-layout.tsx: it lacks \`data-region={region('footer')}\`"
+
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in and matched, a hand-written model and service refused, a look taken and restyled"

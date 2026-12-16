@@ -11,11 +11,25 @@ golden = "crates/recipes/recipes/shell/golden"
 pin = "crates/recipes/tests/pins/shell.rs::the_shell_recipe_matches_its_golden"
 packages = ["class-variance-authority", "cn", "radix-ui"]
 
+[[argument]]
+id = "look"
+form = "option"
+help = "Whose the look is: `base`, Ignibyte's, set in `look.toml`, or `own`, the app's to write; `base` if left out"
+value_name = "LOOK"
+
+[[output]]
+id = "look"
+path = "look.toml"
+template = "look.toml"
+kind = "seam"
+note = "whose the app's look is, and the colors, the radius and the font of a base one"
+
 [[output]]
 id = "layout"
 path = "resources/js/layouts/app-layout.tsx"
 template = "app-layout.tsx"
 kind = "generated"
+look = true
 note = "the layout every page stands in: it sets the document's title and the heading, and renders the regions; a page gives `title`, `children` (the `main` region) and may give `actions`. Its presence says the app has the shell"
 
 [[output]]
@@ -30,6 +44,7 @@ id = "theme"
 path = "resources/css/ignibyte.css"
 template = "ignibyte.css"
 kind = "generated"
+look = true
 note = "the colors and radii the library's components name, as Tailwind theme values"
 
 [[output]]
@@ -45,6 +60,7 @@ id = "button"
 path = "resources/js/components/ui/button.tsx"
 template = "button.tsx"
 kind = "generated"
+look = true
 note = "shadcn's button"
 
 [[output]]
@@ -52,6 +68,7 @@ id = "input"
 path = "resources/js/components/ui/input.tsx"
 template = "input.tsx"
 kind = "generated"
+look = true
 note = "shadcn's input"
 
 [[output]]
@@ -59,6 +76,7 @@ id = "label"
 path = "resources/js/components/ui/label.tsx"
 template = "label.tsx"
 kind = "generated"
+look = true
 note = "shadcn's label"
 
 [[output]]
@@ -66,6 +84,7 @@ id = "card"
 path = "resources/js/components/ui/card.tsx"
 template = "card.tsx"
 kind = "generated"
+look = true
 note = "shadcn's card"
 
 [[output]]
@@ -73,6 +92,7 @@ id = "alert"
 path = "resources/js/components/ui/alert.tsx"
 template = "alert.tsx"
 kind = "generated"
+look = true
 note = "shadcn's alert"
 
 [[output]]
@@ -80,6 +100,7 @@ id = "badge"
 path = "resources/js/components/ui/badge.tsx"
 template = "badge.tsx"
 kind = "generated"
+look = true
 note = "shadcn's badge"
 
 [[output]]
@@ -87,6 +108,7 @@ id = "field"
 path = "resources/js/components/ui/field.tsx"
 template = "field.tsx"
 kind = "generated"
+look = true
 note = "a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one"
 
 [[output]]
@@ -94,6 +116,7 @@ id = "stack"
 path = "resources/js/components/ui/stack.tsx"
 template = "stack.tsx"
 kind = "generated"
+look = true
 note = "its children in a column: a form's fields and its button"
 
 [[output]]
@@ -101,6 +124,7 @@ id = "row"
 path = "resources/js/components/ui/row.tsx"
 template = "row.tsx"
 kind = "generated"
+look = true
 note = "its children on a line, which breaks where the screen is narrow"
 
 [[output]]
@@ -108,6 +132,7 @@ id = "grid"
 path = "resources/js/components/ui/grid.tsx"
 template = "grid.tsx"
 kind = "generated"
+look = true
 note = "its children in columns of one width"
 
 [[output]]
@@ -115,6 +140,7 @@ id = "text"
 path = "resources/js/components/ui/text.tsx"
 template = "text.tsx"
 kind = "generated"
+look = true
 note = "words on a page: a paragraph or a part of one, by size, tone and weight"
 
 [[output]]
@@ -122,6 +148,7 @@ id = "heading"
 path = "resources/js/components/ui/heading.tsx"
 template = "heading.tsx"
 kind = "generated"
+look = true
 note = "the heading of a part of a page"
 
 [[output]]
@@ -129,6 +156,7 @@ id = "list"
 path = "resources/js/components/ui/list.tsx"
 template = "list.tsx"
 kind = "generated"
+look = true
 note = "items one under the other, marked, numbered or parted by lines"
 
 [[output]]
@@ -136,6 +164,7 @@ id = "page-header"
 path = "resources/js/components/ui/page-header.tsx"
 template = "page-header.tsx"
 kind = "generated"
+look = true
 note = "a page's heading, with what stands beside it"
 
 [[output]]
@@ -157,6 +186,7 @@ id = "textarea"
 path = "resources/js/components/ui/textarea.tsx"
 template = "textarea.tsx"
 kind = "generated"
+look = true
 note = "shadcn's textarea"
 
 [[output]]
@@ -164,6 +194,7 @@ id = "table"
 path = "resources/js/components/ui/table.tsx"
 template = "table.tsx"
 kind = "generated"
+look = true
 note = "shadcn's table"
 
 [[output]]
@@ -171,6 +202,7 @@ id = "select"
 path = "resources/js/components/ui/select.tsx"
 template = "select.tsx"
 kind = "generated"
+look = true
 note = "the browser's select, drawn as the input is"
 
 [[output]]
@@ -178,6 +210,7 @@ id = "checkbox"
 path = "resources/js/components/ui/checkbox.tsx"
 template = "checkbox.tsx"
 kind = "generated"
+look = true
 note = "the browser's checkbox"
 
 [[output]]
@@ -185,6 +218,7 @@ id = "date-time-input"
 path = "resources/js/components/ui/date-time-input.tsx"
 template = "date-time-input.tsx"
 kind = "generated"
+look = true
 note = "a moment's control, in the browser's time zone; it posts UTC"
 
 [[output]]
@@ -192,6 +226,7 @@ id = "field-input"
 path = "resources/js/components/ui/field-input.tsx"
 template = "field-input.tsx"
 kind = "generated"
+look = true
 note = "the control of one field of an entity, by an exhaustive switch over the field types"
 
 [[output]]
@@ -199,6 +234,7 @@ id = "field-display"
 path = "resources/js/components/ui/field-display.tsx"
 template = "field-display.tsx"
 kind = "generated"
+look = true
 note = "one field's value as a person reads it, by an exhaustive switch over the field types"
 
 [[output]]
@@ -206,6 +242,7 @@ id = "error-summary"
 path = "resources/js/components/ui/error-summary.tsx"
 template = "error-summary.tsx"
 kind = "generated"
+look = true
 note = "what is wrong with a form, each line a link to its control"
 
 [[output]]
@@ -213,6 +250,7 @@ id = "empty-state"
 path = "resources/js/components/ui/empty-state.tsx"
 template = "empty-state.tsx"
 kind = "generated"
+look = true
 note = "what a list shows when it has no row"
 
 [[output]]
@@ -220,6 +258,7 @@ id = "pager"
 path = "resources/js/components/ui/pager.tsx"
 template = "pager.tsx"
 kind = "generated"
+look = true
 note = "the way to a list's other pages"
 
 [[output]]
@@ -227,6 +266,7 @@ id = "list-view"
 path = "resources/js/components/ui/list-view.tsx"
 template = "list-view.tsx"
 kind = "generated"
+look = true
 note = "a crud's list: search, the table and the pager"
 
 [[output]]
@@ -234,6 +274,7 @@ id = "detail-view"
 path = "resources/js/components/ui/detail-view.tsx"
 template = "detail-view.tsx"
 kind = "generated"
+look = true
 note = "one row of a crud, and its edit and delete actions"
 
 [[output]]
@@ -241,6 +282,7 @@ id = "form-view"
 path = "resources/js/components/ui/form-view.tsx"
 template = "form-view.tsx"
 kind = "generated"
+look = true
 note = "a crud's form: the summary, the controls, the version and the stale message"
 
 [[output]]
@@ -255,6 +297,7 @@ id = "sign-in-page"
 path = "resources/js/pages/auth/SignIn.tsx"
 template = "sign-in.tsx"
 kind = "generated"
+look = true
 note = "the sign-in page"
 
 [[output]]
@@ -262,6 +305,7 @@ id = "account-page"
 path = "resources/js/pages/Account.tsx"
 template = "account.tsx"
 kind = "generated"
+look = true
 note = "the signed-in user's page"
 
 [[output]]
@@ -269,6 +313,7 @@ id = "welcome-page"
 path = "resources/js/pages/Welcome.tsx"
 template = "welcome.tsx"
 kind = "generated"
+look = true
 note = "the home page, in place of the starter's hand-built one"
 
 [[output]]
@@ -276,6 +321,7 @@ id = "error-page"
 path = "resources/js/pages/Error.tsx"
 template = "error.tsx"
 kind = "generated"
+look = true
 note = "the page Laravel renders for an error status, in place of the starter's hand-built one"
 
 [[output]]
@@ -410,6 +456,10 @@ note = "the shell's command module"
 [[seam]]
 place = "vite.config.ts"
 edit = "the app's build and lint config; the recipe owns only its two wires, and a page comes from a recipe, never by hand"
+
+[[seam]]
+place = "look.toml"
+edit = "the look's settings; `ignibyte look own` hands its files to the app"
 
 [[detector]]
 path = "bin/gate.sh"

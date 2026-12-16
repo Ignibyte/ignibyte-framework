@@ -14,6 +14,7 @@ use std::process::Command;
 use crate::catalog::{self, Edit, Recipe, Starter};
 use crate::engine::{self, Mode};
 use crate::error::Error;
+use crate::look::Whose;
 use crate::rules;
 use crate::shell;
 use crate::surface;
@@ -34,6 +35,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) name: &'given str,
     /// `--starter`: a checkout to copy.
     pub(crate) starter: Option<&'given str>,
+    /// Whose the app's look is.
+    pub(crate) look: Whose,
     /// Whether to run npm, cargo and git; `--no-install` says not to.
     pub(crate) install: bool,
 }
@@ -116,7 +119,7 @@ fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
     lines.extend(engine::apply(app, &own, Mode::Write)?);
     // rustfmt reads the configuration of the folder it runs in.
     env::set_current_dir(app).map_err(Error::io(format!("enter {}", app.display())))?;
-    lines.extend(shell::make(Path::new("."), Mode::Write)?);
+    lines.extend(shell::make(Path::new("."), arguments.look, Mode::Write)?);
     lines.extend(engine::apply(
         Path::new("."),
         &workflow::plan()?,

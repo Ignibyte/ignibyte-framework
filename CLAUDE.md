@@ -204,8 +204,15 @@ directory, or on `--root <dir>`.
   shared `auth.user`, `user:create`, the layout with its regions and the
   library's first components, the home and error pages, and the page
   rules (`resources/js/lint/pages.ts`, wired into `vite.config.ts`).
-  Every file is generated. It refuses while `package.json` lacks a
+  Every file is generated, or the look's are the app's (below). It refuses while
+  `package.json` lacks a
   package the library imports.
+- The look (`crates/recipes/src/look.rs`): `look.toml` says `base` or `own`
+  (`--look` on `new` and `make:shell`). The shell's outputs with `look = true` in
+  its `recipe.toml` are generated in the first, with `look.toml`'s colors, radius
+  and font, and seams in the second. `ignibyte look own` hands them over, and there
+  is no way back by command. A new library component gets `look = true`. No command
+  writes over a look file with no `@generated` line.
 - `ignibyte make:crud <Entity>` writes the entity's crud for its owner.
   The handlers (`src/http/handlers/<table>.rs`) and the four pages
   (`resources/js/pages/<table>/`) are seams, written once. The inputs,
@@ -395,7 +402,8 @@ documents the fields, and `build.rs` embeds them.
   `layouts/`, `parts/`, `product/`, `specs/`,
   `src/{crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
-  seam holding an `@generated` line as `marked`. The lint holds a page to
+  seam holding an `@generated` line as `marked`. A layout
+  short of a region its list requires is `regionless`. The lint holds a page to
   the page rules: imports only from `@inertiajs/react`,
   `@/components/`, `@/layouts/`, `@/crud/`, `@/lists/`, `@/forms/` and
   `@/types/`, no HTML element, no `className` or `style`.

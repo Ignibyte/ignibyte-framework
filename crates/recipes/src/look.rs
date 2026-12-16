@@ -1,0 +1,395 @@
+//! The app's look: `look.toml`, and who its files belong to.
+//!
+//! The shell's recipe marks the files a look is made of: the library's
+//! components, the layout, the stylesheet and the shell's own pages. On the
+//! base look they are generated, with the colors, the radius and the font
+//! `look.toml` sets. In an app with its own look they are seams. The regions,
+//! the types and the page rules are generated in both: they are what every
+//! other recipe's pages stand on.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::catalog;
+use crate::catalog::Kind;
+use crate::catalog::Recipe;
+use crate::engine;
+use crate::engine::Mode;
+use crate::engine::Planned;
+use crate::error::Error;
+use crate::shell;
+
+/// The look's spec, in the app.
+pub(crate) const SPEC: &str = "look.toml";
+
+/// The shell's output that is the spec, and the one that is the stylesheet.
+const OUTPUTS: (&str, &str) = ("look", "theme");
+
+/// The template of the spec of an app with its own look.
+const OWN: &str = "look-own.toml";
+
+/// What a file of Ignibyte's holds, and an app's never does.
+const MARK: &str = "@generated";
+
+/// Whose the look is.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Whose {
+    /// Ignibyte's, which an app sets and never edits.
+    Base,
+    /// The app's.
+    Own,
+}
+
+impl Whose {
+    /// The look `--look` names; the base when it was left out.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Refused`] for a word that is neither.
+    pub(crate) fn parse(given: Option<&str>) -> Result<Self, Error> {
+        match given {
+            None | Some("base") => Ok(Self::Base),
+            Some("own") => Ok(Self::Own),
+            Some(other) => Err(Error::Refused(format!(
+                "`--look {other}` is no look: `base` is Ignibyte's, which you set in `{SPEC}`, \
+                 and `own` is the app's to write"
+            ))),
+        }
+    }
+}
+
+/// `look.toml`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Look {
+    /// Whose it is.
+    #[serde(rename = "look")]
+    whose: Whose,
+    /// How round a corner is.
+    radius: Option<String>,
+    /// The font's family, and those to use in its place.
+    font: Option<String>,
+    /// The colors that are not the base's, by their names in the stylesheet.
+    #[serde(default)]
+    colors: BTreeMap<String, String>,
+}
+
+impl Look {
+    /// The look of an app that sets nothing.
+    pub(crate) fn plain(whose: Whose) -> Self {
+        Self {
+            whose,
+            radius: None,
+            font: None,
+            colors: BTreeMap::new(),
+        }
+    }
+
+    /// The look of the app at `root`; none when it has no `look.toml`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Specs`] naming each key that is refused, and [`Error::Io`]
+    /// when the file cannot be read.
+    fn read(root: &Path, recipe: &Recipe) -> Result<Option<Self>, Error> {
+        let Some(text) = engine::read(&root.join(SPEC))? else {
+            return Ok(None);
+        };
+        let look: Self = toml::from_str(&text)
+            .map_err(|error| Error::Specs(vec![format!("{SPEC}: {}", error.message())]))?;
+        let problems = look.problems(stylesheet(recipe)?);
+        if problems.is_empty() {
+            Ok(Some(look))
+        } else {
+            Err(Error::Specs(
+                problems
+                    .into_iter()
+                    .map(|line| format!("{SPEC}: {line}"))
+                    .collect(),
+            ))
+        }
+    }
+
+    /// What in the spec is refused, given the base's stylesheet, one line
+    /// each.
+    fn problems(&self, stylesheet: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        let sets = self.radius.is_some() || self.font.is_some() || !self.colors.is_empty();
+        if self.whose == Whose::Own && sets {
+            out.push(
+                "`look = \"own\"` sets no `radius`, `font` or `colors`: the stylesheet is the \
+                 app's, so set them in `resources/css/ignibyte.css`"
+                    .to_owned(),
+            );
+        }
+        if let Some(radius) = self.radius.as_deref().filter(|text| !is_length(text)) {
+            out.push(format!(
+                "`radius` is `{radius}`, and a radius is a number with `rem`, `em` or `px`, \
+                 as `0.5rem` or `0px`"
+            ));
+        }
+        if let Some(font) = self.font.as_deref().filter(|text| !is_family(text)) {
+            out.push(format!(
+                "`font` is `{font}`, and a font is families joined by `, `, each of letters, \
+                 digits, spaces and `-`, in `'…'` when it has a space"
+            ));
+        }
+        let known: Vec<&str> = colors(stylesheet).collect();
+        for (name, value) in &self.colors {
+            if !known.contains(&name.as_str()) {
+                out.push(format!(
+                    "`colors.{name}` is no color of the look; they are {}",
+                    known.join(", ")
+                ));
+            }
+            if !is_color(value) {
+                out.push(format!(
+                    "`colors.{name}` is `{value}`, and a color is `#rrggbb` or one of `oklch(…)`, \
+                     `oklab(…)`, `hsl(…)` and `rgb(…)`"
+                ));
+            }
+        }
+        out
+    }
+
+    /// The base's stylesheet `text` with what the look sets.
+    fn dress(&self, text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        for line in text.lines() {
+            let set = variable(line).and_then(|name| match name {
+                "radius" => self.radius.as_ref().map(|value| (name, value)),
+                _ => self.colors.get(name).map(|value| (name, value)),
+            });
+            match set {
+                Some((name, value)) => out.push_str(&format!("    --{name}: {value};")),
+                None => out.push_str(line),
+            }
+            out.push('\n');
+        }
+        if let Some(font) = &self.font {
+            out.push_str(&format!(
+                "\n@layer base {{\n    html {{\n        font-family: {font};\n    }}\n}}\n"
+            ));
+        }
+        out
+    }
+
+    /// `planned`, an output of the shell's, as the look has it.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Recipe`] when the recipe has no spec for an own look.
+    pub(crate) fn settle(
+        &self,
+        recipe: &Recipe,
+        id: &str,
+        planned: Planned,
+    ) -> Result<Planned, Error> {
+        let text = match (self.whose, id) {
+            (Whose::Own, _) if id == OUTPUTS.0 => recipe
+                .template(OWN)
+                .ok_or_else(|| {
+                    Error::Recipe(format!("recipes/shell/templates/{OWN}: it does not exist"))
+                })?
+                .to_owned(),
+            (Whose::Base, _) if id == OUTPUTS.1 => self.dress(&planned.text),
+            (Whose::Own, _) if recipe.output(id)?.look => {
+                return Ok(Planned {
+                    kind: Kind::Seam,
+                    text: unmarked(&planned.text),
+                    ..planned
+                });
+            }
+            _ => return Ok(planned),
+        };
+        Ok(Planned { text, ..planned })
+    }
+}
+
+/// The look of the app at `root`, whose shell is there: the base's when it
+/// has no `look.toml`. The files it is made of must be its owner's.
+///
+/// # Errors
+///
+/// [`Error::Specs`] for a `look.toml` that is refused; [`Error::Refused`]
+/// naming each file of the look that is the app's while the look is the
+/// base's, or Ignibyte's while it is the app's; and [`Error::Io`] for a file
+/// that cannot be read.
+pub(crate) fn current(root: &Path, recipe: &Recipe) -> Result<Look, Error> {
+    let found = Look::read(root, recipe)?;
+    let gone = found.is_none();
+    let look = found.unwrap_or_else(|| Look::plain(Whose::Base));
+    let mut other = Vec::new();
+    for output in recipe.outputs.iter().filter(|output| output.look) {
+        let text = engine::read(&root.join(&output.path))?;
+        let is_base = look.whose == Whose::Base;
+        if text.is_some_and(|text| text.contains(MARK) != is_base) {
+            other.push(format!("`{}`", output.path));
+        }
+    }
+    let files = match other.as_slice() {
+        [] => return Ok(look),
+        [one] => one.clone(),
+        [first, rest @ ..] => format!("{first} and {} more of the look's files", rest.len()),
+    };
+    Err(Error::Refused(match look.whose {
+        Whose::Base => format!(
+            "{files}: the app's, since no line says `{MARK}`, and {} would write over it. Put \
+             `look = \"own\"` in `{SPEC}` when the app has its own look; remove the file to have \
+             Ignibyte's back",
+            if gone {
+                format!("with no `{SPEC}` the base look")
+            } else {
+                "the base look".to_owned()
+            }
+        ),
+        Whose::Own => format!(
+            "{files}: still Ignibyte's, while `{SPEC}` says the look is the app's. Put \
+             `look = \"base\"` back, then run `ignibyte look own`, which hands the files over"
+        ),
+    }))
+}
+
+/// `ignibyte look own`: the look's files are the app's from here on, and
+/// nothing a visitor sees has changed.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the app has no shell, has its own look already, or
+/// a file of the look is not as the recipe writes it; what [`current`] and
+/// [`engine::apply`] return.
+pub(crate) fn own(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
+    if !shell::present(root)? {
+        return Err(Error::Refused(
+            "the app has no shell, so it has no look; run `ignibyte make:shell --look own`"
+                .to_owned(),
+        ));
+    }
+    let recipe = catalog::recipe("shell")?;
+    let look = current(root, &recipe)?;
+    if look.whose == Whose::Own {
+        return Err(Error::Refused(format!(
+            "`{SPEC}` says the look is the app's already"
+        )));
+    }
+    let mut files = Vec::new();
+    for output in recipe.outputs.iter().filter(|output| output.look) {
+        files.push(look.settle(&recipe, &output.id, shell::planned(&recipe, output)?)?);
+    }
+    if let Err(error) = engine::apply(root, &files, Mode::Check) {
+        return Err(match error {
+            Error::Drift(lines) => Error::Refused(format!(
+                "the look is not as Ignibyte wrote it; run `ignibyte regenerate` first:\n  {}",
+                lines.join("\n  ")
+            )),
+            error => error,
+        });
+    }
+    // Written over, this once: the files are Ignibyte's until they are.
+    let mut handed: Vec<Planned> = files
+        .into_iter()
+        .map(|planned| Planned {
+            text: unmarked(&planned.text),
+            ..planned
+        })
+        .collect();
+    let spec = shell::planned(&recipe, recipe.output(OUTPUTS.0)?)?;
+    let spec = Look::plain(Whose::Own).settle(&recipe, OUTPUTS.0, spec)?;
+    handed.push(Planned {
+        kind: Kind::Generated,
+        ..spec
+    });
+    engine::apply(root, &handed, mode)
+}
+
+/// The base's stylesheet.
+fn stylesheet(recipe: &Recipe) -> Result<&'static str, Error> {
+    let output = recipe.output(OUTPUTS.1)?;
+    output
+        .template
+        .as_deref()
+        .and_then(|name| recipe.template(name))
+        .ok_or_else(|| Error::Recipe("recipes/shell: the stylesheet has no template".to_owned()))
+}
+
+/// `text` without the header that says Ignibyte writes it, and the blank
+/// line under it.
+fn unmarked(text: &str) -> String {
+    let Some((first, rest)) = text.split_once('\n') else {
+        return text.to_owned();
+    };
+    if first.contains(MARK) {
+        rest.strip_prefix('\n').unwrap_or(rest).to_owned()
+    } else {
+        text.to_owned()
+    }
+}
+
+/// The name of the variable `line` of the stylesheet gives a value of its
+/// own; none for one that takes another's.
+fn variable(line: &str) -> Option<&str> {
+    let (name, value) = line.trim().strip_prefix("--")?.split_once(": ")?;
+    (!value.contains("var(")).then_some(name)
+}
+
+/// The names of the look's colors, in the order of `stylesheet`.
+fn colors(stylesheet: &str) -> impl Iterator<Item = &str> {
+    stylesheet
+        .lines()
+        .filter_map(variable)
+        .filter(|name| *name != "radius")
+}
+
+/// Whether `text` is one CSS color, written out.
+fn is_color(text: &str) -> bool {
+    /// The functions that give a color from numbers.
+    const FUNCTIONS: [&str; 4] = ["oklch(", "oklab(", "hsl(", "rgb("];
+    if let Some(digits) = text.strip_prefix('#') {
+        return [3, 4, 6, 8].contains(&digits.len())
+            && digits.chars().all(|c| c.is_ascii_hexdigit());
+    }
+    FUNCTIONS
+        .iter()
+        .find_map(|function| text.strip_prefix(function))
+        .and_then(|rest| rest.strip_suffix(')'))
+        .is_some_and(|numbers| {
+            let mut numbers = numbers
+                .split([' ', ',', '/'])
+                .filter(|part| !part.is_empty());
+            let sound = numbers.clone().all(|part| {
+                let part = part.strip_suffix('%').unwrap_or(part);
+                part.parse::<f64>().is_ok_and(f64::is_finite)
+            });
+            sound && numbers.nth(2).is_some()
+        })
+}
+
+/// Whether `text` is a length a corner can have. The stylesheet counts with
+/// it, and CSS takes no length from a `0` without a unit.
+fn is_length(text: &str) -> bool {
+    ["rem", "em", "px"]
+        .iter()
+        .find_map(|unit| text.strip_suffix(unit))
+        .is_some_and(|number| {
+            number.chars().all(|c| c.is_ascii_digit() || c == '.') && number.parse::<f64>().is_ok()
+        })
+}
+
+/// Whether `text` is a list of font families.
+fn is_family(text: &str) -> bool {
+    let plain = |name: &str, spaces: bool| {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || (spaces && c == ' '))
+    };
+    text.split(", ").all(|family| {
+        family
+            .strip_prefix('\'')
+            .and_then(|rest| rest.strip_suffix('\''))
+            .map_or_else(|| plain(family, false), |name| plain(name, true))
+    })
+}

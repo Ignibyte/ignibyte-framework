@@ -153,6 +153,9 @@ pub(crate) struct Output {
     pub(crate) before: Option<String>,
     /// A wire goes after the line holding this.
     pub(crate) after: Option<String>,
+    /// Whether it is a part of the app's look, which an app may own.
+    #[serde(default)]
+    pub(crate) look: bool,
     /// What the file holds.
     pub(crate) note: String,
 }

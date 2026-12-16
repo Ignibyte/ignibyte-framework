@@ -88,6 +88,18 @@ line for each route, each console command and each page, read from the
 app's own built binary. Commit it; `--check` exits 1 naming the first
 line that is behind, and the gate's `surface` lane runs it on the trial.
 
+### The look: ours, or the app's
+
+`ignibyte new shop` has the base look. `look.toml` sets its colors, its radius and
+its font, and `ignibyte regenerate` writes them into the stylesheet.
+
+`ignibyte new shop --look own` starts from the same files, as the app's: the
+components, the layout, the stylesheet and the first pages are yours to change, and
+no command writes over them. `ignibyte look own` makes the same of an app that has
+the base look. The recipes' pages stand on those files in both, so
+`ignibyte check` is red when a component, one of its props or a region of the
+layout that a page needs is gone.
+
 ### What the product is for
 
 An app says what it does in `product/`, in TOML, through three recipes:

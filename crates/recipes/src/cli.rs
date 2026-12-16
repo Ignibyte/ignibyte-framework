@@ -19,6 +19,8 @@ use crate::form;
 use crate::library;
 use crate::likeness;
 use crate::list::{self, List};
+use crate::look;
+use crate::look::Whose;
 use crate::module;
 use crate::page;
 use crate::part;
@@ -98,6 +100,7 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("scenarios").about(
             "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
+        .subcommand(look_command())
         .subcommand(vibe_command())
         .subcommand(workflow_command())
         .subcommand(find_command())
@@ -159,6 +162,21 @@ fn surface_command() -> Command {
                 .long("bin")
                 .value_name("PATH")
                 .help("The app's built binary; `target/debug/<package>` if left out"),
+        )
+}
+
+/// `ignibyte look`.
+fn look_command() -> Command {
+    Command::new("look")
+        .about("Whose the app's look is, which `look.toml` says")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("own")
+                .about(
+                    "Make the look the app's own: its components, layout, stylesheet and first \
+                     pages are yours to change, and no command writes over them again",
+                )
+                .args(dry_run()),
         )
 }
 
@@ -390,12 +408,21 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "wf" => work(&root, &given),
         "vibe" => draft(&root, &given),
         "make:vibe" => vibe::make(&root, given.required("name"), from.as_deref(), given.mode()),
+        // `own` is the one thing the subcommand takes.
+        "look" => look::own(
+            &root,
+            given
+                .0
+                .subcommand()
+                .map_or(Mode::Write, |(_, own)| Given(own).mode()),
+        ),
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root),
         "new" => {
             let arguments = app::Arguments {
                 name: given.required("name"),
                 starter: starter.as_deref(),
+                look: Whose::parse(given.one("look"))?,
                 install: !given.flag("no-install"),
             };
             app::make(&root, &arguments)
@@ -470,7 +497,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             mode,
         ),
         "make:module" => make_module(root, given, mode),
-        "make:shell" => shell::make(root, mode),
+        "make:shell" => shell::make(root, Whose::parse(given.one("look"))?, mode),
         "make:crud" => crud::make(root, given.required("entity"), mode),
         "make:page" | "make:list" | "make:form" => make_page(root, name, given, mode),
         "make:component" => {

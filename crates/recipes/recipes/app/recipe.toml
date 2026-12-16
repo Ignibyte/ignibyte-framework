@@ -32,6 +32,12 @@ help = "A checkout of Laravel's starter at the pin, copied in place of the downl
 value_name = "DIR"
 
 [[argument]]
+id = "look"
+form = "option"
+help = "Whose the look is: `base`, Ignibyte's, set in `look.toml`, or `own`, the app's to write; `base` if left out"
+value_name = "LOOK"
+
+[[argument]]
 id = "no-install"
 form = "flag"
 help = "Write the app's files and stop: no npm, no cargo, no key, no surface, no repository"
