@@ -21,6 +21,7 @@ use crate::engine;
 use crate::engine::Planned;
 use crate::entity;
 use crate::error::Error;
+use crate::icons;
 use crate::rules;
 
 /// The region every layout has: what stands in the layout itself.
@@ -535,6 +536,13 @@ impl Writer<'_> {
         if held && !takes.open && !takes.props.contains_key("children") {
             self.faults
                 .push(format!("{place}: nothing can stand in it"));
+        }
+        for (name, value) in &block.props {
+            let named = value.as_str().filter(|text| !text.contains('{'));
+            let refused = named.and_then(icons::refused);
+            if let Some(refused) = refused.filter(|_| takes.icons.contains(name)) {
+                self.faults.push(format!("{place}: `{name}`: {refused}"));
+            }
         }
         for (name, required) in &takes.props {
             let given = block.props.contains_key(name) || (name == "children" && held);

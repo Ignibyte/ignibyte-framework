@@ -2,6 +2,7 @@ name = "Book"
 table = "books"
 about = "A book a user owns."
 owner = "owner"
+icon = "book-open"
 
 [fields]
 title = { type = "string", max = 120 }

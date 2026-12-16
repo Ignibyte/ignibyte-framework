@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { CircleCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { Callout } from '@/components/app/callout';
@@ -144,6 +145,19 @@ const Everything = () => {
                     </tr>
                 </tbody>
             </table>
+            <p>
+                <CircleCheck className="size-4" /> Paid
+            </p>
+            <Trash2 size={16} aria-hidden="true" />
+            <button className="flex items-center gap-2 rounded bg-black px-4 py-2 text-white">
+                <Trash2 size={16} /> Delete it
+            </button>
+            <button className="rounded border p-2" aria-label="Delete it">
+                <Trash2 size={16} />
+            </button>
+            <Link href="/plans" className="inline-flex rounded border px-4 py-2">
+                Next <CircleCheck size={16} />
+            </Link>
             <hr />
             <Counter from={3} />
             <Callout className="mt-4">

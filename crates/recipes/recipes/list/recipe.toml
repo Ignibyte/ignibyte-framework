@@ -59,6 +59,18 @@ help = "The page's title and its nav link's text; the name in words if left out"
 value_name = "TEXT"
 
 [[argument]]
+id = "icon"
+form = "option"
+help = "The icon of its entry in the nav, by its name in lucide's set: `circle-user`"
+value_name = "ICON"
+
+[[argument]]
+id = "group"
+form = "option"
+help = "The group of the nav that entry stands in; none if left out"
+value_name = "TEXT"
+
+[[argument]]
 id = "access"
 form = "option"
 help = "Who may open the page: `user`, a signed-in user, or `anyone`; `user` if left out"

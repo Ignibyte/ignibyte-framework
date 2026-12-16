@@ -5,7 +5,7 @@ title = { from = "labels.list" }
 
 [[regions.actions]]
 component = "Button"
-props = { asChild = true }
+props = { asChild = true, icon = "plus" }
 
 [[regions.actions.holds]]
 component = "Link"

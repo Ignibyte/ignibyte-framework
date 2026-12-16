@@ -46,6 +46,11 @@ main:
           Text inline=Flag(true) tone=Text("muted"): $9.00
       TableRow
         TableCell colSpan=Number(2)
+  EverythingPart4
+  Icon name=Text("trash")
+  Button type=Text("button") icon=Text("trash"): Delete it
+  Button type=Text("button") variant=Text("outline") size=Text("icon") icon=Text("trash") aria-label=Text("Delete it")
+  EverythingPart5
   Counter from=Number(3)
   Callout
     Text: What a component of the app's holds is rebuilt too.

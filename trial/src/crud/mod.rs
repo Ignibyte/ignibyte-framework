@@ -38,7 +38,7 @@ pub fn routes(route: &mut Router) {
 #[must_use]
 pub fn nav() -> Value {
     json!([
-        { "label": "Notes", "href": "/notes" },
-        { "label": "Tasks", "href": "/tasks" },
+        { "label": "Notes", "href": "/notes", "icon": "notebook-pen" },
+        { "label": "Tasks", "href": "/tasks", "icon": "list-checks" },
     ])
 }

@@ -128,7 +128,7 @@ fn what_a_spec_may_not_say_is_refused_by_region_and_component() -> Result<(), St
     let app = app("compose-refused")?;
     let main = "[[regions.main]]\ncomponent = \"Text\"\ntext = \"Here\"\n";
     // What follows the top of the spec, and what the refusal says.
-    let planted: [(String, &str); 20] = [
+    let planted: [(String, &str); 21] = [
         (
             format!("template = \"plain\"\n[[regions.sidebar]]\ncomponent = \"Text\"\ntext = \"x\"\n{main}"),
             "region `sidebar`: the layout `App` has no such region for a page to fill; it has `main`, `actions`",
@@ -148,6 +148,10 @@ fn what_a_spec_may_not_say_is_refused_by_region_and_component() -> Result<(), St
         (
             "template = \"plain\"\n[[regions.main]]\ncomponent = \"Heading\"\nprops = { level = 2, shade = 1 }\ntext = \"x\"\n".to_owned(),
             "region `main`, component 1 `Heading`: it takes no prop `shade`; it takes `",
+        ),
+        (
+            "template = \"plain\"\n[[regions.main]]\ncomponent = \"Button\"\nprops = { icon = \"pencl\" }\ntext = \"x\"\n".to_owned(),
+            "`pencl`",
         ),
         (
             "template = \"plain\"\n[[regions.main]]\ncomponent = \"EmptyState\"\n".to_owned(),

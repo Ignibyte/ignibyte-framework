@@ -31,7 +31,7 @@ function SignInForm() {
                                 required
                                 error={errors.password}
                             />
-                            <Button type="submit" disabled={processing}>
+                            <Button type="submit" wide disabled={processing}>
                                 Sign in
                             </Button>
                         </Stack>

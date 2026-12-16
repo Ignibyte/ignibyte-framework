@@ -61,6 +61,11 @@ goldens:
 surface:
     . bin/env.sh && bash bin/trial.sh binary && cargo run --quiet --locked -p ignibyte-recipes -- surface --root trial
 
+# Rewrite the names of the icons from the trial's `lucide-react`. Review the diff,
+# and move the version in the recipes with it.
+icons:
+    . bin/env.sh && python3 -I bin/icons.py trial/node_modules/lucide-react/dist/esm/lucide-react.mjs crates/vibe/src/icons.txt
+
 # Run the screenshot tests against their baselines.
 visual: _renderer
     . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual

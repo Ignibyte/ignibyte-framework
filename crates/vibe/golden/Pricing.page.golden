@@ -13,4 +13,4 @@ main:
         Label htmlFor=Text("mail"): Tell me when prices change
         Row gap=Text("sm") align=Text("start")
           Input id=Text("mail") placeholder=Text("you@example.com") type=Text("email")
-          Button type=Text("button"): Subscribe
+          Button type=Text("button") icon=Text("mail"): Subscribe

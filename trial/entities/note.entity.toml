@@ -2,6 +2,7 @@ name = "Note"
 table = "notes"
 about = "A note a user keeps."
 owner = "owner"
+icon = "notebook-pen"
 
 [fields]
 title = { type = "string" }

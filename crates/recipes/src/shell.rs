@@ -16,6 +16,7 @@ use crate::compose::Scope;
 use crate::compose::Target;
 use crate::engine::{self, Anchor, Mode, Planned};
 use crate::error::Error;
+use crate::icons;
 use crate::library;
 use crate::look;
 use crate::look::Look;
@@ -48,7 +49,7 @@ pub(crate) fn make(root: &Path, look: Whose, mode: Mode) -> Result<Vec<String>, 
     packages(root, &recipe)?;
     let mut files = plan(&recipe, &Look::plain(look))?;
     files.extend(pages(root, &recipe, &files, ByHand::Starter)?);
-    engine::apply(root, &files, mode)
+    engine::apply(root, &icons::with(root, files)?, mode)
 }
 
 /// What `regenerate` writes for the shell: everything `make:shell` does when

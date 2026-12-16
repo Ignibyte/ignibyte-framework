@@ -5,6 +5,7 @@ name = "Loan"
 table = "loans"
 about = "A book a user lent, and to whom."
 owner = "owner"
+icon = "handshake"
 
 [fields]
 borrower = { type = "string", max = 120 }

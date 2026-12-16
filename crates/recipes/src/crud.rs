@@ -20,6 +20,7 @@ use crate::compose::Target;
 use crate::engine::{self, Mode, Planned};
 use crate::entity::{self, Field, Spec, Type};
 use crate::error::Error;
+use crate::icons;
 use crate::library;
 use crate::module;
 use crate::page;
@@ -82,6 +83,10 @@ struct Crud {
     lower: String,
     /// The rows, inside a sentence: `notes`.
     lower_list: String,
+    /// The icon of its entry in the nav.
+    icon: Option<String>,
+    /// The group that entry stands in: the spec's, or the module's name.
+    group: Option<String>,
     /// The owner's relationship: `owner`.
     relation: String,
     /// The owner's column: `owner_id`.
@@ -209,7 +214,7 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
     plan.extend(module::current(root, &entities, &cruds)?);
     // A list of these rows now links each to its page.
     plan.extend(page::given(root, &listed, &with)?);
-    engine::apply(root, &plan, mode)
+    engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
 /// Those of `entities` that have a crud.
@@ -610,6 +615,11 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
         spec: path.to_owned(),
         name: spec.name.clone(),
         list: rules::sentence(&lower_list),
+        icon: spec.icon.clone(),
+        group: spec
+            .group
+            .clone()
+            .or_else(|| module::of(path).map(rules::sentence)),
         one: rules::sentence(&lower),
         lower,
         lower_list,

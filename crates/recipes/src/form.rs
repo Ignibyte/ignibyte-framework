@@ -56,6 +56,8 @@ impl Form {
             table: "forms".to_owned(),
             about: None,
             owner: None,
+            icon: None,
+            group: None,
             fields: self.fields.clone(),
             indexes: Vec::new(),
         }

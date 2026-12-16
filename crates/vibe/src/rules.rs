@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::slice;
 
 use crate::classes::Classes;
 use crate::classes::Ground;
@@ -76,6 +77,8 @@ pub(crate) struct Rules {
     /// The module of each component the page may hold beside what the rules
     /// put there: those the draft declares, and those of the app's it imports.
     pub(crate) components: BTreeMap<String, String>,
+    /// The icon each of the draft's names from `lucide-react` draws.
+    pub(crate) icons: BTreeMap<String, &'static str>,
     /// What cannot be rebuilt.
     pub(crate) faults: Vec<Fault>,
     /// What the page does not keep.
@@ -247,9 +250,31 @@ impl Rules {
         }
     }
 
+    /// The icon `name` of `lucide-react`, as the library draws it.
+    fn icon(&mut self, element: &Element, name: &str) -> Node {
+        let classes = self.classes(element);
+        let label = match element.value("aria-label") {
+            Some(Value::Text(text)) => Some(format!("label=\"{text}\"")),
+            Some(Value::Code(code)) => Some(format!("label={{{code}}}")),
+            Some(Value::Set) | None => None,
+        };
+        let given = match element.value("size") {
+            Some(Value::Code(pixels)) => pixels.parse::<f64>().ok().map(|pixels| pixels / 4.0),
+            _ => None,
+        };
+        self.library("icon", "Icon", Vec::new())
+            .set("name", Some(name))
+            .set("size", classes.icon(given))
+            .with(label)
+            .into()
+    }
+
     /// A component the draft has from its own file or the app's library.
     fn component(&mut self, element: &Element) -> Node {
         let tag = &element.tag;
+        if let Some(name) = self.icons.get(tag).copied() {
+            return self.icon(element, name);
+        }
         let Some(module) = self.components.get(tag).cloned() else {
             return self.refuse(
                 element,
@@ -378,7 +403,10 @@ impl Rules {
     /// A link, drawn as a button when its classes do.
     fn link(&mut self, element: &Element) -> Node {
         let classes = self.classes(element);
-        self.unread(element, &["href", "target", "rel"]);
+        let drawn = classes.is_box() && (classes.is_padded() || classes.is_wide());
+        if !drawn {
+            self.unread(element, &["href", "target", "rel"]);
+        }
         let href = match element.value("href") {
             Some(Value::Text(text)) if text.contains("://") || text.starts_with("mailto:") => {
                 return self.refuse(
@@ -393,12 +421,21 @@ impl Rules {
             }
         };
         self.import("@inertiajs/react", "Link");
-        if classes.is_box() && (classes.is_padded() || classes.is_wide()) {
-            let children = self.children(&element.children, Within::Line);
-            let link = Built::new("Link", children).line().with(Some(href));
-            let mut built = self.drawn_as_button(&classes, vec![link.into()]);
+        if drawn {
+            let (icon, children) = match self.labeled(element) {
+                Ok(labeled) => labeled,
+                Err(refused) => return refused,
+            };
+            let alone = children.is_empty();
+            let label = if alone { "aria-label" } else { "href" };
+            self.unread(element, &["href", "target", "rel", label]);
+            let link = Built::new("Link", children)
+                .line()
+                .with(Some(href))
+                .with(prop(element, "aria-label").filter(|_| alone));
+            let mut built = self.drawn_as_button(&classes, vec![link.into()], alone);
             built.props.insert(0, "asChild".to_owned());
-            return built.into();
+            return built.set("icon", icon).into();
         }
         let worded = is_line(&element.children);
         let inner = if worded { Within::Line } else { Within::Flow };
@@ -420,8 +457,47 @@ impl Rules {
             .into()
     }
 
-    /// The library's button around `children`, as `classes` draw one.
-    fn drawn_as_button(&mut self, classes: &Classes, children: Vec<Node>) -> Built {
+    /// The icon a button opens with, and what it says after it; the refusal
+    /// of one that holds more than words and icons, or that says nothing.
+    fn labeled(&mut self, element: &Element) -> Result<(Option<&'static str>, Vec<Node>), Node> {
+        let blank = |child: &&Child| matches!(child, Child::Text(text) if text.trim().is_empty());
+        let before = element.children.iter().take_while(blank).count();
+        let held = element.children.get(before..).unwrap_or_default();
+        let icon = match held.first() {
+            Some(Child::Element(first)) => self.icons.get(&first.tag).copied(),
+            _ => None,
+        };
+        let said = held.get(usize::from(icon.is_some())..).unwrap_or_default();
+        if said.iter().all(|child| blank(&child)) {
+            return if icon.is_some() && element.value("aria-label").is_some() {
+                Ok((icon, Vec::new()))
+            } else {
+                Err(self.refuse(
+                    element,
+                    "a button says what it does: in words, or as the `aria-label` of one with an icon alone",
+                ))
+            };
+        }
+        let fits = said.iter().all(|child| match child {
+            Child::Element(part) if self.icons.contains_key(&part.tag) => true,
+            child => is_line(slice::from_ref(child)),
+        });
+        if !fits {
+            return Err(self.refuse(
+                element,
+                "a button holds words and icons; put this one in a component of its own, declared in this file",
+            ));
+        }
+        let mut children = self.children(said, Within::Line);
+        if let Some(Node::Text(text)) = children.first_mut().filter(|_| icon.is_some()) {
+            *text = text.trim_start().to_owned();
+        }
+        Ok((icon, children))
+    }
+
+    /// The library's button around `children`, as `classes` draw one, or a
+    /// square one when its icon stands `alone`.
+    fn drawn_as_button(&mut self, classes: &Classes, children: Vec<Node>, alone: bool) -> Built {
         let variant = match classes.ground() {
             Ground::Full => None,
             Ground::Red => Some("destructive"),
@@ -432,25 +508,36 @@ impl Rules {
         self.library("button", "Button", children)
             .line()
             .set("variant", variant)
-            .set("size", classes.is_small().then_some("sm"))
+            .set(
+                "size",
+                match (alone, classes.is_small()) {
+                    (true, true) => Some("icon-sm"),
+                    (true, false) => Some("icon"),
+                    (false, true) => Some("sm"),
+                    (false, false) => None,
+                },
+            )
             .flag("wide", classes.is_wide())
     }
 
     /// A button.
     fn button(&mut self, element: &Element) -> Node {
         let classes = self.classes(element);
-        self.unread(element, &["type", "disabled"]);
-        if !is_line(&element.children) {
-            return self.refuse(
-                element,
-                "a button holds words; put this one in a component of its own, declared in this file",
-            );
-        }
-        let children = self.children(&element.children, Within::Line);
-        let mut built = self.drawn_as_button(&classes, children);
+        let (icon, children) = match self.labeled(element) {
+            Ok(labeled) => labeled,
+            Err(refused) => return refused,
+        };
+        let alone = children.is_empty();
+        let label = if alone { "aria-label" } else { "type" };
+        self.unread(element, &["type", "disabled", label]);
+        let mut built = self.drawn_as_button(&classes, children, alone);
         let kind = element.text("type").unwrap_or("button");
         built.props.insert(0, format!("type=\"{kind}\""));
-        built.with(prop(element, "disabled")).into()
+        built
+            .set("icon", icon)
+            .with(prop(element, "aria-label").filter(|_| alone))
+            .with(prop(element, "disabled"))
+            .into()
     }
 
     /// A table, or a part of one.

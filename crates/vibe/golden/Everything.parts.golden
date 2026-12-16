@@ -181,3 +181,32 @@ function EverythingPart3() {
 }
 
 export { EverythingPart3 };
+=== EverythingPart4: A part of the page `Everything`.
+// The `EverythingPart4` component, from the draft of the page `Everything`. This file is the app's: `ignibyte make:page` wrote it once.
+
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+
+/** A part of the page `Everything`. */
+function EverythingPart4() {
+    return (
+        <Text><Icon name="circle-check" /> Paid</Text>
+    );
+}
+
+export { EverythingPart4 };
+=== EverythingPart5: A part of the page `Everything`.
+// The `EverythingPart5` component, from the draft of the page `Everything`. This file is the app's: `ignibyte make:page` wrote it once.
+
+import { Link } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+
+/** A part of the page `Everything`. */
+function EverythingPart5() {
+    return (
+        <Button asChild variant="outline"><Link href="/plans">Next <Icon name="circle-check" /></Link></Button>
+    );
+}
+
+export { EverythingPart5 };

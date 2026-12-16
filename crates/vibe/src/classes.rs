@@ -103,6 +103,19 @@ impl Classes {
         })
     }
 
+    /// How large an icon with these classes is drawn, `given` its own length in
+    /// quarters of a `rem`: none for the library's usual.
+    pub(crate) fn icon(&self, given: Option<f64>) -> Option<&'static str> {
+        // An icon of the package's own is 24 pixels wide, which is `lg`.
+        let length = self.length(&["size-", "w-", "h-"]).or(given).unwrap_or(6.0);
+        match length {
+            ..4.5 => None,
+            4.5..5.5 => Some("md"),
+            5.5..7.0 => Some("lg"),
+            _ => Some("xl"),
+        }
+    }
+
     /// Whether what it holds stands on one line.
     pub(crate) fn is_row(&self) -> bool {
         (self.has("flex") || self.has("inline-flex"))

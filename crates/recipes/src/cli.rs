@@ -534,6 +534,8 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 table: given.one("table"),
                 owner: given.one("owner"),
                 about: given.one("about"),
+                icon: given.one("icon"),
+                group: given.one("group"),
             };
             entity::make(root, &arguments, given.one("module"), given.one("at"), mode)
         }
@@ -611,6 +613,8 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
         name: given.required("name"),
         path: given.one("path"),
         label: given.one("label"),
+        icon: given.one("icon"),
+        group: given.one("group"),
         access: given.one("access"),
         vibe: given.flag("vibe"),
         list: (name == "make:list")

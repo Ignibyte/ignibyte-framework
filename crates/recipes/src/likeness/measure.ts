@@ -26,6 +26,9 @@ type Side = {
 
 const NONE: Side = { width: 0, height: 0, words: [], parts: [], ink: [] };
 
+/** The width a draft is drawn at. */
+const WIDTH = 1280;
+
 /** The address both sides are opened at, which no name server knows. */
 const ORIGIN = 'http://likeness.invalid';
 
@@ -40,7 +43,7 @@ const browser = await chromium.launch();
 
 try {
     const context = await browser.newContext({
-        viewport: { width: 1280, height: 900 },
+        viewport: { width: WIDTH, height: 900 },
         reducedMotion: 'reduce',
         colorScheme: 'light',
         locale: 'en-US',
@@ -87,6 +90,7 @@ try {
             if ((await page.locator(`${root} h1`).count()) === 0) {
                 return { ...NONE, failed: 'it draws no title' };
             }
+            await widened(page, root);
             return await measured(page, root, path.join(here, `${name}.${side}.png`));
         } finally {
             await page.close();
@@ -94,6 +98,19 @@ try {
     }
 } finally {
     await browser.close();
+}
+
+/**
+ * Widens the window by what the layout has beside `root`, a sidebar say, so
+ * the page has the width its draft was drawn at.
+ */
+async function widened(page: Page, root: string): Promise<void> {
+    const room = await page
+        .locator(root)
+        .evaluate((element) => element.parentElement?.clientWidth ?? document.documentElement.clientWidth);
+    if (room > 0 && room < WIDTH) {
+        await page.setViewportSize({ width: WIDTH + WIDTH - room, height: 900 });
+    }
 }
 
 /** Measures the content of `root` on `page`, and writes the picture `file`. */
@@ -210,7 +227,9 @@ function read(root: string) {
         }
     }
 
-    const all = [...words, ...parts].map(({ at }) => at);
+    // A heading is as wide as what it stands in, however little it says: its
+    // words are content, and the rest of its box is nothing drawn.
+    const all = [...words, ...parts.filter(({ kind }) => kind !== 'heading')].map(({ at }) => at);
     const content = all.reduce(both);
     const inside = (at: Box): Box => ({
         left: at.left - content.left,

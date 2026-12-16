@@ -222,8 +222,8 @@ directory, or on `--root <dir>`.
   which `make:shell` replaces.
 - The look (`crates/recipes/src/look.rs`): `look.toml` says `base` or `own`
   (`--look` on `new` and `make:shell`). The shell's outputs with `look = true` in
-  its `recipe.toml` are generated in the first, with `look.toml`'s colors, radius
-  and font, and seams in the second. `ignibyte look own` hands them over, and there
+  its `recipe.toml` are generated in the first, with `look.toml`'s colors (`[colors]`,
+  `[dark]`), radius, font and `[logo]`, and seams in the second. `ignibyte look own` hands them over, and there
   is no way back by command. A new library component gets `look = true`. No command
   writes over a look file with no `@generated` line.
 - `ignibyte make:crud <Entity>` writes the entity's crud for its owner.
@@ -473,8 +473,20 @@ documents the fields, and `build.rs` embeds them.
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.
 - The nav has three props: `nav`, the app's cruds' lists, `modules`, the
-  modules', and `pages`, the app's own pages for a signed-in user. The
-  layout renders one after the other. A page for anyone has no link.
+  modules', and `pages`, the app's own pages for a signed-in user. A link has
+  the `icon` and the `group` of its spec; `sidebar-nav.tsx` draws those with no
+  group first, then each group under its heading, a module's under the module's
+  name. A page for anyone has no link. The account and the sign-out are in the
+  header's user menu, not in the nav (`signOut` in `account.ts`).
+- An icon is a name of lucide's (`crates/vibe/src/icons.txt`, written by `just
+  icons` from the trial's `lucide-react`, for a moved pin). `icons.ts` is
+  generated from what the app's specs and components name, so one no one names
+  is not bundled. A prop typed `IconName` takes one, in a spec and in a draft.
+- The theme is a class, `dark`, set by `resources/views/theme.html` before the
+  body, so a page never flashes; a wire in `app.html` includes it. A library
+  component needs its `dark:` classes or the look's colors: the audit draws
+  every kind light and dark. A menu is not modal, for axe; a drawer is.
+- A `Button` is as wide as what it says. `wide` fills what it stands in.
 - A page's title is `title` in its spec, or its `label`, which is also the nav
   link's text.
 

@@ -9,6 +9,7 @@ mod crud;
 mod dry_run;
 mod golden;
 mod guard;
+mod icon;
 mod list;
 mod look;
 mod module;

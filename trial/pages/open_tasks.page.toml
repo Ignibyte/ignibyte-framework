@@ -1,6 +1,8 @@
 name = "OpenTasks"
 path = "/open-tasks"
 label = "Open tasks"
+icon = "list-todo"
+group = "Insight"
 access = "user"
 template = "list"
 

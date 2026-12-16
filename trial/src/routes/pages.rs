@@ -26,7 +26,7 @@ pub fn routes(route: &mut Router) {
 #[must_use]
 pub fn nav() -> Value {
     json!([
-        { "label": "Open tasks", "href": "/open-tasks" },
-        { "label": "Reports", "href": "/reports" },
+        { "label": "Open tasks", "href": "/open-tasks", "icon": "list-todo", "group": "Insight" },
+        { "label": "Reports", "href": "/reports", "icon": "chart-column", "group": "Insight" },
     ])
 }

@@ -40,7 +40,7 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 pub fn nav() -> Value {
     json!([
 {% for page in signed %}
-        { "label": "{{ page.label }}", "href": "{{ page.path }}" },
+        { "label": "{{ page.label }}", "href": "{{ page.path }}"{% if page.icon %}, "icon": "{{ page.icon }}"{% endif %}{% if page.group %}, "group": "{{ page.group }}"{% endif %} },
 {% endfor %}
     ])
 }

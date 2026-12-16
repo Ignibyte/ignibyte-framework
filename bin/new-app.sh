@@ -410,7 +410,7 @@ refused service "$planted" "elsewhere $planted:5: a \`service\` in a file no rec
 # stands on.
 echo "=== the look is the app's ==="
 "$ignibyte" look own | tail -1
-for file in resources/js/components/ui/button.tsx resources/css/ignibyte.css; do
+for file in resources/js/components/ui/button.tsx resources/js/components/ui/logo.tsx resources/css/ignibyte.css; do
     if grep -q '@generated' "$file"; then
         echo "new-app: $file is still Ignibyte's" >&2
         exit 1

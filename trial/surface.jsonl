@@ -116,7 +116,15 @@
 {"kind":"notification","name":"TaskDigest","about":"What a user has left to do.","path":"src/notifications/task_digest.rs"}
 {"kind":"middleware","name":"ServerTiming","about":"Says how long the app took to answer.","path":"src/http/middleware/server_timing.rs"}
 {"kind":"layout","name":"AppLayout","about":"the layout every page stands in: it sets the document's title and the heading, and renders the regions; a page gives `title`, `children` (the `main` region) and may give `actions`. Its presence says the app has the shell","path":"resources/js/layouts/app-layout.tsx"}
-{"kind":"component","name":"Button","about":"shadcn's button","path":"resources/js/components/ui/button.tsx"}
+{"kind":"component","name":"Icon","about":"an icon by its name in lucide's set, as `circle-user`","path":"resources/js/components/ui/icon.tsx"}
+{"kind":"component","name":"DropdownMenu","about":"shadcn's dropdown menu: entries and choices under a button","path":"resources/js/components/ui/dropdown-menu.tsx"}
+{"kind":"component","name":"Sheet","about":"shadcn's sheet: what opens over the page from its left or its right","path":"resources/js/components/ui/sheet.tsx"}
+{"kind":"component","name":"Logo","about":"the app's logo, from `look.toml`, or its name","path":"resources/js/components/ui/logo.tsx"}
+{"kind":"component","name":"SidebarNav","about":"the app's links in their groups, the open page's marked","path":"resources/js/components/ui/sidebar-nav.tsx"}
+{"kind":"component","name":"NavDrawer","about":"the app's links on a narrow screen: a button that opens them over the page","path":"resources/js/components/ui/nav-drawer.tsx"}
+{"kind":"component","name":"UserMenu","about":"the signed-in user's menu: the account and signing out; a guest's link to sign in","path":"resources/js/components/ui/user-menu.tsx"}
+{"kind":"component","name":"ThemeMenu","about":"light, dark or as the visitor's system is","path":"resources/js/components/ui/theme-menu.tsx"}
+{"kind":"component","name":"Button","about":"shadcn's button, with an icon by its name","path":"resources/js/components/ui/button.tsx"}
 {"kind":"component","name":"Input","about":"shadcn's input","path":"resources/js/components/ui/input.tsx"}
 {"kind":"component","name":"Label","about":"shadcn's label","path":"resources/js/components/ui/label.tsx"}
 {"kind":"component","name":"Card","about":"shadcn's card","path":"resources/js/components/ui/card.tsx"}

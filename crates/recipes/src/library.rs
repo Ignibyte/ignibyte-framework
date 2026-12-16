@@ -325,6 +325,7 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
             Takes {
                 props: [("href".to_owned(), true)].into(),
                 open: true,
+                ..Takes::default()
             },
         ),
     );

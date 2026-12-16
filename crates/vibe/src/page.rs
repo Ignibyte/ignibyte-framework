@@ -6,7 +6,9 @@ use crate::classes::Classes;
 use crate::draft::Child;
 use crate::draft::Draft;
 use crate::draft::Element;
+use crate::draft::Import;
 use crate::fault::Fault;
+use crate::icons;
 use crate::lift;
 use crate::node::Node;
 use crate::read;
@@ -15,7 +17,7 @@ use crate::rules::Within;
 use crate::rules::titled;
 
 /// The names the page's own file gives to other things.
-const TAKEN: [&str; 36] = [
+const TAKEN: [&str; 37] = [
     "Alert",
     "AlertDescription",
     "AlertTitle",
@@ -32,6 +34,7 @@ const TAKEN: [&str; 36] = [
     "FieldFrame",
     "Grid",
     "Heading",
+    "Icon",
     "Input",
     "Label",
     "Link",
@@ -55,7 +58,13 @@ const TAKEN: [&str; 36] = [
 ];
 
 /// What a page may import beside what the rules put in it.
-const ALLOWED: [&str; 3] = ["@/components/ui/", "@/components/app/", "@/types/"];
+const ALLOWED: [&str; 4] = ["@/components/ui/", "@/components/app/", "@/types/", ICONS];
+
+/// The package a draft's icons are from, which every app has.
+const ICONS: &str = "lucide-react";
+
+/// What of that package is no icon, and a component may use: its types.
+const ICON_TYPES: [&str; 2] = ["LucideIcon", "LucideProps"];
 
 /// A component lifted out of a draft.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -157,6 +166,9 @@ pub fn rebuild(source: &str, name: &str) -> Result<Rebuilt, Vec<Fault>> {
         }
     }
     for import in &draft.imports {
+        if import.module == ICONS {
+            drawn(&mut rules, import);
+        }
         if import.plain && import.module.starts_with("@/components/") {
             for name in &import.names {
                 rules.components.insert(name.clone(), import.module.clone());
@@ -520,6 +532,25 @@ fn top(rules: &mut Rules, root: &Element, children: &[Child]) -> (Top, Vec<Child
     }
     top.actions = rules.children(&beside, Within::Flow);
     (top, rest)
+}
+
+/// Has `rules` draw each icon of `import`, and refuses one the set has not.
+fn drawn(rules: &mut Rules, import: &Import) {
+    if !import.plain {
+        let says = format!("import each icon from `{ICONS}` by its own name, with no `as`");
+        rules.faults.push(Fault::new(import.line, says));
+        return;
+    }
+    for name in &import.names {
+        if let Some(icon) = icons::drawn(name) {
+            rules.icons.insert(name.clone(), icon);
+        } else if !ICON_TYPES.contains(&name.as_str()) {
+            let says = format!(
+                "`{name}` is no icon of `{ICONS}`; https://lucide.dev/icons shows them all"
+            );
+            rules.faults.push(Fault::new(import.line, says));
+        }
+    }
 }
 
 /// Whether `element` only holds others.

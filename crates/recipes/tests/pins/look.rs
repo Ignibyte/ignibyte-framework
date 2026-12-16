@@ -10,6 +10,9 @@ use crate::support;
 /// The stylesheet of the look.
 const STYLESHEET: &str = "resources/css/ignibyte.css";
 
+/// The component that draws the logo.
+const LOGO: &str = "resources/js/components/ui/logo.tsx";
+
 /// One component of it.
 const BUTTON: &str = "resources/js/components/ui/button.tsx";
 
@@ -71,6 +74,59 @@ fn what_look_toml_sets_is_in_the_stylesheet_and_nowhere_else() -> Result<(), Str
 }
 
 #[test]
+fn a_dark_color_is_the_dark_pages_alone() -> Result<(), String> {
+    let app = base("look-dark")?;
+    look(
+        &app,
+        "look = \"base\"\n[colors]\nprimary = \"#0060ae\"\n[dark]\nprimary = \"#66b0ee\"\n",
+    )?;
+    support::done(&app, &["regenerate"])?;
+    let text = fs::read_to_string(app.join(STYLESHEET)).map_err(|error| error.to_string())?;
+    let (light, dark) = text
+        .split_once("\n.dark {\n")
+        .ok_or_else(|| format!("the stylesheet has no `.dark` block:\n{text}"))?;
+    for (block, want) in [(light, "#0060ae"), (dark, "#66b0ee")] {
+        let line = format!("    --primary: {want};\n");
+        if block.matches(&line).count() != 1 || text.matches(&line).count() != 1 {
+            return Err(format!("`{want}` is not once in its own block:\n{text}"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_logo_is_drawn_and_stands_for_the_dark_one_it_lacks() -> Result<(), String> {
+    let app = base("look-logo")?;
+    let public = app.join("public");
+    fs::create_dir_all(&public).map_err(|error| format!("public: {error}"))?;
+    for name in ["logo.svg", "logo-dark.svg"] {
+        fs::write(
+            public.join(name),
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n",
+        )
+        .map_err(|error| format!("{name}: {error}"))?;
+    }
+    for (given, drawn) in [
+        (
+            "light = \"/logo.svg\"",
+            "const LOGO = {\n    light: '/logo.svg',\n    dark: '/logo.svg',\n};\n",
+        ),
+        (
+            "light = \"/logo.svg\"\ndark = \"/logo-dark.svg\"",
+            "const LOGO = {\n    light: '/logo.svg',\n    dark: '/logo-dark.svg',\n};\n",
+        ),
+    ] {
+        look(&app, &format!("look = \"base\"\n[logo]\n{given}\n"))?;
+        support::done(&app, &["regenerate"])?;
+        let text = fs::read_to_string(app.join(LOGO)).map_err(|error| error.to_string())?;
+        if !text.contains(drawn) {
+            return Err(format!("the logo does not hold `{drawn}`:\n{text}"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn look_toml_is_refused_by_its_key() -> Result<(), String> {
     let app = base("look-refused")?;
     // Each line of a `look.toml`, and what the refusal says.
@@ -109,7 +165,31 @@ fn look_toml_is_refused_by_its_key() -> Result<(), String> {
         ),
         (
             "look = \"own\"\n[colors]\nprimary = \"#000\"",
-            "`look = \"own\"` sets no `radius`, `font` or `colors`",
+            "`look = \"own\"` sets no `radius`, `font`, `colors`, `dark` or `logo`",
+        ),
+        (
+            "look = \"base\"\n[dark]\nprimry = \"#000\"",
+            "`dark.primry` is no color of the look; they are background,",
+        ),
+        (
+            "look = \"base\"\n[dark]\nprimary = \"red\"",
+            "`dark.primary` is `red`",
+        ),
+        (
+            "look = \"base\"\n[logo]\nlight = \"/gone.svg\"",
+            "`logo.light` is `/gone.svg`, and there is no `public/gone.svg`",
+        ),
+        (
+            "look = \"base\"\n[logo]\nlight = \"https://example.com/logo.svg\"",
+            "a logo is a file of `public/` by its address",
+        ),
+        (
+            "look = \"base\"\n[logo]\nlight = \"/../logo.svg\"",
+            "`logo.light` is `/../logo.svg`, and a logo is",
+        ),
+        (
+            "look = \"base\"\n[logo]\ndark = \"/gone.svg\"",
+            "`logo.dark` is set and `logo.light` is not",
         ),
     ];
     for (text, says) in planted {

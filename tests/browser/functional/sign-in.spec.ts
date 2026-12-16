@@ -5,7 +5,7 @@
  * out.
  */
 
-import { createUser, runCreate, signIn, submitSignIn, type User } from '../account';
+import { createUser, runCreate, signIn, signOut, submitSignIn, type User } from '../account';
 import { checkRegions, expect, test } from '../guard';
 
 let ada: User;
@@ -44,13 +44,14 @@ test('a signed-in user sees their name in the header, and signs out', async ({ p
   const header = page.locator('[data-region="header"]');
   await expect(header).toContainText('Ada');
   await expect(page.locator('[data-region="main"]')).toContainText(ada.email);
-  await expect(page.locator('[data-region="nav"]').getByRole('link', { name: 'Account' })).toBeVisible();
+  await header.getByRole('button', { name: 'Ada' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account');
+  await page.keyboard.press('Escape');
   // A signed-in user has no use for the sign-in page.
   await page.goto('/sign-in');
   await expect(page).toHaveURL(/\/account$/);
   await checkRegions(page);
-  await header.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await signOut(page, ada.name);
   await page.goto('/account');
   await expect(page).toHaveURL(/\/sign-in$/);
 });
@@ -80,8 +81,7 @@ test('after signing out, Back shows nothing of the user', async ({ page }) => {
   // What the browser keeps for Back is not the page's text.
   const kept = await page.evaluate(() => Object.prototype.toString.call((history.state as { page: unknown }).page));
   expect(kept, 'the page the browser keeps').toBe('[object ArrayBuffer]');
-  await page.locator('[data-region="header"]').getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await signOut(page, ada.name);
   await page.goBack();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();

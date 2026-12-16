@@ -1,5 +1,5 @@
-55: `italic` is not kept
-58: `code` is drawn as the words around it are
-58: `em` is drawn as the words around it are
-147: `hr` is not kept: the library parts things by their distance
-149: `className` on `Callout` is not kept: a component draws itself
+56: `italic` is not kept
+59: `code` is drawn as the words around it are
+59: `em` is drawn as the words around it are
+161: `hr` is not kept: the library parts things by their distance
+163: `className` on `Callout` is not kept: a component draws itself

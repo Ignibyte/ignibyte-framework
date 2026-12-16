@@ -373,3 +373,15 @@ pub(crate) fn stems(dir: &Path, suffix: &str) -> Result<Vec<String>, Error> {
     out.sort();
     Ok(out)
 }
+
+/// The names of the folders in `dir`, in order; none when there is no such
+/// folder.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the folder cannot be read.
+pub(crate) fn folders(dir: &Path) -> Result<Vec<String>, Error> {
+    let mut out = stems(dir, "")?;
+    out.retain(|name| dir.join(name).is_dir());
+    Ok(out)
+}

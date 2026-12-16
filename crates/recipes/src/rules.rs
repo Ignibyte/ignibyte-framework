@@ -274,3 +274,9 @@ pub(crate) fn literal(text: &str) -> String {
     out.push(mark);
     out
 }
+
+/// Whether `text` may be a nav link's.
+pub(crate) fn is_label(text: &str) -> bool {
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == ' ' || c == '-';
+    !text.trim().is_empty() && text.chars().all(plain)
+}

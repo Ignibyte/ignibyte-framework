@@ -51,6 +51,18 @@ form = "option"
 value_name = "TEXT"
 
 [[argument]]
+id = "icon"
+form = "option"
+help = "The icon of its list's entry in the nav, by its name in lucide's set: `circle-user`"
+value_name = "ICON"
+
+[[argument]]
+id = "group"
+form = "option"
+help = "The group of the nav that entry stands in; none, or its module's name, if left out"
+value_name = "TEXT"
+
+[[argument]]
 id = "module"
 help = "The module whose entity it is, by its folder in `modules/`; the app if left out"
 form = "option"

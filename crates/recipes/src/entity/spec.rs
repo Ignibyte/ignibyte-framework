@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 
 use serde::Deserialize;
 
+use crate::page;
 use crate::rules;
 
 /// The columns every entity has, which no field may be named.
@@ -36,6 +37,10 @@ pub(crate) struct Spec {
     pub(crate) about: Option<String>,
     /// The field naming the user each row belongs to, a required reference.
     pub(crate) owner: Option<String>,
+    /// The icon of its list's entry in the nav.
+    pub(crate) icon: Option<String>,
+    /// The group of the nav that entry stands in.
+    pub(crate) group: Option<String>,
     /// The fields, in the spec's order.
     #[serde(deserialize_with = "fields")]
     pub(crate) fields: Vec<(String, Field)>,
@@ -306,6 +311,10 @@ impl Spec {
         {
             out.push("`about` is more than one line".to_owned());
         }
+        out.extend(page::nav_problems(
+            self.icon.as_deref(),
+            self.group.as_deref(),
+        ));
         if self.fields.is_empty() {
             out.push("it has no field".to_owned());
         }
@@ -469,6 +478,11 @@ impl Spec {
         if let Some(owner) = &self.owner {
             out.push_str(&format!("owner = {}\n", quote(owner)));
         }
+        for (key, value) in [("icon", &self.icon), ("group", &self.group)] {
+            if let Some(value) = value {
+                out.push_str(&format!("{key} = {}\n", quote(value)));
+            }
+        }
         out.push_str("\n[fields]\n");
         out.push_str(&fields_text(&self.fields));
         for index in &self.indexes {
@@ -519,6 +533,8 @@ impl Spec {
             ),
             about: arguments.about.map(str::to_owned),
             owner: arguments.owner.map(str::to_owned),
+            icon: arguments.icon.map(str::to_owned),
+            group: arguments.group.map(str::to_owned),
             fields,
             indexes: arguments
                 .indexes
@@ -555,6 +571,10 @@ pub(crate) struct Arguments<'given> {
     pub(crate) owner: Option<&'given str>,
     /// `--about`.
     pub(crate) about: Option<&'given str>,
+    /// `--icon`.
+    pub(crate) icon: Option<&'given str>,
+    /// `--group`.
+    pub(crate) group: Option<&'given str>,
 }
 
 /// The fields the `--field` `lines` describe, and one line for each that is

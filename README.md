@@ -90,8 +90,35 @@ line that is behind, and the gate's `surface` lane runs it on the trial.
 
 ### The look: ours, or the app's
 
-`ignibyte new shop` has the base look. `look.toml` sets its colors, its radius and
-its font, and `ignibyte regenerate` writes them into the stylesheet.
+`ignibyte new shop` has the base look: a sidebar with the nav in groups, which on a
+phone is a drawer; a header with the page's title, the theme and the user's menu;
+and a footer. A visitor picks light, dark or the system's, and the choice is kept.
+
+`look.toml` sets the look's colors (`[colors]`, and `[dark]` for a dark page), its
+radius, its font and the logo, and `ignibyte regenerate` writes them:
+
+```toml
+look = "base"
+radius = "0.5rem"
+
+[colors]
+primary = "#0060ae"
+
+[dark]
+primary = "#66b0ee"
+
+[logo]                           # files of public/, by their address
+light = "/logo.svg"
+dark = "/logo-dark.svg"          # the light one when left out
+```
+
+An icon is named as [lucide](https://lucide.dev/icons) names it: `icon = "truck"`
+in an entity's spec or a page's, for its nav link, and in the `props` of a `Button`
+or an `Icon`. `group = "Sales"` beside it puts the link under that heading; a
+module's links have the module's name. Both are also options, `--icon` and
+`--group`, of `make:entity`, `make:page`, `make:list` and `make:form`. The app's
+bundle has the icons it names and no other, and a name lucide has not is refused
+with the nearest ones it has. An icon a draft takes from `lucide-react` is kept.
 
 `ignibyte new shop --look own` starts from the same files, as the app's: the
 components, the layout and the stylesheet are yours to change, and

@@ -17,10 +17,10 @@ test('a guest who asks for a page for users is sent to sign in', async ({ page }
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test('a signed-in user reaches the page from the nav, after the cruds and before the account', async ({ page }) => {
+test('a signed-in user reaches the page from the nav, after the cruds', async ({ page }) => {
   await signIn(page, ada);
   const nav = page.locator('[data-region="nav"]');
-  await expect(nav.getByRole('link')).toHaveText(['Home', 'Notes', 'Tasks', 'Books', 'Loans', 'Open tasks', 'Reports', 'Account']);
+  await expect(nav.getByRole('link')).toHaveText(['Home', 'Notes', 'Tasks', 'Open tasks', 'Reports', 'Books', 'Loans']);
   await nav.getByRole('link', { name: 'Reports' }).click();
   await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();

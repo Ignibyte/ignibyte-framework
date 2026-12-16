@@ -1,3 +1,5 @@
+import { Mail } from 'lucide-react';
+
 const plans = [
     { name: 'Starter', price: 0, blurb: 'For one person trying it out.', features: ['1 project', '100 tasks', 'Email help'] },
     { name: 'Team', price: 12, blurb: 'For a small team that ships.', features: ['Unlimited projects', 'Unlimited tasks', 'Chat help'], popular: true },
@@ -53,7 +55,10 @@ export default function Pricing() {
                     <label htmlFor="mail" className="block text-sm font-medium">Tell me when prices change</label>
                     <div className="mt-2 flex gap-2">
                         <input id="mail" type="email" placeholder="you@example.com" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
-                        <button className="rounded-md bg-slate-900 px-4 py-2 text-sm text-white">Subscribe</button>
+                        <button className="flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm text-white">
+                            <Mail size={16} />
+                            Subscribe
+                        </button>
                     </div>
                 </div>
             </div>

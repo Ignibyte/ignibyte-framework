@@ -9,7 +9,7 @@ command = "ignibyte make:shell"
 about = "Make the app shell: sign-in, the shared user, the layout with its regions and the library's first components"
 golden = "crates/recipes/recipes/shell/golden"
 pin = "crates/recipes/tests/pins/shell.rs::the_shell_recipe_matches_its_golden"
-packages = ["class-variance-authority", "cn", "radix-ui"]
+packages = ["class-variance-authority", "cn", "lucide-react", "radix-ui"]
 
 [[argument]]
 id = "look"
@@ -22,7 +22,7 @@ id = "look"
 path = "look.toml"
 template = "look.toml"
 kind = "seam"
-note = "whose the app's look is, and the colors, the radius and the font of a base one"
+note = "whose the app's look is, and the colors, the radius, the font and the logo of a base one"
 
 [[output]]
 id = "layout"
@@ -56,12 +56,104 @@ after = "@import 'tailwindcss';"
 note = "the app's stylesheet imports the theme"
 
 [[output]]
+id = "icons"
+path = "resources/js/components/ui/icons.ts"
+kind = "generated"
+note = "each icon the app's specs and its React files name, imported from lucide-react, and `IconName`, their names; nothing else of the set is in the bundle"
+
+[[output]]
+id = "icon"
+path = "resources/js/components/ui/icon.tsx"
+template = "icon.tsx"
+kind = "generated"
+look = true
+note = "an icon by its name in lucide's set, as `circle-user`"
+
+[[output]]
+id = "nonce"
+path = "resources/js/components/ui/nonce.ts"
+template = "nonce.ts"
+kind = "generated"
+note = "gives the request's nonce to the stylesheet a drawer adds, so the policy allows it"
+
+[[output]]
+id = "dropdown-menu"
+path = "resources/js/components/ui/dropdown-menu.tsx"
+template = "dropdown-menu.tsx"
+kind = "generated"
+look = true
+note = "shadcn's dropdown menu: entries and choices under a button"
+
+[[output]]
+id = "sheet"
+path = "resources/js/components/ui/sheet.tsx"
+template = "sheet.tsx"
+kind = "generated"
+look = true
+note = "shadcn's sheet: what opens over the page from its left or its right"
+
+[[output]]
+id = "logo"
+path = "resources/js/components/ui/logo.tsx"
+template = "logo.tsx"
+kind = "generated"
+look = true
+note = "the app's logo, from `look.toml`, or its name"
+
+[[output]]
+id = "sidebar-nav"
+path = "resources/js/components/ui/sidebar-nav.tsx"
+template = "sidebar-nav.tsx"
+kind = "generated"
+look = true
+note = "the app's links in their groups, the open page's marked"
+
+[[output]]
+id = "nav-drawer"
+path = "resources/js/components/ui/nav-drawer.tsx"
+template = "nav-drawer.tsx"
+kind = "generated"
+look = true
+note = "the app's links on a narrow screen: a button that opens them over the page"
+
+[[output]]
+id = "user-menu"
+path = "resources/js/components/ui/user-menu.tsx"
+template = "user-menu.tsx"
+kind = "generated"
+look = true
+note = "the signed-in user's menu: the account and signing out; a guest's link to sign in"
+
+[[output]]
+id = "theme-menu"
+path = "resources/js/components/ui/theme-menu.tsx"
+template = "theme-menu.tsx"
+kind = "generated"
+look = true
+note = "light, dark or as the visitor's system is"
+
+[[output]]
+id = "theme-script"
+path = "resources/views/theme.html"
+template = "theme.html"
+kind = "generated"
+note = "gives the document the mode the visitor picked, or their system's, before anything is drawn"
+
+[[output]]
+id = "theme-script-wire"
+path = "resources/views/app.html"
+kind = "wire"
+text = '        {% include "theme" %}'
+after = '<meta name="viewport"'
+note = "the app's document has the theme before its scripts"
+
+[[output]]
 id = "button"
 path = "resources/js/components/ui/button.tsx"
 template = "button.tsx"
 kind = "generated"
 look = true
-note = "shadcn's button"
+note = "shadcn's button, with an icon by its name"
 
 [[output]]
 id = "input"

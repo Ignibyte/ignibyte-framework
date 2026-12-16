@@ -3,6 +3,7 @@
 //! spec is held to the code it will be drawn with.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Declaration;
@@ -26,6 +27,8 @@ pub struct Takes {
     /// Whether it takes others as well: those of an element, or of a type
     /// its file does not spell out.
     pub open: bool,
+    /// Those of its props that are an icon's name.
+    pub icons: BTreeSet<String>,
 }
 
 impl Takes {
@@ -33,6 +36,7 @@ impl Takes {
     fn join(&mut self, other: Self) {
         self.props.extend(other.props);
         self.open |= other.open;
+        self.icons.extend(other.icons);
     }
 }
 
@@ -160,6 +164,12 @@ impl Types<'_, '_> {
     }
 }
 
+/// Whether `ty` is the type `icons.ts` gives an icon's name.
+fn is_icon_name(ty: &TSType<'_>) -> bool {
+    matches!(ty, TSType::TSTypeReference(named)
+        if matches!(&named.type_name, TSTypeName::IdentifierReference(name) if name.name == "IconName"))
+}
+
 /// The props `signatures` name.
 fn members(signatures: &[TSSignature<'_>]) -> Takes {
     let mut out = Takes::default();
@@ -172,6 +182,13 @@ fn members(signatures: &[TSSignature<'_>]) -> Takes {
                     continue;
                 };
                 let name = name.name.to_string();
+                if property
+                    .type_annotation
+                    .as_ref()
+                    .is_some_and(|ty| is_icon_name(&ty.type_annotation))
+                {
+                    out.icons.insert(name.clone());
+                }
                 out.props.insert(name, !property.optional);
             }
             _ => out.open = true,

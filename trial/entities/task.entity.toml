@@ -2,6 +2,7 @@ name = "Task"
 table = "tasks"
 about = "A task a user tracks."
 owner = "owner"
+icon = "list-checks"
 
 [fields]
 title = { type = "string", max = 120 }

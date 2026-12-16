@@ -87,7 +87,15 @@
 
 ## Components
 
-- `Button`: shadcn's button; in `resources/js/components/ui/button.tsx`
+- `Icon`: an icon by its name in lucide's set, as `circle-user`; in `resources/js/components/ui/icon.tsx`
+- `DropdownMenu`: shadcn's dropdown menu: entries and choices under a button; in `resources/js/components/ui/dropdown-menu.tsx`
+- `Sheet`: shadcn's sheet: what opens over the page from its left or its right; in `resources/js/components/ui/sheet.tsx`
+- `Logo`: the app's logo, from `look.toml`, or its name; in `resources/js/components/ui/logo.tsx`
+- `SidebarNav`: the app's links in their groups, the open page's marked; in `resources/js/components/ui/sidebar-nav.tsx`
+- `NavDrawer`: the app's links on a narrow screen: a button that opens them over the page; in `resources/js/components/ui/nav-drawer.tsx`
+- `UserMenu`: the signed-in user's menu: the account and signing out; a guest's link to sign in; in `resources/js/components/ui/user-menu.tsx`
+- `ThemeMenu`: light, dark or as the visitor's system is; in `resources/js/components/ui/theme-menu.tsx`
+- `Button`: shadcn's button, with an icon by its name; in `resources/js/components/ui/button.tsx`
 - `Input`: shadcn's input; in `resources/js/components/ui/input.tsx`
 - `Label`: shadcn's label; in `resources/js/components/ui/label.tsx`
 - `Card`: shadcn's card; in `resources/js/components/ui/card.tsx`

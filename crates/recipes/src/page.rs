@@ -29,6 +29,7 @@ use crate::crud::{self, Listed};
 use crate::engine::{self, Mode, Planned};
 use crate::error::Error;
 use crate::form::Form;
+use crate::icons;
 use crate::library;
 use crate::list::List;
 use crate::record::{self, Record};
@@ -58,6 +59,10 @@ struct Spec {
     path: String,
     /// The text of the page's link in the nav.
     label: String,
+    /// The icon of that link.
+    icon: Option<String>,
+    /// The group of the nav it stands in.
+    group: Option<String>,
     /// Who may open the page.
     access: Access,
     /// What kind of page it is; a page without one is refused.
@@ -103,6 +108,10 @@ pub(crate) struct Arguments<'given> {
     pub(crate) path: Option<&'given str>,
     /// `--label`.
     pub(crate) label: Option<&'given str>,
+    /// `--icon`.
+    pub(crate) icon: Option<&'given str>,
+    /// `--group`.
+    pub(crate) group: Option<&'given str>,
     /// `--access`.
     pub(crate) access: Option<&'given str>,
     /// `--vibe`: whether the page is made from its draft.
@@ -124,6 +133,10 @@ pub(crate) struct Page {
     path: String,
     /// The title and the nav link's text.
     label: String,
+    /// The nav link's icon.
+    icon: Option<String>,
+    /// The nav link's group.
+    group: Option<String>,
     /// The spec's path in the app.
     spec: String,
     /// Whether it is for a signed-in user.
@@ -176,6 +189,8 @@ impl Spec {
             label: arguments
                 .label
                 .map_or_else(|| rules::sentence(&words), str::to_owned),
+            icon: arguments.icon.map(str::to_owned),
+            group: arguments.group.map(str::to_owned),
             access,
             template: Some(match (&arguments.list, &arguments.form) {
                 (Some(_), _) => Template::List,
@@ -367,10 +382,12 @@ impl Spec {
     /// The spec's text, as its command writes it.
     fn text(&self) -> String {
         format!(
-            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\naccess = \"{}\"\n{}{}{}{}{}{}{}{}{}",
+            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\n{}{}access = \"{}\"\n{}{}{}{}{}{}{}{}{}",
             self.name,
             self.path,
             self.label,
+            line("icon", self.icon.clone().map(Value::String).as_ref()),
+            line("group", self.group.clone().map(Value::String).as_ref()),
             match self.access {
                 Access::User => "user",
                 Access::Anyone => "anyone",
@@ -430,12 +447,13 @@ impl Record for Spec {
                 self.path
             ));
         }
-        if !is_label(&self.label) {
+        if !rules::is_label(&self.label) {
             out.push(format!(
                 "the label `{}` is not one: letters, digits, spaces and `-`",
                 self.label
             ));
         }
+        out.extend(nav_problems(self.icon.as_deref(), self.group.as_deref()));
         if self.template.is_none() {
             out.push(
                 "it names no `template`, so nothing composes its page; give it `list`, `detail`, \
@@ -451,6 +469,22 @@ impl Record for Spec {
         }
         out
     }
+}
+
+/// Why an entry of the nav cannot have `icon` or stand in `group`, one line
+/// each.
+pub(crate) fn nav_problems(icon: Option<&str>, group: Option<&str>) -> Vec<String> {
+    let mut out = Vec::new();
+    out.extend(
+        icon.and_then(icons::refused)
+            .map(|line| format!("`icon`: {line}")),
+    );
+    if let Some(group) = group.filter(|group| !rules::is_label(group)) {
+        out.push(format!(
+            "the group `{group}` is not one: letters, digits, spaces and `-`"
+        ));
+    }
+    out
 }
 
 /// A component of a draft, as a page's spec has it.
@@ -493,12 +527,6 @@ fn table(name: &str, held: &Table) -> String {
     format!("\n[{name}]\n{lines}")
 }
 
-/// Whether `text` may be a nav link's.
-fn is_label(text: &str) -> bool {
-    let plain = |c: char| c.is_ascii_alphanumeric() || c == ' ' || c == '-';
-    !text.trim().is_empty() && text.chars().all(plain)
-}
-
 /// Each page that was made from a draft and is held to it, by its name, with
 /// the draft's SHA-256.
 ///
@@ -539,7 +567,7 @@ pub(crate) fn make(
     let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
     absent(root, &spec, &["spec", "handler", "page"])?;
     let plan = joined(root, spec, &library::shelf(root, &[])?, all)?;
-    engine::apply(root, &plan, mode)
+    engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
 /// `ignibyte make:page --vibe`: the page `arguments` describe, made from its
@@ -580,7 +608,7 @@ fn made_again(
     } else {
         let label = arguments
             .label
-            .or(Some(rebuilt.title.as_str()).filter(|title| is_label(title)));
+            .or(Some(rebuilt.title.as_str()).filter(|title| rules::is_label(title)));
         let spec = Spec::from_arguments(&Arguments {
             label,
             list: None,
@@ -598,6 +626,7 @@ fn made_again(
         joined(root, spec, &library, all)?
     };
     plan.extend(parts);
+    let plan = icons::with(root, plan)?;
     let mut written = Vec::new();
     let mut kept = Vec::new();
     for planned in &plan {
@@ -832,6 +861,8 @@ fn plan(
             file: spec.file(),
             path: spec.path.clone(),
             label: spec.label.clone(),
+            icon: spec.icon.clone(),
+            group: spec.group.clone(),
             spec: at.clone(),
             signed: spec.access == Access::User,
             form: spec.form.is_some(),

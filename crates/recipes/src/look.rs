@@ -24,8 +24,17 @@ use crate::shell;
 /// The look's spec, in the app.
 pub(crate) const SPEC: &str = "look.toml";
 
-/// The shell's output that is the spec, and the one that is the stylesheet.
-const OUTPUTS: (&str, &str) = ("look", "theme");
+/// The shell's outputs that are the spec, the stylesheet and the logo.
+const OUTPUTS: (&str, &str, &str) = ("look", "theme", "logo");
+
+/// The line of the stylesheet that opens what a dark page has instead.
+const DARK: &str = ".dark {";
+
+/// The lines of the logo's component that say which files it draws.
+const LOGO: (&str, &str) = ("    light: '',", "    dark: '',");
+
+/// The folder a path of the app's own files starts in.
+const PUBLIC: &str = "public";
 
 /// The template of the spec of an app with its own look.
 const OWN: &str = "look-own.toml";
@@ -75,6 +84,73 @@ pub(crate) struct Look {
     /// The colors that are not the base's, by their names in the stylesheet.
     #[serde(default)]
     colors: BTreeMap<String, String>,
+    /// Those of a dark page.
+    #[serde(default)]
+    dark: BTreeMap<String, String>,
+    /// The logo; the app's name stands for one it has not.
+    #[serde(default)]
+    logo: Logo,
+}
+
+/// The logo, by the address of each file: `/logo.svg` is `public/logo.svg`.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Logo {
+    /// The one on a light page, and on a dark one that has none of its own.
+    light: Option<String>,
+    /// The one on a dark page.
+    dark: Option<String>,
+}
+
+impl Logo {
+    /// What is refused of it in the app at `root`, one line each.
+    fn problems(&self, root: &Path) -> Vec<String> {
+        let mut out = Vec::new();
+        for (key, given) in [("light", &self.light), ("dark", &self.dark)] {
+            let Some(address) = given else { continue };
+            if !is_picture(address) {
+                out.push(format!(
+                    "`logo.{key}` is `{address}`, and a logo is a file of `{PUBLIC}/` by its \
+                     address, as `/logo.svg`: an `svg`, `png`, `webp` or `avif`, its name of \
+                     letters, digits, `-`, `_` and `.`"
+                ));
+            } else if !root.join(format!("{PUBLIC}{address}")).is_file() {
+                out.push(format!(
+                    "`logo.{key}` is `{address}`, and there is no `{PUBLIC}{address}`"
+                ));
+            }
+        }
+        if self.light.is_none() && self.dark.is_some() {
+            out.push(
+                "`logo.dark` is set and `logo.light` is not; a light page needs one".to_owned(),
+            );
+        }
+        out
+    }
+
+    /// Whether nothing of it is set.
+    const fn is_unset(&self) -> bool {
+        self.light.is_none() && self.dark.is_none()
+    }
+
+    /// The logo's component `text`, drawing these files.
+    fn drawn(&self, text: &str) -> String {
+        let Some(light) = &self.light else {
+            return text.to_owned();
+        };
+        let dark = self.dark.as_ref().unwrap_or(light);
+        text.lines()
+            .map(|line| {
+                if line == LOGO.0 {
+                    format!("    light: '{light}',\n")
+                } else if line == LOGO.1 {
+                    format!("    dark: '{dark}',\n")
+                } else {
+                    format!("{line}\n")
+                }
+            })
+            .collect()
+    }
 }
 
 impl Look {
@@ -85,6 +161,8 @@ impl Look {
             radius: None,
             font: None,
             colors: BTreeMap::new(),
+            dark: BTreeMap::new(),
+            logo: Logo::default(),
         }
     }
 
@@ -100,7 +178,8 @@ impl Look {
         };
         let look: Self = toml::from_str(&text)
             .map_err(|error| Error::Specs(vec![format!("{SPEC}: {}", error.message())]))?;
-        let problems = look.problems(stylesheet(recipe)?);
+        let mut problems = look.problems(stylesheet(recipe)?);
+        problems.extend(look.logo.problems(root));
         if problems.is_empty() {
             Ok(Some(look))
         } else {
@@ -117,11 +196,16 @@ impl Look {
     /// each.
     fn problems(&self, stylesheet: &str) -> Vec<String> {
         let mut out = Vec::new();
-        let sets = self.radius.is_some() || self.font.is_some() || !self.colors.is_empty();
+        let sets = self.radius.is_some()
+            || self.font.is_some()
+            || !self.colors.is_empty()
+            || !self.dark.is_empty()
+            || !self.logo.is_unset();
         if self.whose == Whose::Own && sets {
             out.push(
-                "`look = \"own\"` sets no `radius`, `font` or `colors`: the stylesheet is the \
-                 app's, so set them in `resources/css/ignibyte.css`"
+                "`look = \"own\"` sets no `radius`, `font`, `colors`, `dark` or `logo`: the files \
+                 are the app's, so set them in `resources/css/ignibyte.css` and \
+                 `resources/js/components/ui/logo.tsx`"
                     .to_owned(),
             );
         }
@@ -138,18 +222,20 @@ impl Look {
             ));
         }
         let known: Vec<&str> = colors(stylesheet).collect();
-        for (name, value) in &self.colors {
-            if !known.contains(&name.as_str()) {
-                out.push(format!(
-                    "`colors.{name}` is no color of the look; they are {}",
-                    known.join(", ")
-                ));
-            }
-            if !is_color(value) {
-                out.push(format!(
-                    "`colors.{name}` is `{value}`, and a color is `#rrggbb` or one of `oklch(…)`, \
-                     `oklab(…)`, `hsl(…)` and `rgb(…)`"
-                ));
+        for (table, set) in [("colors", &self.colors), ("dark", &self.dark)] {
+            for (name, value) in set {
+                if !known.contains(&name.as_str()) {
+                    out.push(format!(
+                        "`{table}.{name}` is no color of the look; they are {}",
+                        known.join(", ")
+                    ));
+                }
+                if !is_color(value) {
+                    out.push(format!(
+                        "`{table}.{name}` is `{value}`, and a color is `#rrggbb` or one of \
+                         `oklch(…)`, `oklab(…)`, `hsl(…)` and `rgb(…)`"
+                    ));
+                }
             }
         }
         out
@@ -158,10 +244,14 @@ impl Look {
     /// The base's stylesheet `text` with what the look sets.
     fn dress(&self, text: &str) -> String {
         let mut out = String::with_capacity(text.len());
+        let mut colors = &self.colors;
         for line in text.lines() {
+            if line == DARK {
+                colors = &self.dark;
+            }
             let set = variable(line).and_then(|name| match name {
                 "radius" => self.radius.as_ref().map(|value| (name, value)),
-                _ => self.colors.get(name).map(|value| (name, value)),
+                _ => colors.get(name).map(|value| (name, value)),
             });
             match set {
                 Some((name, value)) => out.push_str(&format!("    --{name}: {value};")),
@@ -196,6 +286,7 @@ impl Look {
                 })?
                 .to_owned(),
             (Whose::Base, _) if id == OUTPUTS.1 => self.dress(&planned.text),
+            (Whose::Base, _) if id == OUTPUTS.2 => self.logo.drawn(&planned.text),
             (Whose::Own, _) if recipe.output(id)?.look => {
                 return Ok(Planned {
                     kind: Kind::Seam,
@@ -339,8 +430,25 @@ fn variable(line: &str) -> Option<&str> {
 fn colors(stylesheet: &str) -> impl Iterator<Item = &str> {
     stylesheet
         .lines()
+        .take_while(|line| *line != DARK)
         .filter_map(variable)
         .filter(|name| *name != "radius")
+}
+
+/// Whether `text` is the address of a picture among the app's own files.
+fn is_picture(text: &str) -> bool {
+    let plain = |part: &str| {
+        !part.is_empty()
+            && !part.starts_with('.')
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    let kind = text.rsplit_once('.').map(|(_, kind)| kind);
+    matches!(kind, Some("svg" | "png" | "webp" | "avif"))
+        && text
+            .strip_prefix('/')
+            .is_some_and(|path| path.split('/').all(plain))
 }
 
 /// Whether `text` is one CSS color, written out.

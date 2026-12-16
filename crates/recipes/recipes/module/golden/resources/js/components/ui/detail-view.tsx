@@ -46,7 +46,7 @@ interface ActionsProps {
 function DetailActions({ edit, destroy }: ActionsProps) {
     return (
         <div data-slot="detail-actions" className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" icon="pencil">
                 <Link href={edit}>Edit</Link>
             </Button>
             <Form action={destroy} method="delete" className="flex items-center gap-2">
@@ -57,7 +57,7 @@ function DetailActions({ edit, destroy }: ActionsProps) {
                                 {errors.id}
                             </p>
                         ) : null}
-                        <Button type="submit" variant="destructive" size="sm" disabled={processing}>
+                        <Button type="submit" variant="destructive" size="sm" icon="trash" disabled={processing}>
                             Delete
                         </Button>
                     </>

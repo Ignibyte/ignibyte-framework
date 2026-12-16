@@ -2,7 +2,7 @@
 9: `nav`: the layout has the nav; a page holds what stands under it
 12: a page has one `h1`, its title, and it stands first
 13: `img`: the library has none; put it in a component of its own, declared in this file
-14: a button holds words; put this one in a component of its own, declared in this file
+14: a button holds words and icons; put this one in a component of its own, declared in this file
 19: `br`: write two paragraphs
 22: a link out of the app; put it in a component of its own, declared in this file
 23: a link says where it goes: `href`

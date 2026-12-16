@@ -18,6 +18,7 @@ mod entity;
 mod error;
 mod find;
 mod form;
+mod icons;
 mod library;
 mod likeness;
 mod list;

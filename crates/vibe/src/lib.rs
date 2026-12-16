@@ -16,6 +16,7 @@
 mod classes;
 mod draft;
 mod fault;
+mod icons;
 mod library;
 mod lift;
 pub mod likeness;
@@ -25,6 +26,10 @@ mod read;
 mod rules;
 
 pub use self::fault::Fault;
+pub use self::icons::icon_component;
+pub use self::icons::icons;
+pub use self::icons::is_icon;
+pub use self::icons::near;
 pub use self::library::Takes;
 pub use self::library::library;
 pub use self::page::Given;

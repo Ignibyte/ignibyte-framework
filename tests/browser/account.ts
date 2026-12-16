@@ -54,3 +54,10 @@ export async function signIn(page: Page, user: User): Promise<void> {
   await submitSignIn(page, user.email, user.password);
   await expect(page).toHaveURL(/\/account$/);
 }
+
+/** Signs the user named `name` out, from the menu in the header. */
+export async function signOut(page: Page, name: string): Promise<void> {
+  await page.locator('[data-region="header"]').getByRole('button', { name }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+}

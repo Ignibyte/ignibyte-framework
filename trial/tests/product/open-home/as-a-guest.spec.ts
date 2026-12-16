@@ -24,7 +24,7 @@ scenario('open-home/as-a-guest', {
         "the page has the app's name and a link to sign in",
         async ({ page }) => {
             const header = page.locator('[data-region="header"]');
-            await expect(header).toContainText('Ignibyte Trial');
+            await expect(page.getByRole('link', { name: 'Ignibyte Trial' })).toBeVisible();
             await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible();
         },
     ],

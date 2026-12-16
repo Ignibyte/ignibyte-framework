@@ -35,6 +35,11 @@ fn a_component_that_makes_what_the_library_has_is_refused() -> Result<(), String
 }
 
 #[test]
+fn an_icon_lucide_has_not_is_refused_by_line() -> Result<(), String> {
+    refused("icon")
+}
+
+#[test]
 fn a_page_without_its_title_is_refused() -> Result<(), String> {
     refused("untitled")
 }

@@ -17,6 +17,7 @@ use crate::entity::diff::Drops;
 use crate::entity::emit::{self, Tables};
 use crate::entity::spec::{Arguments, Spec};
 use crate::error::Error;
+use crate::icons;
 use crate::library;
 use crate::module;
 use crate::page;
@@ -120,7 +121,7 @@ pub(crate) fn make(
     plan.extend(modules(root, &entities)?);
     // A page may have a path the new entity's crud would want.
     page::current(root, &listed(&entities))?;
-    engine::apply(root, &plan, mode)
+    engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
 /// Refuses an entity whose name or files the app has: its model and its
@@ -260,7 +261,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);
     plan.extend(modules(root, entities)?);
-    Ok(plan)
+    icons::with(root, plan)
 }
 
 /// What the `module` recipe keeps current, given what `entities` its
