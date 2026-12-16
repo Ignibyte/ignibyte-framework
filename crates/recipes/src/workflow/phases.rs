@@ -1,6 +1,8 @@
 //! What each phase passes on. The engine runs every check here itself: no
 //! command takes a result from its caller.
 
+use std::collections::BTreeSet;
+use std::fs;
 use std::path::Path;
 
 use rustal_wf::Area;
@@ -11,6 +13,7 @@ use rustal_wf::Run;
 use crate::audit;
 use crate::check;
 use crate::check::Scope;
+use crate::engine;
 use crate::engine::Mode;
 use crate::entity;
 use crate::entity::Drops;
@@ -110,14 +113,62 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
     }
     // A plan that is opened again has code beside it.
     if !run.planned() {
-        reasons.extend(
-            git::changed(root, run.base())?
-                .iter()
-                .filter(|path| matches!(Area::of(path), Area::App | Area::Ruler))
-                .map(|path| format!("{path} is changed, and the plan has not passed")),
-        );
+        let built: Vec<String> = git::changed(root, run.base())?
+            .into_iter()
+            .filter(|path| matches!(Area::of(path), Area::App | Area::Ruler))
+            .collect();
+        let current = regenerated(root, run.base(), &built)?;
+        for path in &built {
+            if !current.contains(path) {
+                reasons.push(format!("{path} is changed, and the plan has not passed"));
+            } else if Area::of(path) == Area::Ruler && !specs::measures(root, run.name(), path)? {
+                reasons.push(format!(
+                    "{path} measures the change, and this `ignibyte` writes it anew; name it in \
+                     the spec's `rulers`"
+                ));
+            }
+        }
     }
     Ok(vec!["check:generated".to_owned()])
+}
+
+/// Those of `paths` that are what this `ignibyte` writes in the app as the
+/// commit `base` has it. An app an older one made is brought up to date so:
+/// nothing of the change is in them, since `base` holds none of it.
+///
+/// # Errors
+///
+/// What git and the files return. An app that cannot be regenerated at `base`
+/// has none.
+fn regenerated(root: &Path, base: &str, paths: &[String]) -> Result<BTreeSet<String>, Error> {
+    if paths.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let folder = git::folder(root)?.join(format!("ignibyte-base-{}", std::process::id()));
+    let outcome = git::copy(root, base, &["."], &folder)
+        .and_then(|()| same_once_regenerated(root, &folder, paths));
+    let _ = fs::remove_dir_all(&folder);
+    outcome
+}
+
+/// Those of `paths` that are in the app at `root` as `ignibyte regenerate`
+/// leaves them in `folder`, a copy of it.
+fn same_once_regenerated(
+    root: &Path,
+    folder: &Path,
+    paths: &[String],
+) -> Result<BTreeSet<String>, Error> {
+    let mut out = BTreeSet::new();
+    if entity::regenerate(folder, Drops::Refused, None, Mode::Write).is_err() {
+        return Ok(out);
+    }
+    for path in paths {
+        let wanted = engine::read(&folder.join(path))?;
+        if wanted.is_some() && engine::read(&root.join(path))? == wanted {
+            out.insert(path.clone());
+        }
+    }
+    Ok(out)
 }
 
 /// Code, first: each ruler that changed is one the spec names.

@@ -364,7 +364,8 @@ directory, or on `--root <dir>`.
 - `ignibyte wf start <name>`, `pass [--because]`, `status`, `note`, `reopen
   plan|code --because`, `abandon --because` work one change as a run, named as
   its spec. `pass` runs the phase's own checks: plan, a current open spec and
-  nothing built; code, every check but the scenarios and the audit; test,
+  nothing built, but for what `regenerate` writes on the run's base, which a newer
+  `ignibyte` leaves behind; code, every check but the scenarios and the audit; test,
   those two, on the tree code passed on; document, a change to `docs/` or `README.md`, or
   why none; complete, the spec done and code's checks again. Each step is a
   line of `runs/<name>.run.jsonl`, chained by hash.

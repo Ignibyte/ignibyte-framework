@@ -22,7 +22,7 @@ id = "look"
 path = "look.toml"
 template = "look.toml"
 kind = "seam"
-note = "whose the app's look is, the mode a page has before its visitor picks one, and the colors, the radius, the font and the logo of a base one"
+note = "whose the app's look is (`look`), how a page is drawn until its visitor picks (`theme`: `system`, `dark` or `light`), and a base look's colors, dark colors, radius, font and logo"
 
 [[output]]
 id = "layout"

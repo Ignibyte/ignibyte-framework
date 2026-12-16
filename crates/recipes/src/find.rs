@@ -7,6 +7,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::catalog;
+use crate::catalog::Kind;
 use crate::error::Error;
 use crate::surface;
 use crate::wiki;
@@ -50,7 +51,8 @@ const KINDS: [&str; 16] = [
 ];
 
 /// The lines for everything that has each word of `asked`, in any case:
-/// the app's things, then the recipes. `kind` keeps one kind alone.
+/// the app's things, then the recipes, with the files each gives the app to
+/// edit that have them. `kind` keeps one kind alone.
 ///
 /// # Errors
 ///
@@ -83,8 +85,16 @@ pub(crate) fn run(root: &Path, asked: &str, kind: Option<&str>) -> Result<Vec<St
     }
     for recipe in catalog::recipes()? {
         let said = format!("{} {} {}", recipe.command, recipe.capability, recipe.about);
-        if wanted(RECIPE) && has(&said) {
+        let seams: Vec<String> = recipe
+            .outputs
+            .iter()
+            .filter(|output| output.kind == Kind::Seam)
+            .map(|output| format!("  {}: {}", output.path, output.note))
+            .filter(|line| has(line))
+            .collect();
+        if wanted(RECIPE) && (has(&said) || !seams.is_empty()) {
             out.push(format!("{RECIPE} `{}`: {}", recipe.command, recipe.about));
+            out.extend(seams);
         }
     }
     if out.is_empty() {

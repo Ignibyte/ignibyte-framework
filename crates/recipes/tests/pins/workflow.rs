@@ -173,6 +173,65 @@ fn a_plan_is_held_until_it_is_told_and_nothing_is_built() -> Result<(), String> 
     }
 }
 
+#[test]
+fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), String> {
+    const SCRIPT: &str = "resources/views/theme.html";
+    const LINT: &str = "resources/js/lint/pages.ts";
+    let app = support::scratch("wf-newer", &support::seed())?;
+    support::done(&app, &["make:shell"])?;
+    for command in product::MODEL {
+        support::done(&app, command)?;
+    }
+    let read =
+        |path: &str| fs::read_to_string(app.join(path)).map_err(|error| format!("{path}: {error}"));
+    let put = |path: &str, text: &str| {
+        fs::write(app.join(path), text).map_err(|error| format!("{path}: {error}"))
+    };
+    // As an older `ignibyte` wrote them: a file of the app's, and one that measures it.
+    put(
+        SCRIPT,
+        &read(SCRIPT)?.replace("dataset.theme", "dataset.mode"),
+    )?;
+    put(LINT, &format!("{}// older\n", read(LINT)?))?;
+    git(&app, &["init", "--quiet", "--initial-branch", "main"])?;
+    git(&app, &["add", "--all"])?;
+    git(&app, &["commit", "--quiet", "--message", "as it was"])?;
+    support::done(&app, &["wf", "start", NAME])?;
+    spec(&app)?;
+    held(
+        &app,
+        &["wf", "pass"],
+        "stale resources/views/theme.html (recipe `shell`)",
+    )?;
+    support::done(&app, &["regenerate"])?;
+    held(
+        &app,
+        &["wf", "pass"],
+        "resources/js/lint/pages.ts measures the change, and this `ignibyte` writes it anew",
+    )?;
+    // Named in the spec, it passes; what is built early does not, beside it.
+    let path = format!("specs/{NAME}.spec.toml");
+    put(&path, &format!("{}rulers = [\"{LINT}\"]\n", read(&path)?))?;
+    let home = "pages/shell/welcome.page.toml";
+    let kept = read(home)?;
+    put(
+        home,
+        &kept.replace("title = \"Welcome\"", "title = \"Early\""),
+    )?;
+    support::done(&app, &["regenerate"])?;
+    for early in [home, "resources/js/pages/Welcome.tsx"] {
+        held(
+            &app,
+            &["wf", "pass"],
+            &format!("{early} is changed, and the plan has not passed"),
+        )?;
+    }
+    put(home, &kept)?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["wf", "pass"])?;
+    says(&app, "at `code`")
+}
+
 /// A record of `events`, each the JSON of its own fields, hashed and chained
 /// as the engine does it, whatever they say.
 pub(crate) fn forged(events: &[&str]) -> String {

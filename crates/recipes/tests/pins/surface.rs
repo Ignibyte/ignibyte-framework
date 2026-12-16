@@ -73,7 +73,7 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
         &["`surface.jsonl` is missing; `ignibyte surface` writes it"],
     )?;
     support::done(&app, &["surface", "--bin", &binary()])?;
-    let cases: [(&[&str], &[&str]); 5] = [
+    let cases: [(&[&str], &[&str]); 6] = [
         (
             &["find", "what LEFT"],
             &[
@@ -90,6 +90,11 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
         (
             &["find", "queued job", "--kind", "recipe"],
             &["recipe `ignibyte make:job <Name>`: Make a queued job"],
+        ),
+        // A setting is found in the file a recipe gives the app to edit.
+        (
+            &["find", "theme dark"],
+            &["recipe `ignibyte make:shell`: ", "  look.toml: "],
         ),
     ];
     for (command, wants) in cases {
