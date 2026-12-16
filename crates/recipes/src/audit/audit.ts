@@ -109,6 +109,8 @@ try {
             const at = visit.path.replace(/\{[^}]*\}/, id);
             for (const theme of ['light', 'dark'] as const) {
                 const page = await (visit.signed_in ? await as(visit.role) : guest).newPage();
+                // Picked, as a visitor picks it: an app may begin in one mode whatever the system's is.
+                await page.addInitScript((mode) => localStorage.setItem('theme', mode), theme);
                 await page.emulateMedia({ colorScheme: theme });
                 visits.push({ page: visit.page, path: at, theme, ...(await seen(page, at)) });
                 await page.close();

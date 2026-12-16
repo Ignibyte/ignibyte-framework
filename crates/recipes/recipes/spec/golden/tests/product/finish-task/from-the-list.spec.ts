@@ -1,5 +1,7 @@
 // The scenario `from-the-list` of `product/capabilities/finish-task.toml`. This file is the app's: it was
 // written once. Write what each step does in place of `unwritten`; the names are the model's.
+// A step is `async ({ page }) => { … }`, with Playwright's `page`. `../app` signs users in and runs commands, and
+// `../guard` expects an error's answer.
 
 import { scenario, unwritten } from '../scenario';
 

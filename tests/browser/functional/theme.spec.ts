@@ -63,4 +63,7 @@ test('light is kept under a dark system, and the system is followed as it change
   await expect.poll(() => ground(page)).toBeLessThan(0.2);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect.poll(() => ground(page)).toBeGreaterThan(0.9);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Theme' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'System' }), 'the system, picked, is kept').toBeChecked();
 });

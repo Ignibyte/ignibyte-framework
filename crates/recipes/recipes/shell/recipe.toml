@@ -22,7 +22,7 @@ id = "look"
 path = "look.toml"
 template = "look.toml"
 kind = "seam"
-note = "whose the app's look is, and the colors, the radius, the font and the logo of a base one"
+note = "whose the app's look is, the mode a page has before its visitor picks one, and the colors, the radius, the font and the logo of a base one"
 
 [[output]]
 id = "layout"
@@ -137,7 +137,7 @@ id = "theme-script"
 path = "resources/views/theme.html"
 template = "theme.html"
 kind = "generated"
-note = "gives the document the mode the visitor picked, or their system's, before anything is drawn"
+note = "gives the document the mode the visitor picked, or the one `look.toml` says is first, before anything is drawn"
 
 [[output]]
 id = "theme-script-wire"

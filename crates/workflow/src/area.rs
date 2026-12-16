@@ -36,6 +36,11 @@ const PROMISE: &str = "specs/";
 /// The folder and the file a reader reads.
 const PROSE: (&str, &str) = ("docs/", "README.md");
 
+/// The file that says what `ignibyte` lacks or has wrong. It is found at any
+/// moment, so it is prose; it tells a reader of the app nothing, so it is no
+/// document of a run's.
+pub const GAPS: &str = "GAPS.md";
+
 /// The folder of the drafts.
 const DRAFT: &str = "vibe/";
 
@@ -83,7 +88,7 @@ impl Area {
             Self::Ruler
         } else if within(&[RECORD]) {
             Self::Record
-        } else if path == PROSE.1 || within(&[PROSE.0]) {
+        } else if path == PROSE.1 || path == GAPS || within(&[PROSE.0]) {
             Self::Prose
         } else if within(&[DRAFT]) {
             Self::Draft

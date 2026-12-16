@@ -4,3 +4,7 @@
 # stand on them: keep each component, its props and the layout's regions, and
 # `ignibyte check` says what is missing.
 look = "own"
+
+# How a page is drawn until its visitor picks: `system`, as their system is,
+# `dark` or `light`.
+# theme = "dark"

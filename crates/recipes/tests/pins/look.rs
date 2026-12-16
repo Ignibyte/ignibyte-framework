@@ -74,6 +74,28 @@ fn what_look_toml_sets_is_in_the_stylesheet_and_nowhere_else() -> Result<(), Str
 }
 
 #[test]
+fn the_first_mode_is_the_apps_to_say() -> Result<(), String> {
+    const SCRIPT: &str = "resources/views/theme.html";
+    let app = base("look-theme")?;
+    let read =
+        |path: &str| fs::read_to_string(app.join(path)).map_err(|error| format!("{path}: {error}"));
+    let plain = read(SCRIPT)?;
+    look(&app, "look = \"base\"\ntheme = \"dark\"\n")?;
+    support::done(&app, &["regenerate"])?;
+    let dark = read(SCRIPT)?;
+    if dark != plain.replace("const first = 'system';", "const first = 'dark';") || dark == plain {
+        return Err(format!("the page is not dark at first:\n{dark}"));
+    }
+    // Handing the look over changes nothing a visitor sees.
+    support::done(&app, &["look", "own"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    if read(SCRIPT)? != dark || !read("look.toml")?.ends_with("\ntheme = \"dark\"\n") {
+        return Err("an app's own look lost the mode it began in".to_owned());
+    }
+    Ok(())
+}
+
+#[test]
 fn a_dark_color_is_the_dark_pages_alone() -> Result<(), String> {
     let app = base("look-dark")?;
     look(
@@ -133,6 +155,10 @@ fn look_toml_is_refused_by_its_key() -> Result<(), String> {
     let planted = [
         ("look = \"mine\"", "look.toml: unknown variant `mine`"),
         ("look = \"base\"\nshade = \"red\"", "unknown field `shade`"),
+        (
+            "look = \"base\"\ntheme = \"dim\"",
+            "unknown variant `dim`, expected one of `system`, `dark`, `light`",
+        ),
         ("look = \"base\"\nradius = \"2\"", "`radius` is `2`"),
         // `calc(0 - 4px)` is no length, and every corner would be the browser's.
         ("look = \"base\"\nradius = \"0\"", "`radius` is `0`"),

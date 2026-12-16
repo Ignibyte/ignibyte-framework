@@ -224,7 +224,9 @@ directory, or on `--root <dir>`.
   (`--look` on `new` and `make:shell`). The shell's outputs with `look = true` in
   its `recipe.toml` are generated in the first, with `look.toml`'s colors (`[colors]`,
   `[dark]`), radius, font and `[logo]`, and seams in the second. `ignibyte look own` hands them over, and there
-  is no way back by command. A new library component gets `look = true`. No command
+  is no way back by command. `theme` (`system`, `dark`, `light`) is the mode before a
+  visitor picks, in either look: `theme.html` alone has it, and puts the mode in force on
+  the document (`data-theme`), where the menu reads it. A new library component gets `look = true`. No command
   writes over a look file with no `@generated` line.
 - `ignibyte make:role <name> --about <text>` writes a role, `roles/<name>.role.toml`
   (a seam). `src/roles/` is generated from them all: `Role`, the middleware `only`
@@ -374,6 +376,8 @@ directory, or on `--root <dir>`.
   phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).
   A **ruler** is a file that measures the app: a run changes one only when its
   spec names it (`make:spec --ruler <path>`), which the code phase checks too.
+  `GAPS.md`, where an agent says what `ignibyte` lacks, may be written at any time, and is no
+  document of a run's.
   Codex ignores the hooks of a project its user has not trusted.
 - `ignibyte wf wall [<commit>] [--since <commit>]` holds commits to the
   records they carry, from git alone and never from the working tree. Its

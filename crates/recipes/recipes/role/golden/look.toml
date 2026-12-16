@@ -3,6 +3,10 @@
 # written into them. `ignibyte look own` makes all of it the app's to change.
 look = "base"
 
+# How a page is drawn until its visitor picks: `system`, as their system is,
+# `dark` or `light`.
+# theme = "dark"
+
 # How round a corner is: a number with `rem`, `em` or `px`.
 # radius = "0.625rem"
 

@@ -95,10 +95,12 @@ phone is a drawer; a header with the page's title, the theme and the user's menu
 and a footer. A visitor picks light, dark or the system's, and the choice is kept.
 
 `look.toml` sets the look's colors (`[colors]`, and `[dark]` for a dark page), its
-radius, its font and the logo, and `ignibyte regenerate` writes them:
+radius, its font, the logo, and how a page is drawn until its visitor picks
+(`theme`: `system`, `dark` or `light`). `ignibyte regenerate` writes them:
 
 ```toml
 look = "base"
+theme = "dark"
 radius = "0.5rem"
 
 [colors]

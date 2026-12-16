@@ -102,6 +102,9 @@ cd "$home/shop"
 sed -i.bak -e 's/^source = { \(.*\) }$/source = { \1, optional = true }/' \
     -e 's/^title = .*$/&\nviews = { type = "bigint", default = 5000000000 }/' entities/news.entity.toml
 rm entities/news.entity.toml.bak
+# Dark until a visitor picks, which the scenario `from-home` reads under a light system.
+sed -i.bak 's/^# theme = "dark"$/theme = "dark"/' look.toml
+rm look.toml.bak
 "$ignibyte" regenerate --at 2026_01_01_000300
 # A role, rows that are everybody's to read and its to write, and a page for it alone.
 "$ignibyte" make:role clerk --about "Stands at the till." --at 2026_01_01_000400
@@ -211,7 +214,8 @@ for pair in send-invoice:invoices set-reminder:reminders take-payment:payments r
         "await signIn(page, createUser('Ada'$role));" "await page.goto('/$table');" \
         "await expect(page.locator('[data-slot=\"empty-state\"]')).toContainText('yet.');"
 done
-prove run-shop from-home "await page.goto('/');" "await signIn(page, createUser('Ada'));" \
+prove run-shop from-home "await page.goto('/');
+await expect(page.locator('html')).toHaveClass(/dark/);" "await signIn(page, createUser('Ada'));" \
     "await expect(page.locator('[data-region=\"main\"]')).toContainText('Ada');"
 npx --no-install vp check --fix >/dev/null
 "$ignibyte" make:rule own-rows --says "A clerk sees their own rows." \
@@ -335,7 +339,10 @@ held "a change after code passed" "the app is not as code passed on it"
 "$ignibyte" wf reopen code --because "a comment came after it"
 "$ignibyte" wf pass
 "$ignibyte" wf pass
+# A gap may be told at any phase, and is no document.
+echo "The till has no drawer." >GAPS.md
 held "no document" "write what a reader needs"
+rm GAPS.md
 printf '\nReturns are told on their own page.\n' >> README.md
 "$ignibyte" wf pass
 "$ignibyte" wf pass

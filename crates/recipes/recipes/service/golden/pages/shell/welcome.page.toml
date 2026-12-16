@@ -3,6 +3,8 @@
 template = "plain"
 title = "Welcome"
 
+# What the page is sent. `src/http/handlers/welcome.rs` sends it, a file of the
+# app's: change the two together.
 [given]
 laravelVersion = "string"
 

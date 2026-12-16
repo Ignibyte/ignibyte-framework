@@ -249,6 +249,8 @@ const fn asks(phase: Phase) -> &'static str {
         Phase::Document => {
             "a change to `docs/` or `README.md`, or `--because <why>` when no reader needs one"
         }
-        Phase::Complete => "the spec set done, and every check of code once more",
+        Phase::Complete => {
+            "every check of code once more; `ignibyte wf pass` itself sets the spec done"
+        }
     }
 }

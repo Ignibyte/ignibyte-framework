@@ -23,7 +23,7 @@ value_name = "TEXT"
 [[argument]]
 id = "actor"
 form = "option"
-help = "Who does it: `user` (if left out), `anyone` or `system`"
+help = "Who does it: `user` (if left out), `anyone`, `system` or a role"
 value_name = "ACTOR"
 
 [[argument]]
@@ -41,7 +41,7 @@ value_name = "NAME"
 [[argument]]
 id = "scenario"
 form = "option"
-help = "The primary scenario's id; the capability's name if left out"
+help = "The primary scenario's id; the capability's name if left out. For a refusal or an edge, add a `[[scenario]]` to the capability's file, then run `ignibyte regenerate`"
 value_name = "ID"
 
 [[argument]]

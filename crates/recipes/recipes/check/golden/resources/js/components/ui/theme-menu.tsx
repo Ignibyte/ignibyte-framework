@@ -10,23 +10,19 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Icon } from '@/components/ui/icon';
 
-/** Where the choice is kept, and the event that says it changed: `resources/views/theme.html` reads both. */
+/** Where the choice is kept, and the event that says it changed: `resources/views/theme.html` reads both, and says on the document which mode it draws. */
 const THEME = 'theme';
 
-/** Keeps `choice`, or forgets it for the system's, and has the page drawn in it. */
+/** Keeps `choice`, and has the page drawn in it. */
 function choose(choice: string): void {
-    if (choice === 'system') {
-        localStorage.removeItem(THEME);
-    } else {
-        localStorage.setItem(THEME, choice);
-    }
+    localStorage.setItem(THEME, choice);
     window.dispatchEvent(new Event(THEME));
 }
 
-/** The choices, drawn only while the menu is open, so the kept one is read then. */
+/** The choices, drawn only while the menu is open, so the one in force is read then. */
 function Choices() {
     return (
-        <DropdownMenuRadioGroup value={localStorage.getItem(THEME) ?? 'system'} onValueChange={choose}>
+        <DropdownMenuRadioGroup value={document.documentElement.dataset.theme} onValueChange={choose}>
             <DropdownMenuRadioItem value="light">
                 <Icon name="sun" />
                 Light

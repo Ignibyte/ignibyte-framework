@@ -27,6 +27,12 @@ pub(crate) const SPEC: &str = "look.toml";
 /// The shell's outputs that are the spec, the stylesheet and the logo.
 const OUTPUTS: (&str, &str, &str) = ("look", "theme", "logo");
 
+/// The shell's output that draws a page in its mode.
+const SCRIPT: &str = "theme-script";
+
+/// The line of it that says the mode before a visitor picks one.
+const FIRST: &str = "        const first = 'system';";
+
 /// The line of the stylesheet that opens what a dark page has instead.
 const DARK: &str = ".dark {";
 
@@ -70,6 +76,35 @@ impl Whose {
     }
 }
 
+/// How a page is drawn until its visitor picks.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Theme {
+    /// As the visitor's system is.
+    #[default]
+    System,
+    /// Dark.
+    Dark,
+    /// Light.
+    Light,
+}
+
+impl Theme {
+    /// Its name, in `look.toml` and in the browser.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Dark => "dark",
+            Self::Light => "light",
+        }
+    }
+
+    /// The page's script `text`, with this as the first mode.
+    fn begun(self, text: &str) -> String {
+        text.replacen(FIRST, &FIRST.replace("system", self.name()), 1)
+    }
+}
+
 /// `look.toml`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -77,6 +112,9 @@ pub(crate) struct Look {
     /// Whose it is.
     #[serde(rename = "look")]
     whose: Whose,
+    /// How a page is drawn until its visitor picks, in either look.
+    #[serde(default)]
+    theme: Theme,
     /// How round a corner is.
     radius: Option<String>,
     /// The font's family, and those to use in its place.
@@ -158,6 +196,7 @@ impl Look {
     pub(crate) fn plain(whose: Whose) -> Self {
         Self {
             whose,
+            theme: Theme::default(),
             radius: None,
             font: None,
             colors: BTreeMap::new(),
@@ -279,12 +318,16 @@ impl Look {
         planned: Planned,
     ) -> Result<Planned, Error> {
         let text = match (self.whose, id) {
-            (Whose::Own, _) if id == OUTPUTS.0 => recipe
-                .template(OWN)
-                .ok_or_else(|| {
+            (_, SCRIPT) => self.theme.begun(&planned.text),
+            (Whose::Own, _) if id == OUTPUTS.0 => {
+                let text = recipe.template(OWN).ok_or_else(|| {
                     Error::Recipe(format!("recipes/shell/templates/{OWN}: it does not exist"))
-                })?
-                .to_owned(),
+                })?;
+                match self.theme {
+                    Theme::System => text.to_owned(),
+                    theme => format!("{text}theme = \"{}\"\n", theme.name()),
+                }
+            }
             (Whose::Base, _) if id == OUTPUTS.1 => self.dress(&planned.text),
             (Whose::Base, _) if id == OUTPUTS.2 => self.logo.drawn(&planned.text),
             (Whose::Own, _) if recipe.output(id)?.look => {
@@ -388,7 +431,11 @@ pub(crate) fn own(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
         })
         .collect();
     let spec = shell::planned(&recipe, recipe.output(OUTPUTS.0)?)?;
-    let spec = Look::plain(Whose::Own).settle(&recipe, OUTPUTS.0, spec)?;
+    let own = Look {
+        theme: look.theme,
+        ..Look::plain(Whose::Own)
+    };
+    let spec = own.settle(&recipe, OUTPUTS.0, spec)?;
     handed.push(Planned {
         kind: Kind::Generated,
         ..spec

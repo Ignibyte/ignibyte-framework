@@ -19,6 +19,7 @@ mod phase;
 mod run;
 
 pub use self::area::Area;
+pub use self::area::GAPS;
 pub use self::broken::Broken;
 pub use self::digest::digest;
 pub use self::event::Event;

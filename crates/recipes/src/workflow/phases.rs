@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use rustal_wf::Area;
+use rustal_wf::GAPS;
 use rustal_wf::Phase;
 use rustal_wf::Run;
 
@@ -175,7 +176,7 @@ fn document(
 ) -> Result<Vec<String>, Error> {
     let written: Vec<String> = git::changed(root, run.base())?
         .into_iter()
-        .filter(|path| Area::of(path) == Area::Prose && path != WIKI)
+        .filter(|path| Area::of(path) == Area::Prose && path != WIKI && path != GAPS)
         .collect();
     if !written.is_empty() {
         return Ok(written);
