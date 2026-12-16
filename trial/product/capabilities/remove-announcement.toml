@@ -1,0 +1,12 @@
+name = "remove-announcement"
+about = "Take down what no longer holds, and keep the place in order."
+actor = "admin"
+uses = ["route:DELETE /announcements/{id}", "page:Upkeep"]
+rules = ["writers-are-named"]
+
+[[scenario]]
+id = "an-old-one"
+kind = "primary"
+starts = "an editor has posted an announcement"
+steps = ["open it as an admin and delete it"]
+outcome = "the list no longer has it"

@@ -6,13 +6,17 @@ pub mod auth;
 // @generated:end
 
 // @generated:begin ignibyte crud
+pub mod announcements;
 pub mod notes;
 pub mod tasks;
 // @generated:end
 
 // @generated:begin ignibyte pages
 pub mod feedback;
+pub mod handover;
 pub mod open_tasks;
 pub mod overview;
 pub mod reports;
+pub mod upkeep;
+pub mod urgent_announcements;
 // @generated:end

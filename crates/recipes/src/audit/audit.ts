@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 interface Value {
     name: string;
@@ -27,12 +27,16 @@ interface Row {
     values: Value[];
     /** The tables it needs a row of first. */
     needs: string[];
+    /** The role of the user who makes it; none when any user may. */
+    role: string | null;
 }
 
 interface Visit {
     page: string;
     path: string;
     signed_in: boolean;
+    /** The role of that user; none for a page any user may open. */
+    role: string | null;
     /** The table whose row stands in for the parameter. */
     row: string | null;
 }
@@ -69,8 +73,18 @@ try {
     const browser = await chromium.launch();
     try {
         const guest = await browser.newContext({ baseURL: origin });
-        const user = await browser.newContext({ baseURL: origin });
-        await signIn(await user.newPage());
+        const users = new Map<string | null, BrowserContext>();
+        // A user of each role is made and signed in when a page first asks for one.
+        const as = async (role: string | null): Promise<BrowserContext> => {
+            const held = users.get(role);
+            if (held) {
+                return held;
+            }
+            const user = await browser.newContext({ baseURL: origin });
+            await signIn(await user.newPage(), role);
+            users.set(role, user);
+            return user;
+        };
         const ids = new Map<string, string>();
         const rows = [];
         const unmade = new Set<string>();
@@ -80,7 +94,7 @@ try {
                 unmade.add(row.table);
                 continue;
             }
-            const refused = await made(await user.newPage(), row, ids);
+            const refused = await made(await (await as(row.role)).newPage(), row, ids);
             if (refused.length > 0) {
                 unmade.add(row.table);
             }
@@ -94,7 +108,7 @@ try {
             }
             const at = visit.path.replace(/\{[^}]*\}/, id);
             for (const theme of ['light', 'dark'] as const) {
-                const page = await (visit.signed_in ? user : guest).newPage();
+                const page = await (visit.signed_in ? await as(visit.role) : guest).newPage();
                 await page.emulateMedia({ colorScheme: theme });
                 visits.push({ page: visit.page, path: at, theme, ...(await seen(page, at)) });
                 await page.close();
@@ -124,11 +138,11 @@ async function answers(): Promise<void> {
     throw new Error(`the app did not answer at ${origin}`);
 }
 
-/** Makes a user with `user:create`, and signs them in. */
-async function signIn(page: Page): Promise<void> {
+/** Makes a user of the role `role` with `user:create`, and signs them in. */
+async function signIn(page: Page, role: string | null): Promise<void> {
     const email = `audit-${randomBytes(6).toString('hex')}@example.com`;
     const password = randomBytes(12).toString('hex');
-    const ran = spawnSync(binary, ['user:create', email, '--name', 'Audit'], {
+    const ran = spawnSync(binary, ['user:create', email, '--name', 'Audit', ...(role === null ? [] : ['--role', role])], {
         input: `${password}\n`,
         encoding: 'utf8',
     });

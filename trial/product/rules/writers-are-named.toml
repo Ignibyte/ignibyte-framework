@@ -1,0 +1,3 @@
+name = "writers-are-named"
+says = "Only an editor or an admin changes an announcement."
+held_by = "scenario:post-announcement/a-reader-posts"

@@ -4,10 +4,21 @@ template = "list"
 title = { from = "labels.list" }
 
 [[regions.actions]]
+{% if shared %}
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { asChild = true, icon = "plus" }
+
+[[regions.actions.holds.holds]]
+{% else %}
 component = "Button"
 props = { asChild = true, icon = "plus" }
 
 [[regions.actions.holds]]
+{% endif %}
 component = "Link"
 props = { href = "{path}/create" }
 text = "{labels.create}"

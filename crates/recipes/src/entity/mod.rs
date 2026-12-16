@@ -9,7 +9,7 @@ mod spec;
 
 pub(crate) use diff::Drops;
 pub(crate) use emit::{Enumeration, enum_name, enumeration, unique_name};
-pub(crate) use make::{make, planned, regenerate, specs};
+pub(crate) use make::{make, planned, regenerate, specs, version};
 pub(crate) use spec::{
-    Arguments, Field, Spec, Type, array, field_lines, fields, fields_text, quote,
+    Arguments, Field, Shared, Spec, Type, array, field_lines, fields, fields_text, list, quote,
 };

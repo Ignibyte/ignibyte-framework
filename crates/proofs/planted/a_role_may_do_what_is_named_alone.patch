@@ -1,0 +1,9 @@
+--- a/crates/recipes/recipes/role/templates/core.rs
++++ b/crates/recipes/recipes/role/templates/core.rs
+@@ -8,5 +8,5 @@
+ /// A user with no role may not, and nor may anyone when none is named.
+ #[must_use]
+ pub fn allows<R: PartialEq>(named: &[R], role: Option<R>) -> bool {
+-    role.is_some_and(|role| named.contains(&role))
++    role.is_none_or(|role| named.contains(&role))
+ }

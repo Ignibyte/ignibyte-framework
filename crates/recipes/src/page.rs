@@ -34,6 +34,8 @@ use crate::library;
 use crate::list::List;
 use crate::record::{self, Record};
 use crate::render;
+use crate::role;
+use crate::role::Access;
 use crate::rules;
 use crate::shell;
 use crate::surface::Served;
@@ -89,16 +91,6 @@ struct Spec {
     form: Option<Form>,
 }
 
-/// Who may open a page.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Access {
-    /// A signed-in user; a guest is sent to sign in.
-    User,
-    /// Anyone, signed in or not.
-    Anyone,
-}
-
 /// What `make:page` was given.
 #[derive(Debug)]
 pub(crate) struct Arguments<'given> {
@@ -141,6 +133,11 @@ pub(crate) struct Page {
     spec: String,
     /// Whether it is for a signed-in user.
     signed: bool,
+    /// The roles it is for, as a Rust slice; none when any signed-in user may
+    /// open it.
+    named: Option<String>,
+    /// The same as the JSON of its link.
+    links: Option<String>,
     /// Whether it has a form, which is posted to its path.
     form: bool,
 }
@@ -161,6 +158,8 @@ struct Routes<'pages> {
     signed: Vec<&'pages Page>,
     /// The handler modules, as a `use` list.
     handlers: String,
+    /// Whether one of them is for some roles.
+    only: bool,
 }
 
 impl Spec {
@@ -168,18 +167,9 @@ impl Spec {
     ///
     /// # Errors
     ///
-    /// One line for an `--access` that is not one, and each of what
-    /// [`Spec::problems`] finds.
+    /// One line for each of what [`Spec::problems`] finds.
     fn from_arguments(arguments: &Arguments<'_>) -> Result<Self, Vec<String>> {
-        let access = match arguments.access {
-            None | Some("user") => Access::User,
-            Some("anyone") => Access::Anyone,
-            Some(other) => {
-                return Err(vec![format!(
-                    "--access {other}: who may open a page is `user` or `anyone`"
-                )]);
-            }
-        };
+        let access = arguments.access.map_or(Access::User, Access::parse);
         let words = rules::snake(arguments.name);
         let spec = Self {
             name: arguments.name.to_owned(),
@@ -382,16 +372,13 @@ impl Spec {
     /// The spec's text, as its command writes it.
     fn text(&self) -> String {
         format!(
-            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\n{}{}access = \"{}\"\n{}{}{}{}{}{}{}{}{}",
+            "name = \"{}\"\npath = \"{}\"\nlabel = \"{}\"\n{}{}access = {}\n{}{}{}{}{}{}{}{}{}",
             self.name,
             self.path,
             self.label,
             line("icon", self.icon.clone().map(Value::String).as_ref()),
             line("group", self.group.clone().map(Value::String).as_ref()),
-            match self.access {
-                Access::User => "user",
-                Access::Anyone => "anyone",
-            },
+            self.access,
             line(
                 "template",
                 self.template
@@ -689,7 +676,7 @@ fn joined(
     pages.retain(|(_, other)| other.name != spec.name);
     // The new page is last, so a path two pages want is refused as its.
     pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
-    let refused = refused(&pages, all);
+    let refused = refused(&pages, all, &role::names(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
@@ -722,6 +709,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             uri: spec.path.clone(),
             handler: format!("{}::{function}", spec.file()),
             page: spec.name.clone(),
+            roles: spec.access.roles().to_vec(),
         };
         out.push(route("GET", "show"));
         if spec.form.is_some() {
@@ -781,6 +769,7 @@ fn listing(id: &str, shown: &[Page]) -> Result<Vec<Planned>, Error> {
         &[],
         &Routes {
             open,
+            only: signed.iter().any(|page| page.named.is_some()),
             signed,
             handlers: files.join(", "),
         },
@@ -805,10 +794,13 @@ fn listing(id: &str, shown: &[Page]) -> Result<Vec<Planned>, Error> {
 
 /// Why a page of `pages` cannot be, given the app's entities `all`, one
 /// line each: the shell has its path, the path is under an entity's table,
-/// an earlier page has it, or its list is refused.
-fn refused(pages: &[(String, Spec)], all: &[Listed<'_>]) -> Vec<String> {
+/// an earlier page has it, it is for none of the app's `roles`, or its list
+/// is refused.
+fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], roles: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for (nth, (at, spec)) in pages.iter().enumerate() {
+        let unknown = spec.access.problems("access", roles);
+        out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
         let path = &spec.path;
         let first = path.split('/').nth(1).unwrap_or_default();
         if SHELL.contains(&path.as_str()) {
@@ -827,7 +819,7 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>]) -> Vec<String> {
             out.push(format!("{at}: the path `{path}` is {other}'s"));
         }
         if let Some(list) = &spec.list {
-            let problems = list.problems(spec.access, all);
+            let problems = list.problems(&spec.access, all);
             out.extend(problems.into_iter().map(|line| format!("{at}: {line}")));
         }
     }
@@ -847,7 +839,7 @@ fn plan(
     all: &[Listed<'_>],
     cruds: &[Listed<'_>],
 ) -> Result<Vec<Planned>, Error> {
-    let refused = refused(pages, all);
+    let refused = refused(pages, all, &role::names(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
@@ -864,7 +856,9 @@ fn plan(
             icon: spec.icon.clone(),
             group: spec.group.clone(),
             spec: at.clone(),
-            signed: spec.access == Access::User,
+            signed: spec.access != Access::Anyone,
+            named: spec.access.rust(),
+            links: spec.access.json(),
             form: spec.form.is_some(),
         };
         let names = [("file", page.file.as_str()), ("name", page.name.as_str())];

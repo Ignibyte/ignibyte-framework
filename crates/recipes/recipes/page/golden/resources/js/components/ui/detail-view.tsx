@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FieldDisplay } from '@/components/ui/field-display';
 import { shownOf } from '@/types/fields';
-import type { FieldSpec } from '@/types/fields';
+import type { FieldSpec, May } from '@/types/fields';
 
 interface Props {
     /** The entity's fields, in the order they are shown. */
@@ -40,29 +40,35 @@ interface ActionsProps {
     edit: string;
     /** The path a delete is posted to. */
     destroy: string;
+    /** What the visitor may do with the row; both when left out. */
+    may?: May;
 }
 
 /** What a row's page offers beside its heading: its edit page, and its deletion, or why it was refused. */
-function DetailActions({ edit, destroy }: ActionsProps) {
+function DetailActions({ edit, destroy, may = { write: true, delete: true } }: ActionsProps) {
     return (
         <div data-slot="detail-actions" className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" icon="pencil">
-                <Link href={edit}>Edit</Link>
-            </Button>
-            <Form action={destroy} method="delete" className="flex items-center gap-2">
-                {({ errors, processing }) => (
-                    <>
-                        {errors.id ? (
-                            <p role="alert" className="text-sm text-destructive">
-                                {errors.id}
-                            </p>
-                        ) : null}
-                        <Button type="submit" variant="destructive" size="sm" icon="trash" disabled={processing}>
-                            Delete
-                        </Button>
-                    </>
-                )}
-            </Form>
+            {may.write ? (
+                <Button asChild variant="outline" size="sm" icon="pencil">
+                    <Link href={edit}>Edit</Link>
+                </Button>
+            ) : null}
+            {may.delete ? (
+                <Form action={destroy} method="delete" className="flex items-center gap-2">
+                    {({ errors, processing }) => (
+                        <>
+                            {errors.id ? (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {errors.id}
+                                </p>
+                            ) : null}
+                            <Button type="submit" variant="destructive" size="sm" icon="trash" disabled={processing}>
+                                Delete
+                            </Button>
+                        </>
+                    )}
+                </Form>
+            ) : null}
         </div>
     );
 }

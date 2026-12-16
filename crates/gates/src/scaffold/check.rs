@@ -17,7 +17,7 @@ use crate::files;
 
 /// The folders the detector judges, relative to the root: the ones in which
 /// every file is a recipe's output.
-const FOLDERS: [&str; 20] = [
+const FOLDERS: [&str; 22] = [
     "components",
     "entities",
     "layouts",
@@ -30,12 +30,14 @@ const FOLDERS: [&str; 20] = [
     "resources/js/layouts",
     "resources/js/lists",
     "resources/js/pages",
+    "roles",
     "specs",
     "src/crud",
     "src/forms",
     "src/jobs",
     "src/lists",
     "src/notifications",
+    "src/roles",
     "src/services",
     "tests/product",
 ];

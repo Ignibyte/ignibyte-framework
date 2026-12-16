@@ -18,12 +18,43 @@ use serde_json::{Value, json};
 {% if cruds %}
 use crate::http::handlers;
 {% endif %}
+{% if only %}
+use crate::roles::only;
+{% endif %}
 
-/// Every crud's routes, each for a signed-in user.
+/// Every crud's routes, each for a signed-in user{% if only %}, and where its entity
+/// names roles, for those{% endif %}.
 pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 {% if cruds %}
     route.middleware(Authenticate).group(|route| {
 {% for crud in cruds %}
+{% if crud.shared %}
+{% if crud.reads %}
+        route.middleware(only({{ crud.file }}::READ)).group(|route| {
+{% endif %}
+        route.get("/{{ crud.table }}", handlers::{{ crud.table }}::index);
+        route.get("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::show);
+{% if crud.reads %}
+        });
+{% endif %}
+{% if crud.writes %}
+        route.middleware(only({{ crud.file }}::WRITE)).group(|route| {
+{% endif %}
+        route.get("/{{ crud.table }}/create", handlers::{{ crud.table }}::create);
+        route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
+        route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
+        route.put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update);
+{% if crud.writes %}
+        });
+{% endif %}
+{% if crud.deletes %}
+        route.middleware(only({{ crud.file }}::DELETE)).group(|route| {
+{% endif %}
+        route.delete("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::destroy);
+{% if crud.deletes %}
+        });
+{% endif %}
+{% else %}
         route.get("/{{ crud.table }}", handlers::{{ crud.table }}::index);
         route.get("/{{ crud.table }}/create", handlers::{{ crud.table }}::create);
         route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
@@ -31,6 +62,7 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
         route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
         route.put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update);
         route.delete("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::destroy);
+{% endif %}
 {% endfor %}
     });
 {% endif %}
@@ -41,7 +73,7 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 pub fn nav() -> Value {
     json!([
 {% for crud in cruds %}
-        { "label": "{{ crud.list }}", "href": "/{{ crud.table }}"{% if crud.icon %}, "icon": "{{ crud.icon }}"{% endif %}{% if crud.group %}, "group": "{{ crud.group }}"{% endif %} },
+        { "label": "{{ crud.list }}", "href": "/{{ crud.table }}"{% if crud.icon %}, "icon": "{{ crud.icon }}"{% endif %}{% if crud.group %}, "group": "{{ crud.group }}"{% endif %}{% if crud.links %}, "roles": {{ crud.links }}{% endif %} },
 {% endfor %}
     ])
 }

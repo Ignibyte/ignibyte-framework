@@ -5,6 +5,7 @@ use laravel::model::create;
 use laravel::validation::{Validate, ValidationError};
 
 use crate::models::User;
+use crate::roles::Role;
 
 /// The address a user signs in with, held to what the sign-in form takes.
 #[derive(Validate)]
@@ -21,6 +22,10 @@ pub async fn user_create(
     /// The user's name.
     #[arg(long)]
     name: String,
+    /// The user's role, by its name; none if left out, and the user may then
+    /// do nothing a role is needed for.
+    #[arg(long)]
+    role: Option<String>,
     console: &mut Console,
 ) -> laravel::Result<u8> {
     let address = Address {
@@ -36,6 +41,14 @@ pub async fn user_create(
         Err(ValidationError::Failed(error)) => return Err(error),
     }
     let Address { email } = address;
+    if let Some(role) = &role
+        && Role::named(role).is_none()
+    {
+        let names: Vec<&str> = Role::ALL.iter().map(|one| one.name()).collect();
+        console.error(format!("`{role}` is no role; they are {}.", names.join(", ")));
+
+        return Ok(1);
+    }
     if User::query().filter(User::email.eq(&email)).exists().await? {
         console.error(format!("`{email}` already has an account."));
 
@@ -57,7 +70,8 @@ pub async fn user_create(
     create!(User {
         name,
         email: email.as_str(),
-        password
+        password,
+        role
     })
     .await?;
     console.success(format!("Created `{email}`."));

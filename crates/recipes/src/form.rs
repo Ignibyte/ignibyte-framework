@@ -56,6 +56,7 @@ impl Form {
             table: "forms".to_owned(),
             about: None,
             owner: None,
+            access: None,
             icon: None,
             group: None,
             example: None,

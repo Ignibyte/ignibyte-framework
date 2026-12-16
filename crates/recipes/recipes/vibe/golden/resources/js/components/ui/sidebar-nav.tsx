@@ -33,13 +33,16 @@ interface Props {
     onFollow?: () => void;
 }
 
-/** The app's links, grouped, with the open page's marked. */
+/** The app's links that the user's role may follow, grouped, with the open page's marked. */
 function SidebarNav({ onFollow }: Props) {
     const id = useId();
     const { url, props } = usePage<SharedProps>();
     const { auth, nav = [], modules = [], pages = [] } = props;
     const home: NavItem = { label: 'Home', href: '/', icon: 'house' };
-    const items = auth.user ? [home, ...nav, ...pages, ...modules] : [home];
+    const role = auth.user?.role?.name ?? '';
+    const items = auth.user
+        ? [home, ...nav, ...pages, ...modules].filter((item) => item.roles?.includes(role) ?? true)
+        : [home];
     const current = open(items, url);
 
     return (

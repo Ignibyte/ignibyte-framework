@@ -9,6 +9,8 @@
  * email) is in its `masked`.
  */
 
+import { randomBytes } from 'node:crypto';
+
 import { createUser, signIn, submitSignIn } from './account';
 import { expect, gotoExpecting, type Locator, type Page } from './guard';
 
@@ -77,6 +79,35 @@ async function loan(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Create loan' }).click();
   await expect(page).toHaveURL(/\/loans\/\d+$/);
 }
+
+/**
+ * Posts the one announcement a kind shows, as an admin, and lands on its page.
+ * Its rows are everybody's, so a list finds it by the tag in its body.
+ */
+async function announcement(page: Page, body = 'Bring\nboots'): Promise<void> {
+  await signIn(page, createUser('Vera', 'admin'));
+  await page.goto('/announcements/create');
+  await page.getByLabel('Title').fill('The yard floods');
+  await page.getByLabel('Body').fill(body);
+  await page.getByLabel('Urgent').check();
+  await page.getByRole('button', { name: 'Create announcement' }).click();
+  await expect(page).toHaveURL(/\/announcements\/\d+$/);
+}
+
+/** Opens `path`, a list of the announcements, with the one posted for it alone. */
+async function announced(page: Page, path: string, reader?: string): Promise<void> {
+  const tag = randomBytes(6).toString('hex');
+  await announcement(page, tag);
+  if (reader !== undefined) {
+    await page.context().clearCookies();
+    await signIn(page, createUser(reader));
+  }
+  await page.goto(`${path}?search=${tag}`);
+  await expect(page.getByText('The yard floods')).toBeVisible();
+}
+
+/** The search's input, which holds the tag. */
+const searched = (page: Page) => [page.getByRole('searchbox')];
 
 /** Creates a task through the form, and lands on its page. */
 async function taskDue(page: Page, title: string, due: string, status: string): Promise<void> {
@@ -274,6 +305,58 @@ export const KINDS: readonly Kind[] = [
       await page.goto('/feedback');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.locator('[data-slot="error-summary"]')).toBeVisible();
+    },
+  },
+  { name: 'list-shared', component: 'announcements/Index', open: (page) => announced(page, '/announcements'), masked: searched },
+  // As a user with no role: nothing offers to add one.
+  {
+    name: 'list-shared-reader', component: 'announcements/Index',
+    open: (page) => announced(page, '/announcements', 'Hugo'),
+    masked: searched,
+  },
+  { name: 'show-shared', component: 'announcements/Show', open: (page) => announcement(page) },
+  {
+    name: 'create-shared', component: 'announcements/Create',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/announcements/create');
+      await expect(page.getByLabel('Title')).toBeVisible();
+    },
+  },
+  {
+    name: 'edit-shared', component: 'announcements/Edit',
+    open: async (page) => {
+      await announcement(page);
+      await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('The yard floods');
+    },
+  },
+  {
+    name: 'list-for-roles', component: 'UrgentAnnouncements',
+    open: (page) => announced(page, '/urgent-announcements'),
+    masked: searched,
+  },
+  {
+    name: 'form-for-a-role', component: 'Handover',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'editor'));
+      await page.goto('/handover');
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
+  {
+    name: 'page-for-a-role', component: 'Upkeep',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/upkeep');
+      await expect(page.getByRole('heading', { level: 1, name: 'Upkeep' })).toBeVisible();
+    },
+  },
+  {
+    name: 'forbidden', component: 'Error',
+    open: async (page) => {
+      await signedIn(page);
+      await gotoExpecting(page, '/upkeep', 403);
     },
   },
 ];

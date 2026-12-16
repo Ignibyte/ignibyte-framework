@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use serde::Deserialize;
 
 use crate::page;
+use crate::role::Access;
 use crate::rules;
 
 /// The columns every entity has, which no field may be named.
@@ -38,6 +39,9 @@ pub(crate) struct Spec {
     pub(crate) about: Option<String>,
     /// The field naming the user each row belongs to, a required reference.
     pub(crate) owner: Option<String>,
+    /// Who may do what with its rows, when they are the business's and not
+    /// each a user's.
+    pub(crate) access: Option<Shared>,
     /// The icon of its list's entry in the nav.
     pub(crate) icon: Option<String>,
     /// The group of the nav that entry stands in.
@@ -51,6 +55,57 @@ pub(crate) struct Spec {
     /// The indexes.
     #[serde(default, rename = "index")]
     pub(crate) indexes: Vec<Index>,
+}
+
+/// Who may do what with rows that are no one's own.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Shared {
+    /// Who may open the list and a row.
+    pub(crate) read: Access,
+    /// Who may create a row and edit one.
+    pub(crate) write: Access,
+    /// Who may delete one.
+    pub(crate) delete: Access,
+}
+
+impl Shared {
+    /// Each thing that may be done, by its key in a spec, with who may.
+    pub(crate) const fn all(&self) -> [(&'static str, &Access); 3] {
+        [
+            ("read", &self.read),
+            ("write", &self.write),
+            ("delete", &self.delete),
+        ]
+    }
+
+    /// Why it cannot be, one line each, whatever roles the app has, in an
+    /// entity whose owner is `owner`.
+    fn problems(&self, owner: Option<&str>) -> Vec<String> {
+        let mut out = Vec::new();
+        if owner.is_some() {
+            out.push(
+                "it has an `owner` and an `[access]`: its rows are each a user's own, or \
+                 everybody's by role; keep one"
+                    .to_owned(),
+            );
+        }
+        for (key, access) in self.all() {
+            if *access == Access::Anyone {
+                out.push(format!(
+                    "`access.{key}` is `\"anyone\"`, and a crud's pages are for who is signed in; \
+                     `ignibyte make:list` makes a page anyone may open"
+                ));
+            } else if !access.is_within(&self.read) {
+                out.push(format!(
+                    "`access.{key}` is {access}, and `access.read` is {}: who may {key} a row may \
+                     read it, since that is the page they come from and go to",
+                    self.read
+                ));
+            }
+        }
+        out
+    }
 }
 
 /// One field of an entity.
@@ -403,6 +458,9 @@ impl Spec {
                 ));
             }
         }
+        if let Some(shared) = &self.access {
+            out.extend(shared.problems(self.owner.as_deref()));
+        }
         for (nth, index) in self.indexes.iter().enumerate() {
             let named = index.fields.join(", ");
             if index.fields.is_empty() {
@@ -541,6 +599,12 @@ impl Spec {
                 out.push_str(&format!("{key} = {}\n", quote(value)));
             }
         }
+        if let Some(shared) = &self.access {
+            out.push_str("\n[access]\n");
+            for (key, access) in shared.all() {
+                out.push_str(&format!("{key} = {access}\n"));
+            }
+        }
         out.push_str("\n[fields]\n");
         out.push_str(&fields_text(&self.fields));
         for index in &self.indexes {
@@ -591,6 +655,7 @@ impl Spec {
             ),
             about: arguments.about.map(str::to_owned),
             owner: arguments.owner.map(str::to_owned),
+            access: arguments.access.clone(),
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
             example: None,
@@ -628,6 +693,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) table: Option<&'given str>,
     /// `--owner`.
     pub(crate) owner: Option<&'given str>,
+    /// `--read`, `--write` and `--delete`.
+    pub(crate) access: Option<Shared>,
     /// `--about`.
     pub(crate) about: Option<&'given str>,
     /// `--icon`.
@@ -840,7 +907,7 @@ pub(crate) fn array(key: &str, items: &[String]) -> String {
 }
 
 /// `items` as a TOML array of strings.
-fn list(items: &[String]) -> String {
+pub(crate) fn list(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|item| quote(item)).collect();
     format!("[{}]", quoted.join(", "))
 }

@@ -5,7 +5,7 @@ title = { from = "labels.one" }
 
 [[regions.actions]]
 component = "DetailActions"
-props = { edit = "{path}/{row.id}/edit", destroy = "{path}/{row.id}" }
+props = { edit = "{path}/{row.id}/edit", destroy = "{path}/{row.id}"{% if shared %}, may = { from = "may" }{% endif %} }
 
 [[regions.main]]
 component = "DetailView"

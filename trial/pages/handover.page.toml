@@ -1,0 +1,12 @@
+name = "Handover"
+path = "/handover"
+label = "Handover"
+access = ["editor"]
+template = "form"
+
+[[regions.main]]
+component = "FormView"
+props = { fields = { from = "fields" }, action = { from = "path" }, method = "post", submit = "Send", cancel = "/" }
+
+[form.fields]
+summary = { type = "text" }

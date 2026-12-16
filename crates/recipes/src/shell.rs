@@ -9,11 +9,14 @@
 
 use std::path::Path;
 
+use serde::Serialize;
+
 use crate::catalog::{self, Kind, Output, Recipe};
 use crate::compose;
 use crate::compose::ByHand;
 use crate::compose::Scope;
 use crate::compose::Target;
+use crate::crud;
 use crate::engine::{self, Anchor, Mode, Planned};
 use crate::error::Error;
 use crate::icons;
@@ -22,6 +25,7 @@ use crate::look;
 use crate::look::Look;
 use crate::look::Whose;
 use crate::render;
+use crate::role;
 use crate::surface::Served;
 
 /// The output whose file says the app has the shell.
@@ -29,6 +33,25 @@ const MARK: &str = "layout";
 
 /// The file that lists the app's npm packages.
 const PACKAGES: &str = "package.json";
+
+/// The outputs that say more in an app with roles.
+const ROLED: [&str; 2] = ["auth", "user-create"];
+
+/// What their templates are given.
+#[derive(Clone, Copy, Debug, Serialize)]
+struct Roles {
+    /// Whether the app has roles.
+    roles: bool,
+}
+
+impl Roles {
+    /// Whether the app at `root` has them.
+    fn of(root: &Path) -> Result<Self, Error> {
+        Ok(Self {
+            roles: role::present(root)?,
+        })
+    }
+}
 
 /// `ignibyte make:shell`: the shell's files, regions and wires, with the base
 /// look or one of the app's own.
@@ -47,7 +70,7 @@ pub(crate) fn make(root: &Path, look: Whose, mode: Mode) -> Result<Vec<String>, 
         )));
     }
     packages(root, &recipe)?;
-    let mut files = plan(&recipe, &Look::plain(look))?;
+    let mut files = plan(&recipe, &Look::plain(look), Roles::of(root)?)?;
     files.extend(pages(root, &recipe, &files, ByHand::Starter)?);
     engine::apply(root, &icons::with(root, files)?, mode)
 }
@@ -64,7 +87,7 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     }
     let recipe = catalog::recipe("shell")?;
     let look = look::current(root, &recipe)?;
-    let mut files = plan(&recipe, &look)?;
+    let mut files = plan(&recipe, &look, Roles::of(root)?)?;
     files.extend(pages(root, &recipe, &files, ByHand::Kept)?);
     Ok(files)
 }
@@ -154,6 +177,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             uri: uri.to_owned(),
             handler: handler.to_owned(),
             page: page.to_owned(),
+            roles: Vec::new(),
         })
         .to_vec())
 }
@@ -220,19 +244,47 @@ pub(crate) fn present(root: &Path) -> Result<bool, Error> {
     Ok(engine::read(&root.join(&recipe.output(MARK)?.path))?.is_some())
 }
 
-/// Every output of `recipe`, planned as `look` has it.
+/// The shell's files that read a user's role, for an app that is given its
+/// first one; none in an app without the shell.
+///
+/// # Errors
+///
+/// What [`current`] returns.
+pub(crate) fn with_roles(root: &Path) -> Result<Vec<Planned>, Error> {
+    if !present(root)? {
+        return Ok(Vec::new());
+    }
+    let recipe = catalog::recipe("shell")?;
+    ROLED
+        .iter()
+        .map(|id| {
+            let output = recipe.output(id)?;
+            crud::rendered(&recipe, output, &[], &Roles { roles: true })
+        })
+        .collect()
+}
+
+/// Every output of `recipe`, planned as `look` has it, in an app with or
+/// without `roles`.
 ///
 /// # Errors
 ///
 /// [`Error::Recipe`] for an output with neither a template nor a text, and
 /// what [`render::rustfmt`] returns.
-fn plan(recipe: &Recipe, look: &Look) -> Result<Vec<Planned>, Error> {
+fn plan(recipe: &Recipe, look: &Look, roles: Roles) -> Result<Vec<Planned>, Error> {
     recipe
         .outputs
         .iter()
         // A page has no template: its spec composes it.
         .filter(|output| output.template.is_some() || output.text.is_some())
-        .map(|output| look.settle(recipe, &output.id, planned(recipe, output)?))
+        .map(|output| {
+            let planned = if ROLED.contains(&output.id.as_str()) {
+                crud::rendered(recipe, output, &[], &roles)?
+            } else {
+                planned(recipe, output)?
+            };
+            look.settle(recipe, &output.id, planned)
+        })
         .collect()
 }
 

@@ -14,6 +14,7 @@ use crate::entity;
 use crate::error::Error;
 use crate::record::{self, Record};
 use crate::render;
+use crate::role;
 use crate::scenarios;
 use crate::shell;
 use crate::surface::Item;
@@ -87,7 +88,7 @@ pub(crate) struct Capability {
     pub(crate) name: String,
     /// One line saying what it is for.
     about: String,
-    /// Who does it. Read to hold it to the format.
+    /// Who does it.
     actor: Actor,
     /// What of the app it uses, each a kind and a name: `page:OpenTasks`.
     pub(crate) uses: Vec<String>,
@@ -100,8 +101,8 @@ pub(crate) struct Capability {
 }
 
 /// Who does what a capability is.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(from = "String")]
 enum Actor {
     /// Anyone, signed in or not.
     Anyone,
@@ -109,6 +110,8 @@ enum Actor {
     User,
     /// The app itself: a command, a schedule or a job.
     System,
+    /// A user of one role of the app's, by its name.
+    Role(String),
 }
 
 /// One case of a capability.
@@ -288,19 +291,26 @@ impl Product {
 
 impl Actor {
     /// The actor as a file names it.
-    const fn name(self) -> &'static str {
+    fn name(&self) -> &str {
         match self {
             Self::Anyone => "anyone",
             Self::User => "user",
             Self::System => "system",
+            Self::Role(name) => name,
         }
     }
+}
 
-    /// The actor `name` names.
-    fn named(name: &str) -> Option<Self> {
-        [Self::Anyone, Self::User, Self::System]
-            .into_iter()
-            .find(|actor| actor.name() == name)
+/// What is none of the three is a role's name: `ignibyte trace` holds it to
+/// the app's roles.
+impl From<String> for Actor {
+    fn from(name: String) -> Self {
+        match name.as_str() {
+            "anyone" => Self::Anyone,
+            "user" => Self::User,
+            "system" => Self::System,
+            _ => Self::Role(name),
+        }
     }
 }
 
@@ -388,6 +398,14 @@ impl Record for Capability {
 }
 
 impl Capability {
+    /// The role that does it; none when anyone, any user or the app does.
+    pub(crate) const fn role(&self) -> Option<&String> {
+        match &self.actor {
+            Actor::Role(name) => Some(name),
+            Actor::Anyone | Actor::User | Actor::System => None,
+        }
+    }
+
     /// The file's text.
     fn text(&self) -> String {
         let mut out = format!(
@@ -498,11 +516,15 @@ pub(crate) fn capability(
     mode: Mode,
 ) -> Result<Vec<String>, Error> {
     let actor = given.actor.unwrap_or("user");
-    let Some(actor) = Actor::named(actor) else {
+    let actor = Actor::from(actor.to_owned());
+    if let Actor::Role(name) = &actor
+        && !role::names(root)?.contains(name)
+    {
         return Err(Error::Specs(vec![format!(
-            "--actor {actor}: who does it is `anyone`, `user` or `system`"
+            "--actor {name}: who does it is `anyone`, `user`, `system` or a role of the app's, \
+             which `ignibyte make:role` makes"
         )]));
-    };
+    }
     let capability = Capability {
         name: given.name.to_owned(),
         about: given.about.to_owned(),

@@ -226,15 +226,26 @@ directory, or on `--root <dir>`.
   `[dark]`), radius, font and `[logo]`, and seams in the second. `ignibyte look own` hands them over, and there
   is no way back by command. A new library component gets `look = true`. No command
   writes over a look file with no `@generated` line.
-- `ignibyte make:crud <Entity>` writes the entity's crud for its owner.
+- `ignibyte make:role <name> --about <text>` writes a role, `roles/<name>.role.toml`
+  (a seam). `src/roles/` is generated from them all: `Role`, the middleware `only`
+  and `may`. The first one adds the column `users.role`; `user:create --role` sets it.
+  A user with no role, or one the app no longer has, may do nothing a role is
+  needed for. `role::Access` is who may do a thing, in an entity's spec and a
+  page's: `"user"`, `"anyone"`, or a list of roles.
+- An entity has an `owner`, or an `[access]` with `read`, `write` and `delete`
+  (`make:entity --read --write --delete`): its rows are then no one's own, and its
+  crud's routes are held to the roles by `only`, before a body is read. Who may
+  write may read. A list, and a reference's names, are shown to no one who may not
+  read the rows: the recipes refuse the spec. A module has no `[access]`.
+- `ignibyte make:crud <Entity>` writes the entity's crud.
   The handlers (`src/http/handlers/<table>.rs`) and the specs of the four
   pages (`pages/<table>/`) are seams, written once. The inputs,
   props and queries (`src/crud/<name>.rs`) and the field list and props
   types (`resources/js/crud/<name>.ts`) are generated. It refuses an
-  entity with no `owner`, or with a `json` field, or with a reference whose
+  entity with no `owner` and no `[access]`, or with a `json` field, or with a reference whose
   target is no entity or has no required `string` field to name a row by.
 - `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
-  user|anyone]` writes a page of the app's own. Its spec
+  user|anyone|<role>,<role>]` writes a page of the app's own. Its spec
   (`pages/<name>.page.toml`) and its handler
   (`src/http/handlers/<name>.rs`) are seams. Its React page
   (`resources/js/pages/<Name>.tsx`) is composed. Its route and its nav link
@@ -285,7 +296,7 @@ directory, or on `--root <dir>`.
   seeder or a workflow.
 - `ignibyte make:product --promise --audience [--never]…`, `ignibyte
   make:capability <verb-noun> --about --use <kind>:<name>… [--actor
-  anyone|user|system] [--rule <name>]… [--scenario <id>] --starts --step…
+  anyone|user|system|<role>] [--rule <name>]… [--scenario <id>] --starts --step…
   --outcome` and `ignibyte make:rule <noun> --says --held-by
   scenario:<capability>/<id>` write the product model, in `product/`, each
   file a seam. A capability's other scenarios (`refusal`, `edge`) are
@@ -294,14 +305,15 @@ directory, or on `--root <dir>`.
   route is told by the page it serves (`page` on its line of the surface,
   for a route a recipe wrote) or by name, `route:DELETE /tasks/{id}`. What
   no capability uses is an `[[untold]]` of `product/product.toml`, with a
-  reason. So a new page, route, entity, job or command needs a capability,
+  reason. A role no capability has as its `actor` is untold too. So a new page,
+  route, entity, job or command needs a capability,
   then `just surface`.
 - Each `[[scenario]]` is a seam, `tests/product/<capability>/<id>.spec.ts`:
   its start, its steps and its outcome by the model's names, each
   `unwritten` until someone writes what it does. Add a scenario in the
   capability's file, `ignibyte regenerate`, then write the spec; rename a
   step in both. The rest of `tests/product/` is generated: `app.ts` has
-  `createUser`, `signIn` and `run` (a command of the app's), and
+  `createUser` (with a role), `signIn`, `signOut` and `run` (a command of the app's), and
   `guard.ts` `expectAnswer` for an error answer a step asks for. No line of
   a scenario is over 90 characters.
 - `ignibyte scenarios` builds the app, empties and migrates the database
@@ -422,7 +434,7 @@ documents the fields, and `build.rs` embeds them.
   `unreachable(field.type)`: a new type in
   `resources/js/types/fields.ts` fails `tsc` until both have its case.
 - A page comes from a recipe, never by hand. The scaffold detector names
-  a file no recipe wrote under `entities/`, `pages/`, `components/`,
+  a file no recipe wrote under `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
   `src/{crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
@@ -478,6 +490,10 @@ documents the fields, and `build.rs` embeds them.
   `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
   Its `OpenTasks`, `Feedback`, `Callout` and `Focus` are the four commands
   in `tests/pins/list.rs`; `Feedback`'s spec then uses the other two.
+  Its roles `admin` and `editor`, the shared entity `Announcement` with its
+  crud, `UrgentAnnouncements`, `Handover` and `Upkeep` (each for some roles) are
+  as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so
+  a page kind finds its own by a tag in the body.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.

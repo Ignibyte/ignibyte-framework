@@ -22,6 +22,11 @@ export const scenarios = {
         steps: ['send the form with no message'],
         outcome: 'the form says the message is missing',
     },
+    'hand-over/at-the-end': {
+        starts: 'an editor is signed in',
+        steps: ["send a summary from the nav's link"],
+        outcome: 'the form is taken and the home page opens',
+    },
     'keep-books/add-a-book': {
         starts: '/books',
         steps: ['add a book', 'open it from the list'],
@@ -82,10 +87,25 @@ export const scenarios = {
         steps: ['sign in with a wrong password'],
         outcome: 'the form says the credentials match no account, and no session starts',
     },
+    'post-announcement/an-urgent-one': {
+        starts: 'an editor is signed in',
+        steps: ['post an announcement as urgent', 'mend its title'],
+        outcome: 'it is among the urgent announcements, with the new title',
+    },
+    'post-announcement/a-reader-posts': {
+        starts: 'a user with no role has an announcement open',
+        steps: ['look for a way to change it', 'open the form by its address'],
+        outcome: 'nothing offers a change, and the form answers that it is not theirs',
+    },
     'read-reports/from-the-nav': {
         starts: 'the user is signed in',
         steps: ['follow the link in the nav'],
         outcome: 'the page is titled Reports',
+    },
+    'remove-announcement/an-old-one': {
+        starts: 'an editor has posted an announcement',
+        steps: ['open it as an admin and delete it'],
+        outcome: 'the list no longer has it',
     },
     'see-open-tasks/narrow-to-what-is-left': {
         starts: 'the user has one task to do and one done',

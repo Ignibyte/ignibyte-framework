@@ -1,0 +1,13 @@
+name = "Announcement"
+table = "announcements"
+about = "What everyone on the team must know."
+
+[access]
+read = "user"
+write = ["admin", "editor"]
+delete = ["admin"]
+
+[fields]
+title = { type = "string", max = 120 }
+body = { type = "text", optional = true }
+urgent = { type = "bool", default = false }

@@ -1,0 +1,15 @@
+name = "Incident"
+table = "incidents"
+
+[access]
+read = ["admin", "shift-lead"]
+write = ["admin", "shift-lead"]
+delete = ["admin", "shift-lead"]
+
+[fields]
+title = { type = "string", max = 120 }
+notice = { type = "reference", to = "Notice", on_delete = "restrict", optional = true }
+
+[[index]]
+fields = ["notice"]
+unique = false

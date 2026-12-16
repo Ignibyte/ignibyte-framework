@@ -1,0 +1,16 @@
+name = "UrgentAnnouncements"
+path = "/urgent-announcements"
+label = "Urgent announcements"
+access = ["admin", "editor"]
+template = "list"
+
+[[regions.main]]
+component = "ListView"
+props = { fields = { from = "fields" }, rows = { from = "rows" }, path = { from = "path" }, item = { from = "item" }, search = { from = "search" }, filters = { from = "filters" }, values = { from = "values" }, empty = { from = "empty" } }
+
+[list]
+entity = "Announcement"
+columns = ["title", "urgent"]
+filters = ["urgent"]
+order = "created_at:desc"
+per_page = 20

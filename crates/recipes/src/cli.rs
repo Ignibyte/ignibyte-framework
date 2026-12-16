@@ -13,7 +13,7 @@ use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
 use crate::engine::Mode;
-use crate::entity::{self, Drops, Spec};
+use crate::entity::{self, Drops, Shared, Spec};
 use crate::error::Error;
 use crate::find;
 use crate::form;
@@ -26,6 +26,8 @@ use crate::module;
 use crate::page;
 use crate::part;
 use crate::product;
+use crate::role;
+use crate::role::Access;
 use crate::scenarios;
 use crate::shell;
 use crate::specs;
@@ -503,6 +505,13 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         ),
         "make:module" => make_module(root, given, mode),
         "make:shell" => shell::make(root, Whose::parse(given.one("look"))?, mode),
+        "make:role" => role::make(
+            root,
+            given.required("name"),
+            given.required("about"),
+            given.one("at"),
+            mode,
+        ),
         "make:crud" => crud::make(root, given.required("entity"), mode),
         "make:page" | "make:list" | "make:form" => make_page(root, name, given, mode),
         "make:component" => {
@@ -532,6 +541,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 given.many("unique"),
             );
             let arguments = entity::Arguments {
+                access: shared(given)?,
                 name: given.required("name"),
                 fields: &fields,
                 indexes: &indexes,
@@ -548,6 +558,30 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             "the recipe behind `{other}` has no code"
         ))),
     }
+}
+
+/// Who `make:entity` says may do what with shared rows; none when it says
+/// nothing of it, and the rows are an owner's. Who writes may delete when
+/// `--delete` is left out, and who reads may write without `--write`.
+fn shared(given: &Given<'_>) -> Result<Option<Shared>, Error> {
+    let [read, write, delete] = ["read", "write", "delete"].map(|id| given.one(id));
+    let Some(read) = read.map(Access::parse) else {
+        if write.or(delete).is_some() {
+            return Err(Error::Specs(vec![
+                "`--write` and `--delete` say who of those who may read the rows; give `--read` \
+                 too"
+                .to_owned(),
+            ]));
+        }
+        return Ok(None);
+    };
+    let write = write.map_or_else(|| read.clone(), Access::parse);
+    let delete = delete.map_or_else(|| write.clone(), Access::parse);
+    Ok(Some(Shared {
+        read,
+        write,
+        delete,
+    }))
 }
 
 /// Runs `make:product`, `make:capability` or `make:rule`, whichever `name`

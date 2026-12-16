@@ -16,14 +16,14 @@ export interface User {
 }
 
 /**
- * Makes a user named `name` with `user:create`, the password on standard
+ * Makes a user named `name`, of the role named `role` when it is given, with `user:create`, the password on standard
  * input. The email and the password are new each run, so a run never meets
  * the user of an earlier one.
  */
-export function createUser(name: string): User {
+export function createUser(name: string, role?: string): User {
   const tag = randomBytes(6).toString('hex');
   const user = { name, email: `${name.toLowerCase()}-${tag}@example.com`, password: randomBytes(12).toString('hex') };
-  const run = runCreate(user);
+  const run = runCreate(user, role);
   if (run.status !== 0) {
     throw new Error(`user:create ${user.email} exited ${run.status}: ${run.stderr}`);
   }
@@ -31,8 +31,8 @@ export function createUser(name: string): User {
 }
 
 /** Runs `user:create` for `user`, and returns its exit status and what it printed. */
-export function runCreate(user: User): { status: number | null; stdout: string; stderr: string } {
-  const run = spawnSync(binary, ['user:create', user.email, '--name', user.name], {
+export function runCreate(user: User, role?: string): { status: number | null; stdout: string; stderr: string } {
+  const run = spawnSync(binary, ['user:create', user.email, '--name', user.name, ...(role === undefined ? [] : ['--role', role])], {
     cwd: trial,
     env: { ...process.env, ...environment() },
     input: `${user.password}\n`,

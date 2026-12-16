@@ -60,6 +60,7 @@
 {"kind":"component","name":"FieldInput","about":"the control of one field of an entity, by an exhaustive switch over the field types","path":"resources/js/components/ui/field-input.tsx"}
 {"kind":"component","name":"FieldDisplay","about":"one field's value as a person reads it, by an exhaustive switch over the field types","path":"resources/js/components/ui/field-display.tsx"}
 {"kind":"component","name":"ErrorSummary","about":"what is wrong with a form, each line a link to its control","path":"resources/js/components/ui/error-summary.tsx"}
+{"kind":"component","name":"Allowed","about":"what is drawn only for a visitor who may use it","path":"resources/js/components/ui/allowed.tsx"}
 {"kind":"component","name":"EmptyState","about":"what a list shows when it has no row","path":"resources/js/components/ui/empty-state.tsx"}
 {"kind":"component","name":"Pager","about":"the way to a list's other pages","path":"resources/js/components/ui/pager.tsx"}
 {"kind":"component","name":"ListView","about":"a crud's list: search, the table and the pager","path":"resources/js/components/ui/list-view.tsx"}

@@ -3,6 +3,7 @@
 //! The generated half of the app's cruds: one module an entity, the
 //! decisions they share, their routes and their links in the nav.
 
+pub mod announcement;
 pub mod core;
 pub mod database;
 pub mod note;
@@ -13,10 +14,23 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::http::handlers;
+use crate::roles::only;
 
-/// Every crud's routes, each for a signed-in user.
+/// Every crud's routes, each for a signed-in user, and where its entity
+/// names roles, for those.
 pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
+        route.get("/announcements", handlers::announcements::index);
+        route.get("/announcements/{id}", handlers::announcements::show);
+        route.middleware(only(announcement::WRITE)).group(|route| {
+            route.get("/announcements/create", handlers::announcements::create);
+            route.post("/announcements", handlers::announcements::store);
+            route.get("/announcements/{id}/edit", handlers::announcements::edit);
+            route.put("/announcements/{id}/edit", handlers::announcements::update);
+        });
+        route.middleware(only(announcement::DELETE)).group(|route| {
+            route.delete("/announcements/{id}", handlers::announcements::destroy);
+        });
         route.get("/notes", handlers::notes::index);
         route.get("/notes/create", handlers::notes::create);
         route.post("/notes", handlers::notes::store);
@@ -38,6 +52,7 @@ pub fn routes(route: &mut Router) {
 #[must_use]
 pub fn nav() -> Value {
     json!([
+        { "label": "Announcements", "href": "/announcements" },
         { "label": "Notes", "href": "/notes", "icon": "notebook-pen" },
         { "label": "Tasks", "href": "/tasks", "icon": "list-checks" },
     ])

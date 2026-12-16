@@ -91,6 +91,14 @@ export function moment(local: string): string {
     return Number.isNaN(at.getTime()) ? local : at.toISOString();
 }
 
+/** What a visitor may do with rows that are no one's own, by their role. */
+export type May = {
+    /** Create a row, and edit one. */
+    write: boolean;
+    /** Delete one. */
+    delete: boolean;
+};
+
 /** A value as text: a string as it is, a number in digits, and anything else empty. */
 export function textOf(value: unknown): string {
     if (typeof value === 'string') {

@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::product::{self, KINDS, Model};
+use crate::role;
 use crate::scenarios;
 use crate::surface;
 use crate::wiki;
@@ -41,6 +42,7 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     let model = product::model(root)?;
     let things: Vec<Thing> = surface::committed(root)?.iter().filter_map(thing).collect();
     let mut faults = unbuilt(&model, &things);
+    faults.extend(roles(&model, &role::names(root)?));
     faults.extend(untold(&model, &things));
     faults.extend(unheld(&model));
     faults.extend(scenarios::unproved(root, &model.capabilities)?);
@@ -96,6 +98,33 @@ fn unbuilt(model: &Model, things: &[Thing]) -> Vec<String> {
             product::FILE
         ));
     }
+    out
+}
+
+/// A line for each of the app's roles `known` that does nothing of the
+/// model's, and for each that does and is no role of the app's.
+fn roles(model: &Model, known: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, capability) in &model.capabilities {
+        if let Some(role) = capability.role().filter(|role| !known.contains(role)) {
+            out.push(format!(
+                "unbuilt role:{role}: {path} says it does it, and the app has no such role; \
+                 `ignibyte make:role {role} --about …` makes it"
+            ));
+        }
+    }
+    let idle = known.iter().filter(|role| {
+        !model
+            .capabilities
+            .iter()
+            .any(|(_, capability)| capability.role() == Some(role))
+    });
+    out.extend(idle.map(|role| {
+        format!(
+            "untold role:{role}: no capability has it as its `actor`; make the one that says what \
+             this role is for with `ignibyte make:capability … --actor {role}`"
+        )
+    }));
     out
 }
 

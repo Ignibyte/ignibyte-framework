@@ -7,6 +7,8 @@ export type AuthUser = {
     id: number;
     name: string;
     email: string;
+    /** Their role; none when they have none, or the app has no roles. */
+    role?: { name: string; label: string } | null;
 };
 
 /** One link of the layout's nav. */
@@ -17,6 +19,8 @@ export type NavItem = {
     icon?: IconName;
     /** The group it stands in; none stands above them all. */
     group?: string;
+    /** The roles it is for; every signed-in user when left out. */
+    roles?: string[];
 };
 
 /** The props the app shares with every page (`HandleInertiaRequests::share`). */

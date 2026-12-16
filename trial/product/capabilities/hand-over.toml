@@ -1,0 +1,12 @@
+name = "hand-over"
+about = "Say what the next editor must go on with."
+actor = "editor"
+uses = ["page:Handover"]
+rules = []
+
+[[scenario]]
+id = "at-the-end"
+kind = "primary"
+starts = "an editor is signed in"
+steps = ["send a summary from the nav's link"]
+outcome = "the form is taken and the home page opens"

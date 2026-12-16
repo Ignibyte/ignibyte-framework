@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 use crate::crud::{self, Input, Listed, Reference};
 use crate::entity::{self, Field, Spec, Type};
 use crate::module;
-use crate::page::{Access, Page};
+use crate::page::Page;
+use crate::role::Access;
 
 /// The rows on one page when the spec does not say.
 const PER_PAGE: u32 = 20;
@@ -144,7 +145,7 @@ impl List {
 
     /// What in the list is refused, given the app's entities `all`, one line
     /// each. `access` says who may open the page.
-    pub(crate) fn problems(&self, access: Access, all: &[Listed<'_>]) -> Vec<String> {
+    pub(crate) fn problems(&self, access: &Access, all: &[Listed<'_>]) -> Vec<String> {
         let Some((path, spec)) = all.iter().find(|(_, spec)| spec.name == self.entity) else {
             return vec![format!(
                 "the app has no entity `{}`; `ignibyte make:entity {} …` makes one",
@@ -174,10 +175,19 @@ impl List {
                 self.entity
             ));
         }
-        if access == Access::Anyone && spec.owner.is_some() {
+        if *access == Access::Anyone && spec.owner.is_some() {
             out.push(format!(
                 "the rows of `{}` are their owners', so `access` is `user`: not anyone may list them",
                 self.entity
+            ));
+        }
+        if let Some(shared) = spec.access.as_ref()
+            && !access.is_within(&shared.read)
+        {
+            out.push(format!(
+                "`access` is {access}, and who may read `{}` is {}: the page would show its \
+                 rows to others",
+                self.entity, shared.read
             ));
         }
         if self.columns.is_empty() {

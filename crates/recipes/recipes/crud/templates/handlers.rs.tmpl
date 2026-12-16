@@ -15,7 +15,7 @@ use crate::provider::Owner;
 use crate::models::User;
 {% endif %}
 
-/// The list of the user's rows.
+/// The list of the {% if not shared %}user's {% endif %}rows.
 pub async fn index(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Query(search): Query<Search>) -> laravel::Result<Page> {
     Ok(inertia::render("{{ table }}/Index", {{ file }}::index(&user, search).await?))
 }
@@ -37,7 +37,7 @@ pub async fn store(user: {% if module %}Owner{% else %}Authenticated<User>{% end
     Ok(Redirect::to({{ file }}::path(&row)))
 }
 
-/// The form for a row the user has.
+/// The form for a row{% if not shared %} the user has{% endif %}.
 pub async fn edit(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Params(id): Params<u64>) -> laravel::Result<Page> {
     Ok(inertia::render("{{ table }}/Edit", {{ file }}::edit(&user, id).await?))
 }

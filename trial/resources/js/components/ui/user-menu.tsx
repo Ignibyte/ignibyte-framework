@@ -32,6 +32,7 @@ function UserMenu({ user }: Props) {
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" icon="circle-user">
                     <span className="max-w-40 truncate max-sm:sr-only">{user.name}</span>
+                    {user.role ? <span className="text-muted-foreground max-sm:sr-only">{user.role.label}</span> : null}
                     <Icon name="chevron-down" className="max-sm:hidden" />
                 </Button>
             </DropdownMenuTrigger>

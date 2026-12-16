@@ -269,20 +269,46 @@ fn wire(planned: &Planned, current: Option<&str>) -> Result<Option<String>, Stri
             if after { "after" } else { "before" }
         ));
     };
+    let at = declared(line).map_or(if after { at + 1 } else { at }, |name| {
+        sorted(&lines, at, name)
+    });
     let mut out = String::with_capacity(current.len() + line.len() + 1);
-    for (index, held) in lines.iter().enumerate() {
-        if index == at && !after {
-            out.push_str(line);
-            out.push('\n');
-        }
+    for held in lines
+        .iter()
+        .take(at)
+        .chain([&line])
+        .chain(lines.iter().skip(at))
+    {
         out.push_str(held);
         out.push('\n');
-        if index == at && after {
-            out.push_str(line);
-            out.push('\n');
-        }
     }
     Ok(Some(out))
+}
+
+/// The module that `line` declares and nothing else; none when it declares
+/// none.
+fn declared(line: &str) -> Option<&str> {
+    let line = line.strip_prefix("pub ").unwrap_or(line);
+    line.strip_prefix("mod ")?.strip_suffix(';')
+}
+
+/// Where in `lines` the module `name` is declared, as rustfmt orders them:
+/// among the declarations that stand together with the one at `anchor`.
+fn sorted(lines: &[&str], anchor: usize, name: &str) -> usize {
+    let own = |line: &&str| declared(line).is_some();
+    let first = anchor
+        - lines
+            .iter()
+            .take(anchor)
+            .rev()
+            .take_while(|line| own(line))
+            .count();
+    first
+        + lines
+            .iter()
+            .skip(first)
+            .take_while(|line| declared(line).is_some_and(|held| held < name))
+            .count()
 }
 
 /// The file `current` with `planned`'s lines between its markers: replaced

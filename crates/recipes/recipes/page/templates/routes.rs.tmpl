@@ -12,9 +12,12 @@ use serde_json::{Value, json};
 {% if handlers %}
 use crate::http::handlers::{ {{ handlers }} };
 {% endif %}
+{% if only %}
+use crate::roles::{Role, only};
+{% endif %}
 
 /// Every page's route: a page anyone may open, then each for a signed-in
-/// user.
+/// user{% if only %} or for those of some roles{% endif %}.
 pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 {% for page in open %}
     route.get("{{ page.path }}", {{ page.file }}::show);
@@ -25,9 +28,15 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 {% if signed %}
     route.middleware(Authenticate).group(|route| {
 {% for page in signed %}
+{% if page.named %}
+        route.middleware(only({{ page.named }})).group(|route| {
+{% endif %}
         route.get("{{ page.path }}", {{ page.file }}::show);
 {% if page.form %}
         route.post("{{ page.path }}", {{ page.file }}::submit);
+{% endif %}
+{% if page.named %}
+        });
 {% endif %}
 {% endfor %}
     });
@@ -40,7 +49,7 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 pub fn nav() -> Value {
     json!([
 {% for page in signed %}
-        { "label": "{{ page.label }}", "href": "{{ page.path }}"{% if page.icon %}, "icon": "{{ page.icon }}"{% endif %}{% if page.group %}, "group": "{{ page.group }}"{% endif %} },
+        { "label": "{{ page.label }}", "href": "{{ page.path }}"{% if page.icon %}, "icon": "{{ page.icon }}"{% endif %}{% if page.group %}, "group": "{{ page.group }}"{% endif %}{% if page.links %}, "roles": {{ page.links }}{% endif %} },
 {% endfor %}
     ])
 }

@@ -1,0 +1,12 @@
+# The `Incident` crud's page of one row. It composes `resources/js/pages/incidents/Show.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = { from = "labels.one" }
+
+[[regions.actions]]
+component = "DetailActions"
+props = { edit = "{path}/{row.id}/edit", destroy = "{path}/{row.id}", may = { from = "may" } }
+
+[[regions.main]]
+component = "DetailView"
+props = { fields = { from = "fields" }, row = { from = "row" } }

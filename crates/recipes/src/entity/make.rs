@@ -24,6 +24,7 @@ use crate::page;
 use crate::part;
 use crate::product;
 use crate::render;
+use crate::role;
 use crate::rules;
 use crate::shell;
 use crate::specs;
@@ -251,6 +252,7 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
 fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = generated(recipe, entities)?;
     plan.extend(emptied(root, recipe, entities)?);
+    plan.extend(role::current(root)?);
     plan.extend(shell::current(root)?);
     let listed = listed(entities);
     plan.extend(crud::current(root, &listed)?);
@@ -529,6 +531,16 @@ fn table(text: &str) -> Option<&str> {
     let (_, value) = arguments.split_once("table")?;
     let value = value.trim_start().strip_prefix('=')?.trim_start();
     value.strip_prefix('"')?.split('"').next()
+}
+
+/// The version of a migration the app's next is, or `at` when it is given.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `at` is no version later than every migration's,
+/// and [`Error::Io`] when a folder of them cannot be read.
+pub(crate) fn version(root: &Path, at: Option<&str>) -> Result<String, Error> {
+    rules::version(at, newest(root)?.as_deref()).map_err(Error::Refused)
 }
 
 /// The stem of the newest migration of the app and its modules, which run

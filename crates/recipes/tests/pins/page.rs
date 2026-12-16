@@ -64,7 +64,7 @@ fn make_page_refuses_what_is_not_a_page() -> Result<(), String> {
     support::refused(
         &app,
         &["make:page", "Sales", "--access", "admin"],
-        &["--access admin", "`user` or `anyone`"],
+        &["`access` names `admin`, which is no role of the app; `ignibyte make:role admin"],
     )
 }
 

@@ -103,6 +103,11 @@ lane_secrets() {
     gitleaks git --no-banner --redact --verbose .
 }
 lane_typos() { typos; }
+# The workspace, and the trial, which is a package of its own.
+lane_fmt() {
+    cargo fmt --all -- --check || return 1
+    (cd trial && cargo fmt --all -- --check)
+}
 lane_doc() {
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 }
@@ -196,7 +201,7 @@ lane secrets lane_secrets
 lane typos lane_typos
 
 if [ -f Cargo.toml ]; then
-    lane fmt cargo fmt --all -- --check
+    lane fmt lane_fmt
     lane clippy cargo clippy --workspace --all-targets --locked -- -D warnings
     lane doc lane_doc
     lane pins cargo test --workspace --locked

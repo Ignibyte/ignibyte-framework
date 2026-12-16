@@ -49,7 +49,7 @@ value_name = "TEXT"
 [[argument]]
 id = "access"
 form = "option"
-help = "Who may open the page: `user`, a signed-in user, or `anyone`; `user` if left out"
+help = "Who may open the page: `user`, a signed-in user, `anyone`, or roles with a `,` between; `user` if left out"
 value_name = "WHO"
 
 [[output]]

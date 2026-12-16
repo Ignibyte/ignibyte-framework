@@ -30,6 +30,7 @@ mod part;
 mod product;
 mod record;
 mod render;
+mod role;
 mod rules;
 mod scenarios;
 mod shell;

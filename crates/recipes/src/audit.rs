@@ -78,6 +78,9 @@ pub struct Row {
     pub values: Vec<Value>,
     /// The tables it needs a row of first.
     pub needs: Vec<String>,
+    /// The role of the user who makes it; none when any user may.
+    #[serde(default)]
+    pub role: Option<String>,
 }
 
 /// What a control of a form is given.
@@ -115,6 +118,9 @@ pub struct Visit {
     pub path: String,
     /// Whether a user opens it, or a guest.
     pub signed_in: bool,
+    /// The role of that user; none for a page any user may open.
+    #[serde(default)]
+    pub role: Option<String>,
     /// The table whose row stands in for the parameter.
     pub row: Option<String>,
     /// The status it is answered with.
@@ -432,6 +438,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                 page: page.to_owned(),
                 path: NOWHERE.to_owned(),
                 signed_in: false,
+                role: None,
                 row: None,
                 status: 404,
             });
@@ -462,6 +469,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                 signed_in: holds(route, "middleware", |one| {
                     one.ends_with("::middleware::Authenticate")
                 }),
+                role: most(route, &routes),
                 row,
                 status: 200,
             });
@@ -475,6 +483,20 @@ fn holds(line: &Json, key: &str, wanted: impl Fn(&str) -> bool) -> bool {
     line.get(key)
         .and_then(Json::as_array)
         .is_some_and(|all| all.iter().filter_map(Json::as_str).any(wanted))
+}
+
+/// The role to open `route` as, of those it is for: the one the most of the
+/// app's `routes` are for, so that a page is seen with all it offers. None
+/// when any user may open it.
+fn most(route: &Json, routes: &[&Json]) -> Option<String> {
+    let of = |line: &Json, role: &str| holds(line, "roles", |one| one == role);
+    let roles = route.get("roles").and_then(Json::as_array)?;
+    roles
+        .iter()
+        .filter_map(Json::as_str)
+        .rev()
+        .max_by_key(|role| routes.iter().filter(|line| of(line, role)).count())
+        .map(str::to_owned)
 }
 
 /// Puts a row of `table` in `rows`, after each row it refers to. `within` is
@@ -503,10 +525,10 @@ fn need(
         return Err(format!("no entity of the app has the table `{table}`"));
     };
     let create = format!("{table}/Create");
-    let form = routes
+    let opens = routes
         .iter()
-        .find(|line| wiki::text(line, "page") == Some(&create))
-        .and_then(|line| wiki::text(line, "uri"));
+        .find(|line| wiki::text(line, "page") == Some(&create));
+    let form = opens.and_then(|line| wiki::text(line, "uri"));
     let mut row = Row {
         table: table.to_owned(),
         spec: path.clone(),
@@ -514,6 +536,7 @@ fn need(
         command: Vec::new(),
         values: Vec::new(),
         needs: Vec::new(),
+        role: opens.and_then(|line| most(line, routes)),
     };
     if form.is_none() {
         let Some(command) = &spec.example else {

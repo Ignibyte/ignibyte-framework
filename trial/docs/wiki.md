@@ -12,13 +12,16 @@
 
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:Feedback`; in `product/capabilities/give-feedback.toml`
+- `hand-over`: Say what the next editor must go on with; uses `page:Handover`; in `product/capabilities/hand-over.toml`
 - `keep-books`: Keep a list of the books one owns; uses `entity:Book`, `page:books/Index`, `page:books/Create`, `page:books/Show`, `page:books/Edit`, `route:DELETE /books/{id}`; in `product/capabilities/keep-books.toml`
 - `keep-notes`: Write a note down, find it again, change it and throw it away; uses `entity:Note`, `page:notes/Index`, `page:notes/Create`, `page:notes/Show`, `page:notes/Edit`, `route:DELETE /notes/{id}`; in `product/capabilities/keep-notes.toml`
 - `lend-books`: Know who has which book, and since when it is due; uses `entity:Loan`, `page:loans/Index`, `page:loans/Create`, `page:loans/Show`, `page:loans/Edit`, `route:DELETE /loans/{id}`; in `product/capabilities/lend-books.toml`
 - `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
 - `open-home`: See what the app is before signing in; uses `page:Welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:auth/SignIn`, `page:Account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
+- `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/Index`, `page:announcements/Create`, `page:announcements/Show`, `page:announcements/Edit`, `page:UrgentAnnouncements`; in `product/capabilities/post-announcement.toml`
 - `read-reports`: Open the reports; uses `page:Reports`; in `product/capabilities/read-reports.toml`
+- `remove-announcement`: Take down what no longer holds, and keep the place in order; uses `route:DELETE /announcements/{id}`, `page:Upkeep`; in `product/capabilities/remove-announcement.toml`
 - `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:OpenTasks`; in `product/capabilities/see-open-tasks.toml`
 - `see-team-overview`: See what the team has in hand this week, on one page; uses `page:Overview`; in `product/capabilities/see-team-overview.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/Index`, `page:tasks/Create`, `page:tasks/Show`, `page:tasks/Edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
@@ -28,9 +31,16 @@
 - `lent-books`: A book that is lent is not deleted; in `product/rules/lent-books.toml`
 - `own-rows`: A user sees and changes only their own rows; in `product/rules/own-rows.toml`
 - `stale-edits`: An edit never overwrites a change its author has not seen; in `product/rules/stale-edits.toml`
+- `writers-are-named`: Only an editor or an admin changes an announcement; in `product/rules/writers-are-named.toml`
+
+## Roles
+
+- `admin`: Answers for the team, and may do everything; in `roles/admin.role.toml`
+- `editor`: Writes what the team reads; in `roles/editor.role.toml`
 
 ## Entities
 
+- `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`; in `entities/announcement.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
 - `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`; in `entities/task.entity.toml`
@@ -58,10 +68,17 @@
 - `Account`; template `plain`; regions `main: AccountCard`; in `resources/js/pages/Account.tsx`
 - `Error`; template `plain`; regions `main: EmptyState`; in `resources/js/pages/Error.tsx`
 - `Feedback`; template `form`; layout `Focus`; regions `aside: Callout`, `header: Link`, `main: FormView`; in `resources/js/pages/Feedback.tsx`
+- `Handover`; template `form`; regions `main: FormView`; in `resources/js/pages/Handover.tsx`
 - `OpenTasks`; template `list`; regions `main: ListView`; in `resources/js/pages/OpenTasks.tsx`
 - `Overview`; template `plain`; regions `actions: Row, Button, Link`, `main: OverviewPart1, OverviewWhoHasWhat, OverviewDoneEachDay, OverviewPart2`; in `resources/js/pages/Overview.tsx`
 - `Reports`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Reports.tsx`
+- `Upkeep`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Upkeep.tsx`
+- `UrgentAnnouncements`; template `list`; regions `main: ListView`; in `resources/js/pages/UrgentAnnouncements.tsx`
 - `Welcome`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Welcome.tsx`
+- `announcements/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/announcements/Create.tsx`
+- `announcements/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/announcements/Edit.tsx`
+- `announcements/Index`; template `list`; regions `actions: Allowed, Button, Link`, `main: ListView`; in `resources/js/pages/announcements/Index.tsx`
+- `announcements/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/announcements/Show.tsx`
 - `auth/SignIn`; template `plain`; regions `main: SignInForm`; in `resources/js/pages/auth/SignIn.tsx`
 - `books/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/books/Create.tsx`
 - `books/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/books/Edit.tsx`
@@ -117,6 +134,7 @@
 - `FieldInput`: the control of one field of an entity, by an exhaustive switch over the field types; in `resources/js/components/ui/field-input.tsx`
 - `FieldDisplay`: one field's value as a person reads it, by an exhaustive switch over the field types; in `resources/js/components/ui/field-display.tsx`
 - `ErrorSummary`: what is wrong with a form, each line a link to its control; in `resources/js/components/ui/error-summary.tsx`
+- `Allowed`: what is drawn only for a visitor who may use it; in `resources/js/components/ui/allowed.tsx`
 - `EmptyState`: what a list shows when it has no row; in `resources/js/components/ui/empty-state.tsx`
 - `Pager`: the way to a list's other pages; in `resources/js/components/ui/pager.tsx`
 - `ListView`: a crud's list: search, the table and the pager; in `resources/js/components/ui/list-view.tsx`
@@ -158,6 +176,13 @@
 - POST `/sign-in`: `app::http::handlers::auth::store`; serves `auth/SignIn`
 - POST `/sign-out`: `app::http::handlers::auth::destroy`
 - GET `/account`: `app::http::handlers::account::show`; serves `Account`
+- GET `/announcements`: `app::http::handlers::announcements::index`; serves `announcements/Index`
+- GET `/announcements/{id}`: `app::http::handlers::announcements::show`; serves `announcements/Show`
+- GET `/announcements/create`: `app::http::handlers::announcements::create`; serves `announcements/Create`
+- POST `/announcements`: `app::http::handlers::announcements::store`; serves `announcements/Create`
+- GET `/announcements/{id}/edit`: `app::http::handlers::announcements::edit`; serves `announcements/Edit`
+- PUT `/announcements/{id}/edit`: `app::http::handlers::announcements::update`; serves `announcements/Edit`
+- DELETE `/announcements/{id}`: `app::http::handlers::announcements::destroy`
 - GET `/notes`: `app::http::handlers::notes::index`; serves `notes/Index`
 - GET `/notes/create`: `app::http::handlers::notes::create`; serves `notes/Create`
 - POST `/notes`: `app::http::handlers::notes::store`; serves `notes/Create`
@@ -175,8 +200,12 @@
 - GET `/feedback`: `app::http::handlers::feedback::show`; serves `Feedback`
 - POST `/feedback`: `app::http::handlers::feedback::submit`; serves `Feedback`
 - GET `/overview`: `app::http::handlers::overview::show`; serves `Overview`
+- GET `/handover`: `app::http::handlers::handover::show`; serves `Handover`
+- POST `/handover`: `app::http::handlers::handover::submit`; serves `Handover`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `OpenTasks`
 - GET `/reports`: `app::http::handlers::reports::show`; serves `Reports`
+- GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `Upkeep`
+- GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `UrgentAnnouncements`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - POST `/broadcasting/auth`: `laravel::broadcast::channels::Channels`
 - GET, POST `/_workflow/resume`: `laravel::workflow::url::accept`

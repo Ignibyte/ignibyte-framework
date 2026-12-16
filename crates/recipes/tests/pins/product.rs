@@ -202,7 +202,7 @@ fn a_capability_is_refused_for_what_it_lacks() -> Result<(), String> {
         ),
         (
             &["make:capability", "add-task", "--actor", "robot"],
-            &["--actor robot: who does it is `anyone`, `user` or `system`"],
+            &["--actor robot: who does it is `anyone`, `user`, `system` or a role of the app's"],
         ),
         (
             MODEL.get(1).copied().unwrap_or_default(),

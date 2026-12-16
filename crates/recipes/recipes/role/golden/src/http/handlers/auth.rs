@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::http::handlers::account;
 use crate::models::User;
+use crate::roles::Role;
 
 /// How often one address may try an email's password.
 const ATTEMPTS: Limit = Limit::per_minute(5);
@@ -66,8 +67,8 @@ pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redi
     Ok(Redirect::to("/sign-in"))
 }
 
-/// The `auth` prop every page is given: the signed-in user's id, name and
-/// email, or `null` for a guest.
+/// The `auth` prop every page is given: the signed-in user's id, name, email
+/// and role, or `null` for a guest.
 ///
 /// # Errors
 ///
@@ -76,6 +77,11 @@ pub async fn shared(request: &Request) -> laravel::Result<Value> {
     let user: Option<User> = request.user().await?;
 
     Ok(json!({
-        "user": user.map(|user| json!({ "id": user.id, "name": user.name, "email": user.email })),
+        "user": user.map(|user| json!({
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": Role::of(&user).map(|role| json!({ "name": role.name(), "label": role.label() })),
+        })),
     }))
 }

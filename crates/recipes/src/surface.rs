@@ -26,6 +26,7 @@ use crate::module;
 use crate::page;
 use crate::part;
 use crate::product;
+use crate::role;
 use crate::shell;
 use crate::wiki;
 use crate::written;
@@ -87,6 +88,10 @@ struct Route {
     /// or whose form it takes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     page: Option<String>,
+    /// The roles the recipe that wrote it holds it to; none when it is for
+    /// any signed-in user, or anyone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    roles: Vec<String>,
     /// The middleware it runs through, outermost first.
     middleware: Vec<String>,
 }
@@ -142,6 +147,9 @@ pub(crate) struct Served {
     pub(crate) handler: String,
     /// The component of the page.
     pub(crate) page: String,
+    /// The roles it is for; none when any signed-in user may use it, or
+    /// anyone.
+    pub(crate) roles: Vec<String>,
 }
 
 /// An [`Item`]'s line, with its kind.
@@ -205,6 +213,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
                 && route.handler.ends_with(&format!("::{}", one.handler))
         });
         route.page = of.map(|one| one.page.clone());
+        route.roles = of.map(|one| one.roles.clone()).unwrap_or_default();
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);
     let mut things = entities(root)?;
@@ -215,6 +224,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
             command.path = Some(item.path);
         }
     }
+    things.extend(role::items(root)?);
     things.extend(library::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;

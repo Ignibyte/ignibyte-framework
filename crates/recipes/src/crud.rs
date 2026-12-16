@@ -18,7 +18,7 @@ use crate::compose::Library;
 use crate::compose::Scope;
 use crate::compose::Target;
 use crate::engine::{self, Mode, Planned};
-use crate::entity::{self, Field, Spec, Type};
+use crate::entity::{self, Field, Shared, Spec, Type};
 use crate::error::Error;
 use crate::icons;
 use crate::library;
@@ -26,6 +26,8 @@ use crate::module;
 use crate::page;
 use crate::record;
 use crate::render;
+use crate::role;
+use crate::role::Access;
 use crate::rules;
 use crate::shell;
 use crate::surface::Served;
@@ -87,6 +89,17 @@ struct Crud {
     icon: Option<String>,
     /// The group that entry stands in: the spec's, or the module's name.
     group: Option<String>,
+    /// Whether its rows are no one's own, and who may do what is by role.
+    shared: bool,
+    /// The roles that may read them, as a Rust slice; none when any
+    /// signed-in user may.
+    reads: Option<String>,
+    /// The same of those that may write them.
+    writes: Option<String>,
+    /// The same of those that may delete one.
+    deletes: Option<String>,
+    /// The roles its link in the nav is for, as JSON.
+    links: Option<String>,
     /// The owner's relationship: `owner`.
     relation: String,
     /// The owner's column: `owner_id`.
@@ -170,6 +183,8 @@ pub(crate) struct Input {
 struct Module<'cruds> {
     /// Each entity that has a crud.
     cruds: &'cruds [Crud],
+    /// Whether a route of one is for some roles.
+    only: bool,
 }
 
 /// `ignibyte make:crud`: the crud of the entity named `name`.
@@ -257,6 +272,13 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
                 method,
                 uri: format!("/{table}{rest}"),
                 handler: format!("{table}::{function}"),
+                roles: spec.access.as_ref().map_or_else(Vec::new, |shared| {
+                    let access = match function {
+                        "index" | "show" => &shared.read,
+                        _ => &shared.write,
+                    };
+                    access.roles().to_vec()
+                }),
                 page: format!("{table}/{page}"),
             })
         })
@@ -316,14 +338,28 @@ fn named<'specs>(to: &str, all: &[Listed<'specs>]) -> Option<(&'specs Spec, &'sp
 }
 
 /// Why the entity at `path` cannot have a crud, one line each; none when it
-/// can. `all` are the app's entities.
-fn problems(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
+/// can. `all` are the app's entities, and `roles` its roles.
+fn problems(path: &str, spec: &Spec, all: &[Listed<'_>], roles: &[String]) -> Vec<String> {
     let mut out = Vec::new();
+    if let Some(shared) = &spec.access {
+        if let Some(module) = module::of(path) {
+            out.push(format!(
+                "{path}: it has an `[access]`, and the module `{module}` knows a user by id and \
+                 not by role; make the entity in the app, or give it an `owner`"
+            ));
+        }
+        for (key, access) in shared.all() {
+            let found = access.problems(&format!("access.{key}"), roles);
+            out.extend(found.into_iter().map(|line| format!("{path}: {line}")));
+        }
+    }
     let owner = spec.owner.as_deref();
     match owner.and_then(|name| spec.field(name)) {
+        None if spec.access.is_some() => {}
         None => out.push(format!(
-            "{path}: it has no `owner`, and a crud is each user's own rows; name the field \
-             that references `{USER}` as `owner`"
+            "{path}: it has no `owner` and no `[access]`; name the field that references \
+             `{USER}` as `owner` when each row is a user's own, or say who may `read`, `write` \
+             and `delete` them in `[access]` when they are the business's"
         )),
         Some(field) if field.to.as_deref() != Some(USER) => out.push(format!(
             "{path}: its owner references `{}`; a crud's owner is a `{USER}`",
@@ -368,6 +404,33 @@ fn problems(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
             field.ty.name()
         ));
     }
+    out.extend(shown(path, spec, all));
+    out
+}
+
+/// A line for each reference of `spec` whose rows fewer may read than may
+/// read its own: its pages and its form show those rows by name.
+fn shown(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
+    let own = spec
+        .access
+        .as_ref()
+        .map_or(&Access::User, |shared| &shared.read);
+    let mut out = Vec::new();
+    for (name, field) in &spec.fields {
+        let target = all
+            .iter()
+            .find(|(_, other)| field.to.as_ref() == Some(&other.name))
+            .and_then(|(_, other)| other.access.as_ref().map(|shared| (&other.name, shared)));
+        if let Some((to, shared)) = target
+            && !own.is_within(&shared.read)
+        {
+            out.push(format!(
+                "{path}: its rows are read by {own} and its field `{name}` shows a row of `{to}` \
+                 by name, which {} may read; let no one read these who may not read those",
+                shared.read
+            ));
+        }
+    }
     out
 }
 
@@ -388,9 +451,10 @@ fn plan(
         return Ok(Vec::new());
     }
     let library = library::shelf(root, &[])?;
+    let roles = role::names(root)?;
     let refused: Vec<String> = with
         .iter()
-        .flat_map(|(path, spec)| problems(path, spec, all))
+        .flat_map(|(path, spec)| problems(path, spec, all, &roles))
         .collect();
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
@@ -426,6 +490,7 @@ fn pages(
     ];
     let mut out = Vec::new();
     for (name, props, given) in PAGES {
+        let may = (crud.shared && props != "FormProps").then_some("may");
         let id = name.to_lowercase();
         let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
         let mut spec = rendered(recipe, recipe.output(&format!("{id}-spec"))?, &names, crud)?;
@@ -436,7 +501,15 @@ fn pages(
                 format!("@/crud/{}", crud.file),
                 vec!["fields", "labels", "path"],
             )),
-            props: Some((props, given.iter().map(|name| (*name, *name)).collect())),
+            props: Some((
+                props,
+                given
+                    .iter()
+                    .copied()
+                    .chain(may)
+                    .map(|name| (name, name))
+                    .collect(),
+            )),
             ..Scope::default()
         };
         let target = Target {
@@ -485,7 +558,16 @@ fn half(
         recipe,
         recipe.output("module")?,
         &[],
-        &Module { cruds: &cruds },
+        &Module {
+            cruds: &cruds,
+            only: cruds.iter().any(|crud| {
+                crud.reads
+                    .as_ref()
+                    .or(crud.writes.as_ref())
+                    .or(crud.deletes.as_ref())
+                    .is_some()
+            }),
+        },
     )?);
     let region = recipe.output("handlers-module")?;
     out.push(Planned {
@@ -603,6 +685,12 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
     if !references.is_empty() {
         uses.push(JSON.to_owned());
     }
+    let named = |of: fn(&Shared) -> &Access| spec.access.as_ref().and_then(|one| of(one).rust());
+    let [reads, writes, deletes] = [
+        named(|shared| &shared.read),
+        named(|shared| &shared.write),
+        named(|shared| &shared.delete),
+    ];
     uses.sort();
     uses.dedup();
     models.extend(references.iter().map(|reference| reference.model.clone()));
@@ -623,6 +711,11 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
         one: rules::sentence(&lower),
         lower,
         lower_list,
+        shared: spec.access.is_some(),
+        reads,
+        writes,
+        deletes,
+        links: spec.access.as_ref().and_then(|shared| shared.read.json()),
         owner: format!("{relation}_id"),
         uniques: uniques(spec, &relation),
         relation,

@@ -6,3 +6,5 @@
 
 #[cfg(kani)]
 pub mod crud;
+#[cfg(kani)]
+pub mod roles;

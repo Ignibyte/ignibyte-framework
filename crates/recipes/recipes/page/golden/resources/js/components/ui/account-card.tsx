@@ -5,7 +5,7 @@ import { usePage } from '@inertiajs/react';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { SharedProps } from '@/types/shared';
 
-/** The signed-in user's name and email. */
+/** The signed-in user's name, email and role. */
 function AccountCard() {
     const { auth } = usePage<SharedProps>().props;
 
@@ -14,6 +14,7 @@ function AccountCard() {
             <CardHeader>
                 <CardTitle>{auth.user?.name}</CardTitle>
                 <CardDescription>{auth.user?.email}</CardDescription>
+                {auth.user?.role ? <CardDescription>{auth.user.role.label}</CardDescription> : null}
             </CardHeader>
         </Card>
     );

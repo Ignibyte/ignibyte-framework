@@ -74,6 +74,28 @@ fn a_deleted_capability_is_named_by_what_it_used() -> Result<(), String> {
 }
 
 #[test]
+fn a_role_and_the_capabilities_it_does_are_held_to_each_other() -> Result<(), String> {
+    let app = told("trace-role")?;
+    let folder = app.join("roles");
+    fs::create_dir_all(&folder).map_err(|error| format!("roles: {error}"))?;
+    fs::write(
+        folder.join("admin.role.toml"),
+        "name = \"admin\"\nabout = \"Runs the place.\"\n",
+    )
+    .map_err(|error| format!("roles/admin.role.toml: {error}"))?;
+    support::refused(&app, &["trace"], &["untold role:admin:"])?;
+    let capability = format!("{CAPABILITIES}/finish-task.toml");
+    support::edit(&app, &capability, "actor = \"user\"", "actor = \"admin\"")?;
+    support::done(&app, &["trace"])?;
+    support::edit(&app, &capability, "actor = \"admin\"", "actor = \"boss\"")?;
+    support::refused(
+        &app,
+        &["trace"],
+        &["unbuilt role:boss:", "untold role:admin:"],
+    )
+}
+
+#[test]
 fn a_spec_that_proves_nothing_is_named() -> Result<(), String> {
     let spec = "tests/product/finish-task/from-the-list.spec.ts";
     // The text replaced, what replaces it, and the reason.

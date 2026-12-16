@@ -77,6 +77,7 @@
 - `FieldInput`: the control of one field of an entity, by an exhaustive switch over the field types; in `resources/js/components/ui/field-input.tsx`
 - `FieldDisplay`: one field's value as a person reads it, by an exhaustive switch over the field types; in `resources/js/components/ui/field-display.tsx`
 - `ErrorSummary`: what is wrong with a form, each line a link to its control; in `resources/js/components/ui/error-summary.tsx`
+- `Allowed`: what is drawn only for a visitor who may use it; in `resources/js/components/ui/allowed.tsx`
 - `EmptyState`: what a list shows when it has no row; in `resources/js/components/ui/empty-state.tsx`
 - `Pager`: the way to a list's other pages; in `resources/js/components/ui/pager.tsx`
 - `ListView`: a crud's list: search, the table and the pager; in `resources/js/components/ui/list-view.tsx`

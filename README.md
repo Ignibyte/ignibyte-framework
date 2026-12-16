@@ -301,8 +301,26 @@ What it holds:
   past its precision, and a `bigint` past 2^53 - 1, since a row reaches
   the page as JSON.
 
-It refuses an entity with no `owner`, or with a `datetime`, a `json` or a
-reference other than the owner: a form cannot take those yet.
+It refuses an entity with a `json` field, or with a reference whose rows
+have no required `string` to be named by: a form has no control for those.
+
+Rows that are the business's and no one's own have no `owner`. Their
+entity's spec says who may `read`, `write` and `delete` them, by role:
+
+```sh
+ignibyte make:role admin --about "Runs the lot."
+ignibyte make:role sales --about "Sells from it."
+ignibyte make:entity Vehicle --field vin:string:17 --field price:decimal:10,2 \
+    --read user --write admin,sales --delete admin
+ignibyte make:crud Vehicle
+ignibyte make:page Payroll --access admin
+```
+
+A role is a file in `roles/`, and `user:create --role <name>` gives a user
+one. Each route answers 403 to whoever its spec does not name, before the
+request is read, and no page or nav offers what its route would refuse. A list
+open to more than may read its entity is refused, and so is a reference that
+would show a row's name to them.
 
 A field is `<name>:<type>[:<arg>][:optional][=<default>]`. The types are
 string, text, int, bigint, decimal, bool, date, datetime, enum, reference
@@ -335,7 +353,9 @@ rest.
   app. It takes in the crud's `core.rs` template as it is: a row is its
   owner's alone and an id fits its column, for every number; an edit is
   written only to the version its form read, and a search loses its NULs
-  alone, for text up to two bytes. An app proves nothing again: its
+  alone, for text up to two bytes. It takes in the role recipe's `core.rs`
+  too: a role may do what a spec names it for and nothing else, for up to four
+  roles named. An app proves nothing again: its
   `generated` check holds its copy to the template. The queries around these
   decisions are not proved; the scenarios and the browser suite hold those.
 - `crates/vibe/`: the rebuild of a draft, TSX in and TSX out, with no I/O: the

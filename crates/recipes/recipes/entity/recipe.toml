@@ -45,6 +45,24 @@ form = "option"
 value_name = "FIELD"
 
 [[argument]]
+id = "read"
+form = "option"
+help = "In place of `--owner`, for rows that are the business's: who may open them, `user` for any signed-in user or roles with a `,` between"
+value_name = "WHO"
+
+[[argument]]
+id = "write"
+form = "option"
+help = "Who of those may create and edit them; all of them if left out"
+value_name = "WHO"
+
+[[argument]]
+id = "delete"
+form = "option"
+help = "Who of those may delete them; whoever may write them if left out"
+value_name = "WHO"
+
+[[argument]]
 id = "about"
 help = "One line saying what the entity is"
 form = "option"

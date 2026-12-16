@@ -33,15 +33,16 @@ export function person(name: string): User {
     return { name, email: `${name.toLowerCase()}-${tag}@example.com`, password: randomBytes(12).toString('hex') };
 }
 
-/** Gives `user` an account, with `user:create`. */
-export function addUser(user: User): Ran {
-    return run(['user:create', user.email, '--name', user.name], `${user.password}\n`);
+/** Gives `user` an account, with `user:create`, and the role named `role` in an app that has it. */
+export function addUser(user: User, role?: string): Ran {
+    const as = role === undefined ? [] : ['--role', role];
+    return run(['user:create', user.email, '--name', user.name, ...as], `${user.password}\n`);
 }
 
-/** A new user with an account. */
-export function createUser(name: string): User {
+/** A new user with an account, of the role named `role` when it is given. */
+export function createUser(name: string, role?: string): User {
     const user = person(name);
-    const ran = addUser(user);
+    const ran = addUser(user, role);
     expect(ran.status, ran.output).toBe(0);
     return user;
 }
@@ -58,4 +59,9 @@ export async function submitSignIn(page: Page, email: string, password: string):
 export async function signIn(page: Page, user: User): Promise<void> {
     await submitSignIn(page, user.email, user.password);
     await expect(page).toHaveURL(/\/account$/);
+}
+
+/** Signs the browser out, for a scenario with more than one user. */
+export async function signOut(page: Page): Promise<void> {
+    await page.context().clearCookies();
 }

@@ -1,0 +1,88 @@
+# The `role` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "role"
+goal = "build"
+marks = ["middleware"]
+beside = ["middleware"]
+capability = "The app's roles: what a user may be, and the one check that holds a route, a crud, a page and a link to the roles its spec names"
+command = "ignibyte make:role <name>"
+about = "Make a role a user may have, as `admin` or `sales-manager`; an entity's `[access]` and a page's `access` then name it"
+golden = "crates/recipes/recipes/role/golden"
+pin = "crates/recipes/tests/pins/role.rs::the_role_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The role: lower-case words joined by `-`"
+value_name = "name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what the role is for"
+value_name = "TEXT"
+
+[[argument]]
+id = "at"
+form = "option"
+help = "The version of the migration the first role writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
+value_name = "VERSION"
+
+[[output]]
+id = "spec"
+path = "roles/{{ file }}.role.toml"
+kind = "seam"
+note = "the role: its name and what it is for"
+
+[[output]]
+id = "roles"
+path = "src/roles/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "`Role`, with each role of `roles/`; `only`, the middleware that answers 403 to a user whose role is not named; and `may`, the same question for a page. Its presence says the app has roles"
+
+[[output]]
+id = "core"
+path = "src/roles/core.rs"
+template = "core.rs"
+kind = "generated"
+note = "the decision behind both, with no I/O and no import. Proved in `crates/proofs`"
+
+[[output]]
+id = "migration"
+path = "database/migrations/{{ version }}_add_role_to_users_table.rs"
+template = "migration.rs"
+kind = "once"
+note = "the column `role` of `users`, written with the first role; none for a user with no role"
+
+[[output]]
+id = "user-wire"
+path = "src/models/user.rs"
+kind = "wire"
+text = "    pub role: Option<String>,"
+after = "pub email: String,"
+note = "the app's user has the column"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod roles;"
+before = "pub mod routes;"
+note = "the app declares the generated module"
+
+[[seam]]
+place = "roles/<file>.role.toml"
+edit = "what the role is for. A role is taken away by removing its file, once no spec names it: a user who had it is then allowed nothing a role is needed for"
+
+[[detector]]
+path = "crates/recipes/tests/pins/role.rs"
+rule = "a spec that names no role of the app's, a page or a list open to more than its entity, and shared rows in a module are each refused by name"
+
+[[detector]]
+path = "crates/proofs/src/roles.rs"
+rule = "Kani proves that a role is allowed what is named for it and nothing else, and refuses the planted break"
+
+[[detector]]
+path = "crates/recipes/src/trace.rs"
+rule = "the `trace` lane: a role that is no capability's actor is `untold`, and an actor that is no role `unbuilt`"

@@ -4,7 +4,7 @@
 # =============================================================================
 # The exits of Phases 2, 3 and 6, and a run of Phase 4's engine, worked on every full gate:
 # 1. `ignibyte new` makes an app from Laravel's starter at the pin;
-# 2. recipes grow it, and `ignibyte check` in it is green;
+# 2. recipes grow it, a role and what is for it included, and `ignibyte check` in it is green;
 # 3. before its product model is written, and with a route or a deleted
 #    capability the model does not cover, `ignibyte trace` is red;
 # 4. one change is worked as a run, `ignibyte wf`, from plan to complete, held
@@ -103,6 +103,12 @@ sed -i.bak -e 's/^source = { \(.*\) }$/source = { \1, optional = true }/' \
     -e 's/^title = .*$/&\nviews = { type = "bigint", default = 5000000000 }/' entities/news.entity.toml
 rm entities/news.entity.toml.bak
 "$ignibyte" regenerate --at 2026_01_01_000300
+# A role, rows that are everybody's to read and its to write, and a page for it alone.
+"$ignibyte" make:role clerk --about "Stands at the till." --at 2026_01_01_000400
+"$ignibyte" make:entity Coupon --field code:string:20 --field source:reference:Category:optional \
+    --read user --write clerk --at 2026_01_01_000410
+"$ignibyte" make:crud Coupon
+"$ignibyte" make:page Till --access clerk
 cargo build --quiet
 "$ignibyte" surface
 
@@ -123,17 +129,21 @@ red "an app that does not say what it is for" "\`ignibyte make:product\` writes 
     --audience "A shop with one clerk."
 red "an app with no capability" "untold page:invoices/Index:"
 
-# crud <capability> <Entity> <table>: the capability that keeps an entity's rows.
+# crud <capability> <Entity> <table> [<option>…]: the capability that keeps an entity's rows.
 crud() {
-    "$ignibyte" make:capability "$1" --about "Keep them in order." --use "entity:$2" \
-        --use "page:$3/Index" --use "page:$3/Create" --use "page:$3/Show" --use "page:$3/Edit" \
-        --use "route:DELETE /$3/{id}" --rule own-rows \
-        --starts "/$3" --step "look at it" --outcome "it says there is none yet"
+    capability=$1 entity=$2 table=$3
+    shift 3
+    "$ignibyte" make:capability "$capability" --about "Keep them in order." --use "entity:$entity" \
+        --use "page:$table/Index" --use "page:$table/Create" --use "page:$table/Show" --use "page:$table/Edit" \
+        --use "route:DELETE /$table/{id}" --rule own-rows \
+        --starts "/$table" --step "look at it" --outcome "it says there is none yet" "$@"
 }
 crud send-invoice Invoice invoices
 crud set-reminder Reminder reminders
 crud take-payment Payment payments
 crud read-news News news
+red "a role that does nothing" "untold role:clerk:"
+crud give-coupon Coupon coupons --actor clerk --use page:Till
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:Welcome --use page:auth/SignIn --use page:Account \
     --use "route:POST /sign-out" --use command:user:create --use page:Help --use page:Categories \
@@ -158,10 +168,15 @@ text = text.replace("Write what each step does in place of `unwritten`; the name
 open(path, "w").write(text)
 PY
 }
-for pair in send-invoice:invoices set-reminder:reminders take-payment:payments read-news:news; do
-    table=${pair#*:}
+for pair in send-invoice:invoices set-reminder:reminders take-payment:payments read-news:news \
+    give-coupon:coupons:clerk; do
+    rest=${pair#*:}
+    table=${rest%%:*}
+    # A pair with a third part has the role of the user who does it.
+    role=
+    if [ "$rest" != "$table" ]; then role=", '${rest#*:}'"; fi
     prove "${pair%%:*}" "${pair%%:*}" \
-        "await signIn(page, createUser('Ada'));" "await page.goto('/$table');" \
+        "await signIn(page, createUser('Ada'$role));" "await page.goto('/$table');" \
         "await expect(page.locator('[data-slot=\"empty-state\"]')).toContainText('yet.');"
 done
 prove run-shop from-home "await page.goto('/');" "await signIn(page, createUser('Ada'));" \

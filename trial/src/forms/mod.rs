@@ -3,3 +3,4 @@
 //! The generated halves of the app's forms, one module each.
 
 pub mod feedback;
+pub mod handover;

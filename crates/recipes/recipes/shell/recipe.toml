@@ -338,6 +338,14 @@ look = true
 note = "what is wrong with a form, each line a link to its control"
 
 [[output]]
+id = "allowed"
+path = "resources/js/components/ui/allowed.tsx"
+template = "allowed.tsx"
+kind = "generated"
+look = true
+note = "what is drawn only for a visitor who may use it"
+
+[[output]]
 id = "empty-state"
 path = "resources/js/components/ui/empty-state.tsx"
 template = "empty-state.tsx"
@@ -478,7 +486,7 @@ note = "the app's lint holds its pages to the page rules"
 [[output]]
 id = "auth"
 path = "src/http/handlers/auth.rs"
-template = "auth.rs"
+template = "auth.rs.tmpl"
 kind = "generated"
 note = "sign-in (`show`, `store`), sign-out (`destroy`) and `shared`, the `auth` prop"
 
@@ -569,7 +577,7 @@ note = "inside Inertia's own middleware, whose context it needs"
 [[output]]
 id = "user-create"
 path = "src/console/user_create.rs"
-template = "user_create.rs"
+template = "user_create.rs.tmpl"
 kind = "generated"
 note = "`user:create <email> --name <name>`, the password on standard input; exits 1 for an email that has an account"
 
