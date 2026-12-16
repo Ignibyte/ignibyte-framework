@@ -16,6 +16,7 @@
 - `keep-books`: Keep a list of the books one owns; uses `entity:Book`, `page:books/Index`, `page:books/Create`, `page:books/Show`, `page:books/Edit`, `route:DELETE /books/{id}`; in `product/capabilities/keep-books.toml`
 - `keep-notes`: Write a note down, find it again, change it and throw it away; uses `entity:Note`, `page:notes/Index`, `page:notes/Create`, `page:notes/Show`, `page:notes/Edit`, `route:DELETE /notes/{id}`; in `product/capabilities/keep-notes.toml`
 - `lend-books`: Know who has which book, and since when it is due; uses `entity:Loan`, `page:loans/Index`, `page:loans/Create`, `page:loans/Show`, `page:loans/Edit`, `route:DELETE /loans/{id}`; in `product/capabilities/lend-books.toml`
+- `log-parcel`: Keep a book of the parcels somebody sends; uses `entity:Parcel`, `route:DELETE /parcels/{id}`, `page:parcels/Index`, `page:parcels/Create`, `page:parcels/Show`, `page:parcels/Edit`; in `product/capabilities/log-parcel.toml`
 - `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
 - `open-home`: See what the app is before signing in; uses `page:Welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:auth/SignIn`, `page:Account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
@@ -42,6 +43,7 @@
 
 - `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`; in `entities/announcement.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
+- `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
 - `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`; in `entities/task.entity.toml`
 - `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
@@ -50,6 +52,10 @@
 ## Services
 
 - `Digest`: Finds what a user has left to do; in `src/services/digest.rs`
+
+## Checks
+
+- `CheckDigit`: The last digit is the last one of the sum of the others; in `src/checks/check_digit.rs`
 
 ## Jobs
 
@@ -92,6 +98,10 @@
 - `notes/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Edit.tsx`
 - `notes/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/notes/Index.tsx`
 - `notes/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/notes/Show.tsx`
+- `parcels/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/parcels/Create.tsx`
+- `parcels/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/parcels/Edit.tsx`
+- `parcels/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/parcels/Index.tsx`
+- `parcels/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/parcels/Show.tsx`
 - `tasks/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Create.tsx`
 - `tasks/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Edit.tsx`
 - `tasks/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/tasks/Index.tsx`
@@ -190,6 +200,13 @@
 - GET `/notes/{id}/edit`: `app::http::handlers::notes::edit`; serves `notes/Edit`
 - PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`; serves `notes/Edit`
 - DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
+- GET `/parcels`: `app::http::handlers::parcels::index`; serves `parcels/Index`
+- GET `/parcels/create`: `app::http::handlers::parcels::create`; serves `parcels/Create`
+- POST `/parcels`: `app::http::handlers::parcels::store`; serves `parcels/Create`
+- GET `/parcels/{id}`: `app::http::handlers::parcels::show`; serves `parcels/Show`
+- GET `/parcels/{id}/edit`: `app::http::handlers::parcels::edit`; serves `parcels/Edit`
+- PUT `/parcels/{id}/edit`: `app::http::handlers::parcels::update`; serves `parcels/Edit`
+- DELETE `/parcels/{id}`: `app::http::handlers::parcels::destroy`
 - GET `/tasks`: `app::http::handlers::tasks::index`; serves `tasks/Index`
 - GET `/tasks/create`: `app::http::handlers::tasks::create`; serves `tasks/Create`
 - POST `/tasks`: `app::http::handlers::tasks::store`; serves `tasks/Create`

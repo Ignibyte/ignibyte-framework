@@ -8,6 +8,9 @@ use std::fmt::Write as _;
 
 use serde::Deserialize;
 
+use crate::entity::rule::Counter;
+use crate::entity::rule::Limit;
+use crate::entity::rule::Setter;
 use crate::page;
 use crate::role::Access;
 use crate::rules;
@@ -115,8 +118,22 @@ pub(crate) struct Field {
     /// The field's type.
     #[serde(rename = "type")]
     pub(crate) ty: Type,
-    /// A `string`'s longest length; 255 when left out.
-    pub(crate) max: Option<u32>,
+    /// The least a number may be.
+    pub(crate) min: Option<Limit>,
+    /// The most a number may be, or a `string`'s longest length, which is 255
+    /// when left out.
+    pub(crate) max: Option<Limit>,
+    /// The pattern the whole of a text matches.
+    pub(crate) pattern: Option<String>,
+    /// Whether a text is kept in lower case.
+    #[serde(default)]
+    pub(crate) lower: bool,
+    /// The check of the app's that a text is held to.
+    pub(crate) check: Option<String>,
+    /// Who sets it, when no form does.
+    pub(crate) set_by: Option<Setter>,
+    /// The numbers the database gives it.
+    pub(crate) counter: Option<Counter>,
     /// A `decimal`'s digits.
     pub(crate) precision: Option<u32>,
     /// A `decimal`'s digits after the point.
@@ -285,7 +302,13 @@ impl Field {
     const fn of(ty: Type) -> Self {
         Self {
             ty,
+            min: None,
             max: None,
+            pattern: None,
+            lower: false,
+            check: None,
+            set_by: None,
+            counter: None,
             precision: None,
             scale: None,
             values: None,
@@ -297,13 +320,33 @@ impl Field {
         }
     }
 
-    /// Whether its column is that of `other`: an example is no part of one.
+    /// Whether its column is that of `other`: an example is no part of one,
+    /// nor is a rule, which a form holds and the column does not.
     pub(crate) fn is_column_of(&self, other: &Self) -> bool {
         let bare = |field: &Self| Self {
             example: None,
+            min: None,
+            max: field.max.clone().filter(|_| field.ty == Type::String),
+            pattern: None,
+            lower: false,
+            check: None,
+            set_by: None,
+            counter: field.counter.clone().map(|counter| Counter {
+                by: None,
+                ..counter
+            }),
             ..field.clone()
         };
         bare(self) == bare(other)
+    }
+
+    /// Whether its rows are numbered as those of `other` are.
+    pub(crate) fn has_counter_of(&self, other: &Self) -> bool {
+        let shown = |field: &Self| {
+            let counter = field.counter.as_ref();
+            counter.map(|one| (one.from, one.prefix.clone(), one.digits))
+        };
+        shown(self) == shown(other)
     }
 
     /// The column that holds the field named `name`: `<name>_id` for a
@@ -317,7 +360,10 @@ impl Field {
 
     /// A `string`'s longest length.
     pub(crate) fn longest(&self) -> u32 {
-        self.max.unwrap_or(STRING_MAX)
+        match &self.max {
+            Some(Limit::Number(max)) => u32::try_from(*max).unwrap_or(0),
+            Some(Limit::Text(_)) | None => STRING_MAX,
+        }
     }
 
     /// What a reference does on delete: `restrict` when left out.
@@ -532,12 +578,22 @@ impl Spec {
                 ));
             }
         };
-        belongs(field.max.is_some(), "max", Type::String);
         belongs(field.precision.is_some(), "precision", Type::Decimal);
         belongs(field.scale.is_some(), "scale", Type::Decimal);
         belongs(field.values.is_some(), "values", Type::Enum);
         belongs(field.to.is_some(), "to", Type::Reference);
         belongs(field.on_delete.is_some(), "on_delete", Type::Reference);
+        out.extend(field.rule_problems());
+        if let Some(by) = field.counter.as_ref().and_then(|one| one.by.as_ref())
+            && !IMPLIED.contains(&by.as_str())
+            && self
+                .field(by)
+                .is_none_or(|of| of.ty == Type::Json || of.counter.is_some())
+        {
+            out.push(format!(
+                "has a `counter` in the order of `{by}`, which is no field to order by"
+            ));
+        }
         match ty {
             Type::String if !(1..=MAX_STRING).contains(&field.longest()) => {
                 out.push(format!(
@@ -718,34 +774,40 @@ pub(crate) fn field_lines(lines: &[String]) -> (Vec<(String, Field)>, Vec<String
 }
 
 /// The field a `--field` line describes:
-/// `<name>:<type>[:<arg>][:optional][=<default>]`.
+/// `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`.
 fn field_line(line: &str) -> Result<(String, Field), String> {
     let (line, default) = match line.split_once('=') {
         Some((line, default)) => (line, Some(default)),
         None => (line, None),
     };
     let mut parts: Vec<&str> = line.split(':').collect();
-    let optional = parts.last() == Some(&"optional") && parts.len() > 2;
-    if optional {
+    let mut said = Field::of(Type::Text);
+    while let Some(word) = parts.last().filter(|_| parts.len() > 2) {
+        if !said.say(word)? {
+            break;
+        }
         parts.pop();
     }
     let (name, ty, argument) = match parts.as_slice() {
         [name, ty] => (*name, *ty, None),
         [name, ty, argument] => (*name, *ty, Some(*argument)),
-        _ => return Err("it is not `<name>:<type>[:<arg>][:optional][=<default>]`".to_owned()),
+        _ => {
+            return Err(
+                "it is not `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`".to_owned(),
+            );
+        }
     };
     let ty = Type::named(ty).ok_or_else(|| format!("`{ty}` is not a field type"))?;
-    let mut field = Field {
-        optional,
-        ..Field::of(ty)
-    };
+    let mut field = Field { ty, ..said };
     let number = |text: &str| {
         text.parse::<u32>()
             .map_err(|_| format!("`{text}` is not a whole number"))
     };
     match (ty, argument) {
         (_, None) => {}
-        (Type::String, Some(max)) => field.max = Some(number(max)?),
+        (Type::String, Some(max)) if field.max.is_none() => {
+            field.max = Some(Limit::Number(number(max)?.into()));
+        }
         (Type::Decimal, Some(digits)) => {
             let (precision, scale) = digits
                 .split_once(',')
@@ -851,8 +913,20 @@ pub(crate) fn fields_text(fields: &[(String, Field)]) -> String {
     let mut out = String::new();
     for (name, field) in fields {
         let mut parts = vec![format!("type = {}", quote(field.ty.name()))];
-        if let Some(max) = field.max {
-            parts.push(format!("max = {max}"));
+        for (key, limit) in [("min", &field.min), ("max", &field.max)] {
+            parts.extend(limit.as_ref().map(|limit| format!("{key} = {limit}")));
+        }
+        for (key, text) in [("pattern", &field.pattern), ("check", &field.check)] {
+            parts.extend(text.as_ref().map(|text| format!("{key} = {}", quote(text))));
+        }
+        if field.lower {
+            parts.push("lower = true".to_owned());
+        }
+        if field.set_by.is_some() {
+            parts.push("set_by = \"app\"".to_owned());
+        }
+        if let Some(counter) = &field.counter {
+            parts.push(format!("counter = {}", counter.text()));
         }
         if let Some(precision) = field.precision {
             parts.push(format!("precision = {precision}"));

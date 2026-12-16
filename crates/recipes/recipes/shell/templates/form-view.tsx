@@ -48,6 +48,8 @@ function FormView({
     submit,
     cancel,
 }: Props) {
+    const posted = fields.filter((field) => field.posted !== false);
+
     return (
         <Card data-slot="form-view">
             <CardContent>
@@ -63,9 +65,9 @@ function FormView({
                                     </AlertDescription>
                                 </Alert>
                             ) : null}
-                            <ErrorSummary errors={errors} fields={fields} />
+                            <ErrorSummary errors={errors} fields={posted} />
                             {version === null ? null : <input type="hidden" name="version" value={version} />}
-                            {fields.map((field) => (
+                            {posted.map((field) => (
                                 <FieldInput
                                     key={field.name}
                                     field={field}

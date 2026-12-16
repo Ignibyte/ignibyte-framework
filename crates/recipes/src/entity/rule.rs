@@ -1,0 +1,437 @@
+//! What a field's spec says of its values beside their type: the rules a
+//! form holds a post to, who sets the field, and the counter that numbers
+//! it. Each is refused here when it does not fit the field, and said in the
+//! words of Laravel's own validation rules.
+
+use std::fmt;
+
+use serde::Deserialize;
+use serde::Serialize;
+
+use crate::entity::spec;
+use crate::entity::spec::Field;
+use crate::entity::spec::Type;
+
+/// What a limit that moves with the calendar starts with.
+const THIS_YEAR: &str = "this_year";
+
+/// The most digits a counter's number is drawn with: a `bigint`'s.
+const MOST_DIGITS: u32 = 19;
+
+/// The end of a `min` or a `max`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(
+    untagged,
+    expecting = "`min` and `max` are a whole number, or a text: `\"0.50\"` for a decimal, \
+                 `\"this_year+1\"` for an int"
+)]
+pub(crate) enum Limit {
+    /// A whole number.
+    Number(i64),
+    /// A decimal's digits, or the year with a number added.
+    Text(String),
+}
+
+/// Who gives a field its value.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Setter {
+    /// The app's own code: no form has the field.
+    App,
+}
+
+/// The numbers the database gives a field, each once.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Counter {
+    /// The first number.
+    #[serde(default = "first")]
+    pub(crate) from: i64,
+    /// What a `string` has before the number: `L-`.
+    pub(crate) prefix: Option<String>,
+    /// The digits a `string` shows at least, with zeros before the number.
+    pub(crate) digits: Option<u32>,
+    /// The field whose order the rows there are when it is added are numbered
+    /// in; the order they were made in when left out.
+    pub(crate) by: Option<String>,
+}
+
+/// What the rules of a form's fields need beside Laravel's own, which the
+/// templates write or import.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub(crate) struct Needs {
+    /// The app's checks.
+    checks: bool,
+    /// The rule that moves with the year.
+    year: bool,
+}
+
+impl Needs {
+    /// Those of `fields`.
+    pub(crate) fn of(fields: &[(String, Field)]) -> Self {
+        Self {
+            checks: fields.iter().any(|(_, field)| field.check.is_some()),
+            year: fields.iter().any(|(_, field)| field.is_by_year()),
+        }
+    }
+}
+
+/// The number a counter starts at when its spec does not say.
+const fn first() -> i64 {
+    1
+}
+
+/// It as a spec has it.
+impl fmt::Display for Limit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Number(number) => write!(f, "{number}"),
+            Self::Text(text) => f.write_str(&spec::quote(text)),
+        }
+    }
+}
+
+impl Limit {
+    /// The limit a `--field` line gives: a whole number, or a text.
+    fn read(text: &str) -> Self {
+        text.parse()
+            .map_or_else(|_| Self::Text(text.to_owned()), Self::Number)
+    }
+
+    /// What is added to the year, for a limit that moves with it.
+    fn years(&self) -> Option<i64> {
+        let Self::Text(text) = self else { return None };
+        match text.strip_prefix(THIS_YEAR)? {
+            "" => Some(0),
+            added => added.parse().ok(),
+        }
+    }
+
+    /// Whether a field of type `ty` can be held to it.
+    fn fits(&self, ty: Type) -> bool {
+        match (self, ty) {
+            (Self::Number(number), Type::Int) => i32::try_from(*number).is_ok(),
+            (Self::Number(_), Type::Bigint | Type::Decimal) => true,
+            (Self::Text(_), Type::Int) => self.years().is_some(),
+            (Self::Text(text), Type::Decimal) => is_decimal(text),
+            _ => false,
+        }
+    }
+
+    /// The Laravel rule that holds a value to it at `end`. One that moves with
+    /// the year is an expression, made as each post is read.
+    fn rule(&self, end: End) -> String {
+        let name = match end {
+            End::Least => "min_value",
+            End::Most => "max_value",
+        };
+        if let Some(added) = self.years() {
+            return format!("Rule::{name}(this_year({added}))");
+        }
+        match self {
+            Self::Number(number) => format!("{name}({number})"),
+            Self::Text(digits) => format!("{name}({digits})"),
+        }
+    }
+
+    /// Its value, for the order of two; none for one that moves.
+    fn value(&self) -> Option<f64> {
+        match self {
+            Self::Number(number) => number.to_string().parse().ok(),
+            Self::Text(digits) => digits.parse().ok(),
+        }
+    }
+}
+
+/// Which end of a range a limit is.
+#[derive(Clone, Copy, Debug)]
+enum End {
+    /// The least a value may be.
+    Least,
+    /// The most.
+    Most,
+}
+
+/// Whether `text` is a number in digits, as `-0.50`.
+fn is_decimal(text: &str) -> bool {
+    let text = text.strip_prefix('-').unwrap_or(text);
+    let digits = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit());
+    match text.split_once('.') {
+        Some((whole, fraction)) => digits(whole) && digits(fraction),
+        None => digits(text),
+    }
+}
+
+impl Counter {
+    /// The counter a `--field` line gives as `<from>` or `<prefix>,<digits>`.
+    fn read(text: &str) -> Result<Self, String> {
+        let number = |text: &str| {
+            text.parse::<u32>()
+                .map_err(|_| format!("`{text}` is not a whole number"))
+        };
+        let plain = Self {
+            from: first(),
+            prefix: None,
+            digits: None,
+            by: None,
+        };
+        Ok(match text.split_once(',') {
+            Some((prefix, digits)) => Self {
+                prefix: Some(prefix.to_owned()),
+                digits: Some(number(digits)?),
+                ..plain
+            },
+            None => Self {
+                from: number(text)?.into(),
+                ..plain
+            },
+        })
+    }
+
+    /// The SQL of what the field holds for the number the SQL `number` gives.
+    pub(crate) fn shown(&self, ty: Type, number: &str) -> String {
+        if ty != Type::String {
+            return number.to_owned();
+        }
+        let prefix = self.prefix.as_deref().unwrap_or_default();
+        match self.digits {
+            // Zeros are put before the number, and all but the ones that fill
+            // it up are taken away again: `lpad` would cut a longer number.
+            Some(digits) if digits > 1 => format!(
+                "'{prefix}' || regexp_replace('{}' || ({number})::text, '^0*(?=[0-9]{{{digits}}})', '')",
+                "0".repeat(usize::try_from(digits - 1).unwrap_or_default())
+            ),
+            _ => format!("'{prefix}' || ({number})::text"),
+        }
+    }
+
+    /// The name of the database's sequence for the column `column` of `table`.
+    pub(crate) fn sequence(table: &str, column: &str) -> String {
+        format!("{table}_{column}_counter")
+    }
+
+    /// Why it cannot number the field `field`, each to follow
+    /// ``field `<name>` ``.
+    fn problems(&self, field: &Field) -> Vec<String> {
+        let mut out = Vec::new();
+        if !matches!(field.ty, Type::Int | Type::Bigint | Type::String) {
+            out.push(format!(
+                "is a {}, and a `counter` numbers an int, a bigint or a string",
+                field.ty.name()
+            ));
+        }
+        if field.ty != Type::String && (self.prefix.is_some() || self.digits.is_some()) {
+            out.push("has a `counter` with a `prefix` or `digits`, which a string has".to_owned());
+        }
+        if self.from < 1 {
+            out.push("has a `counter` from a number under 1".to_owned());
+        }
+        let prefix = self.prefix.as_deref().unwrap_or_default();
+        let plain = |c: char| c.is_ascii_alphanumeric() || " -_./#".contains(c);
+        if !prefix.chars().all(plain) {
+            out.push(
+                "has a `counter` whose `prefix` is more than letters, digits, spaces and `-_./#`"
+                    .to_owned(),
+            );
+        }
+        if self
+            .digits
+            .is_some_and(|digits| !(1..=MOST_DIGITS).contains(&digits))
+        {
+            out.push(format!(
+                "has a `counter` with `digits` that are not 1 to {MOST_DIGITS}"
+            ));
+        }
+        let longest = u32::try_from(prefix.len())
+            .unwrap_or(u32::MAX)
+            .saturating_add(MOST_DIGITS);
+        if field.ty == Type::String && field.longest() < longest {
+            out.push(format!(
+                "has a `max` of {}, and its `counter` may grow to {longest} characters",
+                field.longest()
+            ));
+        }
+        if field.optional || field.default.is_some() {
+            out.push(
+                "has a `counter`, which gives every row a value: take out `optional` and `default`"
+                    .to_owned(),
+            );
+        }
+        if field.is_ruled() || field.set_by.is_some() {
+            out.push(
+                "has a `counter`, and no one posts it: take out its rules and `set_by`".to_owned(),
+            );
+        }
+        out
+    }
+
+    /// Its text in a spec.
+    pub(crate) fn text(&self) -> String {
+        let mut parts = vec![format!("from = {}", self.from)];
+        if let Some(prefix) = &self.prefix {
+            parts.push(format!("prefix = {}", spec::quote(prefix)));
+        }
+        if let Some(digits) = self.digits {
+            parts.push(format!("digits = {digits}"));
+        }
+        if let Some(by) = &self.by {
+            parts.push(format!("by = {}", spec::quote(by)));
+        }
+        format!("{{ {} }}", parts.join(", "))
+    }
+}
+
+impl Field {
+    /// Takes what `word` of a `--field` line says of it beside its type and
+    /// that type's argument: `optional`, `lower`, `app`, `min(<limit>)`,
+    /// `max(<limit>)`, `check(<Name>)`, `counter`, `counter(<from>)` or
+    /// `counter(<prefix>,<digits>)`. False for a word that is none of them. A
+    /// pattern is written in the spec, for a shell would read it too.
+    ///
+    /// # Errors
+    ///
+    /// Why what is in the brackets cannot be read.
+    pub(crate) fn say(&mut self, word: &str) -> Result<bool, String> {
+        let (key, given) = match word.split_once('(') {
+            Some((key, rest)) => (key, rest.strip_suffix(')')),
+            None => (word, None),
+        };
+        match (key, given) {
+            ("optional", None) => self.optional = true,
+            ("lower", None) => self.lower = true,
+            ("app", None) => self.set_by = Some(Setter::App),
+            ("min", Some(limit)) => self.min = Some(Limit::read(limit)),
+            ("max", Some(limit)) => self.max = Some(Limit::read(limit)),
+            ("check", Some(name)) => self.check = Some(name.to_owned()),
+            ("counter", given) if given.is_some() || word == "counter" => {
+                self.counter = Some(Counter::read(given.unwrap_or("1"))?);
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    /// Whether a form posts it: neither the app nor a counter sets it.
+    pub(crate) const fn is_posted(&self) -> bool {
+        self.set_by.is_none() && self.counter.is_none()
+    }
+
+    /// Whether its spec holds its values to more than their type.
+    const fn is_ruled(&self) -> bool {
+        self.min.is_some() || self.pattern.is_some() || self.lower || self.check.is_some()
+    }
+
+    /// A number its limits let through: its least, or the most of one with no
+    /// least under 1. It is for a form, so a year that moves is the year 2000
+    /// or the one named beside it.
+    pub(crate) fn least(&self) -> String {
+        let digits = |limit: &Limit| match limit {
+            Limit::Number(number) => Some(number.to_string()),
+            Limit::Text(text) if is_decimal(text) => Some(text.clone()),
+            Limit::Text(_) => None,
+        };
+        let most = self
+            .max
+            .as_ref()
+            .filter(|most| most.value().is_some_and(|most| most < 1.0));
+        self.min
+            .as_ref()
+            .and_then(digits)
+            .or_else(|| most.and_then(digits))
+            .unwrap_or_else(|| if self.is_by_year() { "2000" } else { "1" }.to_owned())
+    }
+
+    /// Whether a rule of it moves with the year.
+    pub(crate) fn is_by_year(&self) -> bool {
+        [&self.min, &self.max]
+            .into_iter()
+            .flatten()
+            .any(|limit| limit.years().is_some())
+    }
+
+    /// The `use` line its rules need beside the check's; none for most.
+    pub(crate) fn rule_use(&self) -> Option<&'static str> {
+        self.is_by_year()
+            .then_some("use laravel::validation::Rule;")
+    }
+
+    /// Laravel's rules for what its spec says beside its type, in order.
+    pub(crate) fn rules(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let most = self.max.as_ref().filter(|_| self.ty != Type::String);
+        let ends = [(self.min.as_ref(), End::Least), (most, End::Most)];
+        for (limit, end) in ends {
+            out.extend(limit.map(|limit| limit.rule(end)));
+        }
+        if let Some(pattern) = &self.pattern {
+            out.push(format!("regex(r#\"\\A(?:{pattern})\\z\"#)"));
+        }
+        out.extend(self.check.as_ref().map(|check| format!("checks::{check}")));
+        out
+    }
+
+    /// Why what its spec says beside its type cannot be, each to follow
+    /// ``field `<name>` ``.
+    pub(crate) fn rule_problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let ty = self.ty;
+        let is_text = matches!(ty, Type::String | Type::Text);
+        for (key, limit) in [("min", &self.min), ("max", &self.max)] {
+            let Some(limit) = limit else { continue };
+            // A string's `max` is its longest length.
+            if key == "max" && ty == Type::String && matches!(limit, Limit::Number(_)) {
+                continue;
+            }
+            if !limit.fits(ty) {
+                out.push(format!(
+                    "is a {}, and `{key} = {limit}` is no limit of one: an int takes a whole \
+                     number or `\"this_year+1\"`, a bigint a whole number, a decimal also its \
+                     digits as a text, and a string a `max` alone, its longest length",
+                    ty.name()
+                ));
+            }
+        }
+        let (least, most) = (
+            self.min.as_ref().and_then(Limit::value),
+            self.max.as_ref().and_then(Limit::value),
+        );
+        if ty != Type::String && least.zip(most).is_some_and(|(least, most)| least > most) {
+            out.push("has a `min` above its `max`".to_owned());
+        }
+        for (key, given) in [
+            ("pattern", self.pattern.is_some()),
+            ("lower", self.lower),
+            ("check", self.check.is_some()),
+        ] {
+            if given && !is_text {
+                out.push(format!(
+                    "is a {}, and `{key}` belongs to a string or a text",
+                    ty.name()
+                ));
+            }
+        }
+        if self
+            .pattern
+            .as_ref()
+            .is_some_and(|pattern| pattern.contains("\"#") || pattern.chars().any(char::is_control))
+        {
+            out.push("has a `pattern` with a `\"#` or a control character in it".to_owned());
+        }
+        if self.set_by.is_some() {
+            if self.is_ruled() || (ty != Type::String && self.max.is_some()) {
+                out.push("is set by the app, and its rules are a form's: take them out".to_owned());
+            }
+            if !self.optional && self.default.is_none() && self.counter.is_none() {
+                out.push(
+                    "is set by the app, and a form makes the row without it: give it \
+                     `optional = true` or a `default`"
+                        .to_owned(),
+                );
+            }
+        }
+        if let Some(counter) = &self.counter {
+            out.extend(counter.problems(self));
+        }
+        out
+    }
+}

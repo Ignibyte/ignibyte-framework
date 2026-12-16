@@ -61,7 +61,7 @@ type of a row (`resources/js/types/note.ts`) and a snapshot of the spec. The
 spec is then the file to edit: `ignibyte regenerate` writes an alter
 migration for what changed and rewrites the generated files. It refuses a
 change that would lose data or break a table with rows: a removed field
-without `--allow-drop`, a renamed table, a field added as required with no
+without `--allow-drop`, a renamed table, a counter for a field that is there, a field added as required with no
 default.
 
 `ignibyte make:shell` writes what every page stands on: sign-in and
@@ -322,7 +322,29 @@ request is read, and no page or nav offers what its route would refuse. A list
 open to more than may read its entity is refused, and so is a reference that
 would show a row's name to them.
 
-A field is `<name>:<type>[:<arg>][:optional][=<default>]`. The types are
+A field may say what its values are to be, and who sets it:
+
+```sh
+ignibyte make:check Vin --about "A VIN whose check digit is right."
+ignibyte make:entity Vehicle --field "stock:string:40:counter(L-,5)" \
+    --field "vin:string:17:check(Vin)" --field "year:int:min(1900):max(this_year+1)" \
+    --field "price:decimal:10,2:min(0)" --field "contact:string:120:lower" \
+    --field "sold_at:datetime:app:optional" --read user --write user
+```
+
+- `min` and `max` take a number, or the year the post is read in, with a number
+  added. `lower` keeps a text in lower case. `pattern`, a regular expression for the
+  whole text, is written in the spec.
+- `check` names a function of the app's, `src/checks/vin.rs`, which `make:check`
+  writes once. It refuses every value until you write it.
+- `app` is for a field only the app's code sets: its pages show it, no form has it,
+  and a posted value for it is ignored.
+- `counter` is a number the database gives, each once: `L-00001`, then `L-00002`.
+  Added to a table with rows, it numbers those too.
+
+A refusal is said at its field, with what was typed still there.
+
+A field is `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`. The types are
 string, text, int, bigint, decimal, bool, date, datetime, enum, reference
 and json. `--dry-run` (with `--json` for a document) prints what a command
 would write and writes nothing. `ignibyte make:entity --help` lists the

@@ -5,7 +5,7 @@ import type { Choices, FieldSpec, May } from '@/types/fields';
 import type { Incident } from '@/types/incident';
 import type { Paginated } from '@/types/pagination';
 
-/** The fields of `Incident` that its pages show and its forms post, in the spec's order. */
+/** The fields of `Incident` that its pages show, in the spec's order. A form posts each but what is `posted: false`. */
 export const fields = [
     {
         name: 'title',

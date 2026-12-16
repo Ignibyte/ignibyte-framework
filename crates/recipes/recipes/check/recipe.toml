@@ -1,0 +1,62 @@
+# The `check` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "check"
+goal = "build"
+marks = []
+capability = "A check of a text that no rule of a spec says, such as a check digit: one function of the app's, which an entity's field and a form's name"
+command = "ignibyte make:check <Name>"
+about = "Make a check a field's spec may name, as `check = \"<Name>\"`: one function of a text"
+golden = "crates/recipes/recipes/check/golden"
+pin = "crates/recipes/tests/pins/rule.rs::a_field_with_every_rule_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The check, in Pascal case; its file is the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every part has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "parts/{{ file }}.check.toml"
+kind = "seam"
+note = "the check's spec: its `name`, and `about`, what it is for"
+
+[[output]]
+id = "file"
+path = "src/checks/{{ file }}.rs"
+template = "check.rs.tmpl"
+kind = "seam"
+note = "the function, which takes the text and answers what is wrong with it"
+
+[[output]]
+id = "module"
+path = "src/checks/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "each check as a rule of Laravel's, which a form's generated input names"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod checks;"
+after = "pub mod config;"
+note = "the app declares its checks"
+
+[[seam]]
+place = "src/checks/<file>.rs"
+edit = "what the function refuses, and in what words"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a file in `src/checks/` or `parts/` that no recipe wrote is `unwritten`"
+
+[[detector]]
+path = "crates/recipes/tests/pins/rule.rs"
+rule = "a field that names a check the app has not is refused"

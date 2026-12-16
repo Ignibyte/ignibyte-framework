@@ -18,12 +18,13 @@ use crate::compose::Library;
 use crate::compose::Scope;
 use crate::compose::Target;
 use crate::engine::{self, Mode, Planned};
-use crate::entity::{self, Field, Shared, Spec, Type};
+use crate::entity::{self, Field, Needs, Shared, Spec, Type};
 use crate::error::Error;
 use crate::icons;
 use crate::library;
 use crate::module;
 use crate::page;
+use crate::part;
 use crate::record;
 use crate::render;
 use crate::role;
@@ -112,10 +113,14 @@ struct Crud {
     models: String,
     /// The condition a search adds to the list; none when no field is text.
     searched: Option<String>,
-    /// The fields a form posts, in the spec's order.
+    /// The fields its pages show, in the spec's order.
     fields: Vec<Input>,
     /// Those of them that are references.
     references: Vec<Reference>,
+    /// Those of these that a form posts.
+    chosen: Vec<Reference>,
+    /// What the rules of its fields need beside Laravel's.
+    needs: Needs,
     /// Whether the choices of one are the user's own rows.
     scoped: bool,
     /// The unique indexes a post may break.
@@ -134,7 +139,7 @@ struct Unique {
 }
 
 /// One reference of a crud, whose choices are the rows of another entity.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct Reference {
     /// The relationship: `book`.
     pub(crate) relation: String,
@@ -149,6 +154,8 @@ pub(crate) struct Reference {
     pub(crate) owner: Option<String>,
     /// Whether the form may leave it out.
     optional: bool,
+    /// Whether a form posts it.
+    posted: bool,
     /// The reference inside a sentence: `book`.
     lower: String,
     /// What a list is sent of the row it points at, as Rust: its name alone.
@@ -166,6 +173,8 @@ pub(crate) struct Input {
     ty: &'static str,
     /// Whether a form must give a value.
     required: bool,
+    /// Whether a form posts it.
+    posted: bool,
     /// Whether the list shows it.
     pub(crate) list: bool,
     /// Further lines of the TypeScript field: `max`, `values`.
@@ -338,9 +347,22 @@ fn named<'specs>(to: &str, all: &[Listed<'specs>]) -> Option<(&'specs Spec, &'sp
 }
 
 /// Why the entity at `path` cannot have a crud, one line each; none when it
-/// can. `all` are the app's entities, and `roles` its roles.
-fn problems(path: &str, spec: &Spec, all: &[Listed<'_>], roles: &[String]) -> Vec<String> {
-    let mut out = Vec::new();
+/// can. `all` are the app's entities, `roles` its roles, and
+/// `checks` its checks.
+fn problems(
+    path: &str,
+    spec: &Spec,
+    all: &[Listed<'_>],
+    roles: &[String],
+    checks: &[String],
+) -> Vec<String> {
+    let mut out = part::unchecked(&spec.fields, checks);
+    if module::of(path).is_some() && spec.fields.iter().any(|(_, field)| field.check.is_some()) {
+        out = vec!["a field names a `check`, which is the app's and no module sees".to_owned()];
+    }
+    for line in &mut out {
+        line.insert_str(0, &format!("{path}: "));
+    }
     if let Some(shared) = &spec.access {
         if let Some(module) = module::of(path) {
             out.push(format!(
@@ -452,9 +474,10 @@ fn plan(
     }
     let library = library::shelf(root, &[])?;
     let roles = role::names(root)?;
+    let checks = part::checks(root)?;
     let refused: Vec<String> = with
         .iter()
-        .flat_map(|(path, spec)| problems(path, spec, all, &roles))
+        .flat_map(|(path, spec)| problems(path, spec, all, &roles, &checks))
         .collect();
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
@@ -637,6 +660,7 @@ pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option
         shows: shows.to_owned(),
         owner: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
         optional: field.optional,
+        posted: field.is_posted(),
         lower: name.replace('_', " "),
         named: if field.optional {
             format!("json!(row.{name}.as_ref().map(|named| json!({{ {shows:?}: named.{shows} }})))")
@@ -672,6 +696,9 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
             }
             Type::Reference => references.extend(reference(name, field, all)),
             _ => {}
+        }
+        if field.is_posted() {
+            uses.extend(field.rule_use().map(str::to_owned));
         }
         uses.extend(used(field.ty).map(str::to_owned));
         fields.push(input(spec, name, field, references.last()));
@@ -727,7 +754,15 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
         },
         searched: (!searched.is_empty()).then(|| searched.join(" | ")),
         fields,
-        scoped: references.iter().any(|reference| reference.owner.is_some()),
+        scoped: references
+            .iter()
+            .any(|reference| reference.posted && reference.owner.is_some()),
+        chosen: references
+            .iter()
+            .filter(|one| one.posted)
+            .cloned()
+            .collect(),
+        needs: Needs::of(&spec.fields),
         references,
         table: spec.table.clone(),
         file,
@@ -737,7 +772,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Crud {
 /// What the form says for each unique index of `spec`, whose owner is the
 /// field `owner`: the error is at the first field the form posts.
 fn uniques(spec: &Spec, owner: &str) -> Vec<Unique> {
-    let posted = |name: &String| name != owner && spec.field(name).is_some();
+    let posted = |name: &String| name != owner && spec.field(name).is_some_and(Field::is_posted);
     spec.indexes
         .iter()
         .filter(|index| index.unique)
@@ -841,7 +876,11 @@ pub(crate) fn input(
         // `problems` refuses one before a plan is made.
         Type::Json => "serde_json::Value".to_owned(),
     };
+    rules.extend(field.rules());
     let mut attributes = Vec::new();
+    if field.lower {
+        attributes.push("#[transform(lowercase)]".to_owned());
+    }
     if answered {
         attributes.push("#[serde(default)]".to_owned());
     }
@@ -853,9 +892,13 @@ pub(crate) fn input(
         label: rules::sentence(name),
         ty: field.ty.name(),
         required,
+        posted: field.is_posted(),
         list: !matches!(field.ty, Type::Text | Type::Json),
         extra: {
             extra.extend(default(field));
+            if !field.is_posted() {
+                extra.push("posted: false,".to_owned());
+            }
             extra
         },
         held: if field.optional {

@@ -196,7 +196,7 @@ directory, or on `--root <dir>`.
   seams. `make:entity … --module <name>` and then `make:crud` grow it; the
   React files stay in the app. A module knows a user as `Owner`, an id, and
   its `Provider` is given the app's `User`.
-- `ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:optional][=<default>]…`
+- `ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]…`
   writes `entities/<name>.entity.toml` and, from it, the model in
   `src/models/`, the create migration, the row's TypeScript type in
   `resources/js/types/` and the snapshot in `entities/.schema/`.
@@ -284,6 +284,18 @@ directory, or on `--root <dir>`.
   `resources/js/layouts/<name>-layout.tsx`. Both are seams; their specs are
   in `components/` and `layouts/`. A layout has a required `main`, and its
   list of regions, `<name>-layout.regions.ts`, is generated.
+- A field's spec says what its values may be, in `--field` or in the file:
+  `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
+  read), `pattern` (the whole text; in the file alone), `lower`, and `check`, the
+  name of one of the app's. They are the form's: a rule changes no column.
+  `set_by = "app"` (`:app`) is shown and on no form. `counter` is a number the
+  database gives once (`:counter(1000)`, or a string's `:counter(L-,5)` for
+  `L-00001`); added to a table with rows, it numbers them in the order of the
+  field `by`. It cannot be given to a field that is there. All of it is
+  `crates/recipes/src/entity/rule.rs`.
+- `ignibyte make:check <Name> --about <text>` writes a check: one function of a
+  text, `src/checks/<name>.rs` (a seam), named by an entity's field or a form's.
+  It refuses every text until it is written. A module has none.
 - `ignibyte make:service`, `make:command` (`--command <name>`), `make:job`,
   `make:notification` and `make:middleware` (`--on web|all`) each take
   `<Name> --about <text>` and write a part: its spec in
@@ -436,7 +448,7 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `src/{crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
+  `src/{checks,crud,lists,forms,services,jobs,notifications}/`, `tests/product/` or
   `resources/js/{pages,components,layouts,crud,lists,forms}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   short of a region its list requires is `regionless`. The lint holds a page to
@@ -490,6 +502,9 @@ documents the fields, and `build.rs` embeds them.
   `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
   Its `OpenTasks`, `Feedback`, `Callout` and `Focus` are the four commands
   in `tests/pins/list.rs`; `Feedback`'s spec then uses the other two.
+  Its `CheckDigit` and `Parcel` hold each rule of a field: `Parcel` got its two
+  counters by `regenerate`, so the trial has that migration too. A page kind writes
+  the first number over the one it was given (`numbered` in `pages.ts`).
   Its roles `admin` and `editor`, the shared entity `Announcement` with its
   crud, `UrgentAnnouncements`, `Handover` and `Upkeep` (each for some roles) are
   as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so

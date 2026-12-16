@@ -1,0 +1,18 @@
+# The `Parcel` crud's edit form. It composes `resources/js/pages/parcels/Edit.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = { from = "labels.edit" }
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+fields = { from = "fields" }
+action = "{path}/{row?.id}/edit"
+method = "put"
+row = { from = "row" }
+version = { from = "version" }
+stale = { from = "stale" }
+choices = { from = "choices" }
+submit = { from = "labels.save" }
+cancel = "{path}/{row?.id}"

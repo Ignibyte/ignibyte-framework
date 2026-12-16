@@ -36,6 +36,8 @@ export type FieldSpec = {
     relation?: string;
     /** The field of that row which names it. */
     shows?: string;
+    /** `false` when the app sets it and no form has it. */
+    posted?: boolean;
     /** What a create form opens with: the spec's `default`. */
     default?: string | number | boolean;
 };

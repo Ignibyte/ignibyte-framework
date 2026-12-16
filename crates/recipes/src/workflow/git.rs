@@ -9,6 +9,7 @@ use std::process::Command;
 use rustal_wf::Area;
 use rustal_wf::digest;
 
+use crate::app;
 use crate::error::Error;
 
 /// What `git` prints for `arguments` in the app at `root`, with `index` as
@@ -64,7 +65,10 @@ pub(crate) fn commit(root: &Path) -> Result<Option<String>, Error> {
 /// [`Error::Refused`] when the app has no repository or no commit.
 pub(crate) fn head(root: &Path) -> Result<String, Error> {
     commit(root)?.ok_or_else(|| {
-        Error::Refused("the app has no commit to begin from; commit it as it is first".to_owned())
+        Error::Refused(format!(
+            "the app has no commit to begin from; commit it as it is first, with {}",
+            app::FIRST
+        ))
     })
 }
 

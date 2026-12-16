@@ -62,6 +62,16 @@ export const scenarios = {
         steps: ['delete the book'],
         outcome: 'the book is still there, and its page says why',
     },
+    'log-parcel/in-order': {
+        starts: 'a user is signed in',
+        steps: ['log a parcel', 'log another'],
+        outcome: 'the second has the number after the first',
+    },
+    'log-parcel/a-wrong-digit': {
+        starts: 'a user is signed in',
+        steps: ['log a parcel with a wrong digit in its barcode', 'mend the digit'],
+        outcome: 'the parcel is logged, with what was typed before',
+    },
     'mail-digest/an-open-task': {
         starts: 'a user has an open task',
         steps: ['run digests:send', "let the queue's worker run"],

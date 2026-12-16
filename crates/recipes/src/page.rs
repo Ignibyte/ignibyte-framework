@@ -32,6 +32,7 @@ use crate::form::Form;
 use crate::icons;
 use crate::library;
 use crate::list::List;
+use crate::part;
 use crate::record::{self, Record};
 use crate::render;
 use crate::role;
@@ -676,7 +677,7 @@ fn joined(
     pages.retain(|(_, other)| other.name != spec.name);
     // The new page is last, so a path two pages want is refused as its.
     pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
-    let refused = refused(&pages, all, &role::names(root)?);
+    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
@@ -794,9 +795,15 @@ fn listing(id: &str, shown: &[Page]) -> Result<Vec<Planned>, Error> {
 
 /// Why a page of `pages` cannot be, given the app's entities `all`, one
 /// line each: the shell has its path, the path is under an entity's table,
-/// an earlier page has it, it is for none of the app's `roles`, or its list
+/// an earlier page has it, it is for none of the app's `roles`, its form
+/// names none of the app's `checks`, or its list
 /// is refused.
-fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], roles: &[String]) -> Vec<String> {
+fn refused(
+    pages: &[(String, Spec)],
+    all: &[Listed<'_>],
+    roles: &[String],
+    checks: &[String],
+) -> Vec<String> {
     let mut out = Vec::new();
     for (nth, (at, spec)) in pages.iter().enumerate() {
         let unknown = spec.access.problems("access", roles);
@@ -817,6 +824,10 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], roles: &[String]) -> Ve
             .find(|(_, other)| other.path == *path);
         if let Some((other, _)) = earlier {
             out.push(format!("{at}: the path `{path}` is {other}'s"));
+        }
+        if let Some(form) = &spec.form {
+            let unknown = form.unchecked(checks);
+            out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
         }
         if let Some(list) = &spec.list {
             let problems = list.problems(&spec.access, all);
@@ -839,7 +850,7 @@ fn plan(
     all: &[Listed<'_>],
     cruds: &[Listed<'_>],
 ) -> Result<Vec<Planned>, Error> {
-    let refused = refused(pages, all, &role::names(root)?);
+    let refused = refused(pages, all, &role::names(root)?, &part::checks(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }

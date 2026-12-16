@@ -8,6 +8,7 @@ pub mod auth;
 // @generated:begin ignibyte crud
 pub mod announcements;
 pub mod notes;
+pub mod parcels;
 pub mod tasks;
 // @generated:end
 

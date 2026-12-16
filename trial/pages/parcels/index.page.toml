@@ -1,0 +1,23 @@
+# The `Parcel` crud's list. It composes `resources/js/pages/parcels/Index.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = { from = "labels.list" }
+
+[[regions.actions]]
+component = "Button"
+props = { asChild = true, icon = "plus" }
+
+[[regions.actions.holds]]
+component = "Link"
+props = { href = "{path}/create" }
+text = "{labels.create}"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+fields = { from = "fields" }
+rows = { from = "rows" }
+path = { from = "path" }
+search = { from = "search" }
+empty = { from = "labels.empty" }

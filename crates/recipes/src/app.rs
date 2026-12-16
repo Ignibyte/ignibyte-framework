@@ -213,6 +213,9 @@ fn apply(app: &Path, edit: &Edit, name: &str) -> Result<(), Error> {
         .map_err(Error::io(format!("write {}", edit.path)))
 }
 
+/// The command that makes an app's first commit.
+pub(crate) const FIRST: &str = "`git add -A && git commit -m \"Make the app\"`";
+
 /// Installs the packages, builds the app, makes its key, writes its
 /// surface and starts its repository, in the current folder.
 fn install(name: &str) -> Result<Vec<String>, Error> {
@@ -237,6 +240,9 @@ fn install(name: &str) -> Result<Vec<String>, Error> {
     step("cargo", &["run", "--quiet", "--", "key:generate"])?;
     step("git", &["init", "--quiet", "--initial-branch", "main"])?;
     lines.extend(surface::make(here, None, Mode::Write)?);
+    lines.push(format!(
+        "next, in `{name}`: {FIRST}; `ignibyte wf start` begins a change from a commit"
+    ));
     Ok(lines)
 }
 

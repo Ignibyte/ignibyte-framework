@@ -19,7 +19,7 @@ value_name = "Name"
 [[argument]]
 id = "field"
 form = "many"
-help = "A field, `<name>:<type>[:<arg>][:optional][=<default>]` as `make:entity` takes one, but no `reference` or `json`; given once for each in order"
+help = "A field, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]` as `make:entity` takes one, but no `reference` or `json`; given once for each in order"
 value_name = "FIELD"
 
 [[argument]]

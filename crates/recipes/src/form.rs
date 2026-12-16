@@ -7,8 +7,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::crud::{self, Input};
-use crate::entity::{self, Enumeration, Field, Spec, Type};
+use crate::entity::{self, Enumeration, Field, Needs, Spec, Type};
 use crate::page::Page;
+use crate::part;
 
 /// The `[form]` table of a page's spec.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -29,6 +30,8 @@ pub(crate) struct View<'page> {
     uses: Vec<String>,
     /// The enums the fields need.
     enums: Vec<Enumeration>,
+    /// What the rules of its fields need beside Laravel's.
+    needs: Needs,
     /// The fields.
     fields: Vec<Input>,
 }
@@ -68,6 +71,10 @@ impl Form {
     /// What in the form of the page `name` is refused, one line each.
     pub(crate) fn problems(&self, name: &str) -> Vec<String> {
         let mut out = self.spec(name).problems();
+        let unposted = self.fields.iter().filter(|(_, field)| !field.is_posted());
+        out.extend(unposted.map(|(field, _)| {
+            format!("field `{field}` is set by the app, and a form has the fields it posts alone")
+        }));
         for (field, given) in &self.fields {
             let reason = match given.ty {
                 Type::Reference => "its choices are an entity's rows; `ignibyte make:crud` has one",
@@ -82,6 +89,11 @@ impl Form {
         out
     }
 
+    /// A line for each field that names a check that is none of `checks`.
+    pub(crate) fn unchecked(&self, checks: &[String]) -> Vec<String> {
+        part::unchecked(&self.fields, checks)
+    }
+
     /// The table's text, as `make:form` writes it.
     pub(crate) fn text(&self) -> String {
         format!("\n[form.fields]\n{}", entity::fields_text(&self.fields))
@@ -93,7 +105,7 @@ impl Form {
         let mut uses: Vec<String> = self
             .fields
             .iter()
-            .filter_map(|(_, field)| crud::used(field.ty))
+            .flat_map(|(_, field)| crud::used(field.ty).into_iter().chain(field.rule_use()))
             .map(str::to_owned)
             .collect();
         let enums: Vec<Enumeration> = self
@@ -112,6 +124,7 @@ impl Form {
             page,
             uses,
             enums,
+            needs: Needs::of(&self.fields),
             fields: self
                 .fields
                 .iter()

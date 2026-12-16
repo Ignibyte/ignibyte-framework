@@ -109,6 +109,15 @@ rm entities/news.entity.toml.bak
     --read user --write clerk --at 2026_01_01_000410
 "$ignibyte" make:crud Coupon
 "$ignibyte" make:page Till --access clerk
+# Fields with rules: a counter of each kind, a year that moves at one end, a
+# field the app sets, and a check, which refuses until it is written.
+"$ignibyte" make:check PostCode --about "A post code of the country."
+"$ignibyte" make:entity Delivery --field "number:string:30:counter(D-,4)" --field "turn:int:counter" \
+    --field "email:string:120:lower" --field "year:int:max(this_year)" --field "weight:decimal:6,2:min(5)" \
+    --field sent_at:datetime:app:optional \
+    --field owner:reference:User --owner owner --at 2026_01_01_000500
+"$ignibyte" make:crud Delivery
+"$ignibyte" make:form Arrival --field "post_code:string:10:check(PostCode)" --field "year:int:min(this_year-1)"
 cargo build --quiet
 "$ignibyte" surface
 
@@ -143,11 +152,12 @@ crud set-reminder Reminder reminders
 crud take-payment Payment payments
 crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
+crud log-delivery Delivery deliveries
 crud give-coupon Coupon coupons --actor clerk --use page:Till
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:Welcome --use page:auth/SignIn --use page:Account \
     --use "route:POST /sign-out" --use command:user:create --use page:Help --use page:Categories \
-    --use page:Unpaid --use page:Upcoming --use page:Contact --use page:Pause \
+    --use page:Unpaid --use page:Upcoming --use page:Contact --use page:Pause --use page:Arrival \
     --use command:month:close --use job:ChargeInvoice \
     --starts / --step "sign in" --outcome "the account page has the name"
 red "a scenario nobody wrote" "unproved tests/product/run-shop/from-home.spec.ts: a step is not written"
@@ -169,6 +179,7 @@ open(path, "w").write(text)
 PY
 }
 for pair in send-invoice:invoices set-reminder:reminders take-payment:payments read-news:news \
+    log-delivery:deliveries \
     give-coupon:coupons:clerk; do
     rest=${pair#*:}
     table=${rest%%:*}

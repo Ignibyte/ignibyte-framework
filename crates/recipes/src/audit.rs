@@ -555,6 +555,9 @@ fn need(
         if spec.owner.as_ref() == Some(name) {
             continue;
         }
+        if !field.is_posted() {
+            continue;
+        }
         if field.ty == Type::Reference {
             // A row that may do without another is made without it.
             if field.optional {
@@ -583,8 +586,10 @@ fn given(name: &str, field: &Field) -> Option<Value> {
         }
         Type::Text => (Control::Text, "An example.".to_owned()),
         // With every digit after the point, nothing but zero is sure to fit.
-        Type::Decimal if field.precision == field.scale => (Control::Text, "0".to_owned()),
-        Type::Int | Type::Bigint | Type::Decimal => (Control::Text, "1".to_owned()),
+        Type::Decimal if field.precision == field.scale && field.min.is_none() => {
+            (Control::Text, "0".to_owned())
+        }
+        Type::Int | Type::Bigint | Type::Decimal => (Control::Text, field.least()),
         Type::Bool => (Control::Tick, "true".to_owned()),
         Type::Date => (Control::Text, "2030-01-15".to_owned()),
         Type::Datetime => (Control::Text, "2030-01-15T09:30".to_owned()),

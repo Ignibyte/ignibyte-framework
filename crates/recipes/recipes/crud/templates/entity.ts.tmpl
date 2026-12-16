@@ -5,7 +5,7 @@ import type { Choices, FieldSpec{% if shared %}, May{% endif %} } from '@/types/
 import type { {{ name }} } from '@/types/{{ file }}';
 import type { Paginated } from '@/types/pagination';
 
-/** The fields of `{{ name }}` that its pages show and its forms post, in the spec's order. */
+/** The fields of `{{ name }}` that its pages show, in the spec's order. A form posts each but what is `posted: false`. */
 export const fields = [
 {% for field in fields %}
     {

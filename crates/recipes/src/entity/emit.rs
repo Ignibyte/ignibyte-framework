@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::entity::diff::Change;
+use crate::entity::rule::Counter;
 use crate::entity::spec::{Field, Index, MAX_IDENTIFIER, OnDelete, Spec, Type};
 use crate::rules;
 
@@ -78,6 +79,63 @@ pub(crate) struct Migration {
     statements: Vec<String>,
     /// The blueprint's statements for the indexes.
     indexes: Vec<String>,
+    /// The counters it makes, each a sequence of the database's.
+    counters: Vec<Numbered>,
+}
+
+/// A counter a migration makes.
+#[derive(Debug, Serialize)]
+struct Numbered {
+    /// The statements before its column is there: the sequence.
+    before: String,
+    /// The statements after, for a table that has rows: each is given its
+    /// number, and the sequence goes on from the last.
+    fill: Vec<String>,
+    /// The blueprint's statement that then asks a value of every row.
+    settle: String,
+    /// The statement that gives the sequence to its column, to go when the
+    /// column does.
+    after: String,
+}
+
+/// The counter of the field `name` of `spec`; none when it has none.
+fn numbered(spec: &Spec, name: &str, field: &Field) -> Option<Numbered> {
+    let counter = field.counter.as_ref()?;
+    let (table, from) = (&spec.table, counter.from);
+    let sequence = Counter::sequence(table, name);
+    let order = match counter.by.as_deref() {
+        Some(by) => {
+            let by = spec
+                .field(by)
+                .map_or_else(|| by.to_owned(), |of| of.column(by));
+            format!("{by}, id")
+        }
+        None => "id".to_owned(),
+    };
+    let shown = counter.shown(field.ty, "numbered.number");
+    let fill = [
+        format!(
+            "UPDATE {table} SET {name} = {shown} FROM (SELECT id, {} + row_number() \
+             OVER (ORDER BY {order}) AS number FROM {table}) AS numbered WHERE {table}.id = \
+             numbered.id",
+            from - 1
+        ),
+        format!("SELECT setval('{sequence}', {from} + count(*), false) FROM {table}"),
+    ];
+    Some(Numbered {
+        before: literal(&format!("CREATE SEQUENCE {sequence} START WITH {from}")),
+        fill: fill.iter().map(|sql| literal(sql)).collect(),
+        settle: format!("{}.change()", column(spec, name, field, &Tables::new())),
+        after: literal(&format!(
+            "ALTER SEQUENCE {sequence} OWNED BY {table}.{name}"
+        )),
+    })
+}
+
+/// `sql` as the literal of one of Laravel's SQL macros, which read what is in
+/// braces.
+fn literal(sql: &str) -> String {
+    format!("{:?}", sql.replace('{', "{{").replace('}', "}}"))
 }
 
 /// What the TypeScript type's template is given.
@@ -153,11 +211,11 @@ pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Mod
             }
         };
         columns.push(Column {
-            attributes: field
-                .default
-                .iter()
-                .map(|_| "#[default]".to_owned())
-                .collect(),
+            attributes: if field.default.is_some() || field.counter.is_some() {
+                vec!["#[default]".to_owned()]
+            } else {
+                Vec::new()
+            },
             name: field.column(name),
             ty: wrap(&base),
         });
@@ -206,12 +264,23 @@ pub(crate) fn create(path: &str, spec: &Spec, tables: &Tables) -> Migration {
         statements: spec
             .fields
             .iter()
-            .map(|(name, field)| column(name, field, tables))
+            .map(|(name, field)| column(spec, name, field, tables))
             .collect(),
         indexes: spec
             .indexes
             .iter()
             .map(|index| index_statement(spec, index, ""))
+            .chain(
+                spec.fields
+                    .iter()
+                    .filter(|(_, field)| field.counter.is_some())
+                    .map(|(name, _)| once(name)),
+            )
+            .collect(),
+        counters: spec
+            .fields
+            .iter()
+            .filter_map(|(name, field)| numbered(spec, name, field))
             .collect(),
     }
 }
@@ -235,7 +304,16 @@ pub(crate) fn alter(
                 )
             }
             Change::DropField(name, _) => format!("table.drop_column({name:?})"),
-            Change::AddField(name, field) => column(name, field, tables),
+            // It is filled before it asks a value of every row.
+            Change::AddField(name, field) if field.counter.is_some() => {
+                let bare = Field {
+                    optional: true,
+                    counter: None,
+                    ..field.clone()
+                };
+                column(spec, name, &bare, tables)
+            }
+            Change::AddField(name, field) => column(spec, name, field, tables),
             // Only whether it may be empty changes of a reference, and its
             // foreign key stands: a change restates no constraint.
             Change::AlterField(name, field) if field.ty == Type::Reference => {
@@ -245,21 +323,32 @@ pub(crate) fn alter(
                     field.column(name)
                 )
             }
-            Change::AlterField(name, field) => format!("{}.change()", column(name, field, tables)),
+            Change::AlterField(name, field) => {
+                format!("{}.change()", column(spec, name, field, tables))
+            }
             Change::AddIndex(index) => index_statement(spec, index, ""),
         })
         .collect();
+    let added = || {
+        changes.iter().filter_map(|change| match change {
+            Change::AddField(name, field) => {
+                numbered(spec, name, field).map(|counter| (name, counter))
+            }
+            _ => None,
+        })
+    };
     Migration {
         spec: path.to_owned(),
         table: spec.table.clone(),
         statements,
-        indexes: Vec::new(),
+        indexes: added().map(|(name, _)| once(name)).collect(),
+        counters: added().map(|(_, counter)| counter).collect(),
     }
 }
 
-/// The blueprint statement that defines the column of `field`, whole: a
+/// The blueprint statement that defines the column of `spec`'s `field`, whole: a
 /// change restates every modifier, since Laravel drops the ones left out.
-fn column(name: &str, field: &Field, tables: &Tables) -> String {
+fn column(spec: &Spec, name: &str, field: &Field, tables: &Tables) -> String {
     let column = field.column(name);
     let mut out = match field.ty {
         Type::String => format!("table.string({column:?})"),
@@ -283,8 +372,8 @@ fn column(name: &str, field: &Field, tables: &Tables) -> String {
             )
         }
     };
-    if let Some(max) = field.max {
-        out.push_str(&format!(".length({max})"));
+    if field.ty == Type::String && field.max.is_some() {
+        out.push_str(&format!(".length({})", field.longest()));
     }
     if field.optional {
         out.push_str(".nullable()");
@@ -299,6 +388,11 @@ fn column(name: &str, field: &Field, tables: &Tables) -> String {
         Some(toml::Value::Boolean(flag)) => out.push_str(&format!(".default({flag})")),
         _ => {}
     }
+    if let Some(counter) = &field.counter {
+        let next = format!("nextval('{}')", Counter::sequence(&spec.table, name));
+        let shown = literal(&counter.shown(field.ty, &next));
+        out.push_str(&format!(".default(db::raw!({shown}))"));
+    }
     if let Some(to) = field.to.as_ref().filter(|_| field.ty == Type::Reference) {
         let table = tables.get(to).cloned().unwrap_or_default();
         let action = match field.on_delete() {
@@ -309,6 +403,11 @@ fn column(name: &str, field: &Field, tables: &Tables) -> String {
         out.push_str(&format!(".references({table:?}).{action}()"));
     }
     out
+}
+
+/// The blueprint statement by which no two rows have the same `column`.
+fn once(column: &str) -> String {
+    format!("table.unique([{column:?}])")
 }
 
 /// The blueprint statement for `index` over `spec`'s columns: `index` or

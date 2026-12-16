@@ -517,7 +517,8 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         "make:component" => {
             library::component(root, given.required("name"), given.required("about"), mode)
         }
-        "make:service" | "make:command" | "make:job" | "make:notification" | "make:middleware" => {
+        "make:service" | "make:check" | "make:command" | "make:job" | "make:notification"
+        | "make:middleware" => {
             let arguments = part::Arguments {
                 name: given.required("name"),
                 about: given.required("about"),

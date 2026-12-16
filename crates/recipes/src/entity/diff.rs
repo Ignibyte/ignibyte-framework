@@ -71,11 +71,13 @@ pub(crate) fn changes(
     }
     for (name, field) in &new.fields {
         match old.field(name) {
-            None if !field.optional && field.default.is_none() => problems.push(format!(
-                "{path}: field `{name}` is added as required with no `default`; give it \
+            None if !field.optional && field.default.is_none() && field.counter.is_none() => {
+                problems.push(format!(
+                    "{path}: field `{name}` is added as required with no `default`; give it \
                  `default = …` or `optional = true`, since PostgreSQL cannot add a NOT NULL \
                  column to a table with rows"
-            )),
+                ));
+            }
             None => {
                 // An alter adds before it drops, whatever order it is written in.
                 let column = field.column(name);
@@ -133,6 +135,13 @@ fn refusal(before: &Field, after: &Field) -> Option<String> {
             before.ty.name(),
             after.ty.name()
         ));
+    }
+    if !after.has_counter_of(before) {
+        return Some(
+            "gains, loses or changes its `counter`, which an alter does not write; add a new \
+             field with the counter, and drop this one (`--allow-drop`)"
+                .to_owned(),
+        );
     }
     if after.ty == Type::Reference
         && (before.to != after.to || before.on_delete() != after.on_delete())

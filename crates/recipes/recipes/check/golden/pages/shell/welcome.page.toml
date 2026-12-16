@@ -1,0 +1,21 @@
+# The home page. It composes `resources/js/pages/Welcome.tsx`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Welcome"
+
+[given]
+laravelVersion = "string"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "CardHeader"
+
+[[regions.main.holds.holds]]
+component = "CardTitle"
+text = "Built by recipes"
+
+[[regions.main.holds.holds]]
+component = "CardDescription"
+text = "Laravel Rust v{laravelVersion}"

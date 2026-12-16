@@ -13,8 +13,11 @@
 {{ line }}
 {% endfor %}
 
+{% if needs.checks %}
+use crate::checks;
+{% endif %}
 use crate::crud::core::{self, Save};
-use crate::crud::database::{self, {% if references %}Choice, {% endif %}Choices};
+use crate::crud::database::{self, {% if chosen %}Choice, {% endif %}Choices};
 use crate::models::{{ models }};
 {% if module %}
 use crate::provider::Owner;
@@ -40,12 +43,20 @@ pub const WRITE: &[Role] = {{ writes }};
 /// Who may delete a row.
 pub const DELETE: &[Role] = {{ deletes }};
 {% endif %}
+{% if needs.year %}
+
+/// The year it is now, in UTC, and `added`: a rule that moves with it is made
+/// as each post is read.
+fn this_year(added: i64) -> i64 {
+    i64::from(laravel::now().year()) + added
+}
+{% endif %}
 
 /// What the create form posts.
 #[laravel::input(fills = {{ name }})]
 #[validate(authenticated)]
 pub struct Create {
-{% for field in fields %}
+{% for field in fields if field.posted %}
 {% for attribute in field.attributes %}
     {{ attribute }}
 {% endfor %}
@@ -60,7 +71,7 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
-{% for field in fields %}
+{% for field in fields if field.posted %}
 {% for attribute in field.attributes %}
     {{ attribute }}
 {% endfor %}
@@ -272,12 +283,12 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn blank({% if not references %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<FormProps> {
+pub async fn blank({% if not chosen %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<FormProps> {
     Ok(FormProps {
         row: None,
         version: None,
         stale: false,
-        choices: {% if references %}choices(user).await?{% else %}Choices::new(){% endif %},
+        choices: {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %},
     })
 }
 
@@ -285,16 +296,16 @@ pub async fn blank({% if not references %}_{% endif %}user: &{% if module %}Owne
 ///
 /// # Errors
 ///
-{% if references %}
+{% if chosen %}
 /// The form's error when a reference is not one of `user`'s choices.
 {% endif %}
 {% if uniques %}
 /// The form's error when another row has what must be unique.
 {% endif %}
 /// When the row cannot be written.
-pub async fn store({% if shared and not references %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, input: Create) -> laravel::Result<{{ name }}> {
-{% if references %}
-    chosen(user{% for reference in references %}, input.{{ reference.column }}{% endfor %}).await?;
+pub async fn store({% if shared and not chosen %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, input: Create) -> laravel::Result<{{ name }}> {
+{% if chosen %}
+    chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
     {% if uniques %}taken({% endif %}create!({{ name }} { {% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await{% if uniques %}){% endif %}
 
@@ -306,7 +317,7 @@ pub async fn store({% if shared and not references %}_{% endif %}user: &{% if mo
 ///
 /// What [`find`] returns.
 pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<FormProps> {
-{% if references %}
+{% if chosen %}
     let row = find(user, id).await?;
     form(user, row).await
 {% else %}
@@ -324,17 +335,17 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(stale(form({% if references %}user, {% endif %}row){% if references %}.await?{% endif %}));
+        return Ok(stale(form({% if chosen %}user, {% endif %}row){% if chosen %}.await?{% endif %}));
     }
-{% if references %}
-    chosen(user{% for reference in references %}, input.{{ reference.column }}{% endfor %}).await?;
+{% if chosen %}
+    chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
     let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at));
     let written = {% if uniques %}taken({% endif %}update!(read { ..input }).await{% if uniques %}){% endif %}?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        stale(form({% if references %}user, {% endif %}row){% if references %}.await?{% endif %})
+        stale(form({% if chosen %}user, {% endif %}row){% if chosen %}.await?{% endif %})
     } else {
         Saved::Written(row)
     })
@@ -377,22 +388,22 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
 }
 {% endif %}
 
-/// The edit form's props for `row`{% if references %}, which is `user`'s{% endif %}.
-{% if references %}async {% endif %}fn form({% if references %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {{ name }}) -> {% if references %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
-    {% if references %}Ok({% endif %}FormProps {
+/// The edit form's props for `row`{% if chosen %}, which is `user`'s{% endif %}.
+{% if chosen %}async {% endif %}fn form({% if chosen %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: {{ name }}) -> {% if chosen %}laravel::Result<FormProps>{% else %}FormProps{% endif %} {
+    {% if chosen %}Ok({% endif %}FormProps {
         version: Some(database::version(row.updated_at)),
         row: Some(row),
         stale: false,
-        choices: {% if references %}choices(user).await?{% else %}Choices::new(){% endif %},
-    }{% if references %}){% endif %}
+        choices: {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %},
+    }{% if chosen %}){% endif %}
 
 }
-{% if references %}
+{% if chosen %}
 
 /// What `user` may set each reference to, by name.
 async fn choices({% if not scoped %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
-{% for reference in references %}
+{% for reference in chosen %}
     let rows: Vec<(u64, String)> = {{ reference.model }}::query()
 {% if reference.owner %}
         .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
@@ -418,11 +429,11 @@ async fn choices({% if not scoped %}_{% endif %}user: &{% if module %}Owner{% el
 /// form offers no other, and a post need not come from the form.
 async fn chosen(
     {% if not scoped %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %},
-{% for reference in references %}
+{% for reference in chosen %}
     {{ reference.column }}: {% if reference.optional %}Option<u64>{% else %}u64{% endif %},
 {% endfor %}
 ) -> laravel::Result<()> {
-{% for reference in references %}
+{% for reference in chosen %}
 {% if reference.optional %}
     if let Some({{ reference.column }}) = {{ reference.column }}
         && !(core::held({{ reference.column }})

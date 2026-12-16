@@ -20,6 +20,7 @@ mod product;
 mod recheck;
 mod regenerate;
 mod role;
+mod rule;
 mod shell;
 mod specs;
 mod support;

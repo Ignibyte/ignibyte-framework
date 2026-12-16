@@ -6,6 +6,10 @@
 {% for line in uses %}
 {{ line }}
 {% endfor %}
+{% if needs.checks %}
+
+use crate::checks;
+{% endif %}
 {% for enum in enums %}
 
 /// The values of the form's `{{ enum.field }}`.
@@ -17,6 +21,14 @@ pub enum {{ enum.name }} {
 {% endfor %}
 }
 {% endfor %}
+{% if needs.year %}
+
+/// The year it is now, in UTC, and `added`: a rule that moves with it is made
+/// as each post is read.
+fn this_year(added: i64) -> i64 {
+    i64::from(laravel::now().year()) + added
+}
+{% endif %}
 
 /// What the form posts. Its handler is given only a post that holds every
 /// rule.

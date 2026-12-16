@@ -1,0 +1,26 @@
+name = "log-parcel"
+about = "Keep a book of the parcels somebody sends."
+actor = "user"
+uses = [
+    "entity:Parcel",
+    "route:DELETE /parcels/{id}",
+    "page:parcels/Index",
+    "page:parcels/Create",
+    "page:parcels/Show",
+    "page:parcels/Edit",
+]
+rules = []
+
+[[scenario]]
+id = "in-order"
+kind = "primary"
+starts = "a user is signed in"
+steps = ["log a parcel", "log another"]
+outcome = "the second has the number after the first"
+
+[[scenario]]
+id = "a-wrong-digit"
+kind = "refusal"
+starts = "a user is signed in"
+steps = ["log a parcel with a wrong digit in its barcode", "mend the digit"]
+outcome = "the parcel is logged, with what was typed before"

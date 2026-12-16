@@ -109,6 +109,27 @@ async function announced(page: Page, path: string, reader?: string): Promise<voi
 /** The search's input, which holds the tag. */
 const searched = (page: Page) => [page.getByRole('searchbox')];
 
+/**
+ * Logs a parcel, and lands on its page. The database numbers it after every
+ * parcel of the run, so `numbered` then writes a fixed number in its place.
+ */
+async function parcel(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/parcels/create');
+  await page.getByLabel('Barcode').fill('1236');
+  await page.getByLabel('Email').fill('Ada@Example.com');
+  await page.getByLabel('Year').fill('2020');
+  await page.getByLabel('Weight').fill('1.5');
+  await page.getByRole('button', { name: 'Create parcel' }).click();
+  await expect(page).toHaveURL(/\/parcels\/\d+$/);
+}
+
+/** Writes the first number of each counter over the one the page shows. */
+async function numbered(page: Page): Promise<void> {
+  await page.getByText(/^P-\d{5,}$/).evaluate((one) => void (one.textContent = 'P-00001'));
+  await page.getByText(/^1\d{3}$/).filter({ hasNotText: '1236' }).evaluate((one) => void (one.textContent = '1000'));
+}
+
 /** Creates a task through the form, and lands on its page. */
 async function taskDue(page: Page, title: string, due: string, status: string): Promise<void> {
   await page.goto('/tasks/create');
@@ -305,6 +326,42 @@ export const KINDS: readonly Kind[] = [
       await page.goto('/feedback');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.locator('[data-slot="error-summary"]')).toBeVisible();
+    },
+  },
+  {
+    name: 'list-numbered', component: 'parcels/Index',
+    open: async (page) => {
+      await parcel(page);
+      await page.goto('/parcels');
+      await numbered(page);
+    },
+  },
+  {
+    name: 'show-numbered', component: 'parcels/Show',
+    open: async (page) => {
+      await parcel(page);
+      await numbered(page);
+    },
+  },
+  {
+    name: 'create-ruled', component: 'parcels/Create',
+    // Each rule of a field, refused in its own words, with what was typed.
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/parcels/create');
+      await page.getByLabel('Barcode').fill('1235');
+      await page.getByLabel('Year').fill('1899');
+      await page.getByLabel('Weight').fill('0');
+      await page.getByRole('button', { name: 'Create parcel' }).click();
+      await expect(page.locator('[data-slot="error-summary"]')).toBeVisible();
+    },
+  },
+  {
+    name: 'edit-ruled', component: 'parcels/Edit',
+    open: async (page) => {
+      await parcel(page);
+      await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Barcode')).toHaveValue('1236');
     },
   },
   { name: 'list-shared', component: 'announcements/Index', open: (page) => announced(page, '/announcements'), masked: searched },

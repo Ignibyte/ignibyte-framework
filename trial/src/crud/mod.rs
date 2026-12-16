@@ -7,6 +7,7 @@ pub mod announcement;
 pub mod core;
 pub mod database;
 pub mod note;
+pub mod parcel;
 pub mod task;
 
 use laravel::auth::Authenticate;
@@ -38,6 +39,13 @@ pub fn routes(route: &mut Router) {
         route.get("/notes/{id}/edit", handlers::notes::edit);
         route.put("/notes/{id}/edit", handlers::notes::update);
         route.delete("/notes/{id}", handlers::notes::destroy);
+        route.get("/parcels", handlers::parcels::index);
+        route.get("/parcels/create", handlers::parcels::create);
+        route.post("/parcels", handlers::parcels::store);
+        route.get("/parcels/{id}", handlers::parcels::show);
+        route.get("/parcels/{id}/edit", handlers::parcels::edit);
+        route.put("/parcels/{id}/edit", handlers::parcels::update);
+        route.delete("/parcels/{id}", handlers::parcels::destroy);
         route.get("/tasks", handlers::tasks::index);
         route.get("/tasks/create", handlers::tasks::create);
         route.post("/tasks", handlers::tasks::store);
@@ -54,6 +62,7 @@ pub fn nav() -> Value {
     json!([
         { "label": "Announcements", "href": "/announcements" },
         { "label": "Notes", "href": "/notes", "icon": "notebook-pen" },
+        { "label": "Parcels", "href": "/parcels", "icon": "package" },
         { "label": "Tasks", "href": "/tasks", "icon": "list-checks" },
     ])
 }

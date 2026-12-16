@@ -1,4 +1,4 @@
-//! The `service`, `command`, `job`, `notification` and `middleware`
+//! The `service`, `check`, `command`, `job`, `notification` and `middleware`
 //! recipes: what an app does away from a page. Laravel Rust finds most of
 //! them by an attribute in any declared module, so a recipe writes the
 //! file, which is a seam, declares it, and records it in `parts/`. The
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::catalog::{self, Kind, Output, Recipe};
 use crate::crud;
 use crate::engine::{self, Mode, Planned};
-use crate::entity;
+use crate::entity::{self, Field};
 use crate::error::Error;
 use crate::library;
 use crate::record::{self, Record};
@@ -23,8 +23,15 @@ use crate::surface::{self, Item};
 /// The folder of the specs.
 const FOLDER: &str = "parts";
 
-/// The five recipes, which are also the five kinds of part.
-const KINDS: [&str; 5] = ["service", "command", "job", "notification", "middleware"];
+/// The six recipes, which are also the six kinds of part.
+const KINDS: [&str; 6] = [
+    "service",
+    "check",
+    "command",
+    "job",
+    "notification",
+    "middleware",
+];
 
 /// What a middleware may stand around: the ids of its recipe's two wires.
 const PLACES: [&str; 2] = ["web", "all"];
@@ -313,6 +320,33 @@ pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
         }
     }
     Ok(out)
+}
+
+/// The names of the app's checks, which a field's spec may name.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn checks(root: &Path) -> Result<Vec<String>, Error> {
+    let all = parts(root, "check")?;
+    Ok(all.into_iter().map(|(_, part)| part.name).collect())
+}
+
+/// A line for each of `fields` that names a check that is none of the app's
+/// `checks`.
+pub(crate) fn unchecked(fields: &[(String, Field)], checks: &[String]) -> Vec<String> {
+    let named = fields
+        .iter()
+        .filter_map(|(name, field)| Some((name, field.check.as_ref()?)));
+    named
+        .filter(|(_, check)| !checks.contains(check))
+        .map(|(name, check)| {
+            format!(
+                "field `{name}` names the check `{check}`, and the app has none of that name; \
+                 `ignibyte make:check {check} --about …` makes it"
+            )
+        })
+        .collect()
 }
 
 /// Every part of `kind` in the app, with its spec's path, in path order.
