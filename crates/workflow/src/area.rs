@@ -48,14 +48,7 @@ const DRAFT: &str = "vibe/";
 const MODEL: [&str; 2] = ["product/", "tests/product/"];
 
 /// The folders that measure the app.
-const RULERS: [&str; 6] = [
-    ".agents/",
-    ".cargo/",
-    ".claude/",
-    ".codex/",
-    ".github/",
-    "resources/js/lint/",
-];
+const RULERS: [&str; 5] = [".agents/", ".cargo/", ".claude/", ".codex/", ".github/"];
 
 /// The files that measure it, at its root.
 const RULER: [&str; 12] = [

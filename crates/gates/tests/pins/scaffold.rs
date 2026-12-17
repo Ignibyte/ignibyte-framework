@@ -21,14 +21,15 @@ const MARKED: &str = "entities/note.entity.toml";
 /// A page's template nobody composed.
 const PAGE: &str = "resources/views/pages/hand.html";
 
-/// The layout, whose `nav` no visit replaces once the plant is in, and whose
-/// `aside` no page fills.
+/// The layout, whose `nav` no visit replaces once the plant is in, whose
+/// `aside` no page fills and whose `footer` is sent to no element.
 const LAYOUT: &str = "resources/views/layouts/app.html";
 
 /// What the detector must print for the plants, in path order.
-const EXPECTED: [&str; 6] = [
+const EXPECTED: [&str; 7] = [
     "marked entities/note.entity.toml",
     "unwritten product/notes.md",
+    "regionless resources/views/layouts/app.html",
     "regionless resources/views/layouts/app.html",
     "regionless resources/views/layouts/app.html",
     "unwritten resources/views/pages/hand.html",
@@ -73,7 +74,8 @@ fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), Stri
     let layout = fs::read_to_string(root.join(LAYOUT)).map_err(|error| fault(LAYOUT, error))?;
     let layout = layout
         .replace("<template data-target=\"nav\">", "<template>")
-        .replace("{% block aside %}", "{% block beside %}");
+        .replace("{% block aside %}", "{% block beside %}")
+        .replace(" data-region=\"footer\"", "");
     fs::write(root.join(LAYOUT), layout).map_err(|error| fault(LAYOUT, error))?;
     let planted = findings(&root)?;
     if planted == EXPECTED {

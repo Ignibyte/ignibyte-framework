@@ -7,6 +7,7 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
+use crate::app;
 use crate::audit;
 use crate::block;
 use crate::catalog::{self, Form, Recipe};
@@ -36,11 +37,7 @@ use crate::trace;
 use crate::workflow;
 
 /// The commands that wrote React, each with the ticket that brings it back.
-const WITHDRAWN: [(&str, &str); 3] = [
-    ("new", "TICKET-068"),
-    ("make:vibe", "TICKET-069"),
-    ("vibe", "TICKET-069"),
-];
+const WITHDRAWN: [(&str, &str); 2] = [("make:vibe", "TICKET-069"), ("vibe", "TICKET-069")];
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -162,7 +159,11 @@ fn make_command(recipe: &Recipe) -> Command {
             None => arg,
         });
     }
-    make.args(dry_run())
+    // An app has no tree to plan against before the starter is there.
+    if recipe.starter.is_none() {
+        make = make.args(dry_run());
+    }
+    make
 }
 
 /// The two arguments of a dry run.
@@ -384,7 +385,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             .transpose()
             .map_err(Error::io(format!("find the path `--{id}` gives")))
     };
-    let binary = path("bin")?;
+    let (starter, binary) = (path("starter")?, path("bin")?);
     if let Some(app) = matches.get_one::<String>("root") {
         std::env::set_current_dir(app).map_err(Error::io(format!("enter {app}")))?;
     }
@@ -422,6 +423,15 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
                 .subcommand()
                 .map_or(Mode::Write, |(_, own)| Given(own).mode()),
         ),
+        "new" => {
+            let arguments = app::Arguments {
+                name: given.required("name"),
+                starter: starter.as_deref(),
+                look: Whose::parse(given.one("look"))?,
+                install: !given.flag("no-install"),
+            };
+            app::make(&root, &arguments)
+        }
         "regenerate" => {
             let drops = if given.flag("allow-drop") {
                 Drops::Allowed

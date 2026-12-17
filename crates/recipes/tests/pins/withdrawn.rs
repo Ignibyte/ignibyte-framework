@@ -6,8 +6,7 @@ use crate::support;
 #[test]
 fn a_withdrawn_command_names_its_ticket() -> Result<(), String> {
     let app = support::scratch("withdrawn", &support::seed())?;
-    let cases: [(&[&str], &str); 3] = [
-        (&["new", "shop", "--no-install"], "TICKET-068"),
+    let cases: [(&[&str], &str); 2] = [
         (&["make:vibe", "Overview"], "TICKET-069"),
         (&["vibe", "check"], "TICKET-069"),
     ];

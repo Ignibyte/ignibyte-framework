@@ -65,6 +65,6 @@
 {"kind":"component","name":"ThemeMenu","about":"Whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice.","path":"resources/views/components/ui/theme-menu.html"}
 {"kind":"component","name":"UserMenu","about":"Who is signed in and what they can do about it, or for a guest the way to sign in.","fields":["user: data"],"path":"resources/views/components/ui/user-menu.html"}
 {"kind":"layout","name":"App","about":"The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer.","fields":["title: text","about: text = \"\"","align: start|center = start","width: narrow|normal|wide|full = normal"],"regions":["main","actions?","aside?"],"path":"resources/views/layouts/app.html"}
-{"kind":"capability","name":"finish-task","about":"Take a task off the list.","uses":["entity:Task","page:tasks/Index","route:DELETE /tasks/{id}"],"path":"product/capabilities/finish-task.toml"}
+{"kind":"capability","name":"finish-task","about":"Take a task off the list.","uses":["entity:Task","page:tasks/index","route:DELETE /tasks/{id}"],"path":"product/capabilities/finish-task.toml"}
 {"kind":"capability","name":"send-digest","about":"Mail each user what is left.","uses":["command:digests:send","job:SendDigest"],"path":"product/capabilities/send-digest.toml"}
 {"kind":"rule","name":"own-tasks","about":"A user sees and changes only their own tasks.","path":"product/rules/own-tasks.toml"}

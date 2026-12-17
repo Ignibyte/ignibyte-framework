@@ -29,7 +29,7 @@ value_name = "ACTOR"
 [[argument]]
 id = "use"
 form = "many"
-help = "A thing of the app's it uses, by kind and name: `entity:Task`, `page:tasks/Index`, `route:DELETE /tasks/{id}`, `command:digests:send`, `job:SendDigest`"
+help = "A thing of the app's it uses, by kind and name: `entity:Task`, `page:tasks/index`, `route:DELETE /tasks/{id}`, `command:digests:send`, `job:SendDigest`"
 value_name = "KIND:NAME"
 
 [[argument]]

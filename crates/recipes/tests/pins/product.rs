@@ -30,7 +30,7 @@ pub(crate) const MODEL: [&[&str]; 4] = [
         "--use",
         "entity:Task",
         "--use",
-        "page:tasks/Index",
+        "page:tasks/index",
         "--use",
         "route:DELETE /tasks/{id}",
         "--rule",

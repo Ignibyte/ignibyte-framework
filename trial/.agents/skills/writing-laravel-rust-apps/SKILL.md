@@ -26,7 +26,7 @@ Start with `<docs>/documentation.md` for the full table of contents, or open the
 | Auth, authorization, verification, passwords | `authentication.md`, `authorization.md`, `verification.md`, `passwords.md` |
 | Queues, events, mail, notifications, scheduling, workflows | `queues.md`, `events.md`, `mail.md`, `notifications.md`, `scheduling.md`, `workflows.md` |
 | Cache, session, storage, HTTP client, rate limiting | `cache.md`, `session.md`, `filesystem.md`, `http-client.md`, `rate-limiting.md` |
-| Inertia, views, head metadata | `inertia.md`, `views.md`, `head.md` |
+| Views | `views.md` |
 | Time, strings, console commands | `time.md`, `strings.md`, `console.md` |
 | Testing | `testing.md` |
 
@@ -96,16 +96,16 @@ A handler should read like a short summary of the HTTP exchange:
 1. Receive typed inputs via handler arguments: route model binding (`post: Post`), validated body input (`Valid(input): Valid<NewPost>` with `#[laravel::input]`; body only, or `request.parse()`), query parameters (`Query(filters): Query<PostFilters>` with `#[laravel::query]`; query string only, or `request.query()`), authenticated user (`Authenticated(user): Authenticated<User>`), or container services (`billing: Inject<Billing>`).
 2. Authorize via a policy or gate. For a form, `#[validate(authorize(PostPolicy::update, route))]` checks the bound record before validation.
 3. Perform the action—a model operation (`create!`, `update!`, `delete`), a focused domain function/service, or dispatching a job/event/mail.
-4. Return the response—`inertia::render(...)`, `redirect!(...)`, or JSON.
+4. Return the response—`page(...)` from `src/page/`, `redirect!(...)`, or JSON.
 
 Push reusable multi-step domain operations into single-purpose actions under `src/actions/` (grouped by domain as needed, e.g., `src/actions/billing/`), and push external API calls or slow side effects into jobs (`src/jobs/`) or services (`src/services/`) rather than growing handler bodies.
 
 ```rust
-use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::models::{Post, User};
+use crate::page::{Drawn, Page, page};
 
 #[laravel::input(fills = Post)]
 #[validate(authenticated)]
@@ -116,14 +116,19 @@ pub struct NewPost {
     pub body: String,
 }
 
-pub async fn index() -> laravel::Result<Page> {
-    let posts = Post::query().latest(Post::created_at).get().await?;
-
-    Ok(inertia::render("Posts/Index", props! { posts }))
+#[derive(Serialize)]
+struct PostsPage {
+    posts: Vec<Post>,
 }
 
-pub async fn show(post: Post) -> Page {
-    inertia::render("Posts/Show", props! { post })
+impl Page for PostsPage {
+    const VIEW: &'static str = "pages.posts";
+}
+
+pub async fn index() -> laravel::Result<Drawn> {
+    let posts = Post::query().latest(Post::created_at).get().await?;
+
+    Ok(page(PostsPage { posts }))
 }
 
 pub async fn store(

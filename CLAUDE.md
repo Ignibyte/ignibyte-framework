@@ -13,7 +13,7 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `vibe` and `make:vibe`, each with the ticket that brings it back. What
+> then `ignibyte` refuses `vibe` and `make:vibe`, and names the ticket that brings them back. What
 > this file says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
 >
@@ -72,6 +72,15 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > answer carries types of Laravel's alone, and the app's `draw` draws it. `nav = false` in an entity's
 > spec leaves its crud out of the nav, for an entity that a page of the app's own lists. After an edit
 > of `elements.js`, its hash and version in `assets.html` are to be written again.
+>
+> `ignibyte new` is back (TICKET-068). Laravel's starter is React, so the recipe
+> (`recipes/app/recipe.toml`) says what of it an app has not: `remove` lists files and folders,
+> `[[edit]]`s take out the crate's `inertia` feature and React's packages, and the shell writes the
+> pages. Laravel's skill on Inertia goes, and the other three are taught the app's way.
+> `ignibyte check` has the detector `views`; `types` and `lint` stay, over `tests/product/` and
+> `vite.config.ts` alone. The starter as fetched is a fixture,
+> `crates/recipes/tests/pins/fixtures/starter/`, which names React on purpose. The lane `app` is
+> `bin/new-app.sh`.
 
 ## What this is
 

@@ -12,7 +12,7 @@ use rustal_wf::digest;
 use crate::error::Error;
 
 /// The command that makes an app's first commit.
-const FIRST: &str = "`git add -A && git commit -m \"Make the app\"`";
+pub(crate) const FIRST: &str = "`git add -A && git commit -m \"Make the app\"`";
 
 /// What `git` prints for `arguments` in the app at `root`, with `index` as
 /// its index when one is given.

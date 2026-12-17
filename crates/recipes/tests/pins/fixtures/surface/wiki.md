@@ -10,7 +10,7 @@
 
 ## What the product does
 
-- `finish-task`: Take a task off the list; uses `entity:Task`, `page:tasks/Index`, `route:DELETE /tasks/{id}`; in `product/capabilities/finish-task.toml`
+- `finish-task`: Take a task off the list; uses `entity:Task`, `page:tasks/index`, `route:DELETE /tasks/{id}`; in `product/capabilities/finish-task.toml`
 - `send-digest`: Mail each user what is left; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/send-digest.toml`
 
 ## The rules it keeps

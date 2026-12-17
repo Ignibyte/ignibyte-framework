@@ -52,7 +52,7 @@ fn a_deleted_capability_is_named_by_what_it_used() -> Result<(), String> {
             "finish-task",
             &[
                 "untold entity:Task:",
-                "untold page:tasks/Index:",
+                "untold page:tasks/index:",
                 "untold route:GET /tasks:",
                 "untold route:DELETE /tasks/{id}:",
                 "unheld product/rules/own-tasks.toml:",
@@ -176,8 +176,8 @@ fn each_planted_difference_is_named() -> Result<(), String> {
         (
             finish,
             "\"entity:Task\",",
-            "\"entity:Task\", \"page:Error\",",
-            "told page:Error: a capability uses it",
+            "\"entity:Task\", \"page:error\",",
+            "told page:error: a capability uses it",
         ),
         (
             finish,

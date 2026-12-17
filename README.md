@@ -28,7 +28,7 @@ which is the reference and the source of parts.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `vibe` and `make:vibe`, each with the ticket that brings it back. What
+> then `ignibyte` refuses `vibe` and `make:vibe`, and names the ticket that brings them back. What
 > this page says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
 >
@@ -42,6 +42,8 @@ which is the reference and the source of parts.
 > `make:form`, `make:list` and `make:members` are back, a module's crud too: every form, list and
 > edit works with no script, and with one a list narrows as it is typed in. An entity with
 > `nav = false` has no link of its own, for when a page of the app's lists it. And a moment is typed in the browser's time zone and posted in UTC.
+> `ignibyte new` is back as well: an app has no React, no Inertia and no package of theirs, and
+> npm only builds its stylesheet and runs its checks in a browser.
 
 ## Status
 
@@ -179,7 +181,7 @@ An app says what it does in `product/`, in TOML, through three recipes:
 ```
 ignibyte make:product --promise "Keeps a person's tasks." --audience "One person."
 ignibyte make:capability finish-task --about "Take a task off the list." \
-  --use entity:Task --use page:tasks/Index --use "route:DELETE /tasks/{id}" --rule own-tasks \
+  --use entity:Task --use page:tasks/index --use "route:DELETE /tasks/{id}" --rule own-tasks \
   --starts /tasks --step "open the task" --step "delete it" --outcome "the task is not listed"
 ignibyte make:rule own-tasks --says "A user sees only their own tasks." \
   --held-by scenario:finish-task/finish-task

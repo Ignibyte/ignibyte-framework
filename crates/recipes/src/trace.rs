@@ -21,7 +21,7 @@ const FRAMEWORK: &str = "laravel::";
 /// One thing of the app's that a capability may use.
 #[derive(Debug)]
 struct Thing {
-    /// Its kind and its name, as a capability uses it: `page:OpenTasks`,
+    /// Its kind and its name, as a capability uses it: `page:open-tasks`,
     /// `route:GET /open-tasks`.
     id: String,
     /// The page a route serves: telling the page tells the route.

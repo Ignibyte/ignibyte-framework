@@ -1,7 +1,7 @@
 name = "finish-task"
 about = "Take a task off the list."
 actor = "user"
-uses = ["entity:Task", "page:tasks/Index", "route:DELETE /tasks/{id}"]
+uses = ["entity:Task", "page:tasks/index", "route:DELETE /tasks/{id}"]
 rules = ["own-tasks"]
 
 [[scenario]]

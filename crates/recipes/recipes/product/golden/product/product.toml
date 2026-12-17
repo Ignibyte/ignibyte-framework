@@ -3,7 +3,7 @@ audience = "One person with more to do than they can remember."
 never = ["Share a task with another user."]
 
 [[untold]]
-use = "page:Error"
+use = "page:error"
 reason = "what a visitor sees when a page is missing or fails"
 
 [[untold]]

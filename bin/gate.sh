@@ -239,11 +239,7 @@ if [ -f trial/package.json ]; then
         else
             skip likeness "(the trial has no draft; TICKET-069 brings it back)"
         fi
-        if [ -f bin/new-app.sh ]; then
-            lane app lane_app
-        else
-            skip app "(no \`ignibyte new\`; TICKET-068 brings it back)"
-        fi
+        lane app lane_app
         lane scenarios lane_scenarios
         if [ -f tests/browser/package.json ]; then
             lane browser lane_browser

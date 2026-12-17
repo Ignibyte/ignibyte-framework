@@ -47,7 +47,7 @@ pub(crate) const SCENARIO: &str = "scenario:";
 /// What a new app has that is no product's to tell, and why.
 const UNTOLD: [(&str, &str); 3] = [
     (
-        "page:Error",
+        "page:error",
         "what a visitor sees when a page is missing or fails",
     ),
     ("route:GET /{fallback}", "answers 404 for an unknown path"),
@@ -77,7 +77,7 @@ pub(crate) struct Product {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Untold {
-    /// Its kind and its name: `page:Error`.
+    /// Its kind and its name: `page:error`.
     #[serde(rename = "use")]
     pub(crate) thing: String,
     /// Why no capability uses it.
@@ -94,7 +94,7 @@ pub(crate) struct Capability {
     about: String,
     /// Who does it.
     actor: Actor,
-    /// What of the app it uses, each a kind and a name: `page:OpenTasks`.
+    /// What of the app it uses, each a kind and a name: `page:open-tasks`.
     pub(crate) uses: Vec<String>,
     /// The rules it keeps, by name.
     #[serde(default)]
@@ -239,7 +239,7 @@ fn misnamed(things: &[&str], kinds: &[&str]) -> Vec<String> {
         if !known {
             out.push(format!(
                 "`{thing}` is not a thing of the app's: a kind and a name as `surface.jsonl` has \
-                 them, such as `page:OpenTasks`, `route:DELETE /tasks/{{id}}` or \
+                 them, such as `page:open-tasks`, `route:DELETE /tasks/{{id}}` or \
                  `command:digests:send`; the kinds are {}",
                 kinds
                     .iter()

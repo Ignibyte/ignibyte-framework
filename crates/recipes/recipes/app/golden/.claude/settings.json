@@ -1,0 +1,16 @@
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Bash|Write|Edit|NotebookEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || { echo 'the guard of this app is `ignibyte`, which is not in PATH' >&2; exit 2; }; ignibyte wf guard || exit 2",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ]
+    }
+}

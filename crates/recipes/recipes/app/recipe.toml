@@ -1,0 +1,512 @@
+# The `app` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+#
+# The app is Laravel's starter at the pin with the edits below, which take React
+# and Inertia out of it, one file of its own, and then the shell. Moving the pin moves `[starter]`, the edits
+# and the toolchain together.
+
+id = "app"
+goal = "build"
+capability = "An app: Laravel's starter at the pin, with its pages drawn by templates in place of React, the strict content security policy, the shell and its committed surface"
+command = "ignibyte new <name>"
+about = "Make an app in `<name>/`: Laravel's starter at the pin, the strict policy and the shell, built and ready for `ignibyte check`"
+golden = "crates/recipes/recipes/app/golden"
+pin = "crates/recipes/tests/pins/app.rs::a_new_app_matches_its_golden"
+
+remove = [".agents/skills/inertia-frontend", ".github", "resources/js", "resources/views/app.html", "src/http/handlers/welcome.rs", "src/http/middleware/handle_inertia_requests.rs"]
+
+[starter]
+url = "https://github.com/laravel/rust"
+# laravel/rust, 2026-12-12, which requires `laravel-rust 0.3`.
+hash = "dba6abd42c380021c57457c77e37c9b1178c62de"
+
+[[argument]]
+id = "name"
+help = "The app's package and folder: lower-case letters, digits and `-`"
+value_name = "name"
+
+[[argument]]
+id = "starter"
+form = "option"
+help = "A checkout of Laravel's starter at the pin, copied in place of the download"
+value_name = "DIR"
+
+[[argument]]
+id = "look"
+form = "option"
+help = "Whose the look is: `base`, Ignibyte's, set in `look.toml`, or `own`, the app's to write; `base` if left out"
+value_name = "LOOK"
+
+[[argument]]
+id = "no-install"
+form = "flag"
+help = "Write the app's files and stop: no npm, no cargo, no key, no surface, no repository"
+
+[[output]]
+id = "toolchain"
+path = "rust-toolchain.toml"
+template = "rust-toolchain.toml"
+kind = "seam"
+note = "the toolchain Laravel Rust needs, which the starter leaves to the machine"
+
+[[edit]]
+path = "Cargo.toml"
+from = '''
+[package]
+name = "laravel-rust-skeleton"
+'''
+to = '''
+# The app is its own workspace, wherever its folder is.
+[workspace]
+
+[package]
+name = "{{ name }}"
+'''
+note = "the app's package and its binary, in a workspace of its own"
+
+[[edit]]
+path = "Cargo.toml"
+from = 'laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs"] }'
+to = '''
+# Pinned exactly: `ignibyte` knows this version, and the two move together.
+laravel-rust = { version = "=0.3.0", default-features = false, features = ["database-postgres", "minijinja"] }'''
+note = "the framework, at the version the recipes write for, with templates and no Inertia"
+
+[[edit]]
+path = ".env.example"
+from = "APP_NAME=Laravel"
+to = "APP_NAME={{ name }}"
+note = "the app's name, which its header and its titles show"
+
+[[edit]]
+path = ".env.example"
+from = '''
+DATABASE_URL=postgres://postgres@127.0.0.1/laravel
+'''
+to = '''
+DATABASE_URL=postgres://postgres@127.0.0.1/laravel
+# The product's scenarios run on this one, which each run empties.
+SCENARIO_DATABASE_URL=
+'''
+note = "`ignibyte scenarios` has a database of its own"
+
+[[edit]]
+path = ".env.example"
+from = '''
+
+INERTIA_SSR=false
+'''
+to = ""
+note = "nothing reads it"
+
+[[edit]]
+path = ".gitignore"
+from = '''
+/.codex
+'''
+to = ""
+note = "git keeps Codex's hook, as it does Claude Code's"
+
+[[edit]]
+path = "package.json"
+from = '''
+        "build:ssr": "vp build && vp build --ssr",
+        "ssr": "node bootstrap/ssr/app.js",
+'''
+to = ""
+note = "no page is drawn by node"
+
+[[edit]]
+path = "package.json"
+from = '''
+    "dependencies": {
+        "@inertiajs/react": "^3.8.0",
+        "@inertiajs/vite": "^3.8.0",
+        "@tailwindcss/vite": "^4.3.3",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.1.1",
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+        "tailwindcss": "^4.3.3",
+        "typescript": "^5.9.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+'''
+to = ""
+note = "React and Inertia are not used; what builds the stylesheet is a tool, below"
+
+[[edit]]
+path = "package.json"
+from = '''
+        "@types/node": "^22.13.5",
+        "concurrently": "^10.0.6",
+'''
+to = '''
+        "@axe-core/playwright": "4.14.1",
+        "@playwright/test": "1.66.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^22.13.5",
+        "concurrently": "^10.0.6",
+        "daisyui": "5.8.3",
+'''
+note = "what runs the product's scenarios, the rules its pages are audited by, and what its stylesheet is built from"
+
+[[edit]]
+path = "package.json"
+from = '''
+        "nodemon": "3.1.11",
+'''
+to = '''
+        "nodemon": "3.1.11",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^5.9.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+'''
+note = "the same"
+
+[[edit]]
+path = "tsconfig.json"
+from = '''
+        "jsx": "react-jsx",
+'''
+to = ""
+note = "there is no component of React's"
+
+[[edit]]
+path = "tsconfig.json"
+from = '''
+        "types": ["vite/client", "node"],
+        "paths": {
+            "@/*": ["./resources/js/*"]
+        }
+'''
+to = '''
+        "types": ["node"]
+'''
+note = "the specs run in node"
+
+[[edit]]
+path = "tsconfig.json"
+from = '"include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts"]'
+to = '"include": ["tests/product/**/*.ts", "vite.config.ts"]'
+note = "the scenarios' specs are type-checked"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+import inertia from '@inertiajs/vite';
+'''
+to = ""
+note = "the stylesheet is all that is built"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+import react from '@vitejs/plugin-react';
+'''
+to = ""
+note = "the stylesheet is all that is built"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+export default defineConfig(({ isSsrBuild }) => ({
+'''
+to = '''
+// The stylesheet is all that is built: the pages are templates, drawn by Rust.
+export default defineConfig({
+'''
+note = "the stylesheet is all that is built"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],'''
+to = '''
+ignorePatterns: ['public/**', 'storage/**', 'target/**'],'''
+note = "there is no build for node"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+ignorePatterns: ['**/*.md', 'resources/views/**'],'''
+to = '''
+ignorePatterns: ['**/*.md', 'public/**', 'resources/views/**'],'''
+note = "what `ignibyte` writes into `public/` is not formatted"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+input: 'resources/js/app.tsx','''
+to = '''
+input: 'resources/css/app.css','''
+note = "the stylesheet is all that is built"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+        inertia(),
+        react(),
+'''
+to = ""
+note = "the stylesheet is all that is built"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+    ssr: isSsrBuild ? { noExternal: true } : undefined,
+'''
+to = ""
+note = "there is no build for node"
+
+[[edit]]
+path = "vite.config.ts"
+from = '''
+}));
+'''
+to = '''
+});
+'''
+note = "the stylesheet is all that is built"
+
+[[edit]]
+path = "resources/css/app.css"
+from = '''
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+'''
+to = '''
+@import 'tailwindcss' source(none);
+'''
+note = "the look says which files name a class, and its own typefaces"
+
+[[edit]]
+path = "src/app.rs"
+from = "use laravel::{Application, inertia, model};"
+to = "use laravel::{Application, model};"
+note = "the pages are drawn by `src/page/`"
+
+[[edit]]
+path = "src/app.rs"
+from = "use crate::http::middleware::{HandleInertiaRequests, example_middleware};"
+to = "use crate::http::middleware::example_middleware;"
+note = "the same"
+
+[[edit]]
+path = "src/app.rs"
+from = '''
+                web.append(inertia::middleware(HandleInertiaRequests))
+                    .append(example_middleware);
+'''
+to = '''
+                web.append(example_middleware);
+'''
+note = "the same"
+
+[[edit]]
+path = "src/http/middleware/mod.rs"
+from = '''
+mod handle_inertia_requests;
+
+'''
+to = ""
+note = "the same"
+
+[[edit]]
+path = "src/http/middleware/mod.rs"
+from = '''
+
+pub use handle_inertia_requests::HandleInertiaRequests;
+'''
+to = ""
+note = "the same"
+
+[[edit]]
+path = "src/testing.rs"
+from = '''
+            ("INERTIA_SSR", "false"),
+'''
+to = ""
+note = "nothing reads it"
+
+[[edit]]
+path = "AGENTS.md"
+from = "This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend."
+to = '''
+This is a Laravel for Rust application. Its pages are Laravel's templates, drawn on the server, with Tailwind and daisyUI.'''
+note = "the app has no React"
+
+[[edit]]
+path = "AGENTS.md"
+from = '''
+## Project Layout
+'''
+to = '''
+## Building with Ignibyte
+
+This app grows through `ignibyte`, and this section comes before the rest of this file and before every skill: they say how Laravel Rust works, and `ignibyte` says how this app is built.
+
+- Say what the app is for first: `ignibyte make:product`, then `ignibyte make:capability` for each thing it does. `ignibyte trace` is red for a page, a route, an entity, a job or a command that no capability uses, and for what a capability uses that the app does not have.
+- Each scenario of a capability is a browser spec in `tests/product/`. Write what its steps do; `ignibyte scenarios` runs them on the database `SCENARIO_DATABASE_URL` names, which each run empties. `ignibyte make:capability` writes the first one; for a refusal or an edge, add a `[[scenario]]` to the capability's file and run `ignibyte regenerate`.
+- Work each change as a run: `ignibyte wf start <name>`, then `ignibyte wf pass` at the end of each phase, which runs that phase's checks and says what holds it. At `plan`, tell the change in `product/` and run `ignibyte make:spec <name>`; at `code`, build it; at `document`, write what a reader needs. `ignibyte wf status` says where the run is.
+- A spec asks who may see the change, who may change it, which fields are private and more. Answer each from what you were asked, with `by = "request"`, or decide it and say `by = "assumed"`. Show whoever asked for the change what you assumed before you build on it, and again when you are done.
+- A field is seen by everyone who may read its row, unless its entity's spec says `read = ["<role>"]`: then the server sends it to those roles alone, in lists, pages, forms, filters, orders and totals. Say it only where the answer about private fields does.
+- A row that must never be deleted, or edited, for what it is, such as a sold vehicle, is kept by a `[[guard]]` of its entity's spec: `on = ["delete"]`, `field`, `is` and `says`. The database is asked in the statement that writes.
+- What stands on many pages, such as who is online, is a block: `ignibyte make:block`, with the pages, the region and the roles in its spec. Never put it into each page.
+- The hooks refuse a write the phase does not allow, and a commit no completed run made. The reason names the way on. Do not look for a way round.
+- A file that measures the app, such as `package.json`, `Cargo.toml` or this one, changes only in a run whose spec names it: `--ruler <path>`.
+- Build a capability with its command, never by hand: `ignibyte --help` lists them. Then edit only the files the command calls a `seam`. Where no recipe makes what you need, or one is wrong, say so in `GAPS.md`, which may be written at any time.
+- Pages are templates, `resources/views/`, drawn on the server, and every one works with no script. A page's template is composed from its spec: the spec names the components of each region, and a component's props are in the comment at the top of its file. A handler answers with `page(Struct)`, and the fields of its struct are the names the template may read. Tessera, `public/tessera/tessera.js`, replaces the regions of a page that a link or a form changes; write no script of your own for it.
+- Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
+- After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.
+- Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it. It ends with `ignibyte audit`, which opens every page light and dark and is red for what breaks WCAG 2.1 A or AA; no setting turns a rule off, so mend the component it names.
+
+## Project Layout
+'''
+note = "an agent reads the recipes' rule before the starter's"
+
+[[edit]]
+path = "AGENTS.md"
+from = "- `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`)."
+to = "- `src/http/middleware/` — Application middleware."
+note = "the app has no Inertia"
+
+[[edit]]
+path = "AGENTS.md"
+from = "- `resources/js/pages/` — Inertia React page components."
+to = '''
+- `resources/views/pages/` — The pages' templates; `components/` and `layouts/` beside it.'''
+note = "the same"
+
+[[edit]]
+path = "AGENTS.md"
+from = '''
+- Typecheck frontend: `npm run types:check`
+- Lint/format frontend: `npm run check` / `npm run check:fix`
+- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+'''
+to = '''
+- Typecheck the scenarios' specs: `npm run types:check`
+- Lint and format them: `npm run check` / `npm run check:fix`
+- Build the stylesheet: `npm run build`
+'''
+note = "the commands there are"
+
+[[edit]]
+path = "AGENTS.md"
+from = '''
+- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
+'''
+to = ""
+note = "the skill is not there"
+
+[[edit]]
+path = "README.md"
+from = "- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia)."
+to = "- Pages as [templates](https://laravel.com/rust/docs/views)."
+note = "what this app uses"
+
+[[edit]]
+path = ".agents/skills/auth-and-authorization/SKILL.md"
+from = "leaking into Inertia props or JSON responses"
+to = "leaking into a page or a JSON response"
+note = "the app has no Inertia"
+
+[[edit]]
+path = ".agents/skills/testing-laravel-rust-apps/SKILL.md"
+from = "- Web / Inertia forms:"
+to = "- Web forms:"
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/testing-laravel-rust-apps/SKILL.md"
+from = '''
+- Inertia assertions: `.assert_inertia().component("Posts/Index").has("posts")` (see `<docs>/inertia.md#testing-pages`).
+'''
+to = ""
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/writing-laravel-rust-apps/SKILL.md"
+from = "| Inertia, views, head metadata | `inertia.md`, `views.md`, `head.md` |"
+to = "| Views | `views.md` |"
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/writing-laravel-rust-apps/SKILL.md"
+from = "4. Return the response—`inertia::render(...)`, `redirect!(...)`, or JSON."
+to = "4. Return the response—`page(...)` from `src/page/`, `redirect!(...)`, or JSON."
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/writing-laravel-rust-apps/SKILL.md"
+from = '''
+use laravel::inertia::{self, Page, props};
+'''
+to = ""
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/writing-laravel-rust-apps/SKILL.md"
+from = '''
+use crate::models::{Post, User};
+'''
+to = '''
+use crate::models::{Post, User};
+use crate::page::{Drawn, Page, page};
+'''
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/writing-laravel-rust-apps/SKILL.md"
+from = '''
+pub async fn index() -> laravel::Result<Page> {
+    let posts = Post::query().latest(Post::created_at).get().await?;
+
+    Ok(inertia::render("Posts/Index", props! { posts }))
+}
+
+pub async fn show(post: Post) -> Page {
+    inertia::render("Posts/Show", props! { post })
+}
+
+'''
+to = '''
+#[derive(Serialize)]
+struct PostsPage {
+    posts: Vec<Post>,
+}
+
+impl Page for PostsPage {
+    const VIEW: &'static str = "pages.posts";
+}
+
+pub async fn index() -> laravel::Result<Drawn> {
+    let posts = Post::query().latest(Post::created_at).get().await?;
+
+    Ok(page(PostsPage { posts }))
+}
+
+'''
+note = "a page as this app draws one"
+
+[[seam]]
+place = "the whole tree"
+edit = "the starter's files are the app's from here on; a later recipe adds its own files, regions and wires"
+
+[[detector]]
+path = "bin/gate.sh"
+rule = "the `app` lane makes an app, grows it by recipes and runs `ignibyte check` in it"

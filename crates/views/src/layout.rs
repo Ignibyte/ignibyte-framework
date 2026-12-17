@@ -8,6 +8,9 @@ use crate::template::Shape;
 /// What marks a region of a layout's markup.
 const MARK: &str = "data-region=\"";
 
+/// What begins a region that a layout sends to Tessera, up to its name.
+const SENT: &str = "<template data-target=\"";
+
 /// The region every layout has, which is the page's own.
 pub const MAIN: &str = "main";
 
@@ -15,12 +18,7 @@ pub const MAIN: &str = "main";
 /// stand.
 #[must_use]
 pub fn regions(source: &str) -> Vec<String> {
-    let mut out: Vec<String> = source
-        .split(MARK)
-        .skip(1)
-        .filter_map(|rest| rest.split_once('"'))
-        .map(|(name, _)| name.to_owned())
-        .collect();
+    let mut out: Vec<String> = named(source, MARK).map(str::to_owned).collect();
     // Stable: the others keep their order.
     out.sort_by_key(|name| name != MAIN);
     out
@@ -70,7 +68,24 @@ pub fn mistakes(source: &str) -> Vec<String> {
             ));
         }
     }
+    for name in named(source, SENT) {
+        if !marked.iter().any(|mark| mark == name) {
+            out.push(format!(
+                "its block `regions` sends the region `{name}`, and no element of it is \
+                 `{MARK}{name}\"`, so it replaces nothing"
+            ));
+        }
+    }
     out
+}
+
+/// The name after each `start` in `source`, which a quote ends.
+fn named<'source>(source: &'source str, start: &'source str) -> impl Iterator<Item = &'source str> {
+    source
+        .split(start)
+        .skip(1)
+        .filter_map(|rest| rest.split_once('"'))
+        .map(|(name, _)| name)
 }
 
 /// Whether `word` of a block's tag is the block's name.
