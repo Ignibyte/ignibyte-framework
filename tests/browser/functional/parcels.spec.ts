@@ -29,6 +29,32 @@ test('each rule of a field refuses a value at its field, and keeps it', async ({
   await expect(page.locator('#field-barcode-error')).toContainText('format is invalid');
 });
 
+test('a field another makes necessary is asked for, and an email is an address', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  await page.goto('/parcels/create');
+  const email = page.getByLabel('Email');
+  const create = page.getByRole('button', { name: 'Create parcel' });
+  const refusal = page.locator('#field-email-error');
+  await expect(email).toHaveAttribute('type', 'email');
+  await expect(email).toHaveAccessibleDescription('Needed when Handover is At the door.');
+  await page.getByLabel('Barcode').fill('1236');
+  await page.getByLabel('Year').fill(String(YEAR));
+  await page.getByLabel('Weight').fill('1');
+
+  await page.getByLabel('Handover').selectOption('At the door');
+  await create.click();
+  await expect(refusal).toContainText('field is required when');
+  await email.fill('not an address');
+  await create.click();
+  await expect(refusal).toContainText('must be a valid email address');
+  await expect(email).toHaveValue('not an address');
+
+  await email.fill('');
+  await page.getByLabel('Handover').selectOption('At the desk');
+  await create.click();
+  await expect(page).toHaveURL(/\/parcels\/\d+$/);
+});
+
 test('what the app sets is shown, and no form has it', async ({ page }) => {
   await signIn(page, createUser('Ada'));
   await page.goto('/parcels/create');

@@ -51,7 +51,7 @@ pub struct Joining {
 /// Who is added, as the form asks for them.
 const FIELDS: &[Field] = &[
     required("name", "Name", Kind::Text),
-    required("email", "Email", Kind::Text),
+    required("email", "Email", Kind::Email),
     required("password", "Password", Kind::Secret),
     required("role", "Role", Kind::Choice(Role::CHOICES)),
 ];

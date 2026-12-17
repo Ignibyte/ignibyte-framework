@@ -8,7 +8,13 @@ icon = "package"
 number = { type = "string", max = 40, counter = { prefix = "P-", digits = 5, by = "created_at" } }
 ticket = { type = "bigint", counter = { from = 1000 } }
 barcode = { label = "Barcode (EAN)", type = "string", max = 12, pattern = "[0-9]+", check = "CheckDigit", example = "1236" }
-email = { type = "string", max = 120, lower = true, optional = true }
+handover = { labels = { door = "At the door", desk = "At the desk" }, type = "enum", values = [
+    "door",
+    "desk",
+], default = "desk" }
+email = { type = "string", max = 120, lower = true, email = true, required_if = { field = "handover", is = [
+    "door",
+] }, optional = true }
 year = { type = "int", min = 1900, max = "this_year+1" }
 weight = { unit = "kg", type = "decimal", min = "0.01", max = 1000, precision = 6, scale = 2 }
 state = { labels = { waiting = "Not sent yet" }, type = "enum", set_by = "app", values = [

@@ -232,6 +232,31 @@ fn a_plan_is_held_until_it_is_told_and_nothing_is_built() -> Result<(), String> 
 }
 
 #[test]
+fn a_plan_is_held_for_what_the_app_has_and_the_model_leaves_out() -> Result<(), String> {
+    const CAPABILITY: &str = "product/capabilities/finish-task.toml";
+    let app = committed("wf-untold")?;
+    fs::write(app.join("surface.jsonl"), product::SURFACE).map_err(|error| error.to_string())?;
+    git(&app, &["add", "--all"])?;
+    git(&app, &["commit", "--quiet", "--message", "its surface"])?;
+    support::done(&app, &["wf", "start", NAME])?;
+    // A page the change is to take away was told where the change began.
+    support::edit(&app, CAPABILITY, "\"page:tasks/index\", ", "")?;
+    spec(&app)?;
+    held(
+        &app,
+        &["wf", "pass"],
+        "untold page:welcome: no capability uses it",
+    )?;
+    let file = app.join("product/product.toml");
+    let model = fs::read_to_string(&file).map_err(|error| error.to_string())?;
+    let told = format!("{model}\n[[untold]]\nuse = \"page:welcome\"\nreason = \"a first page\"\n");
+    fs::write(&file, told).map_err(|error| error.to_string())?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["wf", "pass"])?;
+    says(&app, "at `code`")
+}
+
+#[test]
 fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), String> {
     const SCRIPT: &str = "src/http/middleware/csp.rs";
     const HOOK: &str = ".claude/settings.json";

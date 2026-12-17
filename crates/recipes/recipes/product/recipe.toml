@@ -63,6 +63,13 @@ kind = "generated"
 note = "the helpers of a step: a user, a sign-in, a command of the app's"
 
 [[output]]
+id = "shared"
+path = "tests/product/shared.ts"
+template = "shared.ts.tmpl"
+kind = "seam"
+note = "what more than one scenario does or looks for: a function here is imported by any spec"
+
+[[output]]
 id = "config"
 path = "tests/product/playwright.config.ts"
 template = "playwright.config.ts.tmpl"
@@ -72,6 +79,10 @@ note = "the runner, which `ignibyte scenarios` starts"
 [[seam]]
 place = "product/product.toml"
 edit = "all of it; a thing the app has and no capability uses is added to `[[untold]]` with its reason"
+
+[[seam]]
+place = "tests/product/shared.ts"
+edit = "a function for what more than one scenario does; a scenario imports it from `../shared`"
 
 [[detector]]
 path = "crates/recipes/src/trace.rs"

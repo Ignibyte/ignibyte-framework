@@ -9,6 +9,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::User;
 
+/// The values of `Parcel`'s `handover`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+pub enum ParcelHandover {
+    #[serde(rename = "door")]
+    Door,
+    #[serde(rename = "desk")]
+    Desk,
+}
+
 /// The values of `Parcel`'s `state`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 pub enum ParcelState {
@@ -27,6 +36,8 @@ pub struct Parcel {
     #[default]
     pub ticket: i64,
     pub barcode: String,
+    #[default]
+    pub handover: ParcelHandover,
     pub email: Option<String>,
     pub year: i32,
     pub weight: Decimal,

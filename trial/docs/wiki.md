@@ -47,7 +47,7 @@
 
 - `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`; in `entities/announcement.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
-- `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
+- `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
 - `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`; in `entities/task.entity.toml`
 - `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
@@ -151,7 +151,7 @@
 - `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
-- `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`
+- `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
 - `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`

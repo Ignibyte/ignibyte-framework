@@ -24,10 +24,17 @@ impl Field {
         self.label.clone().unwrap_or_else(|| rules::sentence(name))
     }
 
+    /// What the value `value` of an `enum` is called.
+    pub(crate) fn value_label(&self, value: &str) -> String {
+        let label = self.labels.as_ref().and_then(|labels| labels.get(value));
+        label.cloned().unwrap_or_else(|| rules::sentence(value))
+    }
+
     /// What it holds, as a page's `Kind`: the Rust of the generated field. A
     /// reference is drawn by the field `shows` of the row at `relation`.
     pub(crate) fn kind(&self, relation: &str, shows: &str) -> String {
         match self.ty {
+            Type::String if self.email => "Kind::Email".to_owned(),
             Type::String | Type::Json => "Kind::Text".to_owned(),
             Type::Text => "Kind::Long".to_owned(),
             Type::Int | Type::Bigint => format!("Kind::Whole({})", self.counts()),
@@ -42,8 +49,7 @@ impl Field {
             ),
             Type::Enum => {
                 let values = self.values.iter().flatten().map(|value| {
-                    let label = self.labels.as_ref().and_then(|labels| labels.get(value));
-                    let label = label.cloned().unwrap_or_else(|| rules::sentence(value));
+                    let label = self.value_label(value);
                     format!("({}, {})", spec::quote(value), spec::quote(&label))
                 });
                 let values: Vec<String> = values.collect();

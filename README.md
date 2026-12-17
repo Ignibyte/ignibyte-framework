@@ -169,14 +169,16 @@ ignibyte trace                 # the model against surface.jsonl, both ways
 
 `ignibyte trace` fails for a page, a route, an entity, a job or a command
 that no capability uses, unless `product/product.toml` lists it as
-`[[untold]]` with a reason. It fails for what a capability uses and the app
+`[[untold]]` with a reason. `make:product` lists what the shell wrote, and a run's plan is
+held for what the app has and the model leaves out. It fails for what a capability uses and the app
 does not have, and for a rule no scenario shows. `ignibyte check` runs it,
 so an app with no model is red. The trial's model is `trial/product/`.
 
 Each scenario is a browser spec in the app, `tests/product/<capability>/<scenario>.spec.ts`,
 written once with the model's step names for the app to fill in. The names
 are typed from the model, so a spec that falls behind does not compile, and
-the trace is red for a step nobody wrote. `ignibyte scenarios` builds the
+the trace is red for a step nobody wrote. What more than one scenario does is a
+function of `tests/product/shared.ts`, which is the app's. `ignibyte scenarios` builds the
 app, empties the database `SCENARIO_DATABASE_URL` names (never the app's
 own) and runs them all, and `ignibyte check` runs it.
 
@@ -372,13 +374,16 @@ A field may say what its values are to be, and who sets it:
 ignibyte make:check Vin --about "A VIN whose check digit is right."
 ignibyte make:entity Vehicle --field "stock:string:40:counter(L-,5)" \
     --field "vin:string:17:check(Vin)" --field "year:int:min(1900):max(this_year+1)" \
-    --field "price:decimal:10,2:min(0)" --field "contact:string:120:lower" \
+    --field "price:decimal:10,2:min(0)" --field "contact:string:120:email:lower" \
     --field "sold_at:datetime:app:optional" --read user --write user
 ```
 
 - `min` and `max` take a number, or the year the post is read in, with a number
   added. `lower` keeps a text in lower case. `pattern`, a regular expression for the
   whole text, is written in the spec.
+- `email` holds a string to an address, and types it in the browser's control for one.
+- `required_if(status,blocked,paused)`, on an `optional` field, makes it needed while
+  the enum `status` of the same form has one of those values. The form says so under it.
 - `check` names a function of the app's, `src/checks/vin.rs`, which `make:check`
   writes once. It refuses every value until you write it.
 - `app` is for a field only the app's code sets: its pages show it, no form has it,

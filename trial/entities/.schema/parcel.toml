@@ -11,7 +11,13 @@ icon = "package"
 number = { type = "string", max = 40, counter = { from = 1, prefix = "P-", digits = 5, by = "created_at" } }
 ticket = { type = "bigint", counter = { from = 1000 } }
 barcode = { type = "string", max = 12, pattern = "[0-9]+", check = "CheckDigit", label = "Barcode (EAN)", example = "1236" }
-email = { type = "string", max = 120, lower = true, optional = true }
+handover = { type = "enum", labels = { desk = "At the desk", door = "At the door" }, values = [
+    "door",
+    "desk",
+], default = "desk" }
+email = { type = "string", max = 120, lower = true, email = true, required_if = { field = "handover", is = [
+    "door",
+] }, optional = true }
 year = { type = "int", min = 1900, max = "this_year+1" }
 weight = { type = "decimal", min = "0.01", max = 1000, unit = "kg", precision = 6, scale = 2 }
 state = { type = "enum", set_by = "app", labels = { waiting = "Not sent yet" }, values = [

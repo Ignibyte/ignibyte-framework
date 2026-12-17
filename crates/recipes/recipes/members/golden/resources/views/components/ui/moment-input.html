@@ -6,18 +6,22 @@ in UTC. With no script it is typed in UTC, which the line under it then says.
 @prop label: text -- Its label.
 @prop name: text -- The name the form posts it under, and the key of its error.
 @prop value: text = "" -- The moment it opens with, as `2026-03-01T15:30:00Z`.
+@prop help: text = "" -- A line under it.
 @prop optional: flag = false -- Whether it may be left out, which its label then says.
 -#}
 {% from "components.ui.field-frame" import field_frame %}
-{% macro moment_input(label, name, value="", optional=false) -%}
-{% set help = "In UTC, as 2026-03-01T15:30:00Z." -%}
+{% macro moment_input(label, name, value="", help="", optional=false) -%}
+{% set zone = "In UTC, as 2026-03-01T15:30:00Z." -%}
 {% set id = "field-" ~ name -%}
 {% set message = error(name) -%}
-{% set about = [id ~ "-help" if help else "", id ~ "-error" if message else ""]|select|join(" ") -%}
+{% set about = [id ~ "-help", id ~ "-note" if help else "", id ~ "-error" if message else ""]|select|join(" ") -%}
 {% set typed = old(name, "") if errors else value -%}
 <local-input>
-{% call field_frame(label, name, help=help, optional=optional) -%}
+{% call field_frame(label, name, help=zone, optional=optional) -%}
 <input id="{{ id }}" name="{{ name }}"{% if not optional %} aria-required="true"{% endif %}{% if message %} aria-invalid="true"{% endif %}{% if about %} aria-describedby="{{ about }}"{% endif %} type="text" value="{{ typed }}" class="input w-full{% if message %} input-error{% endif %}">
 {%- endcall %}
+{%- if help %}
+<p id="{{ id }}-note" class="mt-1.5 text-sm text-base-content/70">{{ help }}</p>
+{%- endif %}
 </local-input>
 {%- endmacro %}

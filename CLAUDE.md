@@ -348,8 +348,10 @@ directory, or on `--root <dir>`.
   its layout while it is empty. A draft's page is held to its draft without its blocks.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
-  read), `pattern` (the whole text; in the file alone), `lower`, and `check`, the
-  name of one of the app's. They are the form's: a rule changes no column.
+  read), `pattern` (the whole text; in the file alone), `lower`, `email` (a `string`'s: an
+  address, typed in a control for one), and `check`, the name of one of the app's.
+  `required_if = { field, is }` (`:required_if(status,blocked)`) makes an `optional` field
+  needed while an enum the same form posts has one of those values, and the form says so. They are the form's: a rule changes no column.
   `set_by = "app"` (`:app`) is shown and on no form. `counter` is a number the
   database gives once (`:counter(1000)`, or a string's `:counter(L-,5)` for
   `L-00001`); added to a table with rows, it numbers them in the order of the
@@ -388,7 +390,8 @@ directory, or on `--root <dir>`.
   route is told by the page it serves (`page` on its line of the surface,
   for a route a recipe wrote) or by name, `route:DELETE /tasks/{id}`. What
   no capability uses is an `[[untold]]` of `product/product.toml`, with a
-  reason. A role no capability has as its `actor` is untold too; an `[[untold]]` may name it, `role:<name>`. An `actor` may be a role not made
+  reason. `make:product` leaves what the shell wrote there; what the app already has and the
+  model leaves out holds a run's plan. A role no capability has as its `actor` is untold too; an `[[untold]]` may name it, `role:<name>`. An `actor` may be a role not made
   yet, for a run to plan; the trace is red until it is. So a new page,
   route, entity, job or command needs a capability,
   then `just surface`.
@@ -398,7 +401,8 @@ directory, or on `--root <dir>`.
   capability's file, `ignibyte regenerate`, then write the spec; rename a
   step in both. The rest of `tests/product/` is generated: `app.ts` has
   `createUser` (with a role), `signIn`, `signOut` and `run` (a command of the app's), and
-  `guard.ts` `expectAnswer` for an error answer a step asks for. No line of
+  `guard.ts` `expectAnswer` for an error answer a step asks for. `shared.ts` is the app's
+  (a seam): what more than one scenario does is a function there. No line of
   a scenario is over 90 characters.
 - `ignibyte scenarios` builds the app, empties and migrates the database
   `SCENARIO_DATABASE_URL` names (the environment's or `.env`'s; refused when

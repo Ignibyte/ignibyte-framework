@@ -96,7 +96,7 @@ value_name = "VERSION"
 id = "spec"
 path = "entities/{{ file }}.entity.toml"
 kind = "seam"
-note = "the spec, the one declaration of the table: `name`, `table`, `about`, `owner`, `[fields]` (string, text, int, bigint, decimal, bool, date, datetime, enum, reference, json; `optional`; `default` for string, text, enum, int, bigint and bool; `read`, the roles that may see one; `label` and an enum's `labels`, what it is called; `currency` or `unit`, how money and other numbers are shown; `min`, `max`, `pattern` and `check`, the rules of its values), `[[index]]`, `unique` or not, and `[[guard]]`, which rows are never deleted or edited, as a sold one, and why (`on`, `field`, `is`, `says`); `id`, `created_at` and `updated_at` are implied; `file` is the name in snake case"
+note = "the spec, the one declaration of the table: `name`, `table`, `about`, `owner`, `[fields]` (string, text, int, bigint, decimal, bool, date, datetime, enum, reference, json; `optional`; `default` for string, text, enum, int, bigint and bool; `read`, the roles that may see one; `label` and an enum's `labels`, what it is called; `currency` or `unit`, how money and other numbers are shown; `min`, `max`, `pattern`, `email` and `check`, the rules of its values; `required_if = { field, is }`, the values of an enum that an optional one is needed for), `[[index]]`, `unique` or not, and `[[guard]]`, which rows are never deleted or edited, as a sold one, and why (`on`, `field`, `is`, `says`); `id`, `created_at` and `updated_at` are implied; `file` is the name in snake case"
 
 [[output]]
 id = "snapshot"

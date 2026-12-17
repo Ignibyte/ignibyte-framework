@@ -344,6 +344,17 @@ pub(crate) fn committed(root: &Path) -> Result<Vec<Value>, Error> {
         .ok_or_else(|| Error::Refused(format!("`{FILE}` is missing; `ignibyte surface` writes it")))
 }
 
+/// The lines of the app's surface; none when it has none yet.
+///
+/// # Errors
+///
+/// [`Error::Io`] when it cannot be read.
+pub(crate) fn kept(root: &Path) -> Result<Vec<Value>, Error> {
+    Ok(engine::read(&root.join(FILE))?
+        .map(|text| parsed(&text))
+        .unwrap_or_default())
+}
+
 /// The app's entities and its modules', each with its table, its fields and
 /// its spec.
 fn entities(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {

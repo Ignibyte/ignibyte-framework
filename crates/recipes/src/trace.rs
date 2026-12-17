@@ -18,6 +18,9 @@ use crate::wiki;
 /// What opens the path of a handler that is Laravel's own.
 const FRAMEWORK: &str = "laravel::";
 
+/// What opens the line of a thing that is used and called untold.
+const TWICE: &str = "told ";
+
 /// One thing of the app's that a capability may use.
 #[derive(Debug)]
 struct Thing {
@@ -57,6 +60,40 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
         model.rules.len(),
         things.iter().filter(|thing| thing.own).count()
     )])
+}
+
+/// The name of each thing the surface of the app at `root` has, as a
+/// capability uses it; none when it has no surface yet.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the surface cannot be read.
+pub(crate) fn things(root: &Path) -> Result<Vec<String>, Error> {
+    Ok(known(root)?.into_iter().map(|thing| thing.id).collect())
+}
+
+/// The things of the surface at `root`; none when there is none.
+fn known(root: &Path) -> Result<Vec<Thing>, Error> {
+    Ok(surface::kept(root)?.iter().filter_map(thing).collect())
+}
+
+/// A line for each thing the app at `root` already has that its model leaves
+/// out or tells twice. What a change is to take away is no fault: its model
+/// in `before`, where the change began, told it.
+///
+/// # Errors
+///
+/// What [`product::model`] and [`surface::kept`] return.
+pub(crate) fn unplanned(root: &Path, before: &Path) -> Result<Vec<String>, Error> {
+    let things = known(root)?;
+    let was = match product::model(before) {
+        Ok(model) => untold(&model, &things),
+        // With no model where it began, the change is to tell it all.
+        Err(_) => return Ok(untold(&product::model(root)?, &things)),
+    };
+    let mut now = untold(&product::model(root)?, &things);
+    now.retain(|line| line.starts_with(TWICE) || was.contains(line));
+    Ok(now)
 }
 
 /// The thing the surface's `line` is of; none for a kind no capability
@@ -168,7 +205,7 @@ fn untold(model: &Model, things: &[Thing]) -> Vec<String> {
         .intersection(&left)
         .map(|id| {
             format!(
-                "told {id}: a capability uses it, and {} calls it untold; take it out there",
+                "{TWICE}{id}: a capability uses it, and {} calls it untold; take it out there",
                 product::FILE
             )
         })

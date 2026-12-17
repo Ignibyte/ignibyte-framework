@@ -14,6 +14,7 @@ use crate::entity::guard::Guard;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
+use crate::entity::rule::When;
 use crate::list::List;
 use crate::role::Access;
 use crate::rules;
@@ -145,6 +146,11 @@ pub(crate) struct Field {
     /// Whether a text is kept in lower case.
     #[serde(default)]
     pub(crate) lower: bool,
+    /// Whether a `string` is an email address.
+    #[serde(default)]
+    pub(crate) email: bool,
+    /// When it is needed, for one that may be left out.
+    pub(crate) required_if: Option<When>,
     /// The check of the app's that a text is held to.
     pub(crate) check: Option<String>,
     /// Who sets it, when no form does.
@@ -334,6 +340,8 @@ impl Field {
             max: None,
             pattern: None,
             lower: false,
+            email: false,
+            required_if: None,
             check: None,
             set_by: None,
             read: None,
@@ -362,6 +370,8 @@ impl Field {
             max: field.max.clone().filter(|_| field.ty == Type::String),
             pattern: None,
             lower: false,
+            email: false,
+            required_if: None,
             check: None,
             set_by: None,
             read: None,
@@ -684,6 +694,8 @@ impl Spec {
         belongs(field.to.is_some(), "to", Type::Reference);
         belongs(field.on_delete.is_some(), "on_delete", Type::Reference);
         out.extend(field.rule_problems());
+        let needed = field.required_if.iter();
+        out.extend(needed.flat_map(|when| when.problems(self, field)));
         out.extend(field.shown_problems());
         if let Some(by) = field.counter.as_ref().and_then(|one| one.by.as_ref())
             && !IMPLIED.contains(&by.as_str())
@@ -1060,6 +1072,11 @@ fn field_text(name: &str, field: &Field, lay: fn(&[String]) -> String) -> String
     if field.lower {
         parts.push("lower = true".to_owned());
     }
+    if field.email {
+        parts.push("email = true".to_owned());
+    }
+    let needed = field.required_if.as_ref();
+    parts.extend(needed.map(|when| format!("required_if = {}", when.text(lay))));
     if field.set_by.is_some() {
         parts.push("set_by = \"app\"".to_owned());
     }

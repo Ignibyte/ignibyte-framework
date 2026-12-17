@@ -202,11 +202,21 @@ red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
 crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
-    --use entity:Category --use page:welcome --use page:sign-in --use page:account \
-    --use "route:POST /sign-out" --use command:user:create --use page:help --use page:categories \
+    --use entity:Category --use page:welcome --use page:help --use page:categories \
     --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
     --use command:month:close --use job:ChargeInvoice --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"
+# `make:product` left what the shell wrote untold. The home page is the shop's now.
+red "a home page that is told twice" "told page:welcome: a capability uses it"
+python3 - <<'PY'
+import re
+path = "product/product.toml"
+text = open(path).read()
+text, count = re.subn(r'\n\[\[untold\]\]\nuse = "page:welcome"\nreason = .*\n', "", text)
+if count != 1:
+    raise SystemExit(f"new-app: {path} must leave `page:welcome` untold once")
+open(path, "w").write(text)
+PY
 red "a scenario nobody wrote" "unproved tests/product/run-shop/from-home.spec.ts: a step is not written"
 # prove <capability> <scenario> <starts> <step> <outcome>: the spec's three
 # `unwritten`s, in order, written as these bodies.
@@ -219,12 +229,25 @@ text = open(path).read()
 for body in bodies:
     text = text.replace(", unwritten]", f", async ({{ page }}) => {{\n{body}\n}}]", 1)
 text = text.replace("import { scenario, unwritten } from '../scenario';", "import { expect } from '@playwright/test';\n\nUSEDimport { scenario } from '../scenario';")
-used = [name for name in ("createUser", "signIn") if f"{name}(" in text]
-text = text.replace("USED", f"import {{ {', '.join(used)} }} from '../app';\n" if used else "")
+lines = ""
+for module, names in (("app", ("createUser", "signIn")), ("shared", ("arrive",))):
+    used = [name for name in names if f"{name}(" in text]
+    lines += f"import {{ {', '.join(used)} }} from '../{module}';\n" if used else ""
+text = text.replace("USED", lines)
 text = text.replace("Write what each step does in place of `unwritten`; the names are the model's.", "")
 open(path, "w").write(text)
 PY
 }
+# What each of these scenarios begins with is written once, in the file they share.
+sed -i "s|^import type { Locator, Page } from '@playwright/test';|&\n\nimport { createUser, signIn } from './app';|" \
+    tests/product/shared.ts
+cat >>tests/product/shared.ts <<'TS'
+
+/** Signs in a new user, of `role` when it is given. */
+export async function arrive(page: Page, role?: string): Promise<void> {
+    await signIn(page, createUser('Ada', role));
+}
+TS
 for pair in send-invoice:invoices set-reminder:reminders take-payment:payments read-news:news \
     log-delivery:deliveries \
     give-coupon:coupons:clerk; do
@@ -234,7 +257,7 @@ for pair in send-invoice:invoices set-reminder:reminders take-payment:payments r
     role=
     if [ "$rest" != "$table" ]; then role=", '${rest#*:}'"; fi
     prove "${pair%%:*}" "${pair%%:*}" \
-        "await signIn(page, createUser('Ada'$role));" "await page.goto('/$table');" \
+        "await arrive(page$role);" "await page.goto('/$table');" \
         "await expect(page.locator('[data-region=\"main\"]')).toContainText('yet.');"
 done
 prove run-shop from-home "await page.goto('/');
@@ -349,6 +372,12 @@ asked 2 "the run \`take-returns\` is open" "$with" Bash '{"command": "git commit
     --starts /returns --step "read the page" --outcome "it is titled Returns"
 "$ignibyte" make:spec take-returns --intent "A user reads how to send an order back." \
     --capability take-return --recipe "make:page Returns" "${answers[@]}"
+# What the trace would be red for at `code` holds the plan, where it can be mended.
+sed -i.bak 's|"page:returns"|"page:sign-in", &|' product/capabilities/take-return.toml
+"$ignibyte" regenerate
+held "a plan that tells a page twice" "told page:sign-in: a capability uses it"
+mv product/capabilities/take-return.toml.bak product/capabilities/take-return.toml
+"$ignibyte" regenerate
 "$ignibyte" wf pass
 held "code with nothing built" "check:trace is red"
 "$ignibyte" make:page Returns

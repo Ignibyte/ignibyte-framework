@@ -14,6 +14,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
                 "'P-' || regexp_replace('0000' || (nextval('parcels_number_counter'))::text, '^0*(?=[0-9]{{5}})', '')"
             ));
             table.string("barcode").length(17);
+            table.enumeration("handover", ["door", "desk"]).default("desk");
             table.string("email").length(120).nullable();
             table.integer("year");
             table.decimal("weight", 6, 2);

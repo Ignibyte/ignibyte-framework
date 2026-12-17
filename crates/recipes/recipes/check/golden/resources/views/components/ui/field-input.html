@@ -2,7 +2,7 @@
 {#
 The control of one field of a form, as `src/page/fields.rs` makes it.
 
-@prop field: data -- The control: its `kind`, `name`, `label`, `value`, `choices`, and whether it `is_required`.
+@prop field: data -- The control: its `kind`, `name`, `label`, `value`, `choices`, the `help` under it, and whether it `is_required`.
 -#}
 {% from "components.ui.checkbox" import checkbox %}
 {% from "components.ui.field" import field as line %}
@@ -12,22 +12,24 @@ The control of one field of a form, as `src/page/fields.rs` makes it.
 {% macro field_input(field) -%}
 {% set optional = not field.is_required -%}
 {% if field.kind == "long" -%}
-{{ textarea(field.label, field.name, value=field.value, optional=optional) }}
+{{ textarea(field.label, field.name, value=field.value, help=field.help, optional=optional) }}
 {%- elif field.kind == "choice" -%}
-{{ select(field.label, field.name, field.choices, value=field.value, optional=optional) }}
+{{ select(field.label, field.name, field.choices, value=field.value, help=field.help, optional=optional) }}
 {%- elif field.kind == "flag" -%}
 {{ checkbox(field.label, field.name, checked=field.value == "true") }}
 {%- elif field.kind == "moment" -%}
-{{ moment_input(field.label, field.name, value=field.value, optional=optional) }}
+{{ moment_input(field.label, field.name, value=field.value, help=field.help, optional=optional) }}
 {%- elif field.kind == "day" -%}
-{{ line(field.label, field.name, type="date", value=field.value, optional=optional) }}
+{{ line(field.label, field.name, type="date", value=field.value, help=field.help, optional=optional) }}
+{%- elif field.kind == "email" -%}
+{{ line(field.label, field.name, type="email", value=field.value, help=field.help, optional=optional) }}
 {%- elif field.kind == "secret" -%}
-{{ line(field.label, field.name, type="password", autocomplete="new-password", optional=optional) }}
+{{ line(field.label, field.name, type="password", autocomplete="new-password", help=field.help, optional=optional) }}
 {%- elif field.kind == "whole" -%}
-{{ line(field.label, field.name, value=field.value, digits="whole", optional=optional) }}
+{{ line(field.label, field.name, value=field.value, digits="whole", help=field.help, optional=optional) }}
 {%- elif field.kind == "decimal" -%}
-{{ line(field.label, field.name, value=field.value, digits="decimal", optional=optional) }}
+{{ line(field.label, field.name, value=field.value, digits="decimal", help=field.help, optional=optional) }}
 {%- else -%}
-{{ line(field.label, field.name, value=field.value, optional=optional) }}
+{{ line(field.label, field.name, value=field.value, help=field.help, optional=optional) }}
 {%- endif %}
 {%- endmacro %}

@@ -10,11 +10,15 @@ use serde::Serialize;
 
 use crate::entity::spec;
 use crate::entity::spec::Field;
+use crate::entity::spec::Spec;
 use crate::entity::spec::Type;
 use crate::role::Access;
 
 /// What a limit that moves with the calendar starts with.
 const THIS_YEAR: &str = "this_year";
+
+/// An address, as short as one is: what the audit types in a field for one.
+pub(crate) const ADDRESS: &str = "a@b.co";
 
 /// The most digits a counter's number is drawn with: a `bigint`'s.
 const MOST_DIGITS: u32 = 19;
@@ -55,6 +59,17 @@ pub(crate) struct Counter {
     /// The field whose order the rows there are when it is added are numbered
     /// in; the order they were made in when left out.
     pub(crate) by: Option<String>,
+}
+
+/// When a field that may be left out is needed: while another of the same
+/// form has one of some values.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct When {
+    /// The other field, an `enum`.
+    pub(crate) field: String,
+    /// The values of it that need this one.
+    pub(crate) is: Vec<String>,
 }
 
 /// What the rules of a form's fields need beside Laravel's own, which the
@@ -159,6 +174,91 @@ fn is_decimal(text: &str) -> bool {
     match text.split_once('.') {
         Some((whole, fraction)) => digits(whole) && digits(fraction),
         None => digits(text),
+    }
+}
+
+impl When {
+    /// The condition a `--field` line gives as `<field>,<value>,<value>`.
+    fn read(text: &str) -> Self {
+        let mut words = text.split(',').map(str::to_owned);
+        Self {
+            field: words.next().unwrap_or_default(),
+            is: words.collect(),
+        }
+    }
+
+    /// The Laravel rule that holds a post to it.
+    fn rule(&self) -> String {
+        let values: Vec<String> = self.is.iter().map(|value| spec::quote(value)).collect();
+        match values.as_slice() {
+            [value] => format!("required_if({}, {value})", self.field),
+            values => format!("required_if({}, [{}])", self.field, values.join(", ")),
+        }
+    }
+
+    /// What a form of the fields of `spec` says of it: `Needed when Status is
+    /// Blocked or Paused.`
+    pub(crate) fn said(&self, spec: &Spec) -> String {
+        let other = spec.field(&self.field);
+        let values: Vec<String> = self
+            .is
+            .iter()
+            .map(|value| other.map_or_else(|| value.clone(), |field| field.value_label(value)))
+            .collect();
+        let called = other.map_or_else(|| self.field.clone(), |field| field.called(&self.field));
+        format!("Needed when {called} is {}.", values.join(" or "))
+    }
+
+    /// Why the field `field` of `spec` cannot be needed so, each to follow
+    /// ``field `<name>` ``.
+    pub(crate) fn problems(&self, spec: &Spec, field: &Field) -> Vec<String> {
+        let mut out = Vec::new();
+        let name = &self.field;
+        if matches!(field.ty, Type::Bool | Type::Json) {
+            out.push(format!(
+                "is a {}, and `required_if` is for a field that can be empty in a form",
+                field.ty.name()
+            ));
+        } else if !field.optional {
+            out.push(
+                "has a `required_if` and is always required: give it `optional = true`".to_owned(),
+            );
+        }
+        let other = spec
+            .field(name)
+            .filter(|other| other.ty == Type::Enum && other.is_posted());
+        let Some(other) = other else {
+            out.push(format!(
+                "has a `required_if` by `{name}`, which is no `enum` the same form posts"
+            ));
+            return out;
+        };
+        if self.is.is_empty() {
+            out.push(format!(
+                "has a `required_if` by `{name}` with no value in `is`"
+            ));
+        }
+        let values = other.values.as_deref().unwrap_or_default();
+        let unknown = self.is.iter().filter(|value| !values.contains(value));
+        out.extend(unknown.map(|value| {
+            format!("has a `required_if` by `{name} = {value}`, which is none of its `values`")
+        }));
+        if spec.is_written_unseen(field) || spec.is_written_unseen(other) {
+            out.push(format!(
+                "has a `required_if` by `{name}`, and not all who may write a row see both: they \
+                 could not mend what is refused"
+            ));
+        }
+        out
+    }
+
+    /// Its text in a spec, with its values as `lay` writes an array.
+    pub(crate) fn text(&self, lay: fn(&[String]) -> String) -> String {
+        format!(
+            "{{ field = {}, is = {} }}",
+            spec::quote(&self.field),
+            lay(&self.is)
+        )
     }
 }
 
@@ -283,8 +383,8 @@ impl Counter {
 
 impl Field {
     /// Takes what `word` of a `--field` line says of it beside its type and
-    /// that type's argument: `optional`, `lower`, `app`, `min(<limit>)`,
-    /// `max(<limit>)`, `check(<Name>)`, `read(<role>,<role>)`, `label(<text>)`,
+    /// that type's argument: `optional`, `lower`, `email`, `app`, `min(<limit>)`,
+    /// `max(<limit>)`, `check(<Name>)`, `required_if(<field>,<value>,<value>)`, `read(<role>,<role>)`, `label(<text>)`,
     /// `currency(<code>)`, `unit(<text>)`, `counter`, `counter(<from>)` or
     /// `counter(<prefix>,<digits>)`. False for a word that is none of them. A
     /// pattern is written in the spec, for a shell would read it too, and so
@@ -301,6 +401,8 @@ impl Field {
         match (key, given) {
             ("optional", None) => self.optional = true,
             ("lower", None) => self.lower = true,
+            ("email", None) => self.email = true,
+            ("required_if", Some(text)) => self.required_if = Some(When::read(text)),
             ("app", None) => self.set_by = Some(Setter::App),
             ("min", Some(limit)) => self.min = Some(Limit::read(limit)),
             ("max", Some(limit)) => self.max = Some(Limit::read(limit)),
@@ -324,7 +426,12 @@ impl Field {
 
     /// Whether its spec holds its values to more than their type.
     const fn is_ruled(&self) -> bool {
-        self.min.is_some() || self.pattern.is_some() || self.lower || self.check.is_some()
+        self.min.is_some()
+            || self.pattern.is_some()
+            || self.lower
+            || self.email
+            || self.check.is_some()
+            || self.required_if.is_some()
     }
 
     /// A number its limits let through: its least, or the most of one with no
@@ -364,6 +471,10 @@ impl Field {
     /// Laravel's rules for what its spec says beside its type, in order.
     pub(crate) fn rules(&self) -> Vec<String> {
         let mut out = Vec::new();
+        out.extend(self.required_if.as_ref().map(When::rule));
+        if self.email {
+            out.push("email".to_owned());
+        }
         let most = self.max.as_ref().filter(|_| self.ty != Type::String);
         let ends = [(self.min.as_ref(), End::Least), (most, End::Most)];
         for (limit, end) in ends {
@@ -415,6 +526,18 @@ impl Field {
                     ty.name()
                 ));
             }
+        }
+        if self.email && ty != Type::String {
+            out.push(format!(
+                "is a {}, and `email` belongs to a string",
+                ty.name()
+            ));
+        } else if self.email && usize::try_from(self.longest()).is_ok_and(|max| max < ADDRESS.len())
+        {
+            out.push(format!(
+                "has a `max` of {}, and no address is shorter than `{ADDRESS}`",
+                self.longest()
+            ));
         }
         if self
             .pattern

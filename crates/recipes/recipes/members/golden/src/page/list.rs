@@ -185,7 +185,7 @@ impl Filter {
                 ("choice", vec![is(field.name)?], choices.to_vec())
             }
             Kind::Choice(all) => ("choice", vec![is(field.name)?], fields::called(all)),
-            Kind::Text | Kind::Long | Kind::Secret | Kind::Moment | Kind::Row { .. } => {
+            Kind::Text | Kind::Email | Kind::Long | Kind::Secret | Kind::Moment | Kind::Row { .. } => {
                 let offered = options.get(field.name).and_then(Value::as_array);
                 let offered = offered.into_iter().flatten().map(offered_as).collect();
                 ("choice", vec![is(field.name)?], offered)

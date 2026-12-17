@@ -9,7 +9,6 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::catalog;
-use crate::catalog::Kind;
 use crate::engine;
 use crate::engine::Planned;
 use crate::error::Error;
@@ -72,11 +71,7 @@ pub(crate) fn planned(capabilities: &[(String, Capability)]) -> Result<Vec<Plann
     };
     let mut out = Vec::new();
     let runner = catalog::recipe("product")?;
-    for output in runner
-        .outputs
-        .iter()
-        .filter(|one| one.kind == Kind::Generated)
-    {
+    for output in runner.outputs.iter().filter(|one| one.template.is_some()) {
         out.push(outputs::rendered(&runner, output, &[], &listing)?);
     }
     let recipe = catalog::recipe("capability")?;

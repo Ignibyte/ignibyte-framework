@@ -11,7 +11,7 @@ mod task;
 
 pub use announcement::Announcement;
 pub use note::Note;
-pub use parcel::{Parcel, ParcelState};
+pub use parcel::{Parcel, ParcelHandover, ParcelState};
 pub use sample::{Sample, SampleStatus};
 pub use task::{Task, TaskStatus};
 // @generated:end

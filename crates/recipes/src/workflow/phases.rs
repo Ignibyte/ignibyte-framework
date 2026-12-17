@@ -21,6 +21,7 @@ use crate::error::Error;
 use crate::scenarios;
 use crate::specs;
 use crate::specs::State;
+use crate::trace;
 use crate::workflow::git;
 
 /// The app's generated page of `docs/`, which tells nobody why.
@@ -117,6 +118,7 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
                     open.join("\n    ")
                 ));
             }
+            reasons.extend(untold(root, run.base())?);
         }
     }
     // A plan that is opened again has code beside it.
@@ -138,6 +140,21 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
         }
     }
     Ok(vec!["check:generated".to_owned()])
+}
+
+/// A line for each thing the app has that the model leaves out, now and as the
+/// commit `base` has it. `check:trace` would be red for it once the plan is
+/// closed.
+///
+/// # Errors
+///
+/// What git, the surface and the model return.
+fn untold(root: &Path, base: &str) -> Result<Vec<String>, Error> {
+    let folder = git::folder(root)?.join(format!("ignibyte-model-{}", std::process::id()));
+    let outcome =
+        git::copy(root, base, &["product"], &folder).and_then(|()| trace::unplanned(root, &folder));
+    let _ = fs::remove_dir_all(&folder);
+    outcome
 }
 
 /// Those of `paths` that are what this `ignibyte` writes in the app as the

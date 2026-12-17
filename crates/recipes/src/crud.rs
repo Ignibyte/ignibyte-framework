@@ -1046,7 +1046,7 @@ pub(crate) fn input(
     let shows = reference.map_or("", |reference| reference.shows.as_str());
     Input {
         constant: column.to_uppercase(),
-        said: said(name, field, required, &field.kind(name, shows)),
+        said: said(spec, name, field, required, &field.kind(name, shows)),
         name: column,
         ty: field.ty.name(),
         required,
@@ -1065,9 +1065,9 @@ pub(crate) fn input(
     }
 }
 
-/// The field `name` as a page's `Field`, which holds a `kind`: the Rust of its
+/// The field `name` of `spec` as a page's `Field`, which holds a `kind`: the Rust of its
 /// constant.
-fn said(name: &str, field: &Field, required: bool, kind: &str) -> String {
+fn said(spec: &Spec, name: &str, field: &Field, required: bool, kind: &str) -> String {
     let new = format!(
         "Field::new({}, {}, {kind})",
         entity::quote(&field.column(name)),
@@ -1083,6 +1083,8 @@ fn said(name: &str, field: &Field, required: bool, kind: &str) -> String {
     if required {
         more.push("is_required: true".to_owned());
     }
+    let needed = field.required_if.as_ref().map(|when| when.said(spec));
+    more.extend(needed.map(|text| format!("help: {}", entity::quote(&text))));
     if !field.is_posted() {
         more.push("is_posted: false".to_owned());
     }

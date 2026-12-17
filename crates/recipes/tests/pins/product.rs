@@ -83,6 +83,30 @@ fn the_three_product_recipes_match_their_golden() -> Result<(), String> {
     support::hold(&golden(), &app)
 }
 
+/// Two lines of an app's surface: a page its shell wrote, and one of its own.
+pub(crate) const SURFACE: &str = r#"{"kind":"page","name":"welcome","path":"resources/views/pages/welcome.html"}
+{"kind":"page","name":"tasks/index","path":"resources/views/pages/tasks/index.html"}
+"#;
+
+#[test]
+fn a_new_product_says_why_the_pages_of_its_shell_are_untold() -> Result<(), String> {
+    let app = support::scratch("product-shell", &support::seed())?;
+    fs::write(app.join("surface.jsonl"), SURFACE).map_err(|error| error.to_string())?;
+    support::done(&app, &["make:product", "--promise", "x", "--audience", "y"])?;
+    let product =
+        fs::read_to_string(app.join("product/product.toml")).map_err(|error| error.to_string())?;
+    // The task's page is the product's own to tell, and this app has no sign-in.
+    let told = ["page:welcome", "tasks/index", "page:sign-in"].map(|name| product.contains(name));
+    if told == [true, false, false] {
+        Ok(())
+    } else {
+        Err(format!(
+            "`make:product` must leave untold what the shell wrote and the surface has, and \
+             nothing else: {product}"
+        ))
+    }
+}
+
 #[test]
 fn a_product_is_refused_for_what_it_does_not_say() -> Result<(), String> {
     let app = support::scratch("product-refused", &support::seed())?;

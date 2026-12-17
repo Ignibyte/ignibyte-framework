@@ -540,7 +540,7 @@ fn need(
         }
         if field.ty == Type::Reference {
             // A row that may do without another is made without it.
-            if field.optional {
+            if field.optional && field.required_if.is_none() {
                 continue;
             }
             let to = field.to.as_deref().unwrap_or_default();
@@ -560,6 +560,7 @@ fn need(
 /// that fits its type; none for a type no form has.
 fn given(name: &str, field: &Field) -> Option<Value> {
     let (kind, fitting) = match field.ty {
+        Type::String if field.email => (Control::Text, entity::ADDRESS.to_owned()),
         Type::String => {
             let longest = usize::try_from(field.longest()).unwrap_or(usize::MAX);
             (Control::Text, "Example".chars().take(longest).collect())

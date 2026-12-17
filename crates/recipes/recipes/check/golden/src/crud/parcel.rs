@@ -21,7 +21,7 @@ use serde::Serialize;
 use crate::checks;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
-use crate::models::{Parcel, ParcelState, User};
+use crate::models::{Parcel, ParcelHandover, ParcelState, User};
 use crate::page::fields::{Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
 
@@ -44,8 +44,10 @@ pub struct Create {
         label = "Barcode (EAN)"
     )]
     pub barcode: String,
+    #[validate(required)]
+    pub handover: ParcelHandover,
     #[transform(lowercase)]
-    #[validate(max_length(120), not_regex(r"\x00"))]
+    #[validate(max_length(120), not_regex(r"\x00"), required_if(handover, "door"), email)]
     pub email: Option<String>,
     #[validate(required, min_value(1900), Rule::max_value(this_year(1)))]
     pub year: i32,
@@ -71,8 +73,10 @@ pub struct Edit {
         label = "Barcode (EAN)"
     )]
     pub barcode: String,
+    #[validate(required)]
+    pub handover: ParcelHandover,
     #[transform(lowercase)]
-    #[validate(max_length(120), not_regex(r"\x00"))]
+    #[validate(max_length(120), not_regex(r"\x00"), required_if(handover, "door"), email)]
     pub email: Option<String>,
     #[validate(required, min_value(1900), Rule::max_value(this_year(1)))]
     pub year: i32,
@@ -86,6 +90,7 @@ pub struct Edit {
 const FIELDS: &[Field] = &[
     field::NUMBER,
     field::BARCODE,
+    field::HANDOVER,
     field::EMAIL,
     field::YEAR,
     field::WEIGHT,
@@ -108,7 +113,19 @@ mod field {
         is_required: true,
         ..Field::new("barcode", "Barcode (EAN)", Kind::Text)
     };
-    pub(super) const EMAIL: Field = Field::new("email", "Email", Kind::Text);
+    pub(super) const HANDOVER: Field = Field {
+        is_required: true,
+        default: "desk",
+        ..Field::new(
+            "handover",
+            "Handover",
+            Kind::Choice(&[("door", "Door"), ("desk", "Desk")]),
+        )
+    };
+    pub(super) const EMAIL: Field = Field {
+        help: "Needed when Handover is Door.",
+        ..Field::new("email", "Email", Kind::Email)
+    };
     pub(super) const YEAR: Field = Field {
         is_required: true,
         ..Field::new("year", "Year", Kind::Whole(Unit::Plain))
@@ -144,6 +161,7 @@ const SHAPE: Shape = Shape {
     columns: &[
         field::NUMBER,
         field::BARCODE,
+        field::HANDOVER,
         field::EMAIL,
         field::YEAR,
         field::WEIGHT,
@@ -213,6 +231,7 @@ struct Row {
     id: u64,
     number: String,
     barcode: String,
+    handover: ParcelHandover,
     email: Option<String>,
     year: i32,
     weight: Decimal,
@@ -228,6 +247,7 @@ impl From<Parcel> for Row {
             id: row.id,
             number: row.number,
             barcode: row.barcode,
+            handover: row.handover,
             email: row.email,
             year: row.year,
             weight: row.weight,

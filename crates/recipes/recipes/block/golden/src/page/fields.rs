@@ -46,6 +46,8 @@ pub struct Field {
     pub is_posted: bool,
     /// What a new form opens with; empty for nothing.
     pub default: &'static str,
+    /// What a form says under it; empty for nothing.
+    pub help: &'static str,
 }
 
 impl Field {
@@ -59,6 +61,7 @@ impl Field {
             is_required: false,
             is_posted: true,
             default: NOTHING,
+            help: NOTHING,
         }
     }
 }
@@ -68,6 +71,8 @@ impl Field {
 pub enum Kind {
     /// One line of text.
     Text,
+    /// An email address.
+    Email,
     /// Text of many lines.
     Long,
     /// A password, which a form takes and no page shows.
@@ -225,7 +230,7 @@ impl Shown {
                     let called = called.map(|(_, label)| (*label).to_owned());
                     (Look::Badge, called.unwrap_or(text), String::new())
                 }
-                Kind::Text | Kind::Day | Kind::Row { .. } => (Look::Plain, text, String::new()),
+                Kind::Text | Kind::Email | Kind::Day | Kind::Row { .. } => (Look::Plain, text, String::new()),
             }
         };
         Self {
@@ -275,7 +280,7 @@ pub struct Control {
     pub name: &'static str,
     /// Its label.
     pub label: &'static str,
-    /// Which control it is: `text`, `long`, `secret`, `whole`, `decimal`, `flag`, `day`,
+    /// Which control it is: `text`, `email`, `long`, `secret`, `whole`, `decimal`, `flag`, `day`,
     /// `moment` or `choice`.
     pub kind: &'static str,
     /// What it opens with.
@@ -284,6 +289,8 @@ pub struct Control {
     pub is_required: bool,
     /// What it may be set to.
     pub choices: Vec<Choice>,
+    /// What is said under it.
+    pub help: &'static str,
 }
 
 impl Control {
@@ -292,6 +299,7 @@ impl Control {
     fn of(field: &Field, value: String, choices: &mut Choices) -> Self {
         let (kind, choices) = match field.kind {
             Kind::Text => ("text", Vec::new()),
+            Kind::Email => ("email", Vec::new()),
             Kind::Long => ("long", Vec::new()),
             Kind::Secret => ("secret", Vec::new()),
             Kind::Whole(_) => ("whole", Vec::new()),
@@ -309,6 +317,7 @@ impl Control {
             value,
             is_required: field.is_required,
             choices,
+            help: field.help,
         }
     }
 }

@@ -18,6 +18,7 @@ use crate::role;
 use crate::scenarios;
 use crate::shell;
 use crate::surface::Item;
+use crate::trace;
 
 /// The file that says what the product is for.
 pub(crate) const FILE: &str = "product/product.toml";
@@ -45,7 +46,7 @@ pub(crate) const ROLE: &str = "role";
 pub(crate) const SCENARIO: &str = "scenario:";
 
 /// What a new app has that is no product's to tell, and why.
-const UNTOLD: [(&str, &str); 3] = [
+const UNTOLD: [(&str, &str); 8] = [
     (
         "page:error",
         "what a visitor sees when a page is missing or fails",
@@ -55,7 +56,21 @@ const UNTOLD: [(&str, &str); 3] = [
         "route:GET /api/version",
         "Laravel's starter answers its version there",
     ),
+    (
+        "page:welcome",
+        "the home page as a new app has it, which says nothing of the product yet",
+    ),
+    ("page:sign-in", "where a user of any capability signs in"),
+    ("route:POST /sign-out", "signs a user out, from every page"),
+    ("page:account", "what the app knows of who is signed in"),
+    (
+        "command:user:create",
+        "gives a user an account, from the server's command line",
+    ),
 ];
+
+/// How many of them every app has: the rest are told when its surface has them.
+const ALWAYS: usize = 3;
 
 /// What the product is for.
 #[derive(Clone, Debug, Deserialize)]
@@ -499,16 +514,20 @@ pub(crate) fn product(
     given: &ProductArguments<'_>,
     mode: Mode,
 ) -> Result<Vec<String>, Error> {
+    let has = trace::things(root)?;
     let product = Product {
         promise: given.promise.to_owned(),
         audience: given.audience.to_owned(),
         never: given.never.clone(),
         untold: UNTOLD
-            .map(|(thing, reason)| Untold {
-                thing: thing.to_owned(),
-                reason: reason.to_owned(),
+            .iter()
+            .enumerate()
+            .filter(|(nth, (thing, _))| *nth < ALWAYS || has.iter().any(|one| one == thing))
+            .map(|(_, (thing, reason))| Untold {
+                thing: (*thing).to_owned(),
+                reason: (*reason).to_owned(),
             })
-            .to_vec(),
+            .collect(),
     };
     refuse(product.problems())?;
     shell::packages(root, &catalog::recipe("product")?)?;

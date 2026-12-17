@@ -28,7 +28,9 @@ const CRATE: &[&str] = &[
     "--field",
     "barcode:string:17:check(CheckDigit):label(Barcode (EAN))",
     "--field",
-    "email:string:120:lower:optional",
+    "handover:enum:door,desk=desk",
+    "--field",
+    "email:string:120:lower:email:optional:required_if(handover,door)",
     "--field",
     "year:int:min(1900):max(this_year+1)",
     "--field",
@@ -114,7 +116,7 @@ fn a_rule_alone_writes_no_migration() -> Result<(), String> {
 #[test]
 fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
     let app = support::scratch("rule-refused", &golden())?;
-    let cases: [(&str, &str); 13] = [
+    let cases: [(&str, &str); 20] = [
         ("a:string:min(3)", "`min = 3` is no limit of one"),
         ("a:int:max(next_year)", "is no limit of one"),
         ("a:decimal:6,2:min(this_year)", "is no limit of one"),
@@ -146,16 +148,61 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
             "its `counter` may grow to 21 characters",
         ),
         ("a:int:counter:optional", "which gives every row a value"),
+        ("a:text:email", "`email` belongs to a string"),
+        ("a:string:5:email", "no address is shorter than `a@b.co`"),
+        (
+            "a:string:required_if(b,x)",
+            "has a `required_if` and is always required",
+        ),
+        (
+            "a:bool:optional:required_if(b,x)",
+            "for a field that can be empty in a form",
+        ),
+        (
+            "a:string:optional:required_if(gone,x)",
+            "by `gone`, which is no `enum` the same form posts",
+        ),
+        (
+            "a:string:optional:required_if(b)",
+            "by `b` with no value in `is`",
+        ),
+        (
+            "a:string:optional:required_if(b,z)",
+            "by `b = z`, which is none of its `values`",
+        ),
     ];
     for (field, wanted) in cases {
         // A check is looked for when a form or a crud is made with it.
         let command: &[&str] = if field.contains("Missing") {
             &["make:form", "Wrong", "--field", field]
         } else {
-            &["make:entity", "Wrong", "--field", field]
+            &[
+                "make:entity",
+                "Wrong",
+                "--field",
+                field,
+                "--field",
+                "b:enum:x,y",
+            ]
         };
         support::refused(&app, command, &[wanted])?;
     }
+    // Who may write a row must see both fields to mend what is refused.
+    let unseen = [
+        "make:entity",
+        "Wrong",
+        "--field",
+        "b:enum:x,y",
+        "--field",
+        "a:string:optional:read(admin):required_if(b,x)",
+        "--read",
+        "user",
+        "--write",
+        "user",
+        "--delete",
+        "user",
+    ];
+    support::refused(&app, &unseen, &["not all who may write a row see both"])?;
     support::refused(
         &app,
         &["make:form", "Wrong", "--field", "a:int:counter"],
