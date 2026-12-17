@@ -13,15 +13,26 @@ import { trial } from '../trial';
 
 const VIEWS = join(trial, 'resources', 'views');
 
-/** The templates a baseline shows. */
-const DRAWN = ['welcome.html', 'layouts/app.html', 'auth/sign-in.html', 'account.html', 'error.html'];
+/** The folders of the templates a page kind draws: the census holds each page to one. */
+const DRAWN = ['pages', 'layouts', join('components', 'app'), join('components', 'blocks')];
+
+/** The text of every template in `folder`. */
+const texts = (folder: string) => readdirSync(join(VIEWS, folder)).map((file) => readFileSync(join(VIEWS, folder, file), 'utf8'));
+
+/** The library's components that `text` imports. */
+const imported = (text: string) => [...text.matchAll(/"components\.ui\.([a-z-]+)"/g)].map(([, name]) => name!);
 
 test('every component of the library is drawn by a page with a baseline', () => {
-  const pages = DRAWN.map((name) => readFileSync(join(VIEWS, name), 'utf8')).join('\n');
-  const library = readdirSync(join(VIEWS, 'components', 'ui')).map((file) => file.replace(/\.html$/, ''));
+  const folder = join('components', 'ui');
+  const library = readdirSync(join(VIEWS, folder)).map((file) => file.replace(/\.html$/, ''));
   expect(library.length).toBeGreaterThan(15);
+  const drawn = new Set(DRAWN.flatMap(texts).flatMap(imported));
+  // A set grows as it is walked, so what a drawn component imports is walked too.
+  for (const name of drawn) {
+    imported(readFileSync(join(VIEWS, folder, `${name}.html`), 'utf8')).forEach((part) => drawn.add(part));
+  }
   // `icons` is the shapes `icon` draws, and no page's to name.
-  expect(library.filter((name) => name !== 'icons' && !pages.includes(`"components.ui.${name}"`))).toEqual([]);
+  expect(library.filter((name) => name !== 'icons' && !drawn.has(name))).toEqual([]);
 });
 
 for (const colorScheme of SCHEMES) {

@@ -5,6 +5,7 @@
 
 import { createUser, openUserMenu, signIn } from '../account';
 import { report, scan } from '../audit';
+import { viewOf } from '../census';
 import { expect, test } from '../guard';
 import { KINDS, SCHEMES } from '../pages';
 
@@ -13,6 +14,7 @@ for (const colorScheme of SCHEMES) {
     test(`${kind.name} has no WCAG 2.1 A or AA violation, drawn ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await kind.open(page);
+      expect(await viewOf(page), 'the page that is open').toBe(kind.shows);
       expect(report(kind.name, await scan(page))).toEqual([]);
     });
   }

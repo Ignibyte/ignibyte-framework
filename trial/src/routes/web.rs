@@ -6,5 +6,6 @@ pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
 
     crate::routes::shell::routes(route);
+    crate::routes::pages::routes(route);
     route.fallback(async || laravel::abort(404));
 }

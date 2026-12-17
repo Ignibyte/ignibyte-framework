@@ -1,0 +1,15 @@
+name = "Reports"
+path = "/reports"
+label = "Reports"
+icon = "chart-column"
+group = "Insight"
+access = "user"
+template = "plain"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "Text"
+props = { tone = "muted" }
+text = "Nothing is here yet."

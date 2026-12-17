@@ -18,7 +18,11 @@ use crate::support::Case;
 const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/handbuilt");
 
 /// The apps only recipes wrote.
-const GOLDENS: [&str; 2] = [
+const GOLDENS: [&str; 3] = [
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../recipes/recipes/page/golden"
+    ),
     support::MODULE,
     concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -61,7 +65,7 @@ fn a_finding_names_the_command_that_makes_the_capability() -> Result<(), String>
         "elsewhere src/models/order.rs:5: a `model` in a file no recipe wrote for one; \
          `ignibyte make:entity` makes one",
         "elsewhere src/http/handlers/hand.rs:4: a `handler` in a file no recipe wrote for one; \
-         no recipe makes one of the app's own yet",
+         `ignibyte make:page` makes one",
         "elsewhere src/jobs.rs:5: a `job` in a file no recipe wrote for one; `ignibyte \
          make:job` makes one",
         "elsewhere src/services/stripe.rs:7: a `service` in a file no recipe wrote for one; \

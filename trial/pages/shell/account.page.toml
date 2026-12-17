@@ -1,0 +1,11 @@
+# The signed-in user's page. It composes `resources/views/pages/account.html`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Account"
+
+[frame]
+about = "Who you are signed in as."
+
+[[regions.main]]
+component = "AccountCard"
+props = { user = { from = "user" } }

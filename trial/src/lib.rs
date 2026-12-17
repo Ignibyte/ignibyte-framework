@@ -1,4 +1,5 @@
 mod app;
+pub mod blocks;
 pub mod checks;
 pub mod config;
 mod console;

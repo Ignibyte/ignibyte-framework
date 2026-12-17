@@ -116,6 +116,48 @@ impl Access {
             (Self::Anyone, _) | (Self::User, Self::Roles(_)) => false,
         }
     }
+
+    /// What is wrong with it as `key`, one line each, in an app whose roles
+    /// are `known`.
+    pub(crate) fn problems(&self, key: &str, known: &[String]) -> Vec<String> {
+        let Self::Roles(roles) = self else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        if roles.is_empty() {
+            out.push(format!(
+                "`{key}` names no role, so no one could; name one, or say `\"{USER}\"` for any \
+                 signed-in user"
+            ));
+        }
+        for (nth, role) in roles.iter().enumerate() {
+            if roles.iter().take(nth).any(|earlier| earlier == role) {
+                out.push(format!("`{key}` names `{role}` twice"));
+            } else if !known.contains(role) {
+                out.push(format!(
+                    "`{key}` names `{role}`, which is no role of the app; {}",
+                    way(role, known)
+                ));
+            }
+        }
+        out
+    }
+
+    /// The roles as the Rust of a slice of them; none for any user and for
+    /// anyone.
+    pub(crate) fn rust(&self) -> Option<String> {
+        match self {
+            Self::Roles(roles) => Some(format!(
+                "&[{}]",
+                roles
+                    .iter()
+                    .map(|role| format!("Role::{}", variant(role)))
+                    .collect::<Vec<String>>()
+                    .join(", ")
+            )),
+            Self::User | Self::Anyone => None,
+        }
+    }
 }
 
 /// It as a spec has it.
@@ -179,6 +221,17 @@ impl Record for Role {
             out.push("`about` says what the role is for, on one line".to_owned());
         }
         out
+    }
+}
+
+/// How to get the role `role` in an app whose roles are `known`.
+fn way(role: &str, known: &[String]) -> String {
+    let make = format!("`ignibyte make:role {role} --about …` makes it");
+    if known.is_empty() {
+        make
+    } else {
+        let names: Vec<String> = known.iter().map(|one| format!("`{one}`")).collect();
+        format!("it has {}, and {make}", names.join(", "))
     }
 }
 

@@ -11,6 +11,8 @@ pub enum Rule {
     /// The file holds an `@generated` header line, and no recipe writes it
     /// as a generated or `once` file.
     Marked,
+    /// The file is a layout, and a region of it is not whole.
+    Regionless,
 }
 
 impl Rule {
@@ -21,6 +23,7 @@ impl Rule {
         match self {
             Self::Unwritten => "unwritten",
             Self::Marked => "marked",
+            Self::Regionless => "regionless",
         }
     }
 }
@@ -32,6 +35,8 @@ pub struct Finding {
     pub path: PathBuf,
     /// The rule.
     pub rule: Rule,
+    /// What is wrong with a layout's regions; none for the other rules.
+    pub says: Option<String>,
 }
 
 impl fmt::Display for Finding {
@@ -47,6 +52,11 @@ impl fmt::Display for Finding {
                 f,
                 "{name} {path}: it holds an `@generated` line, and no recipe generates it; \
                  remove the line, or the file"
+            ),
+            Rule::Regionless => write!(
+                f,
+                "{name} {path}: {}",
+                self.says.as_deref().unwrap_or_default()
             ),
         }
     }

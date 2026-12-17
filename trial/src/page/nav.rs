@@ -2,24 +2,67 @@
 
 use serde::Serialize;
 
+use crate::models::User;
+use crate::roles::{self, Role};
+
+/// Who is shown a link: whoever may open the page it leads to.
+#[derive(Clone, Copy, Debug)]
+enum Who {
+    /// Anyone, signed in or not.
+    Anyone,
+    /// A signed-in user.
+    User,
+    /// A user of one of these roles.
+    Of(&'static [Role]),
+}
+
+impl Who {
+    /// Whether `user` is one of them.
+    fn has(self, user: Option<&User>) -> bool {
+        match self {
+            Self::Anyone => true,
+            Self::User => user.is_some(),
+            Self::Of(named) => user.is_some_and(|user| roles::may(named, user)),
+        }
+    }
+}
+
 /// A page the nav leads to.
 #[derive(Clone, Copy, Debug)]
 struct Item {
     label: &'static str,
     href: &'static str,
-    /// An icon of `resources/views/components/ui/icons.html`.
+    /// An icon of `resources/views/components/ui/icons.html`; empty for none.
     icon: &'static str,
     /// The heading it stands under; empty for none.
     group: &'static str,
+    who: Who,
 }
 
 /// The app's links, in order.
-const ITEMS: &[Item] = &[Item {
-    label: "Home",
-    href: "/",
-    icon: "house",
-    group: "",
-}];
+const ITEMS: &[Item] = &[
+    Item {
+        label: "Home",
+        href: "/",
+        icon: "house",
+        group: "",
+        who: Who::Anyone,
+    },
+    Item {
+        label: "Reports",
+        href: "/reports",
+        icon: "chart-column",
+        group: "Insight",
+        who: Who::User,
+    },
+    Item {
+        label: "Upkeep",
+        href: "/upkeep",
+        icon: "",
+        group: "",
+        who: Who::Of(&[Role::Admin]),
+    },
+];
 
 /// The links under one heading.
 #[derive(Debug, Serialize)]
@@ -39,12 +82,13 @@ struct Link {
     is_current: bool,
 }
 
-/// The app's links as the page at `path` shows them: under their headings, in
-/// the order these are met.
-pub fn groups(path: &str) -> Vec<Group> {
+/// The app's links as the page at `path` shows them to `user`: those that lead
+/// where they may go, with no heading first, then each heading in the order
+/// these are met.
+pub fn groups(path: &str, user: Option<&User>) -> Vec<Group> {
     let current = current(path);
     let mut out: Vec<Group> = Vec::new();
-    for item in ITEMS {
+    for item in ITEMS.iter().filter(|item| item.who.has(user)) {
         let link = Link {
             label: item.label,
             href: item.href,

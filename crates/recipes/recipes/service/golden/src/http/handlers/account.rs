@@ -9,7 +9,7 @@ use crate::page::{Drawn, Page, page};
 struct AccountPage {}
 
 impl Page for AccountPage {
-    const VIEW: &'static str = "account";
+    const VIEW: &'static str = "pages.account";
 }
 
 /// The signed-in user's own page, and where a signed-in user is sent from a

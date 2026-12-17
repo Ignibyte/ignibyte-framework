@@ -1,0 +1,18 @@
+name = "AboutUs"
+path = "/about-us"
+label = "About us"
+access = "anyone"
+template = "plain"
+layout = "Focus"
+
+[[regions.header]]
+component = "Text"
+text = "Who we are"
+
+[[regions.main]]
+component = "Callout"
+
+[[regions.main.holds]]
+component = "Text"
+props = { tone = "muted" }
+text = "Nothing is here yet."

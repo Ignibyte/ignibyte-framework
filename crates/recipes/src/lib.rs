@@ -8,18 +8,23 @@
 //! for the pins, its golden output.
 
 pub mod audit;
+mod block;
 mod catalog;
 mod check;
 mod cli;
+mod compose;
 mod engine;
 mod entity;
 mod error;
 mod find;
+mod frame;
 mod icons;
+mod library;
 mod list;
 mod look;
 mod module;
 mod outputs;
+mod page;
 mod part;
 mod product;
 mod questions;

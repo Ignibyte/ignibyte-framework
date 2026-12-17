@@ -17,11 +17,16 @@ const DOCUMENT: &str = "page.document";
 /// The template of the regions Tessera asked for.
 const REGIONS: &str = "page.regions";
 
+/// The folder of the pages' templates.
+const PAGES: &str = "pages.";
+
 /// What every page is given.
 #[derive(Debug, Serialize)]
 pub struct Shared {
     /// The signed-in user; none for a guest.
     user: Option<SignedIn>,
+    /// The page, by its template: `sign-in`.
+    view: String,
     /// The address asked for, with no query.
     path: String,
     /// The app's links.
@@ -78,7 +83,9 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         return Ok(response);
     };
 
-    let user = auth.user().await?.map(|user| SignedIn::of(&user));
+    let signed_in = auth.user().await?;
+    let nav = nav::groups(&path, signed_in.as_ref());
+    let user = signed_in.map(|user| SignedIn::of(&user));
     let is_signed_in = user.is_some();
     let whose = user
         .as_ref()
@@ -104,7 +111,8 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     };
     let mut data = Shared {
         user,
-        nav: nav::groups(&path),
+        view: drawn.view.trim_start_matches(PAGES).replace('.', "/"),
+        nav,
         path,
         frame,
         layout,

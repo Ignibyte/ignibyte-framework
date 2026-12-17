@@ -1,0 +1,12 @@
+name = "read-guide"
+about = "See how the app works, and what is said of it today."
+actor = "anyone"
+uses = ["page:guide", "block:Notice"]
+rules = []
+
+[[scenario]]
+id = "from-the-home"
+kind = "primary"
+starts = "/"
+steps = ["follow the link that says how it works"]
+outcome = "the page says what to do first, and what everybody should know"

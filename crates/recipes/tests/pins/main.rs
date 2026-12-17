@@ -3,12 +3,15 @@
 //! the built `ignibyte` on a copy of a small Laravel Rust app.
 
 mod audit;
+mod block;
 mod catalog;
+mod compose;
 mod dry_run;
 mod golden;
 mod guard;
 mod look;
 mod module;
+mod page;
 mod part;
 mod product;
 mod recheck;

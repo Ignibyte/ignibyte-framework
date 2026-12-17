@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use ignibyte_recipes::Kind;
 use ignibyte_recipes::Written;
+use ignibyte_views::layout;
 
 use super::finding::Finding;
 use super::finding::Rule;
@@ -17,7 +18,7 @@ use crate::files;
 
 /// The folders the detector judges, relative to the root: the ones in which
 /// every file is a recipe's output.
-const FOLDERS: [&str; 27] = [
+const FOLDERS: [&str; 25] = [
     "blocks",
     "components",
     "entities",
@@ -25,13 +26,11 @@ const FOLDERS: [&str; 27] = [
     "pages",
     "parts",
     "product",
-    "resources/js/components",
-    "resources/js/crud",
-    "resources/js/forms",
-    "resources/js/layouts",
-    "resources/js/lists",
-    "resources/js/members",
-    "resources/js/pages",
+    "resources/views/components",
+    "resources/views/errors",
+    "resources/views/layouts",
+    "resources/views/page",
+    "resources/views/pages",
     "roles",
     "specs",
     "src/blocks",
@@ -57,9 +56,12 @@ const MODULE: [&str; 6] = [
     "src/provider.rs",
 ];
 
+/// The folder of the layouts, relative to the root.
+const LAYOUTS: &str = "resources/views/layouts";
+
 /// The comment markers a header line starts with, one per format the
-/// recipes write: Rust and TypeScript, TOML, and CSS.
-const MARKERS: [&str; 3] = ["//", "#", "/*"];
+/// recipes write: Rust and TypeScript, TOML, CSS, and a template.
+const MARKERS: [&str; 4] = ["//", "#", "/*", "{#"];
 
 /// What follows a marker on a header line.
 const HEADER: &str = " @generated";
@@ -99,9 +101,21 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
                 Some(_) => None,
             };
             if let Some(rule) = rule {
-                findings.push(Finding { path, rule });
+                findings.push(Finding {
+                    path,
+                    rule,
+                    says: None,
+                });
             }
         }
+    }
+    for path in walk(root, LAYOUTS)? {
+        let mistakes = layout::mistakes(&text(&root.join(&path))?);
+        findings.extend(mistakes.into_iter().map(|says| Finding {
+            path: path.clone(),
+            rule: Rule::Regionless,
+            says: Some(says),
+        }));
     }
     findings.sort();
     Ok(findings)

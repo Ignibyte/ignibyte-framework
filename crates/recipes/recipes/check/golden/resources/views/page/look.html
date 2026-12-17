@@ -35,6 +35,11 @@
         };
         document.addEventListener('beforetoggle', held, true);
         document.addEventListener('toggle', held, true);
+        // `toggle` comes a moment after the drawer is there, and a key may come before it: the focus, which the
+        // drawer takes as it opens, does not.
+        document.addEventListener('focusin', (event) => {
+            if (event.target.closest('#nav:popover-open')) hold(true);
+        });
         // A screen that grows wide has the sidebar, and no drawer.
         matchMedia('(min-width: 64rem)').addEventListener('change', () => close(document.getElementById('nav')));
         const close = (menu) => menu?.matches(':popover-open') && menu.hidePopover();

@@ -27,6 +27,42 @@
 
 - `Digest`: Finds what is left; in `src/services/digest.rs`
 
+## Pages
+
+- `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
+- `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
+- `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
+- `welcome`; template `plain`; regions `main: Text`; in `resources/views/pages/welcome.html`
+
+## Layouts
+
+- `App`: The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`, `aside?`; in `resources/views/layouts/app.html`
+
+## Components
+
+- `AccountCard`: What the app knows of the signed-in user; fields `user: data`; in `resources/views/components/ui/account-card.html`
+- `Alert`: Something the reader must see before the rest; fields `text: text`, `title: text = ""`, `variant: default|info|success|warning|destructive = default`; in `resources/views/components/ui/alert.html`
+- `Badge`: A word or two about the thing beside it: a status, a count; fields `text: text`, `variant: default|secondary|outline|success|warning|destructive = default`; in `resources/views/components/ui/badge.html`
+- `Button`: A button, or with an `href` a link that looks like one; fields `text: text`, `variant: default|secondary|outline|ghost|link|destructive = default`, `size: xs|sm|default|lg = default`, `icon: icon = ""`, `href: text = ""`, `target: text = "main"`, `wide: flag = false`, `hidden_text: flag = false`; in `resources/views/components/ui/button.html`
+- `Card`: A part of a page set off from the rest, with a heading of its own; fields `title: text = ""`, `about: text = ""`, `level: 2|3|4 = 2`, `compact: flag = false`; in `resources/views/components/ui/card.html`
+- `EmptyState`: What stands in place of things when there are none; fields `title: text`, `text: text = ""`, `icon: icon = ""`; in `resources/views/components/ui/empty-state.html`
+- `ErrorSummary`: What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn; in `resources/views/components/ui/error-summary.html`
+- `Facts`: What a thing is, a name and a value to a line; fields `items: list`; in `resources/views/components/ui/facts.html`
+- `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `optional: flag = false`; in `resources/views/components/ui/field.html`
+- `Grid`: What stands in it in columns of one width, where the screen is wide enough; fields `columns: 2|3|4`, `gap: none|sm|md|lg = md`; in `resources/views/components/ui/grid.html`
+- `Heading`: The heading of a part of a page; fields `text: text`, `level: 2|3|4 = 2`, `size: sm|md|lg = md`; in `resources/views/components/ui/heading.html`
+- `Icon`: An icon, by its name at lucide.dev. One alone needs a `label`; fields `name: icon`, `size: sm|md|lg = md`, `label: text = ""`; in `resources/views/components/ui/icon.html`
+- `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
+- `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
+- `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
+- `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
+- `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
+- `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
+- `Stack`: What stands in it in a column, evenly apart; fields `gap: none|sm|md|lg = md`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
+- `Text`: Words on a page: a paragraph, or a part of one; fields `text: text`, `size: inherit|sm|md|lg|xl|2xl = inherit`, `tone: default|muted|destructive = default`, `strong: flag = false`, `align: start|center|end = start`, `inline: flag = false`; in `resources/views/components/ui/text.html`
+- `ThemeMenu`: Whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice; in `resources/views/components/ui/theme-menu.html`
+- `UserMenu`: Who is signed in and what they can do about it, or for a guest the way to sign in; fields `user: data`; in `resources/views/components/ui/user-menu.html`
+
 ## Commands
 
 - `notes:prune`: Prunes; in `src/console/pruner.rs`
@@ -35,9 +71,9 @@
 
 ## Routes
 
-- GET `/`: `app::http::handlers::welcome::show`
+- GET `/`: `app::http::handlers::welcome::show`; serves `welcome`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`
-- POST `/sign-in`: `app::http::handlers::auth::store`
+- POST `/sign-in`: `app::http::handlers::auth::store`; serves `sign-in`
 - PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`
 - DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
 - GET `/inline`: `app::http::handlers::open_tasks::inner::show`

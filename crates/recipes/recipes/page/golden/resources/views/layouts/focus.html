@@ -1,0 +1,43 @@
+{#
+A page with one thing to do.
+
+This file is the app's: `ignibyte make:layout` wrote it once.
+
+@prop title: text -- The page's title: the document's, and the page's heading.
+@prop about: text = "" -- A line under the heading: what the page is for.
+@region header -- The `header` region.
+@region main -- The `main` region.
+@region aside? -- The `aside` region.
+-#}
+{% extends frame %}
+{% from "components.ui.page-header" import page_header %}
+{% block region_header %}
+{% set header %}{% block header %}{% endblock %}{% endset %}
+<header data-region="header" class="px-6 py-3"{% if not header|trim %} hidden{% endif %}>
+{{ header }}
+</header>
+{% endblock %}
+{% block region_main %}
+<main data-region="main" data-view="{{ view }}" id="main" tabindex="-1" class="flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-8 outline-none">
+    {% call page_header(title, about=about|default("")) %}{% endcall %}
+    {% block main %}{% endblock %}
+</main>
+{% endblock %}
+{% block region_aside %}
+{% set aside %}{% block aside %}{% endblock %}{% endset %}
+<aside data-region="aside" aria-label="Beside the page" class="px-6 py-3"{% if not aside|trim %} hidden{% endif %}>
+{{ aside }}
+</aside>
+{% endblock %}
+{% block body %}
+<div class="flex min-h-dvh flex-col">
+{{ self.region_header() }}
+{{ self.region_main() }}
+{{ self.region_aside() }}
+</div>
+{% endblock %}
+{% block regions %}
+{% if "header" in only %}<template data-target="header">{{ self.region_header() }}</template>{% endif %}
+{% if "main" in only %}<template data-target="main">{{ self.region_main() }}</template>{% endif %}
+{% if "aside" in only %}<template data-target="aside">{{ self.region_aside() }}</template>{% endif %}
+{% endblock %}

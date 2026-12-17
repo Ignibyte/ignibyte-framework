@@ -218,7 +218,6 @@ async function listed(page: Page, table: string): Promise<string | undefined> {
         return undefined;
     }
     await page.goto(`/${table}`);
-    await page.waitForSelector('#app > *', { timeout: 5_000 }).catch(() => undefined);
     const links = await page.locator('a').evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? ''));
     return links.map((link) => new RegExp(`^/${table}/(\\d+)$`).exec(link)?.[1]).find((id) => id !== undefined);
 }
@@ -228,15 +227,17 @@ async function seen(page: Page, at: string) {
     const thrown: string[] = [];
     page.on('pageerror', (error) => thrown.push(error.message));
     const answer = await page.goto(at);
-    await page.waitForSelector('#app > *', { timeout: 5_000 }).catch(() => thrown.push('it draws nothing'));
     await page.evaluate(async () => {
         await document.fonts.ready;
         await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
     });
     const found = await page.evaluate(() => ({
-        opened: (JSON.parse(document.querySelector('script[data-page]')?.textContent ?? '{}') as { component?: string })
-            .component,
-        layout: document.querySelector('[data-layout]')?.getAttribute('data-layout') ?? '',
+        opened: document.querySelector('[data-view]')?.getAttribute('data-view'),
+        // Its name ends in whose page it is.
+        layout: (document.querySelector('meta[name="tessera-layout"]')?.getAttribute('content') ?? '').replace(
+            /-[^-]*$/,
+            '',
+        ),
         regions: [...document.querySelectorAll('[data-region]')].map((one) => one.getAttribute('data-region') ?? ''),
     }));
     // A contrast the engine could not measure is a fault too: a check that did not run is not a pass.

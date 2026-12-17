@@ -8,6 +8,7 @@
 mod core;
 pub mod draw;
 mod errors;
+mod layouts;
 mod nav;
 pub mod tessera;
 
@@ -28,21 +29,11 @@ pub struct Layout {
     pub follow: &'static [&'static str],
 }
 
-/// The app's own layout.
-pub const APP: Layout = Layout {
-    name: "app",
-    regions: &["main", "header", "nav", "aside", "footer"],
-    follow: &["nav", "aside"],
-};
-
 /// What a page is given. Its fields are the names its template may read,
 /// beside those every page is given ([`draw::Shared`]).
 pub trait Page: Serialize {
-    /// The template, in `resources/views/`, as `auth.sign-in`.
+    /// The template, in `resources/views/`, as `pages.sign-in`.
     const VIEW: &'static str;
-
-    /// The layout the template stands in.
-    const LAYOUT: Layout = APP;
 }
 
 /// A page to draw, which [`draw::draw`] does once the handler has answered.
@@ -59,7 +50,7 @@ pub struct Drawn {
 pub fn page<P: Page>(given: P) -> Drawn {
     Drawn {
         view: P::VIEW,
-        layout: P::LAYOUT,
+        layout: layouts::of(P::VIEW),
         data: given.into_view_data(),
         status: StatusCode::OK,
     }

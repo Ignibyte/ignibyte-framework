@@ -65,7 +65,7 @@ const contexts: BrowserContext[] = [];
 
 /** The regions of the layout named `layout`, read from the Rust that draws it. */
 function layoutRegions(layout: string): string[] {
-  const file = path.join(trial, 'src/page/mod.rs');
+  const file = path.join(trial, 'src/page/layouts.rs');
   const own = new RegExp(`name: "${layout}",\\s+regions: &\\[([^\\]]*)\\]`).exec(readFileSync(file, 'utf8'))?.[1];
   const regions = [...(own ?? '').matchAll(/"([^"]+)"/g)].map(([, name]) => name);
   if (regions.length === 0) {

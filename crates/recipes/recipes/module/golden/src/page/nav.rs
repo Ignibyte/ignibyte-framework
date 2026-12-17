@@ -2,15 +2,34 @@
 
 use serde::Serialize;
 
+use crate::models::User;
+
+/// Who is shown a link: whoever may open the page it leads to.
+#[derive(Clone, Copy, Debug)]
+enum Who {
+    /// Anyone, signed in or not.
+    Anyone,
+}
+
+impl Who {
+    /// Whether `user` is one of them.
+    fn has(self, _user: Option<&User>) -> bool {
+        match self {
+            Self::Anyone => true,
+        }
+    }
+}
+
 /// A page the nav leads to.
 #[derive(Clone, Copy, Debug)]
 struct Item {
     label: &'static str,
     href: &'static str,
-    /// An icon of `resources/views/components/ui/icons.html`.
+    /// An icon of `resources/views/components/ui/icons.html`; empty for none.
     icon: &'static str,
     /// The heading it stands under; empty for none.
     group: &'static str,
+    who: Who,
 }
 
 /// The app's links, in order.
@@ -19,6 +38,7 @@ const ITEMS: &[Item] = &[Item {
     href: "/",
     icon: "house",
     group: "",
+    who: Who::Anyone,
 }];
 
 /// The links under one heading.
@@ -39,12 +59,13 @@ struct Link {
     is_current: bool,
 }
 
-/// The app's links as the page at `path` shows them: under their headings, in
-/// the order these are met.
-pub fn groups(path: &str) -> Vec<Group> {
+/// The app's links as the page at `path` shows them to `user`: those that lead
+/// where they may go, with no heading first, then each heading in the order
+/// these are met.
+pub fn groups(path: &str, user: Option<&User>) -> Vec<Group> {
     let current = current(path);
     let mut out: Vec<Group> = Vec::new();
-    for item in ITEMS {
+    for item in ITEMS.iter().filter(|item| item.who.has(user)) {
         let link = Link {
             label: item.label,
             href: item.href,

@@ -154,13 +154,7 @@ lane_app() { bash bin/new-app.sh; }
 # ignibyte_trial_gate: what the product model promises, run.
 lane_scenarios() {
     cargo build --quiet --locked -p ignibyte-recipes || return 1
-    bash bin/trial.sh scenarios || return 1
-    # The audit opens the surface's pages; with none there is none to open.
-    if grep -q '"kind":"page"' trial/surface.jsonl; then
-        bash bin/trial.sh audit
-    else
-        echo "scenarios: no page to audit; the trial's come back in TICKET-065"
-    fi
+    bash bin/trial.sh scenarios && bash bin/trial.sh audit
 }
 
 # The types of the trial's scenarios and its own `vp check` (oxlint, the

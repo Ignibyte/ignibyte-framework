@@ -1,0 +1,15 @@
+{#
+Words set apart from the rest, for what must not be missed.
+
+This file is the app's: `ignibyte make:component` wrote it once.
+
+@prop title: text = "" -- What it is about.
+@slot -- What it says.
+-#}
+{% from "components.ui.heading" import heading %}
+{% macro callout(title="") -%}
+<div class="flex flex-col gap-2 border-l-4 border-primary bg-base-200 px-4 py-3">
+{%- if title %}{{ heading(title, size="sm") }}{% endif %}
+{{ caller() }}
+</div>
+{%- endmacro %}

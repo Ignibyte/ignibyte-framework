@@ -1,0 +1,428 @@
+//! The `block` recipe: something shown on many pages, such as who is online.
+//! Its spec, in `blocks/`, says which pages, which region and who sees it. The
+//! recipe puts the component into each page that matches as the page is
+//! composed, and writes what reads each block for a page that is drawn. The
+//! function that says where a block stands is the app's own file, so the pages
+//! and the server cannot differ.
+
+use std::path::Path;
+
+use serde::Deserialize;
+use serde::Serialize;
+
+use crate::catalog;
+use crate::catalog::Kind;
+use crate::compose;
+use crate::engine;
+use crate::engine::Mode;
+use crate::engine::Planned;
+use crate::entity;
+use crate::entity::Drops;
+use crate::error::Error;
+use crate::library;
+use crate::outputs;
+use crate::record;
+use crate::record::Record;
+use crate::render;
+use crate::role;
+use crate::role::Access;
+use crate::rules;
+use crate::shell;
+use crate::surface;
+use crate::surface::Item;
+
+#[path = "../recipes/block/templates/core.rs"]
+mod placing;
+
+/// The folder of the specs.
+const FOLDER: &str = "blocks";
+
+/// What a spec's file name ends in.
+const SUFFIX: &str = ".block.toml";
+
+/// The names a block cannot have: those of the recipe's own files.
+const KEPT: [&str; 2] = ["Core", "Mod"];
+
+/// A block of the app.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Block {
+    /// The block, in Pascal case.
+    pub(crate) name: String,
+    /// One line saying what it shows.
+    about: String,
+    /// The region it stands in.
+    pub(crate) region: String,
+    /// Its place in the region: under 0 is before what the page has there.
+    #[serde(default)]
+    pub(crate) weight: i64,
+    /// The pages it stands on, by their routes.
+    pages: Vec<String>,
+    /// Those of them it does not stand on.
+    #[serde(default)]
+    except: Vec<String>,
+    /// Who sees it.
+    access: Access,
+}
+
+/// What `ignibyte make:block` is given.
+#[derive(Debug)]
+pub(crate) struct Arguments<'given> {
+    /// The block, in Pascal case.
+    pub(crate) name: &'given str,
+    /// What it shows.
+    pub(crate) about: &'given str,
+    /// The region.
+    pub(crate) region: &'given str,
+    /// Each `--on`.
+    pub(crate) pages: Vec<String>,
+    /// Each `--except`.
+    pub(crate) except: Vec<String>,
+    /// `--access`; a signed-in user when left out.
+    pub(crate) access: Option<&'given str>,
+    /// `--weight`; 0 when left out.
+    pub(crate) weight: Option<&'given str>,
+}
+
+/// What the templates are given of one block.
+#[derive(Debug, Serialize)]
+struct View {
+    /// The name: `OpeningHours`.
+    name: String,
+    /// The name in snake case: `opening_hours`.
+    file: String,
+    /// The name in kebab case: `opening-hours`.
+    kebab: String,
+    /// What it shows.
+    about: String,
+    /// The spec's path.
+    spec: String,
+    /// Its patterns, as the items of a Rust slice.
+    pages: String,
+    /// Those it does not stand on, as the same.
+    except: String,
+    /// Whether it is for a signed-in user.
+    signed: bool,
+    /// The roles it is for, as a Rust slice; none when it is for more.
+    roles: Option<String>,
+}
+
+/// What the templates that declare every block are given.
+#[derive(Debug, Serialize)]
+struct Listing {
+    /// The blocks, in their files' order.
+    blocks: Vec<View>,
+    /// Whether one is for roles.
+    named: bool,
+}
+
+impl Record for Block {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut out = record::named("block", &self.name, &self.about);
+        if KEPT.contains(&self.name.as_str()) || rules::is_keyword(&rules::snake(&self.name)) {
+            out.push(format!(
+                "`{}` names a file that is not the block's",
+                self.name
+            ));
+        }
+        if self.pages.is_empty() {
+            out.push("`pages` names no page; `\"*\"` is every one".to_owned());
+        }
+        for pattern in self.pages.iter().chain(&self.except) {
+            let path = pattern.strip_suffix('*').unwrap_or(pattern);
+            let is_whole = path.is_empty() || (path.starts_with('/') && !path.contains('*'));
+            let is_ended = path.len() == pattern.len() || path.is_empty() || path.ends_with('/');
+            let is_plain = path
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "/-_{}".contains(c));
+            if pattern.is_empty() || !is_whole || !is_ended || !is_plain {
+                out.push(format!(
+                    "`{pattern}` is no page's: a path (`/vehicles/{{id}}`), a path that ends in \
+                     `/*`, or `*`"
+                ));
+            }
+        }
+        out
+    }
+}
+
+impl Block {
+    /// The name of its component as a page has it.
+    pub(crate) fn component(&self) -> String {
+        format!("{}Block", self.name)
+    }
+
+    /// The template of its component, and the macro in it.
+    pub(crate) fn drawn(&self) -> (String, String) {
+        let name = rules::snake(&self.name);
+        (
+            format!("components.blocks.{}", name.replace('_', "-")),
+            name,
+        )
+    }
+
+    /// Whether it stands on the page whose route is `route`.
+    pub(crate) fn stands(&self, route: &str) -> bool {
+        let pages: Vec<&str> = self.pages.iter().map(String::as_str).collect();
+        let except: Vec<&str> = self.except.iter().map(String::as_str).collect();
+        placing::stands(&pages, &except, route)
+    }
+
+    /// The spec's text, as `make:block` writes it.
+    fn text(&self) -> String {
+        format!(
+            "name = {}\nabout = {}\nregion = {}\nweight = {}\n{}{}access = {}\n",
+            entity::quote(&self.name),
+            entity::quote(&self.about),
+            entity::quote(&self.region),
+            self.weight,
+            entity::array("pages", &self.pages),
+            entity::array("except", &self.except),
+            self.access
+        )
+    }
+
+    /// What the templates are given, when its spec is at `path`.
+    fn view(&self, path: &str) -> View {
+        let file = rules::snake(&self.name);
+        let slice = |of: &[String]| {
+            let held: Vec<String> = of.iter().map(|one| entity::quote(one)).collect();
+            held.join(", ")
+        };
+        View {
+            name: self.name.clone(),
+            kebab: file.replace('_', "-"),
+            file,
+            about: self.about.clone(),
+            spec: path.to_owned(),
+            pages: slice(&self.pages),
+            except: slice(&self.except),
+            signed: self.access != Access::Anyone,
+            roles: self.access.rust(),
+        }
+    }
+
+    /// What it, whose spec is at `path`, is refused for in an app with the
+    /// `roles` and pages at the `routes`.
+    fn misplaced(&self, path: &str, roles: &[String], routes: &[String]) -> Vec<String> {
+        let mut out = self.access.problems("access", roles);
+        for pattern in self.pages.iter().chain(&self.except) {
+            if !routes.iter().any(|route| placing::covers(pattern, route)) {
+                out.push(format!(
+                    "`{pattern}` matches no page of the app; its pages are at `{}`",
+                    routes.join("`, `")
+                ));
+            }
+        }
+        if out.is_empty() && !routes.iter().any(|route| self.stands(route)) {
+            out.push("`except` takes out every page `pages` names".to_owned());
+        }
+        out.into_iter()
+            .map(|line| format!("{path}: {line}"))
+            .collect()
+    }
+}
+
+/// Whether the app at `root` has one.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the folder cannot be read.
+pub(crate) fn present(root: &Path) -> Result<bool, Error> {
+    Ok(!engine::stems(&root.join(FOLDER), SUFFIX)?.is_empty())
+}
+
+/// The app's blocks, each with its spec's path, in path order.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn all(root: &Path) -> Result<Vec<(String, Block)>, Error> {
+    record::load(root, FOLDER, SUFFIX)
+}
+
+/// The routes of the app's pages, each once.
+fn routes(root: &Path) -> Result<Vec<String>, Error> {
+    let mut out: Vec<String> = surface::served(root)?
+        .into_iter()
+        .map(|one| one.uri)
+        .collect();
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
+/// `ignibyte make:block`: the block `given` describes, and the pages it stands
+/// on with it in them.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when it is refused; [`Error::Refused`] when the app has no
+/// shell or one of its files; [`Error::Drift`] when the app is behind its
+/// specs already, whose changes are not this command's to write; and what
+/// [`engine::apply`] returns.
+pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    if !shell::present(root)? {
+        return Err(Error::Refused(
+            "the app has no shell, whose layout a block stands in; run `ignibyte make:shell` first"
+                .to_owned(),
+        ));
+    }
+    let weight = given.weight.unwrap_or("0");
+    let block = Block {
+        name: given.name.to_owned(),
+        about: given.about.to_owned(),
+        region: given.region.to_owned(),
+        weight: weight.parse().map_err(|_| {
+            Error::Specs(vec![format!("`--weight {weight}` is not a whole number")])
+        })?,
+        pages: given.pages,
+        except: given.except,
+        access: given.access.map_or(Access::User, Access::parse),
+    };
+    let recipe = catalog::recipe("block")?;
+    let file = rules::snake(&block.name);
+    let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
+    let mut problems = block.problems();
+    if problems.is_empty() {
+        problems.extend(block.misplaced(&path, &role::names(root)?, &routes(root)?));
+        problems.extend(unfit(root, &path, &block)?);
+    }
+    if !problems.is_empty() {
+        return Err(Error::Specs(problems));
+    }
+    entity::regenerate(root, Drops::Refused, None, Mode::Check)?;
+    let mut blocks = all(root)?;
+    let new = [(path, block)];
+    let own: Vec<Planned> = plan(&new)?
+        .into_iter()
+        .filter(|one| one.kind == Kind::Seam)
+        .collect();
+    record::absent(root, &format!("make:block {}", given.name), &own)?;
+    blocks.extend(new);
+    blocks.sort_by(|(left, _), (right, _)| left.cmp(right));
+    let mut out = engine::apply(root, &plan(&blocks)?, mode)?;
+    if mode == Mode::Write {
+        out.extend(entity::regenerate(root, Drops::Refused, None, mode)?);
+    }
+    Ok(out)
+}
+
+/// A line for each page `block`, whose spec is at `path`, stands on whose
+/// layout lets no page fill its region.
+fn unfit(root: &Path, path: &str, block: &Block) -> Result<Vec<String>, Error> {
+    let library = library::shelf(root)?;
+    let mut out = Vec::new();
+    for served in surface::served(root)? {
+        if served.method != "GET" || !block.stands(&served.uri) {
+            continue;
+        }
+        let file = format!("{}/{}.html", compose::PAGES, served.page);
+        let text = engine::read(&root.join(file))?.unwrap_or_default();
+        let layout = compose::Told::of(root, &text)?.and_then(|told| told.layout);
+        out.extend(
+            library
+                .unfilled(path, &block.region, layout.as_deref())
+                .map(|line| format!("`{}`: {line}", served.uri)),
+        );
+    }
+    Ok(out)
+}
+
+/// What `regenerate` writes for the app's blocks.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
+    let blocks = all(root)?;
+    let planned = plan(&blocks)?;
+    let mut had = !blocks.is_empty();
+    for one in &planned {
+        had = had || engine::holds(root, one)?;
+    }
+    // With the last block gone, what declared them is rewritten empty, and an
+    // app that never had one is left alone.
+    if !had {
+        return Ok(Vec::new());
+    }
+    let (roles, routes) = (role::names(root)?, routes(root)?);
+    let problems: Vec<String> = blocks
+        .iter()
+        .flat_map(|(path, block)| block.misplaced(path, &roles, &routes))
+        .collect();
+    if problems.is_empty() {
+        Ok(planned)
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// The app's blocks as the surface names them.
+///
+/// # Errors
+///
+/// What [`all`] returns.
+pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
+    Ok(all(root)?
+        .into_iter()
+        .map(|(path, block)| {
+            (
+                "block",
+                Item {
+                    name: block.name,
+                    about: Some(block.about),
+                    regions: vec![block.region],
+                    pages: block.pages,
+                    path,
+                    ..Item::default()
+                },
+            )
+        })
+        .collect())
+}
+
+/// Everything the recipe writes for `blocks`.
+fn plan(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("block")?;
+    let mut out = Vec::new();
+    for output in &recipe.outputs {
+        match output.kind {
+            Kind::Seam if output.template.is_none() => {
+                out.extend(blocks.iter().map(|(path, block)| Planned {
+                    path: path.clone(),
+                    kind: output.kind,
+                    recipe: recipe.id.clone(),
+                    text: block.text(),
+                    region: None,
+                    anchor: None,
+                }));
+            }
+            Kind::Seam => {
+                for (path, block) in blocks {
+                    let view = block.view(path);
+                    let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
+                    out.push(outputs::rendered(&recipe, output, &names, &view)?);
+                }
+            }
+            Kind::Wire => out.push(outputs::planned(&recipe, output)?),
+            Kind::Generated | Kind::Region | Kind::Once => {
+                let listing = Listing {
+                    named: blocks
+                        .iter()
+                        .any(|(_, block)| block.access.rust().is_some()),
+                    blocks: blocks
+                        .iter()
+                        .map(|(path, block)| block.view(path))
+                        .collect(),
+                };
+                out.push(outputs::rendered(&recipe, output, &[], &listing)?);
+            }
+        }
+    }
+    Ok(out)
+}

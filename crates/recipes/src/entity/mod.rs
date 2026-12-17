@@ -12,4 +12,4 @@ mod spec;
 
 pub(crate) use diff::Drops;
 pub(crate) use make::{make, planned, regenerate, specs, version};
-pub(crate) use spec::{Arguments, Field, Shared, Spec, Type, array, list, quote};
+pub(crate) use spec::{Arguments, Field, Shared, Spec, Type, array, list, nav_problems, quote};

@@ -1,7 +1,7 @@
 {"kind":"surface","schema":"ignibyte.surface/1"}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/welcome.rs","middleware":["laravel::session::middleware::StartSession"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/welcome.rs","page":"welcome","middleware":["laravel::session::middleware::StartSession"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/mod.rs","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
-{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/auth.rs","middleware":[]}
+{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/auth.rs","page":"sign-in","middleware":[]}
 {"kind":"route","methods":["PUT"],"uri":"/notes/{id}/edit","handler":"app::http::handlers::notes::update","path":"src/http/handlers/mod.rs","middleware":[]}
 {"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy","path":"src/http/handlers/mod.rs","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/inline","handler":"app::http::handlers::open_tasks::inner::show","path":"src/http/handlers/mod.rs","middleware":[]}
@@ -12,10 +12,37 @@
 {"kind":"command","name":"serve","about":"Serve the application"}
 {"kind":"command","name":"user:create","about":"Create a user","path":"src/console/user_create.rs"}
 {"kind":"module","name":"library"}
+{"kind":"page","name":"account","path":"resources/views/pages/account.html","recipe":"shell","template":"plain","regions":["main: AccountCard"]}
+{"kind":"page","name":"error","path":"resources/views/pages/error.html","recipe":"shell","template":"plain","regions":["main: Text, Button"]}
+{"kind":"page","name":"sign-in","path":"resources/views/pages/sign-in.html","recipe":"shell","template":"plain","regions":["main: SignInForm"]}
+{"kind":"page","name":"welcome","path":"resources/views/pages/welcome.html","recipe":"shell","template":"plain","regions":["main: Text"]}
 {"kind":"entity","name":"Note","about":"A note a user keeps.","table":"notes","fields":["title: string","body: text","owner: reference to User"],"path":"entities/note.entity.toml"}
 {"kind":"entity","name":"Book","about":"A book a user owns.","table":"books","module":"library","fields":["title: string","author: string","status: enum","owner: reference to User"],"path":"modules/library/entities/book.entity.toml"}
 {"kind":"entity","name":"Loan","about":"A book a user lent, and to whom.","table":"loans","module":"library","fields":["borrower: string","book: reference to Book","due_at: datetime","returned_at: datetime","owner: reference to User"],"path":"modules/library/entities/loan.entity.toml"}
 {"kind":"service","name":"Digest","about":"Finds what is left.","path":"src/services/digest.rs"}
+{"kind":"component","name":"AccountCard","about":"What the app knows of the signed-in user.","fields":["user: data"],"path":"resources/views/components/ui/account-card.html"}
+{"kind":"component","name":"Alert","about":"Something the reader must see before the rest.","fields":["text: text","title: text = \"\"","variant: default|info|success|warning|destructive = default"],"path":"resources/views/components/ui/alert.html"}
+{"kind":"component","name":"Badge","about":"A word or two about the thing beside it: a status, a count.","fields":["text: text","variant: default|secondary|outline|success|warning|destructive = default"],"path":"resources/views/components/ui/badge.html"}
+{"kind":"component","name":"Button","about":"A button, or with an `href` a link that looks like one.","fields":["text: text","variant: default|secondary|outline|ghost|link|destructive = default","size: xs|sm|default|lg = default","icon: icon = \"\"","href: text = \"\"","target: text = \"main\"","wide: flag = false","hidden_text: flag = false"],"path":"resources/views/components/ui/button.html"}
+{"kind":"component","name":"Card","about":"A part of a page set off from the rest, with a heading of its own.","fields":["title: text = \"\"","about: text = \"\"","level: 2|3|4 = 2","compact: flag = false"],"path":"resources/views/components/ui/card.html"}
+{"kind":"component","name":"EmptyState","about":"What stands in place of things when there are none.","fields":["title: text","text: text = \"\"","icon: icon = \"\""],"path":"resources/views/components/ui/empty-state.html"}
+{"kind":"component","name":"ErrorSummary","about":"What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn.","path":"resources/views/components/ui/error-summary.html"}
+{"kind":"component","name":"Facts","about":"What a thing is, a name and a value to a line.","fields":["items: list"],"path":"resources/views/components/ui/facts.html"}
+{"kind":"component","name":"Field","about":"A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password.","fields":["label: text","name: text","type: text|email|password|search|tel|url = text","value: text = \"\"","help: text = \"\"","autocomplete: text = \"\"","optional: flag = false"],"path":"resources/views/components/ui/field.html"}
+{"kind":"component","name":"Grid","about":"What stands in it in columns of one width, where the screen is wide enough.","fields":["columns: 2|3|4","gap: none|sm|md|lg = md"],"path":"resources/views/components/ui/grid.html"}
+{"kind":"component","name":"Heading","about":"The heading of a part of a page.","fields":["text: text","level: 2|3|4 = 2","size: sm|md|lg = md"],"path":"resources/views/components/ui/heading.html"}
+{"kind":"component","name":"Icon","about":"An icon, by its name at lucide.dev. One alone needs a `label`.","fields":["name: icon","size: sm|md|lg = md","label: text = \"\""],"path":"resources/views/components/ui/icon.html"}
+{"kind":"component","name":"List","about":"Lines of words, one under the other.","fields":["items: list","mark: none|disc|decimal = none","divided: flag = false"],"path":"resources/views/components/ui/list.html"}
+{"kind":"component","name":"Logo","about":"The app's logo, or its name when it has none.","path":"resources/views/components/ui/logo.html"}
+{"kind":"component","name":"NavList","about":"The app's links, in their groups, with the open page's marked.","fields":["groups: list"],"path":"resources/views/components/ui/nav-list.html"}
+{"kind":"component","name":"PageHeader","about":"The page's own heading.","fields":["title: text","about: text = \"\"","align: start|center = start"],"path":"resources/views/components/ui/page-header.html"}
+{"kind":"component","name":"Row","about":"What stands in it on a line, which breaks where the screen is too narrow.","fields":["gap: none|sm|md|lg = md","align: start|center|end = center","justify: start|center|between|end = start"],"path":"resources/views/components/ui/row.html"}
+{"kind":"component","name":"SignInForm","about":"The form that signs a user in. Laravel answers it.","path":"resources/views/components/ui/sign-in-form.html"}
+{"kind":"component","name":"Stack","about":"What stands in it in a column, evenly apart.","fields":["gap: none|sm|md|lg = md","grow: flag = false"],"path":"resources/views/components/ui/stack.html"}
+{"kind":"component","name":"Text","about":"Words on a page: a paragraph, or a part of one.","fields":["text: text","size: inherit|sm|md|lg|xl|2xl = inherit","tone: default|muted|destructive = default","strong: flag = false","align: start|center|end = start","inline: flag = false"],"path":"resources/views/components/ui/text.html"}
+{"kind":"component","name":"ThemeMenu","about":"Whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice.","path":"resources/views/components/ui/theme-menu.html"}
+{"kind":"component","name":"UserMenu","about":"Who is signed in and what they can do about it, or for a guest the way to sign in.","fields":["user: data"],"path":"resources/views/components/ui/user-menu.html"}
+{"kind":"layout","name":"App","about":"The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer.","fields":["title: text","about: text = \"\"","align: start|center = start","width: narrow|normal|wide|full = normal"],"regions":["main","actions?","aside?"],"path":"resources/views/layouts/app.html"}
 {"kind":"capability","name":"finish-task","about":"Take a task off the list.","uses":["entity:Task","page:tasks/Index","route:DELETE /tasks/{id}"],"path":"product/capabilities/finish-task.toml"}
 {"kind":"capability","name":"send-digest","about":"Mail each user what is left.","uses":["command:digests:send","job:SendDigest"],"path":"product/capabilities/send-digest.toml"}
 {"kind":"rule","name":"own-tasks","about":"A user sees and changes only their own tasks.","path":"product/rules/own-tasks.toml"}

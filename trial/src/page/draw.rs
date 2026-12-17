@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use super::nav::{self, Group};
 use super::{Drawn, Layout, core};
+use crate::blocks;
 use crate::models::User;
 use crate::roles::Role;
 
@@ -17,15 +18,22 @@ const DOCUMENT: &str = "page.document";
 /// The template of the regions Tessera asked for.
 const REGIONS: &str = "page.regions";
 
+/// The folder of the pages' templates.
+const PAGES: &str = "pages.";
+
 /// What every page is given.
 #[derive(Debug, Serialize)]
 pub struct Shared {
     /// The signed-in user; none for a guest.
     user: Option<SignedIn>,
+    /// The page, by its template: `sign-in`.
+    view: String,
     /// The address asked for, with no query.
     path: String,
     /// The app's links.
     nav: Vec<Group>,
+    /// What each block of the page shows, by the block's name.
+    blocks: serde_json::Map<String, serde_json::Value>,
     /// What the template extends: the whole document, or its regions.
     frame: &'static str,
     /// The layout and whose page it is, which Tessera sends back.
@@ -73,12 +81,17 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let (asked, from) = (header("tessera-targets"), header("tessera-layout"));
     let is_tessera = request.header("tessera-request").is_some();
 
+    let at = blocks::At::of(&request);
+
     let mut response = next.run(request).await;
     let Some(drawn) = response.extensions_mut().remove::<Drawn>() else {
         return Ok(response);
     };
 
-    let user = auth.user().await?.map(|user| SignedIn::of(&user));
+    let signed_in = auth.user().await?;
+    let nav = nav::groups(&path, signed_in.as_ref());
+    let blocks = blocks::read(&at, signed_in.as_ref()).await;
+    let user = signed_in.map(|user| SignedIn::of(&user));
     let is_signed_in = user.is_some();
     let whose = user
         .as_ref()
@@ -104,7 +117,9 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     };
     let mut data = Shared {
         user,
-        nav: nav::groups(&path),
+        view: drawn.view.trim_start_matches(PAGES).replace('.', "/"),
+        nav,
+        blocks,
         path,
         frame,
         layout,

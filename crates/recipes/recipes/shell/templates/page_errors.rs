@@ -22,7 +22,7 @@ struct ErrorPage {
 }
 
 impl Page for ErrorPage {
-    const VIEW: &'static str = "error";
+    const VIEW: &'static str = "pages.error";
 }
 
 /// Answers an error with the app's own page. A write whose session is gone gets

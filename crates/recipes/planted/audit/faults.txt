@@ -7,7 +7,7 @@ Broken (light and dark): [label] Form elements must have labels: #field-title
 Doubled (light and dark): the region `main` is there 2 times
 Renamed (light and dark): the region `footer` is missing
 Renamed (light and dark): a region has no name
-Renamed (light and dark): `foot` is no region of the app's layout; it has `header`, `main`, `footer`, `actions`
+Renamed (light and dark): `foot` is no region of the layout `app`; it has `header`, `main`, `footer`
 Elsewhere (light and dark): `/elsewhere` answered 200 with the page `auth/SignIn`, not 200 with the page `Elsewhere`
 Failing (light and dark): `/failing` answered 500 with the page `Error`, not 200 with the page `Failing`
 Thrown (light and dark): an error no one caught: it draws nothing

@@ -1,0 +1,7 @@
+name = "Notice"
+about = "What everybody should know today."
+region = "main"
+weight = -10
+pages = ["/guide", "/reports"]
+except = []
+access = "anyone"

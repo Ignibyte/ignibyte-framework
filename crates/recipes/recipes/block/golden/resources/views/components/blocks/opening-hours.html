@@ -1,0 +1,14 @@
+{#
+When the place is open.
+
+This file is the app's: `ignibyte make:block` wrote it once.
+
+@prop shown: data -- What `src/blocks/opening_hours.rs` read: its `Shown`.
+-#}
+{% from "components.ui.card" import card %}
+{% from "components.ui.text" import text %}
+{% macro opening_hours(shown) -%}
+{% call card(compact=true) %}
+{{ text(shown.says) }}
+{% endcall %}
+{%- endmacro %}

@@ -1,0 +1,19 @@
+name = "look-after-app"
+about = "Open the page for whoever looks after the app."
+actor = "admin"
+uses = ["page:upkeep"]
+rules = []
+
+[[scenario]]
+id = "from-the-nav"
+kind = "primary"
+starts = "an admin is signed in"
+steps = ["follow the link to the upkeep"]
+outcome = "the page is titled Upkeep"
+
+[[scenario]]
+id = "another-user"
+kind = "refusal"
+starts = "a user with no role is signed in"
+steps = ["ask for the page by its address"]
+outcome = "the answer is 403, and the nav has no link to it"

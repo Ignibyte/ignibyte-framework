@@ -1,0 +1,7 @@
+name = "OpenIncidents"
+about = "The incidents nobody has closed yet."
+region = "aside"
+weight = 0
+pages = ["/account", "/upkeep"]
+except = []
+access = ["admin", "shift-lead"]

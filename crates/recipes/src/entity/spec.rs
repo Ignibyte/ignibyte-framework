@@ -1128,7 +1128,7 @@ pub(crate) fn list(items: &[String]) -> String {
 
 /// Why an entry of the nav cannot have `icon` or stand in `group`, one line
 /// each.
-fn nav_problems(icon: Option<&str>, group: Option<&str>) -> Vec<String> {
+pub(crate) fn nav_problems(icon: Option<&str>, group: Option<&str>) -> Vec<String> {
     let mut out = Vec::new();
     out.extend(
         icon.and_then(icons::refused)

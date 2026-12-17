@@ -39,4 +39,4 @@
 # head.
 
 schema = "ignibyte-recipes/1"
-folders = ["module", "entity", "shell", "role", "service", "check", "command", "job", "notification", "middleware", "product", "capability", "rule", "spec", "workflow"]
+folders = ["module", "entity", "shell", "role", "service", "check", "command", "job", "notification", "middleware", "product", "capability", "rule", "spec", "workflow", "page", "layout", "component", "block"]

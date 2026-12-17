@@ -1,0 +1,30 @@
+# The home page. It composes `resources/views/pages/welcome.html`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Welcome"
+
+[frame]
+about = "Every component of the library, as a page draws it."
+width = "wide"
+
+[[regions.actions]]
+component = "Button"
+props = { variant = "outline", icon = "book-open", href = "/guide" }
+text = "How it works"
+
+[[regions.aside]]
+component = "Card"
+props = { title = "Beside the page", compact = true }
+
+[[regions.aside.holds]]
+component = "Text"
+props = { size = "sm" }
+text = "What stands in the `aside` region."
+
+[[regions.main]]
+component = "Text"
+props = { tone = "muted" }
+text = "Built by recipes, on Laravel Rust v{laravel_version}."
+
+[[regions.main]]
+component = "Gallery"

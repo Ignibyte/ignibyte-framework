@@ -1,0 +1,56 @@
+# The `layout` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "layout"
+goal = "build"
+capability = "A layout of the app's own, beside the shell's: the frame of a page, with the regions every page that uses it has"
+command = "ignibyte make:layout <Name>"
+about = "Make a layout of the app's own: its spec and its template"
+golden = "crates/recipes/recipes/page/golden"
+pin = "crates/recipes/tests/pins/page.rs::the_page_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The layout, in Pascal case, without the word: `Focus` is `layouts/focus.html`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every layout has"
+value_name = "TEXT"
+
+[[argument]]
+id = "region"
+form = "many"
+help = "A region, `<name>` or `<name>:optional`, one lower-case word, given once for each in order; `main` is one of them"
+value_name = "REGION"
+
+[[output]]
+id = "spec"
+path = "layouts/{{ file }}.layout.toml"
+kind = "seam"
+note = "the layout's spec: its `name`, and `about`, what it is for"
+
+[[output]]
+id = "layout"
+path = "resources/views/layouts/{{ kebab }}.html"
+template = "layout.html.tmpl"
+kind = "seam"
+note = "the layout: its first comment declares each region a page may fill, and each region's element carries its name in `data-region`"
+
+[[seam]]
+place = "resources/views/layouts/<name>.html"
+edit = "the markup and the classes of each region; a region is added by its `@region` line, its block and its element, and `ignibyte regenerate` then tells the server of it"
+
+[[seam]]
+place = "layouts/<file>.layout.toml"
+edit = "`about`, when what it is for changes"
+
+[[detector]]
+path = "tests/browser/guard.ts"
+rule = "the region census: a page with the layout has each of its required regions once, and no other"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `resources/views/layouts/` that no recipe wrote is `unwritten`"

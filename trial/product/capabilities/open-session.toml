@@ -1,7 +1,7 @@
 name = "open-session"
 about = "Sign in, see whose account it is, and sign out."
 actor = "user"
-uses = ["route:GET /sign-in", "route:POST /sign-in", "route:GET /account", "route:POST /sign-out"]
+uses = ["page:sign-in", "page:account", "route:POST /sign-out"]
 rules = []
 
 [[scenario]]

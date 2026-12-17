@@ -13,8 +13,7 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `vibe` and `make:page`, `make:layout`,
-> `make:component`, `make:block`, `make:crud`, `make:form`, `make:list`,
+> then `ignibyte` refuses `new`, `vibe`, `make:crud`, `make:form`, `make:list`,
 > `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this file says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
@@ -42,6 +41,18 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > `audit` and `visual` back: a page kind is in `tests/browser/pages.ts`, and a component's sample
 > is a `section id="sample-…"` of the trial's home page. A contrast the audit cannot measure is
 > a fault, so no words stand on an image. An answer to Tessera carries no nonce (`csp.rs`).
+>
+> Pages are composed again (TICKET-065): `make:page`, `make:layout`, `make:component` and
+> `make:block` are back, and a page's spec makes a template, `resources/views/pages/<name>.html`,
+> with the spec's hash in its first line. `crates/recipes/src/compose.rs` is the composer. A spec
+> has no `[given]`: a value a page reads, `{name}` in a text or `{ from = "name" }` in a prop, is a
+> field of its handler's struct, which the `views` detector holds. A component of the app's is
+> `resources/views/components/app/<name>.html`, and a layout `resources/views/layouts/<name>.html`,
+> whose comment declares its regions (`@region main`, `@region aside?`). The generated
+> `src/page/layouts.rs` lists them, for the census and the audit. A block is read in `draw`,
+> once the handler has answered with a page; one that cannot be read is logged and left out.
+> A page is named as its template is (`reports`), in the surface, in the product model
+> (`page:reports`) and in `main`'s `data-view`, which the audit reads.
 
 ## What this is
 

@@ -7,6 +7,9 @@ the page, and what stands beside it. On a phone the sidebar is a drawer.
 @prop about: text = "" -- A line under the heading: what the page is for.
 @prop align: start|center = start -- Where the heading stands.
 @prop width: narrow|normal|wide|full = normal -- How wide the page may be.
+@region main -- What the page is about.
+@region actions? -- The page's buttons, beside its heading.
+@region aside? -- What stands beside the page, or under it on a small window.
 @icons house
 -#}
 {% extends frame %}
@@ -39,7 +42,7 @@ the page, and what stands beside it. On a phone the sidebar is a drawer.
 </nav>
 {% endblock %}
 {% block region_main %}
-<main data-region="main" id="main" tabindex="-1" class="flex w-full min-w-0 flex-1 flex-col gap-6 px-4 py-8 outline-none lg:px-6 {{ {"narrow": "max-w-lg", "normal": "max-w-3xl", "wide": "max-w-5xl", "full": "max-w-none"}[width|default("normal")] }}">
+<main data-region="main" data-view="{{ view }}" id="main" tabindex="-1" class="flex w-full min-w-0 flex-1 flex-col gap-6 px-4 py-8 outline-none lg:px-6 {{ {"narrow": "max-w-lg", "normal": "max-w-3xl", "wide": "max-w-5xl", "full": "max-w-none"}[width|default("normal")] }}">
     {% set actions %}{% block actions %}{% endblock %}{% endset -%}
     {% call page_header(title, about=about|default(""), align=align|default("start")) %}
     {%- if actions|trim %}<div class="flex flex-wrap items-center gap-2">{{ actions }}</div>{% endif %}

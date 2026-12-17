@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::block;
 use crate::catalog::{self, Kind, Recipe};
 use crate::engine::{self, Mode, Planned};
 use crate::entity::diff;
@@ -17,7 +18,9 @@ use crate::entity::emit::{self, Tables};
 use crate::entity::spec::{Arguments, Spec};
 use crate::error::Error;
 use crate::icons;
+use crate::library;
 use crate::module;
+use crate::page;
 use crate::part;
 use crate::product;
 use crate::render;
@@ -117,6 +120,8 @@ pub(crate) fn make(
     ];
     plan.extend(generated(&recipe, &entities)?);
     plan.extend(modules(root, &entities)?);
+    let added = entities.iter().map(|entity| entity.spec.table.clone());
+    page::clear(root, &added.collect::<Vec<String>>())?;
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
@@ -243,7 +248,10 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(emptied(root, recipe, entities)?);
     plan.extend(role::current(root)?);
     plan.extend(shell::current(root)?);
+    plan.extend(page::current(root)?);
+    plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
+    plan.extend(block::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);

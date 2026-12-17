@@ -6,12 +6,8 @@ use crate::support;
 #[test]
 fn a_withdrawn_command_names_its_ticket() -> Result<(), String> {
     let app = support::scratch("withdrawn", &support::seed())?;
-    let cases: [(&[&str], &str); 11] = [
+    let cases: [(&[&str], &str); 7] = [
         (&["new", "shop", "--no-install"], "TICKET-068"),
-        (&["make:page", "Plans", "--access", "user"], "TICKET-065"),
-        (&["make:layout", "Focus", "--region", "main"], "TICKET-065"),
-        (&["make:component", "Callout"], "TICKET-065"),
-        (&["make:block", "Tasks", "--on", "*"], "TICKET-065"),
         (&["make:crud", "Task"], "TICKET-066"),
         (&["make:form", "Claim", "--field", "a:int"], "TICKET-066"),
         (&["make:list", "Todo", "--entity", "Task"], "TICKET-067"),

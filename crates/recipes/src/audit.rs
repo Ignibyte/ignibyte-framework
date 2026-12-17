@@ -24,6 +24,7 @@ use crate::entity::Field;
 use crate::entity::Spec;
 use crate::entity::Type;
 use crate::error::Error;
+use crate::library;
 use crate::scenarios;
 use crate::surface;
 use crate::tool;
@@ -35,17 +36,8 @@ const FOLDER: &str = "target/audit";
 /// The program.
 const PROGRAM: &str = include_str!("audit/audit.ts");
 
-/// The layouts' folder.
-const LAYOUTS: &str = "resources/js/layouts";
-
-/// The regions of the app's own layout, which names itself in no page.
-const REGIONS: &str = "regions.ts";
-
-/// What the name of another layout's regions ends in.
-const SUFFIX: &str = "-layout.regions.ts";
-
 /// The page an error is answered with, which no route opens.
-const ERROR: &str = "Error";
+const ERROR: &str = "error";
 
 /// An address no app has, which that page answers.
 const NOWHERE: &str = "/no-page-of-this-app";
@@ -58,9 +50,8 @@ pub struct Asked {
     pub rows: Vec<Row>,
     /// Each page to open.
     pub visits: Vec<Visit>,
-    /// The regions of each layout by its name in the markup: the app's own is
-    /// the empty one.
-    pub layouts: BTreeMap<String, Vec<Region>>,
+    /// The regions of each layout, by its name.
+    pub layouts: BTreeMap<String, Vec<String>>,
 }
 
 /// A row to make, by the form of its crud or by a command of the app's.
@@ -112,7 +103,7 @@ pub enum Control {
 /// A page to open.
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Visit {
-    /// Its component.
+    /// Its name.
     pub page: String,
     /// Its address, with its parameter.
     pub path: String,
@@ -125,15 +116,6 @@ pub struct Visit {
     pub row: Option<String>,
     /// The status it is answered with.
     pub status: u16,
-}
-
-/// A region of a layout.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Region {
-    /// Its name.
-    pub name: String,
-    /// Whether every page has it.
-    pub required: bool,
 }
 
 /// What the browser saw.
@@ -157,7 +139,7 @@ pub struct Made {
 /// A page as the browser drew it.
 #[derive(Debug, Deserialize)]
 pub struct Sight {
-    /// The component that was asked for.
+    /// The page that was asked for.
     pub page: String,
     /// The address that was opened.
     pub path: String,
@@ -165,9 +147,9 @@ pub struct Sight {
     pub theme: Theme,
     /// The status it was answered with.
     pub status: u16,
-    /// The component that came; none when the answer was no page.
+    /// The page that came; none when the answer was no page.
     pub opened: Option<String>,
-    /// The layout it names in its markup; empty for the app's own.
+    /// The layout it stands in, by its name.
     pub layout: String,
     /// Each region in the document, as often as it is there.
     pub regions: Vec<String>,
@@ -284,7 +266,7 @@ pub fn judge(asked: &Asked, seen: &Seen) -> Vec<String> {
 }
 
 /// What is wrong with `sight`, which is of `visit`.
-fn faults(visit: &Visit, sight: &Sight, layouts: &BTreeMap<String, Vec<Region>>) -> Vec<String> {
+fn faults(visit: &Visit, sight: &Sight, layouts: &BTreeMap<String, Vec<String>>) -> Vec<String> {
     let opened = sight.opened.as_deref();
     if sight.status != visit.status || opened != Some(&visit.page) {
         // What came is another page, and is judged as itself or not at all.
@@ -316,20 +298,16 @@ fn faults(visit: &Visit, sight: &Sight, layouts: &BTreeMap<String, Vec<Region>>)
 fn miscounted(
     layout: &str,
     regions: &[String],
-    layouts: &BTreeMap<String, Vec<Region>>,
+    layouts: &BTreeMap<String, Vec<String>>,
 ) -> Vec<String> {
-    let name = if layout.is_empty() {
-        "the app's layout".to_owned()
-    } else {
-        format!("the layout `{layout}`")
-    };
+    let name = format!("the layout `{layout}`");
     let Some(held) = layouts.get(layout) else {
         return vec![format!("it stands in {name}, which the app has not")];
     };
     let mut out = Vec::new();
-    for Region { name, required } in held {
+    for name in held {
         let count = regions.iter().filter(|one| *one == name).count();
-        if count == 0 && *required {
+        if count == 0 {
             out.push(format!("the region `{name}` is missing"));
         } else if count > 1 {
             out.push(format!("the region `{name}` is there {count} times"));
@@ -337,16 +315,13 @@ fn miscounted(
     }
     let strange: BTreeSet<&String> = regions
         .iter()
-        .filter(|one| !held.iter().any(|region| region.name == **one))
+        .filter(|one| !held.iter().any(|region| region == *one))
         .collect();
     out.extend(strange.iter().map(|one| {
         if one.is_empty() {
             return "a region has no name".to_owned();
         }
-        let names: Vec<String> = held
-            .iter()
-            .map(|region| format!("`{}`", region.name))
-            .collect();
+        let names: Vec<String> = held.iter().map(|region| format!("`{region}`")).collect();
         format!(
             "`{one}` is no region of {name}; it has {}",
             names.join(", ")
@@ -410,8 +385,8 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] when the app has no surface, and [`Error::Io`] when a
-/// layout's regions cannot be read.
+/// [`Error::Refused`] when the app has no surface, and what
+/// [`layouts`] returns.
 fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
     let lines = surface::committed(root)?;
     let specs = entity::specs(root)?;
@@ -428,7 +403,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
     let routes: Vec<&Json> = of("route")
         .filter(|line| holds(line, "methods", |method| method == "GET"))
         .collect();
-    for page in of("page").filter_map(|line| wiki::text(line, "component")) {
+    for page in of("page").map(wiki::name) {
         let mut opening = routes
             .iter()
             .filter(|line| wiki::text(line, "page") == Some(page))
@@ -524,7 +499,7 @@ fn need(
     let Some((path, spec)) = specs.iter().find(|(_, spec)| spec.table == table) else {
         return Err(format!("no entity of the app has the table `{table}`"));
     };
-    let create = format!("{table}/Create");
+    let create = format!("{table}/create");
     let opens = routes
         .iter()
         .find(|line| wiki::text(line, "page") == Some(&create));
@@ -609,44 +584,18 @@ fn given(name: &str, field: &Field) -> Option<Value> {
     })
 }
 
-/// The regions of each layout of the app at `root`, from the files its
-/// layouts are typed by.
+/// The regions of each layout of the app at `root`, from its markup.
 ///
 /// # Errors
 ///
-/// [`Error::Io`] when the folder or a file cannot be read, and
-/// [`Error::Refused`] for a file that names no region.
-fn layouts(root: &Path) -> Result<BTreeMap<String, Vec<Region>>, Error> {
-    let mut out = BTreeMap::new();
-    let folder = fs::read_dir(root.join(LAYOUTS)).map_err(Error::io(format!("read {LAYOUTS}")))?;
-    for entry in folder {
-        let entry = entry.map_err(Error::io(format!("read {LAYOUTS}")))?;
-        let file = entry.file_name().to_string_lossy().into_owned();
-        let name = if file == REGIONS {
-            ""
-        } else if let Some(name) = file.strip_suffix(SUFFIX) {
-            name
-        } else {
-            continue;
-        };
-        let text = engine::read(&entry.path())?.unwrap_or_default();
-        let regions: Vec<Region> = text.lines().filter_map(region).collect();
-        if regions.is_empty() {
-            return Err(Error::Refused(format!(
-                "`{LAYOUTS}/{file}` names no region; `ignibyte regenerate` writes it"
-            )));
-        }
-        out.insert(name.to_owned(), regions);
-    }
-    Ok(out)
-}
-
-/// The region a line of such a file names: `main: { required: true },`.
-fn region(line: &str) -> Option<Region> {
-    let (name, rest) = line.trim().split_once(": { required: ")?;
-    let required = rest.strip_suffix(" },")?.parse().ok()?;
-    Some(Region {
-        name: name.to_owned(),
-        required,
-    })
+/// What [`library::shelf`] returns.
+fn layouts(root: &Path) -> Result<BTreeMap<String, Vec<String>>, Error> {
+    Ok(library::shelf(root)?
+        .layouts
+        .into_values()
+        .map(|part| {
+            let name = part.template.rsplit('.').next().unwrap_or_default();
+            (name.to_owned(), part.marked)
+        })
+        .collect())
 }

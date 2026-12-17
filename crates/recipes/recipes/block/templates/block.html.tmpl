@@ -1,0 +1,16 @@
+{% raw %}{#{% endraw %}
+
+{{ about }}
+
+This file is the app's: `ignibyte make:block` wrote it once.
+
+@prop shown: data -- What `src/blocks/{{ file }}.rs` read: its `Shown`.
+-#}
+{% raw %}{% from "components.ui.card" import card %}
+{% from "components.ui.text" import text %}
+{% macro {% endraw %}{{ file }}{% raw %}(shown) -%}
+{% call card(compact=true) %}
+{{ text(shown.says) }}
+{% endcall %}
+{%- endmacro %}
+{% endraw %}

@@ -208,6 +208,22 @@ look = true
 note = "who is signed in and what they can do about it, or for a guest the way to sign in"
 
 [[output]]
+id = "ui-sign-in-form"
+path = "resources/views/components/ui/sign-in-form.html"
+template = "ui-sign-in-form.html"
+kind = "generated"
+look = true
+note = "the form that signs a user in"
+
+[[output]]
+id = "ui-account-card"
+path = "resources/views/components/ui/account-card.html"
+template = "ui-account-card.html"
+kind = "generated"
+look = true
+note = "what the app knows of the signed-in user"
+
+[[output]]
 id = "icons"
 path = "resources/views/components/ui/icons.html"
 kind = "generated"
@@ -218,7 +234,7 @@ id = "page"
 path = "src/page/mod.rs"
 template = "page.rs"
 kind = "generated"
-note = "`page`, what a handler answers with, `Page`, the trait of what a template is given, and the layouts"
+note = "`page`, what a handler answers with, and `Page`, the trait of what a template is given"
 
 [[output]]
 id = "page-core"
@@ -237,9 +253,16 @@ note = "the middleware that draws a page, whole or the regions asked for, and `S
 [[output]]
 id = "page-nav"
 path = "src/page/nav.rs"
-template = "page_nav.rs"
+template = "page_nav.rs.tmpl"
 kind = "generated"
-note = "the app's links, under their headings, with the open page's marked"
+note = "the app's links from its pages' specs, under their headings, for who may follow them, with the open page's marked"
+
+[[output]]
+id = "page-layouts"
+path = "src/page/layouts.rs"
+template = "page_layouts.rs.tmpl"
+kind = "generated"
+note = "each layout a page stands in, with its regions, and which page stands in which"
 
 [[output]]
 id = "page-tessera"
@@ -309,25 +332,56 @@ look = true
 note = "the app's layout: its regions, each a block"
 
 [[output]]
-id = "view-sign-in"
-path = "resources/views/auth/sign-in.html"
-template = "sign-in.html"
-kind = "generated"
-note = "the sign-in page"
+id = "sign-in-spec"
+path = "pages/shell/sign_in.page.toml"
+template = "sign_in.page.toml"
+kind = "seam"
+note = "the sign-in page's spec: its title, its layout and the components of each region"
 
 [[output]]
-id = "view-account"
-path = "resources/views/account.html"
-template = "account.html"
+id = "sign-in-page"
+path = "resources/views/pages/sign-in.html"
 kind = "generated"
-note = "the account page"
+note = "the sign-in page, composed as its spec says"
 
 [[output]]
-id = "view-error"
-path = "resources/views/error.html"
-template = "error.html"
+id = "account-spec"
+path = "pages/shell/account.page.toml"
+template = "account.page.toml"
+kind = "seam"
+note = "the account page's spec: its title, its layout and the components of each region"
+
+[[output]]
+id = "account-page"
+path = "resources/views/pages/account.html"
 kind = "generated"
-note = "the page of an error status"
+note = "the account page, composed as its spec says"
+
+[[output]]
+id = "error-spec"
+path = "pages/shell/error.page.toml"
+template = "error.page.toml"
+kind = "seam"
+note = "the page of an error status's spec: its title, its layout and the components of each region"
+
+[[output]]
+id = "error-page"
+path = "resources/views/pages/error.html"
+kind = "generated"
+note = "the page of an error status, composed as its spec says"
+
+[[output]]
+id = "welcome-spec"
+path = "pages/shell/welcome.page.toml"
+template = "welcome.page.toml"
+kind = "seam"
+note = "the home page's spec: its title, its layout and the components of each region"
+
+[[output]]
+id = "welcome-page"
+path = "resources/views/pages/welcome.html"
+kind = "generated"
+note = "the home page, composed as its spec says"
 
 [[output]]
 id = "view-expired"
@@ -335,13 +389,6 @@ path = "resources/views/errors/419.html"
 template = "expired.html"
 kind = "generated"
 note = "what a write gets when its session is gone: it stands alone, for it is drawn where no session is"
-
-[[output]]
-id = "view-welcome"
-path = "resources/views/welcome.html"
-template = "welcome.html"
-kind = "seam"
-note = "the home page"
 
 [[output]]
 id = "tessera"
@@ -466,8 +513,8 @@ place = "src/http/handlers/welcome.rs"
 edit = "what the home page is given"
 
 [[seam]]
-place = "resources/views/welcome.html"
-edit = "what the home page shows"
+place = "pages/shell/<page>.page.toml"
+edit = "what one of the shell's pages shows: its title, its layout and the components of each region; `ignibyte regenerate` then rewrites the page"
 
 [[detector]]
 path = "bin/gate.sh"

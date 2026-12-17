@@ -12,6 +12,16 @@ export const scenarios = {
         steps: ['run user:create with the same email'],
         outcome: 'the command fails and says the email is taken',
     },
+    'look-after-app/from-the-nav': {
+        starts: 'an admin is signed in',
+        steps: ['follow the link to the upkeep'],
+        outcome: 'the page is titled Upkeep',
+    },
+    'look-after-app/another-user': {
+        starts: 'a user with no role is signed in',
+        steps: ['ask for the page by its address'],
+        outcome: 'the answer is 403, and the nav has no link to it',
+    },
     'open-home/as-a-guest': {
         starts: '/',
         steps: ['open the home page'],
@@ -26,5 +36,15 @@ export const scenarios = {
         starts: '/sign-in',
         steps: ['sign in with a wrong password'],
         outcome: 'the form says the credentials match no account, and no session starts',
+    },
+    'read-guide/from-the-home': {
+        starts: '/',
+        steps: ['follow the link that says how it works'],
+        outcome: 'the page says what to do first, and what everybody should know',
+    },
+    'read-reports/from-the-nav': {
+        starts: 'the user is signed in',
+        steps: ['follow the link in the nav'],
+        outcome: 'the page is titled Reports',
     },
 } as const;

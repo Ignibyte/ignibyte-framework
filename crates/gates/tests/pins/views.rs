@@ -17,11 +17,22 @@ const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/views");
 /// How many lines of it are marked.
 const MARKS: usize = 25;
 
-/// An app with the shell, which only recipes wrote.
-const SHELL: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../recipes/recipes/shell/golden"
-);
+/// The apps with pages, which only recipes wrote: the shell's alone, a page and a
+/// layout of the app's own, and blocks.
+const PAGES: [&str; 3] = [
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../recipes/recipes/shell/golden"
+    ),
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../recipes/recipes/page/golden"
+    ),
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../recipes/recipes/block/golden"
+    ),
+];
 
 #[test]
 fn the_planted_views_cases_are_each_named() -> Result<(), String> {
@@ -42,8 +53,11 @@ fn the_planted_views_cases_are_each_named() -> Result<(), String> {
 }
 
 #[test]
-fn the_shells_views_read_what_they_are_given() -> Result<(), String> {
-    let found = views::check(Path::new(SHELL)).map_err(|error| error.to_string())?;
+fn the_pages_recipes_wrote_read_what_they_are_given() -> Result<(), String> {
+    let mut found = Vec::new();
+    for app in PAGES {
+        found.extend(views::check(Path::new(app)).map_err(|error| error.to_string())?);
+    }
     if found.is_empty() {
         return Ok(());
     }

@@ -30,7 +30,7 @@ pub struct SignIn {
 struct SignInPage {}
 
 impl Page for SignInPage {
-    const VIEW: &'static str = "auth.sign-in";
+    const VIEW: &'static str = "pages.sign-in";
 }
 
 /// The sign-in page, where `Authenticate` sends a guest.

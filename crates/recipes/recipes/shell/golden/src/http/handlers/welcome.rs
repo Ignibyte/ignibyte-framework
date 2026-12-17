@@ -12,7 +12,7 @@ struct WelcomePage {
 }
 
 impl Page for WelcomePage {
-    const VIEW: &'static str = "welcome";
+    const VIEW: &'static str = "pages.welcome";
 }
 
 /// The home page, for anyone.

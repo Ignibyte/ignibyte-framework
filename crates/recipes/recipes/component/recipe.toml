@@ -1,0 +1,46 @@
+# The `component` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "component"
+goal = "build"
+capability = "A component of the app's own, for what the library has none of: the markup and the classes a page may not write"
+command = "ignibyte make:component <Name>"
+about = "Make a component of the app's own: its spec and its template"
+golden = "crates/recipes/recipes/page/golden"
+pin = "crates/recipes/tests/pins/page.rs::the_page_recipes_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The component, in Pascal case; its file is the kebab case"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for, which every component has"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "components/{{ file }}.component.toml"
+kind = "seam"
+note = "the component's spec: its `name`, and `about`, what it is for"
+
+[[output]]
+id = "component"
+path = "resources/views/components/app/{{ kebab }}.html"
+template = "component.html.tmpl"
+kind = "seam"
+note = "the component: one macro, whose first comment declares what it may be given"
+
+[[seam]]
+place = "resources/views/components/app/<name>.html"
+edit = "its props, as `@prop` lines and the macro's parameters, its markup and its classes, from the look's colors and the library's components"
+
+[[seam]]
+place = "components/<file>.component.toml"
+edit = "`about`, when what it is for changes"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `resources/views/components/` that no recipe wrote is `unwritten`"

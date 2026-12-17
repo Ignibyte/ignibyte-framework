@@ -47,9 +47,13 @@ use = "job:SendDigest"
 reason = "the command digests:send queues it"
 
 [[untold]]
-use = "role:admin"
-reason = "the pages it may open come in TICKET-065 to TICKET-067"
+use = "page:error"
+reason = "what a visitor sees when a page is missing or fails"
+
+[[untold]]
+use = "block:YourTasks"
+reason = "its scenarios begin with a task, whose form comes in TICKET-066"
 
 [[untold]]
 use = "role:editor"
-reason = "the pages it may open come in TICKET-065 to TICKET-067"
+reason = "the pages it may open come in TICKET-066 and TICKET-067"

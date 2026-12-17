@@ -8,15 +8,18 @@ use std::process::ExitCode;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
 use crate::audit;
+use crate::block;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::engine::Mode;
 use crate::entity::{self, Drops, Shared};
 use crate::error::Error;
 use crate::find;
+use crate::library;
 use crate::look;
 use crate::look::Whose;
 use crate::module;
+use crate::page;
 use crate::part;
 use crate::product;
 use crate::role;
@@ -29,12 +32,8 @@ use crate::trace;
 use crate::workflow;
 
 /// The commands that wrote React, each with the ticket that brings it back.
-const WITHDRAWN: [(&str, &str); 11] = [
+const WITHDRAWN: [(&str, &str); 7] = [
     ("new", "TICKET-068"),
-    ("make:page", "TICKET-065"),
-    ("make:layout", "TICKET-065"),
-    ("make:component", "TICKET-065"),
-    ("make:block", "TICKET-065"),
     ("make:crud", "TICKET-066"),
     ("make:form", "TICKET-066"),
     ("make:list", "TICKET-067"),
@@ -501,6 +500,39 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             };
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)
+        }
+        "make:block" => {
+            let arguments = block::Arguments {
+                name: given.required("name"),
+                about: given.required("about"),
+                region: given.required("region"),
+                pages: given.many("on"),
+                except: given.many("except"),
+                access: given.one("access"),
+                weight: given.one("weight"),
+            };
+            block::make(root, arguments, mode)
+        }
+        "make:layout" => library::layout(
+            root,
+            given.required("name"),
+            given.required("about"),
+            given.many("region"),
+            mode,
+        ),
+        "make:component" => {
+            library::component(root, given.required("name"), given.required("about"), mode)
+        }
+        "make:page" => {
+            let arguments = page::Arguments {
+                name: given.required("name"),
+                path: given.one("path"),
+                label: given.one("label"),
+                icon: given.one("icon"),
+                group: given.one("group"),
+                access: given.one("access"),
+            };
+            page::make(root, &arguments, mode)
         }
         "make:entity" => {
             let (fields, indexes, uniques) = (

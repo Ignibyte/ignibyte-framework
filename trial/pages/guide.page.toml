@@ -1,0 +1,31 @@
+name = "Guide"
+path = "/guide"
+label = "How it works"
+access = "anyone"
+template = "plain"
+layout = "Focus"
+title = "How it works"
+
+[frame]
+about = "What to do first, and nothing beside it."
+
+[[regions.header]]
+component = "Button"
+props = { variant = "ghost", size = "sm", icon = "arrow-left", href = "/" }
+text = "Home"
+
+[[regions.main]]
+component = "Callout"
+props = { title = "First" }
+
+[[regions.main.holds]]
+component = "Text"
+text = "Ask whoever runs the app for an account. They make it from the console."
+
+[[regions.main]]
+component = "Card"
+props = { title = "Then" }
+
+[[regions.main.holds]]
+component = "List"
+props = { items = ["Sign in with the email they gave.", "Open the reports from the nav."], mark = "decimal" }

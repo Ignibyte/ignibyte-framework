@@ -153,29 +153,13 @@
     }
   ],
   "layouts": {
-    "": [
-      {
-        "name": "header",
-        "required": true
-      },
-      {
-        "name": "main",
-        "required": true
-      },
-      {
-        "name": "footer",
-        "required": true
-      },
-      {
-        "name": "actions",
-        "required": false
-      }
+    "app": [
+      "header",
+      "main",
+      "footer"
     ],
     "focus": [
-      {
-        "name": "main",
-        "required": true
-      }
+      "main"
     ]
   }
 }

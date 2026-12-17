@@ -1,0 +1,17 @@
+{#
+What the user still has to do, the soonest due first.
+
+This file is the app's: `ignibyte make:block` wrote it once.
+
+@prop shown: data -- What `src/blocks/your_tasks.rs` read: its `Shown`.
+-#}
+{% from "components.ui.card" import card %}
+{% macro your_tasks(shown) -%}
+{% call card(title="Your tasks", compact=true) %}
+<ul class="flex flex-col gap-2">
+{%- for task in shown.tasks %}
+<li><a href="/tasks/{{ task.id }}" data-target="main" class="link">{{ task.title }}</a></li>
+{%- endfor %}
+</ul>
+{% endcall %}
+{%- endmacro %}

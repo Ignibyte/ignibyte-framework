@@ -1,0 +1,12 @@
+{#
+Words set apart.
+
+This file is the app's: `ignibyte make:component` wrote it once.
+
+@slot -- What stands in it.
+-#}
+{% macro callout() -%}
+<div class="flex flex-col gap-2">
+{{ caller() }}
+</div>
+{%- endmacro %}

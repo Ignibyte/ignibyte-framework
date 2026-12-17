@@ -13,8 +13,13 @@
 //! {% macro button(text, variant="default") -%}
 //! ```
 //!
+//! The first paragraph says what it is. A layout says which regions a page may fill too, one line each: `@region main --
+//! …` for one every page must fill, and `@region aside? -- …`.
+//!
 //! A prop with no default must be given. The macro's own parameters say the same
 //! ([`mistakes`]), since they are what the engine goes by.
+
+use std::fmt;
 
 use crate::code;
 use crate::template;
@@ -55,6 +60,17 @@ pub struct Prop {
     pub about: String,
 }
 
+/// A region of a layout that a page may fill.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Region {
+    /// Its name, which is its block's.
+    pub name: String,
+    /// Whether every page must fill it.
+    pub is_required: bool,
+    /// What it is for.
+    pub about: String,
+}
+
 /// What a component or a layout may be given.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Declaration {
@@ -66,6 +82,8 @@ pub struct Declaration {
     pub slot: Option<String>,
     /// The icons it draws by itself.
     pub icons: Vec<String>,
+    /// A layout's regions, in order.
+    pub regions: Vec<Region>,
 }
 
 impl Declaration {
@@ -73,6 +91,40 @@ impl Declaration {
     #[must_use]
     pub fn prop(&self, name: &str) -> Option<&Prop> {
         self.props.iter().find(|prop| prop.name == name)
+    }
+
+    /// The region called `name`.
+    #[must_use]
+    pub fn region(&self, name: &str) -> Option<&Region> {
+        self.regions.iter().find(|region| region.name == name)
+    }
+}
+
+/// It as its line has it, without what it is for: `tone: neutral|info = neutral`.
+impl fmt::Display for Prop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let kind = match &self.kind {
+            Kind::Text => "text".to_owned(),
+            Kind::Icon => "icon".to_owned(),
+            Kind::Flag => "flag".to_owned(),
+            Kind::List => "list".to_owned(),
+            Kind::Data => "data".to_owned(),
+            Kind::OneOf(words) => words.join("|"),
+        };
+        write!(f, "{}: {kind}", self.name)?;
+        match (&self.kind, &self.default) {
+            (Kind::OneOf(_), Some(default)) => write!(f, " = {}", default.trim_matches('"')),
+            (_, Some(default)) => write!(f, " = {default}"),
+            (_, None) => Ok(()),
+        }
+    }
+}
+
+/// It as its line has it, without what it is for: `aside?`.
+impl fmt::Display for Region {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mark = if self.is_required { "" } else { "?" };
+        write!(f, "{}{mark}", self.name)
     }
 }
 
@@ -92,6 +144,7 @@ pub fn declaration(source: &str) -> Result<Option<Declaration>, (usize, String)>
     };
     let mut out = Declaration::default();
     let mut about = Vec::new();
+    let mut is_said = false;
     for (count, line) in comment.text.lines().enumerate() {
         let line = line.trim().trim_end_matches('-').trim_end();
         let fault = |why: String| (comment.line + count, why);
@@ -102,16 +155,34 @@ pub fn declaration(source: &str) -> Result<Option<Declaration>, (usize, String)>
             out.slot = Some(about.to_owned());
         } else if let Some(rest) = line.strip_prefix("@icons ") {
             out.icons = rest.split_whitespace().map(str::to_owned).collect();
+        } else if let Some(rest) = line.strip_prefix("@region ") {
+            out.regions.push(region(rest).map_err(fault)?);
         } else if line.starts_with('@') {
             return Err(fault(format!(
-                "`{line}` is none of `@prop`, `@slot` and `@icons`"
+                "`{line}` is none of `@prop`, `@slot`, `@region` and `@icons`"
             )));
-        } else if out.props.is_empty() && !line.is_empty() {
+        } else if line.is_empty() {
+            // Its first paragraph says what it is; what follows is for who edits it.
+            is_said = !about.is_empty();
+        } else if !is_said {
             about.push(line);
         }
     }
     out.about = about.join(" ");
     Ok(Some(out))
+}
+
+/// The region `line` declares.
+fn region(line: &str) -> Result<Region, String> {
+    let (name, about) = line
+        .split_once(" -- ")
+        .ok_or_else(|| format!("`{line}` does not say what it is for, after ` -- `"))?;
+    let name = name.trim();
+    Ok(Region {
+        name: name.trim_end_matches('?').to_owned(),
+        is_required: !name.ends_with('?'),
+        about: about.trim().to_owned(),
+    })
 }
 
 /// The prop `line` declares.

@@ -107,7 +107,7 @@ test.describe('on a phone', () => {
 
   test('no page kind is wider than the phone', async ({ page }) => {
     await signIn(page, ada);
-    for (const path of ['/', '/account']) {
+    for (const path of ['/', '/account', '/reports', '/guide']) {
       await page.goto(path);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(over, `how far ${path} reaches past the screen`).toBeLessThanOrEqual(0);

@@ -1,0 +1,11 @@
+{#
+What everybody should know today.
+
+This file is the app's: `ignibyte make:block` wrote it once.
+
+@prop shown: data -- What `src/blocks/notice.rs` read: its `Shown`.
+-#}
+{% from "components.ui.alert" import alert %}
+{% macro notice(shown) -%}
+{{ alert(shown.says, variant="info") }}
+{%- endmacro %}

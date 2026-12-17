@@ -1,0 +1,14 @@
+{% raw %}{#{% endraw %}
+
+{{ about }}
+
+This file is the app's: `ignibyte make:component` wrote it once.
+
+@slot -- What stands in it.
+-#}
+{% raw %}{% macro {% endraw %}{{ file }}{% raw %}() -%}
+<div class="flex flex-col gap-2">
+{{ caller() }}
+</div>
+{%- endmacro %}
+{% endraw %}

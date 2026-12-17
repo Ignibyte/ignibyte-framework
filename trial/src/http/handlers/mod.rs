@@ -4,3 +4,9 @@ pub mod welcome;
 pub mod account;
 pub mod auth;
 // @generated:end
+
+// @generated:begin ignibyte pages
+pub mod guide;
+pub mod reports;
+pub mod upkeep;
+// @generated:end
