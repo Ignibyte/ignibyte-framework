@@ -21,7 +21,9 @@ pub fn routes(route: &mut Router) {
         route.get("/parcels/create", handlers::parcels::create);
         route.post("/parcels", handlers::parcels::store);
         route.get("/parcels/{id}/edit", handlers::parcels::edit);
-        route.put("/parcels/{id}/edit", handlers::parcels::update);
+        route
+            .put("/parcels/{id}/edit", handlers::parcels::update)
+            .middleware(parcel::there);
         route.delete("/parcels/{id}", handlers::parcels::destroy);
     });
 }

@@ -27,7 +27,9 @@ pub fn routes(route: &mut Router) {
             route.get("/announcements/create", handlers::announcements::create);
             route.post("/announcements", handlers::announcements::store);
             route.get("/announcements/{id}/edit", handlers::announcements::edit);
-            route.put("/announcements/{id}/edit", handlers::announcements::update);
+            route
+                .put("/announcements/{id}/edit", handlers::announcements::update)
+                .middleware(announcement::there);
         });
         route.middleware(only(announcement::DELETE)).group(|route| {
             route.delete("/announcements/{id}", handlers::announcements::destroy);
@@ -37,21 +39,27 @@ pub fn routes(route: &mut Router) {
         route.post("/notes", handlers::notes::store);
         route.get("/notes/{id}", handlers::notes::show);
         route.get("/notes/{id}/edit", handlers::notes::edit);
-        route.put("/notes/{id}/edit", handlers::notes::update);
+        route
+            .put("/notes/{id}/edit", handlers::notes::update)
+            .middleware(note::there);
         route.delete("/notes/{id}", handlers::notes::destroy);
         route.get("/parcels", handlers::parcels::index);
         route.get("/parcels/create", handlers::parcels::create);
         route.post("/parcels", handlers::parcels::store);
         route.get("/parcels/{id}", handlers::parcels::show);
         route.get("/parcels/{id}/edit", handlers::parcels::edit);
-        route.put("/parcels/{id}/edit", handlers::parcels::update);
+        route
+            .put("/parcels/{id}/edit", handlers::parcels::update)
+            .middleware(parcel::there);
         route.delete("/parcels/{id}", handlers::parcels::destroy);
         route.get("/tasks", handlers::tasks::index);
         route.get("/tasks/create", handlers::tasks::create);
         route.post("/tasks", handlers::tasks::store);
         route.get("/tasks/{id}", handlers::tasks::show);
         route.get("/tasks/{id}/edit", handlers::tasks::edit);
-        route.put("/tasks/{id}/edit", handlers::tasks::update);
+        route
+            .put("/tasks/{id}/edit", handlers::tasks::update)
+            .middleware(task::there);
         route.delete("/tasks/{id}", handlers::tasks::destroy);
     });
 }

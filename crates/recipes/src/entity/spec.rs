@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 
 use serde::Deserialize;
 
+use crate::entity::guard::Guard;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
@@ -62,6 +63,9 @@ pub(crate) struct Spec {
     /// The indexes.
     #[serde(default, rename = "index")]
     pub(crate) indexes: Vec<Index>,
+    /// The rows that are kept as they are.
+    #[serde(default, rename = "guard")]
+    pub(crate) guards: Vec<Guard>,
 }
 
 /// Who may do what with rows that are no one's own.
@@ -536,6 +540,7 @@ impl Spec {
             let problems = field.read.iter().flat_map(|read| self.unseen(name, read));
             out.extend(problems.map(|problem| format!("field `{name}` {problem}")));
         }
+        out.extend(self.guards.iter().flat_map(|guard| guard.problems(self)));
         for (nth, index) in self.indexes.iter().enumerate() {
             let named = index.fields.join(", ");
             if index.fields.is_empty() {
@@ -761,6 +766,9 @@ impl Spec {
                 index.unique
             );
         }
+        for guard in &self.guards {
+            out.push_str(&guard.text());
+        }
         if let Some(list) = &self.list {
             out.push_str(&list.text("list"));
         }
@@ -810,6 +818,7 @@ impl Spec {
             group: arguments.group.map(str::to_owned),
             example: None,
             fields,
+            guards: Vec::new(),
             indexes: arguments
                 .indexes
                 .iter()

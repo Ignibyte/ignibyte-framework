@@ -19,6 +19,18 @@ owner = { type = "reference", to = "User", on_delete = "restrict" }
 fields = ["owner", "created_at"]
 unique = false
 
+[[guard]]
+on = ["delete"]
+field = "status"
+is = ["done"]
+says = "A task that is done is kept, for the record."
+
+[[guard]]
+on = ["edit"]
+field = "status"
+is = ["done"]
+says = "A task that is done is not changed."
+
 [list]
 columns = ["title", "priority", "budget", "done", "due", "status"]
 search = ["title", "details"]

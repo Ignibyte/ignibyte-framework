@@ -336,6 +336,11 @@ directory, or on `--root <dir>`.
   `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
   changes a column. `numberOf` and `calledOf` in `types/fields.ts` draw them.
+- An entity's `[[guard]]`, written in its spec, keeps a row as it is: `on` (`"delete"`,
+  `"edit"`), `field` (a required enum), `is` (its values that keep the row) and `says` (why).
+  It is in the `WHERE` of the statement that writes, and the reason is read after, when
+  nothing was written. The crud's middleware `there` answers an edit of a row that is gone
+  with 404 before the form is read.
 - `ignibyte make:check <Name> --about <text>` writes a check: one function of a
   text, `src/checks/<name>.rs` (a seam), named by an entity's field or a form's.
   It refuses every text until it is written. A module has none.

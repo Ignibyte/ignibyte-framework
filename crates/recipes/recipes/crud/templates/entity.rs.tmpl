@@ -286,7 +286,10 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
 {% if chosen %}
     chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
-    let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at));
+{% if unedited %}
+    unedited(&row)?;
+{% endif %}
+    let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at){% for guard in unedited %} & {{ guard.without }}{% endfor %});
     let written = {% if uniques %}taken({% endif %}update!(read { ..input }).await{% if uniques %}){% endif %}?;
     let row = find(user, id).await?;
 
@@ -301,14 +304,63 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
 ///
 /// # Errors
 ///
-/// The page's error when other rows refer to it, and it is kept.
+/// The page's error when other rows refer to it{% if undeleted %} or the spec's `[[guard]]` keeps
+/// it{% endif %}, and it is kept.
 pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<()> {
+{% if undeleted %}
+    let row = find(user, id).await?;
+    // The guard is in the statement, so a row it came to keep a moment ago is kept.
+    let free = {{ name }}::query().filter({{ name }}::id.eq(row.id){% for guard in undeleted %} & {{ guard.without }}{% endfor %});
+    let deleted = match free.delete().await {
+        Err(error) if database::referred(&error) => {
+            invalid!(id => "Other rows refer to this {{ lower }}, so it was not deleted.");
+        }
+        done => done?,
+    };
+    if deleted == 0 {
+        undeleted(&find(user, id).await?)?;
+        invalid!(id => "This {{ lower }} changed as it was deleted, so it was kept. Try again.");
+    }
+
+    Ok(())
+{% else %}
     match find(user, id).await?.delete().await {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this {{ lower }}, so it was not deleted.");
         }
         done => done,
     }
+{% endif %}
+}
+{% for held in [["undeleted", "deleted"], ["unedited", "edited"]] %}
+{% set guards = undeleted if held[0] == "undeleted" else unedited %}
+{% if guards %}
+
+/// Says why `row` may not be {{ held[1] }}, when the spec's `[[guard]]` keeps it.
+fn {{ held[0] }}(row: &{{ name }}) -> laravel::Result<()> {
+{% for guard in guards %}
+    if matches!({{ guard.kept }}) {
+        invalid!({{ guard.at }} => {{ guard.says }});
+    }
+{% endfor %}
+
+    Ok(())
+}
+{% endif %}
+{% endfor %}
+
+/// Answers 404 for a row that is not there{% if not shared %} or is another user's{% endif %}, before what was
+/// posted for it is read.
+#[middleware]
+pub async fn there(
+    user: {% if module %}Owner{% else %}Authenticated<User>{% endif %},
+    Params(id): Params<u64>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    find(&user, id).await?;
+
+    Ok(next.run(request).await)
 }
 
 /// The edit `form` again, saying that its row had changed.

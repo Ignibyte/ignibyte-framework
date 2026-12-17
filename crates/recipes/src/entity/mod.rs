@@ -4,6 +4,7 @@
 
 mod diff;
 mod emit;
+mod guard;
 mod make;
 mod rule;
 mod shown;
@@ -11,6 +12,7 @@ mod spec;
 
 pub(crate) use diff::Drops;
 pub(crate) use emit::{Enumeration, enum_name, enumeration, unique_name};
+pub(crate) use guard::Write;
 pub(crate) use make::{make, planned, regenerate, specs, version};
 pub(crate) use rule::Needs;
 pub(crate) use spec::{

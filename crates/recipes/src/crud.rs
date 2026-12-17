@@ -18,7 +18,7 @@ use crate::compose::Library;
 use crate::compose::Scope;
 use crate::compose::Target;
 use crate::engine::{self, Mode, Planned};
-use crate::entity::{self, Field, Needs, Shared, Spec, Type};
+use crate::entity::{self, Field, Needs, Shared, Spec, Type, Write};
 use crate::error::Error;
 use crate::icons;
 use crate::library;
@@ -60,7 +60,9 @@ const EXACT_DIGITS: u32 = 15;
 pub(crate) const JSON: &str = "use serde_json::{Value, json};";
 
 /// The `use` lines every crud has.
-const USES: [&str; 4] = [
+const USES: [&str; 6] = [
+    "use laravel::http::{Next, Request, Response, middleware};",
+    "use laravel::routing::Params;",
     "use laravel::model::{create, update};",
     "use laravel::pagination::Paginator;",
     "use laravel::validation::invalid;",
@@ -145,6 +147,24 @@ struct Crud {
     scoped: bool,
     /// The unique indexes a post may break.
     uniques: Vec<Unique>,
+    /// What keeps a row from being deleted.
+    undeleted: Vec<Guarded>,
+    /// What keeps one from being edited.
+    unedited: Vec<Guarded>,
+}
+
+/// One guard of a crud's rows.
+#[derive(Debug, Serialize)]
+struct Guarded {
+    /// The test, as Rust, that leaves the rows it keeps out of a statement.
+    without: String,
+    /// The field, and the values of it that keep a row, as `matches!` takes
+    /// them.
+    kept: String,
+    /// The key of the form its reason is at: `id` for a delete's.
+    at: String,
+    /// The reason, as a Rust string.
+    says: String,
 }
 
 /// A unique index, as the form is told of it.
@@ -779,6 +799,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     let mut models = vec![spec.name.clone()];
     if !within {
         models.push(USER.to_owned());
+        uses.push("use laravel::auth::Authenticated;".to_owned());
     }
     let mut fields = Vec::new();
     let mut references = Vec::new();
@@ -819,12 +840,9 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         uses.push("use serde_json::Value;".to_owned());
     }
     models.extend(list.models());
-    let named = |of: fn(&Shared) -> &Access| spec.access.as_ref().and_then(|one| of(one).rust());
-    let [reads, writes, deletes] = [
-        named(|shared| &shared.read),
-        named(|shared| &shared.write),
-        named(|shared| &shared.delete),
-    ];
+    let guarded = spec.guards.iter();
+    models.extend(guarded.map(|guard| entity::enum_name(spec, &guard.field)));
+    let [reads, writes, deletes] = roles(spec);
     uses.sort();
     uses.dedup();
     models.extend(references.iter().map(|reference| reference.model.clone()));
@@ -849,6 +867,8 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         deletes,
         links: spec.access.as_ref().and_then(|shared| shared.read.json()),
         owner: format!("{relation}_id"),
+        undeleted: guards(spec, Write::Delete),
+        unedited: guards(spec, Write::Edit),
         uniques: uniques(spec, &relation),
         relation,
         uses,
@@ -876,6 +896,17 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     })
 }
 
+/// The roles that may read, write and delete the rows of `spec`, each as a Rust
+/// slice; none where any signed-in user may.
+fn roles(spec: &Spec) -> [Option<String>; 3] {
+    let named = |of: fn(&Shared) -> &Access| spec.access.as_ref().and_then(|one| of(one).rust());
+    [
+        named(|shared| &shared.read),
+        named(|shared| &shared.write),
+        named(|shared| &shared.delete),
+    ]
+}
+
 /// `models`, each once, as a `use` line names them.
 fn braced(mut models: Vec<String>) -> String {
     models.sort();
@@ -893,6 +924,41 @@ fn kept(spec: &Spec) -> Vec<String> {
         .iter()
         .filter(|(_, field)| field.is_posted() && spec.is_written_unseen(field))
         .map(|(name, field)| field.column(name))
+        .collect()
+}
+
+/// The guards of `spec` that keep a row from `write`.
+fn guards(spec: &Spec, write: Write) -> Vec<Guarded> {
+    // A reason is at a field the form has, where the page shows it.
+    let posted = spec.fields.iter().find(|(_, field)| field.is_posted());
+    spec.guards
+        .iter()
+        .filter(|guard| guard.on.contains(&write))
+        .map(|guard| {
+            let (name, ty) = (&guard.field, entity::enum_name(spec, &guard.field));
+            let values: Vec<String> = guard
+                .is
+                .iter()
+                .map(|value| format!("{ty}::{}", rules::pascal(value)))
+                .collect();
+            let without: Vec<String> = values
+                .iter()
+                .map(|value| format!("{}::{name}.ne({value})", spec.name))
+                .collect();
+            let at = match (write, spec.field(name), posted) {
+                (Write::Delete, _, _) => "id".to_owned(),
+                (Write::Edit, Some(field), Some((other, first))) if !field.is_posted() => {
+                    first.column(other)
+                }
+                (Write::Edit, _, _) => name.clone(),
+            };
+            Guarded {
+                without: without.join(" & "),
+                kept: format!("row.{name}, {}", values.join(" | ")),
+                at,
+                says: entity::quote(&guard.says),
+            }
+        })
         .collect()
 }
 

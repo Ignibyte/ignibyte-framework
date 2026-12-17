@@ -65,6 +65,7 @@ impl Form {
             group: None,
             example: None,
             fields: self.fields.clone(),
+            guards: Vec::new(),
             indexes: Vec::new(),
         }
     }

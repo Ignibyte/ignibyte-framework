@@ -7,8 +7,11 @@
 //! The handlers in
 //! `src/http/handlers/notices.rs` are the app's half.
 
+use laravel::auth::Authenticated;
+use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
+use laravel::routing::Params;
 use laravel::validation::invalid;
 use serde::Serialize;
 
@@ -301,6 +304,20 @@ pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
         }
         done => done,
     }
+}
+
+/// Answers 404 for a row that is not there, before what was
+/// posted for it is read.
+#[middleware]
+pub async fn there(
+    user: Authenticated<User>,
+    Params(id): Params<u64>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    find(&user, id).await?;
+
+    Ok(next.run(request).await)
 }
 
 /// The edit `form` again, saying that its row had changed.

@@ -27,7 +27,9 @@ pub fn routes(route: &mut Router) {
             route.get("/incidents/create", handlers::incidents::create);
             route.post("/incidents", handlers::incidents::store);
             route.get("/incidents/{id}/edit", handlers::incidents::edit);
-            route.put("/incidents/{id}/edit", handlers::incidents::update);
+            route
+                .put("/incidents/{id}/edit", handlers::incidents::update)
+                .middleware(incident::there);
         });
         route.middleware(only(incident::DELETE)).group(|route| {
             route.delete("/incidents/{id}", handlers::incidents::destroy);
@@ -38,7 +40,9 @@ pub fn routes(route: &mut Router) {
             route.get("/notices/create", handlers::notices::create);
             route.post("/notices", handlers::notices::store);
             route.get("/notices/{id}/edit", handlers::notices::edit);
-            route.put("/notices/{id}/edit", handlers::notices::update);
+            route
+                .put("/notices/{id}/edit", handlers::notices::update)
+                .middleware(notice::there);
         });
         route.middleware(only(notice::DELETE)).group(|route| {
             route.delete("/notices/{id}", handlers::notices::destroy);

@@ -44,6 +44,7 @@ fn users() -> Spec {
         group: None,
         example: None,
         fields,
+        guards: Vec::new(),
         indexes: Vec::new(),
     }
 }

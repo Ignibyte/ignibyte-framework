@@ -37,6 +37,31 @@ const TASK: &[&str] = &[
     "2026_12_14_130000",
 ];
 
+/// The rows of `Task` that are kept as they are, as its spec says.
+const GUARDS: &str = r#"
+[[guard]]
+on = ["delete"]
+field = "status"
+is = ["done"]
+says = "A task that is done is kept, for the record."
+
+[[guard]]
+on = ["edit"]
+field = "status"
+is = ["done"]
+says = "A task that is done is not changed."
+"#;
+
+/// The spec of `Task`.
+const SPEC: &str = "entities/task.entity.toml";
+
+/// Adds `text` to the end of the spec of `Task` in `app`.
+fn say(app: &std::path::Path, text: &str) -> Result<(), String> {
+    let path = app.join(SPEC);
+    let spec = std::fs::read_to_string(&path).map_err(|error| format!("{SPEC}: {error}"))?;
+    std::fs::write(&path, spec + text).map_err(|error| format!("{SPEC}: {error}"))
+}
+
 /// The files of the `Note` crud that are the app's.
 const SEAMS: [&str; 5] = [
     "src/http/handlers/notes.rs",
@@ -70,10 +95,51 @@ fn the_crud_recipe_matches_its_golden() -> Result<(), String> {
     support::done(&app, golden::NOTE)?;
     support::done(&app, golden::SAMPLE)?;
     support::done(&app, TASK)?;
+    say(&app, GUARDS)?;
+    support::done(&app, &["regenerate"])?;
     support::done(&app, &["make:crud", "Note"])?;
     support::done(&app, &["make:crud", "Task"])?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)
+}
+
+#[test]
+fn a_guard_names_a_value_the_entity_has() -> Result<(), String> {
+    let app = support::scratch("crud-guard", &golden())?;
+    let first = "on = [\"delete\"]\nfield = \"status\"\nis = [\"done\"]\nsays = \"A task that is done is kept, for the record.\"";
+    for (from, to, wanted) in [
+        (
+            "field = \"status\"",
+            "field = \"title\"",
+            "a guard is by `title`, which is no required `enum` of the entity",
+        ),
+        (
+            "[\"done\"]",
+            "[\"sold\"]",
+            "a guard is by `status = sold`, which is none of its `values`",
+        ),
+        (
+            "[\"done\"]",
+            "[]",
+            "the guard by `status` has no value in `is`",
+        ),
+        (
+            "[\"delete\"]",
+            "[]",
+            "the guard by `status` is `on` nothing",
+        ),
+        (
+            "\"A task that is done is kept, for the record.\"",
+            "\" \"",
+            "does not say why in `says`",
+        ),
+    ] {
+        let changed = first.replace(from, to);
+        support::edit(&app, SPEC, first, &changed)?;
+        support::refused(&app, &["regenerate"], &[wanted])?;
+        support::edit(&app, SPEC, &changed, first)?;
+    }
+    Ok(())
 }
 
 #[test]

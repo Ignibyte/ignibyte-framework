@@ -22,14 +22,18 @@ pub fn routes(route: &mut Router) {
         route.post("/books", handlers::books::store);
         route.get("/books/{id}", handlers::books::show);
         route.get("/books/{id}/edit", handlers::books::edit);
-        route.put("/books/{id}/edit", handlers::books::update);
+        route
+            .put("/books/{id}/edit", handlers::books::update)
+            .middleware(book::there);
         route.delete("/books/{id}", handlers::books::destroy);
         route.get("/loans", handlers::loans::index);
         route.get("/loans/create", handlers::loans::create);
         route.post("/loans", handlers::loans::store);
         route.get("/loans/{id}", handlers::loans::show);
         route.get("/loans/{id}/edit", handlers::loans::edit);
-        route.put("/loans/{id}/edit", handlers::loans::update);
+        route
+            .put("/loans/{id}/edit", handlers::loans::update)
+            .middleware(loan::there);
         route.delete("/loans/{id}", handlers::loans::destroy);
     });
 }

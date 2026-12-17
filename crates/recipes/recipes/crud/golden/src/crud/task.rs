@@ -6,9 +6,12 @@
 //! row another user owns is a 404. The handlers in
 //! `src/http/handlers/tasks.rs` are the app's half.
 
+use laravel::auth::Authenticated;
+use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
+use laravel::routing::Params;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -281,7 +284,9 @@ pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(stale(form(row)));
     }
-    let read = Task::query().filter(Task::id.eq(row.id) & Task::updated_at.eq(row.updated_at));
+    unedited(&row)?;
+    let read = Task::query()
+        .filter(Task::id.eq(row.id) & Task::updated_at.eq(row.updated_at) & Task::status.ne(TaskStatus::Done));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
@@ -296,14 +301,56 @@ pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
 ///
 /// # Errors
 ///
-/// The page's error when other rows refer to it, and it is kept.
+/// The page's error when other rows refer to it or the spec's `[[guard]]` keeps
+/// it, and it is kept.
 pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
-    match find(user, id).await?.delete().await {
+    let row = find(user, id).await?;
+    // The guard is in the statement, so a row it came to keep a moment ago is kept.
+    let free = Task::query().filter(Task::id.eq(row.id) & Task::status.ne(TaskStatus::Done));
+    let deleted = match free.delete().await {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this task, so it was not deleted.");
         }
-        done => done,
+        done => done?,
+    };
+    if deleted == 0 {
+        undeleted(&find(user, id).await?)?;
+        invalid!(id => "This task changed as it was deleted, so it was kept. Try again.");
     }
+
+    Ok(())
+}
+
+/// Says why `row` may not be deleted, when the spec's `[[guard]]` keeps it.
+fn undeleted(row: &Task) -> laravel::Result<()> {
+    if matches!(row.status, TaskStatus::Done) {
+        invalid!(id => "A task that is done is kept, for the record.");
+    }
+
+    Ok(())
+}
+
+/// Says why `row` may not be edited, when the spec's `[[guard]]` keeps it.
+fn unedited(row: &Task) -> laravel::Result<()> {
+    if matches!(row.status, TaskStatus::Done) {
+        invalid!(status => "A task that is done is not changed.");
+    }
+
+    Ok(())
+}
+
+/// Answers 404 for a row that is not there or is another user's, before what was
+/// posted for it is read.
+#[middleware]
+pub async fn there(
+    user: Authenticated<User>,
+    Params(id): Params<u64>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    find(&user, id).await?;
+
+    Ok(next.run(request).await)
 }
 
 /// The edit `form` again, saying that its row had changed.
