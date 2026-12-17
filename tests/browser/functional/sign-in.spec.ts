@@ -72,7 +72,7 @@ test('a sixth attempt in a minute is refused, the right password with it', async
     await expect(page.locator('#field-email-error')).toHaveText('These credentials do not match our records.');
   }
   await submitSignIn(page, user.email, user.password);
-  await expect(page.locator('#field-email-error')).toContainText('Too many attempts to sign in. Try again in');
+  await expect(page.locator('#field-email-error')).toContainText('Too many login attempts. Please try again in');
   await page.goto('/account');
   await expect(page).toHaveURL(/\/sign-in$/);
 });

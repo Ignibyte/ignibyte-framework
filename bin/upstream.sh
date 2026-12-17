@@ -16,7 +16,7 @@ if [ -z "$pin" ]; then
   printf 'upstream: no exact laravel-rust pin in %s; nothing checked\n' "$manifest"
   exit 0
 fi
-# Cargo writes a version without the tag's leading v (0.3.0); compare tags.
+# Cargo writes a version without the tag's leading v (0.4.0); compare tags.
 case $pin in v*) ;; *) pin=v$pin ;; esac
 url=${IGNIBYTE_UPSTREAM_URL:-https://github.com/laravel/rust-framework}
 

@@ -143,3 +143,60 @@ fn a_relative_starter_is_read_from_where_the_command_started() -> Result<(), Str
         Err("`--root apps` did not make `apps/shop`".to_owned())
     }
 }
+
+#[test]
+fn an_older_app_is_moved_to_the_framework() -> Result<(), String> {
+    let home = starter("app-moved")?;
+    support::done(
+        &home,
+        &["new", "shop", "--starter", "starter", "--no-install"],
+    )?;
+    let app = home.join("shop");
+    support::done(&app, &["make:module", "Library"])?;
+    let manifests = ["Cargo.toml", "modules/library/Cargo.toml"];
+    let version = version_of(&app, "Cargo.toml")?;
+    for path in manifests {
+        support::edit(&app, path, &format!("\"={version}\""), "\"=0.3.0\"")?;
+    }
+    support::refused(
+        &app,
+        &["regenerate", "--check"],
+        &["stale Cargo.toml", "stale modules/library/Cargo.toml"],
+    )?;
+    let run = support::done(&app, &["regenerate"])?;
+    if !run.stdout.contains("docs/upgrade.md") {
+        return Err(format!(
+            "the move does not say what is left: {}",
+            run.stdout
+        ));
+    }
+    for path in manifests {
+        let found = version_of(&app, path)?;
+        if found != version {
+            return Err(format!("{path} asks for {found}, not {version}"));
+        }
+    }
+    support::done(&app, &["regenerate", "--check"])?;
+    // Planted: an app a newer `ignibyte` made, and one that asks loosely.
+    for (planted, reason) in [
+        ("\"=99.0.0\"", "use the newer `ignibyte`"),
+        ("\"0.3\"", "ask for it exactly"),
+    ] {
+        support::edit(&app, "Cargo.toml", &format!("\"={version}\""), planted)?;
+        support::refused(&app, &["regenerate"], &["`Cargo.toml`", reason])?;
+        support::edit(&app, "Cargo.toml", planted, &format!("\"={version}\""))?;
+    }
+    Ok(())
+}
+
+/// The version of the framework the manifest `path` of `app` asks for.
+fn version_of(app: &Path, path: &str) -> Result<String, String> {
+    let text =
+        fs::read_to_string(app.join(path)).map_err(|error| format!("read {path}: {error}"))?;
+    text.lines()
+        .find(|line| line.starts_with("laravel-rust = "))
+        .and_then(|line| line.split_once("\"="))
+        .and_then(|(_, after)| after.split_once('"'))
+        .map(|(version, _)| version.to_owned())
+        .ok_or_else(|| format!("{path} asks for no exact framework"))
+}

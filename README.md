@@ -449,7 +449,7 @@ rest.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the
   gate's lanes hold the tree to.
 - `trial/`: the trial app, Laravel's starter (`laravel/rust`) with
-  `laravel-rust` pinned at exactly 0.3.0 and a strict content security
+  `laravel-rust` pinned at exactly 0.4.0 and a strict content security
   policy. The recipes write into it: its three entities, `Note`, `Sample`
   and `Task` (`trial/entities/`), are generated and committed, and the
   gate's `drift` lane holds them to their specs. `Note` and `Task` have

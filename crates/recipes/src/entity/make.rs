@@ -18,6 +18,7 @@ use crate::entity::diff::Drops;
 use crate::entity::emit::{self, Tables};
 use crate::entity::spec::{Arguments, Spec};
 use crate::error::Error;
+use crate::framework;
 use crate::icons;
 use crate::library;
 use crate::module;
@@ -184,6 +185,7 @@ pub(crate) fn regenerate(
     if !problems.is_empty() {
         return Err(Error::Specs(problems));
     }
+    let moved = framework::moved(root)?;
     let mut plan = Vec::new();
     let mut newest = newest(root)?;
     let output = recipe.output("alter")?;
@@ -205,6 +207,7 @@ pub(crate) fn regenerate(
     plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
+        lines.extend(moved);
         lines.push(format!("ignibyte regenerate: {}", current(entities.len())));
     }
     Ok(lines)
@@ -255,7 +258,8 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
 /// Everything the recipes keep current in the app at `root`: each spec's
 /// generated files, then every other recipe's.
 fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
-    let mut plan = generated(recipe, entities)?;
+    let mut plan = framework::current(root)?;
+    plan.extend(generated(recipe, entities)?);
     plan.extend(emptied(root, recipe, entities)?);
     plan.extend(role::current(root)?);
     plan.extend(shell::current(root)?);

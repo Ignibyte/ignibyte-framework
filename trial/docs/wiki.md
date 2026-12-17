@@ -172,7 +172,7 @@
 
 - `digests:send`: Queue a digest for each user with an open task, and no more than one a day; in `src/console/send_digests.rs`
 - `user:create`: Create a user. The password is the first line of standard input; in `src/console/user_create.rs`
-- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `feature:purge`, `help`, `inspire`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
+- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `event:list`, `feature:purge`, `help`, `inspire`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
 
 ## Routes
 

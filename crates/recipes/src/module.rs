@@ -32,7 +32,7 @@ const FOLDER: &str = "modules";
 const MARK: &str = "provider";
 
 /// The app's manifest.
-const MANIFEST: &str = "Cargo.toml";
+pub(crate) const MANIFEST: &str = "Cargo.toml";
 
 /// Names no module has: the app's library, the crates Rust gives every
 /// crate, and the framework's library.

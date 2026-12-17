@@ -67,6 +67,7 @@
 {"kind":"command","name":"cache:prune","about":"Prune expired cache entries"}
 {"kind":"command","name":"db:seed","about":"Seed the database"}
 {"kind":"command","name":"digests:send","about":"Queue a digest for each user with an open task, and no more than one a day","path":"src/console/send_digests.rs"}
+{"kind":"command","name":"event:list","about":"List the application's events and their listeners"}
 {"kind":"command","name":"feature:purge","about":"Delete stored feature values"}
 {"kind":"command","name":"help","about":"Display help for a command"}
 {"kind":"command","name":"inspire","about":"Display an inspiring quote..."}

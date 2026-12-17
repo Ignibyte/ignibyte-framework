@@ -37,7 +37,7 @@ says what it is for and declares each prop (`@prop tone: neutral|info = neutral 
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
-at tag `v0.3.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
+at tag `v0.4.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
 entity specs, the templates Rust draws pages with, the gate and the workflow
 engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
 tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out
@@ -461,7 +461,9 @@ directory, or on `--root <dir>`.
   `#print axioms` line of `lean/Laws.lean` with a break of the model in
   `lean/planted/`; no `sorry`, and no library but Lean's own. The shell is `crates/recipes/src/workflow/`. A
   new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.
-- `ignibyte regenerate` writes an alter migration for each spec edited
+- `ignibyte regenerate` moves an older app, and its modules, to the Laravel Rust the
+  recipes write for (`[starter] framework` of the `app` recipe, the one place that
+  version is), writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
   `src/crud/<name>.rs` exists, and the pages' once `pages/` holds a

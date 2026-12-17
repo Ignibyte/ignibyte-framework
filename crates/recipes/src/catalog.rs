@@ -87,6 +87,8 @@ pub(crate) struct Starter {
     pub(crate) url: String,
     /// The hash it is fetched at.
     pub(crate) hash: String,
+    /// The version of `laravel-rust` the recipes write for, as `0.4.0`.
+    pub(crate) framework: String,
 }
 
 /// One change to a file of the starter.

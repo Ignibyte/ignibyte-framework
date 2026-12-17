@@ -120,8 +120,12 @@ fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
         removed.map_err(Error::io(format!("remove {}", path.display())))?;
     }
     let mut lines = Vec::new();
+    let given = [
+        ("name", arguments.name),
+        ("framework", starter(&recipe)?.framework.as_str()),
+    ];
     for edit in &recipe.edits {
-        apply(app, edit, arguments.name)?;
+        apply(app, edit, &given)?;
         lines.push(format!("edited {}: {}", edit.path, edit.note));
     }
     let own: Vec<_> = recipe
@@ -141,8 +145,12 @@ fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
     Ok(lines)
 }
 
-/// Where the recipe's starter is.
-fn starter(recipe: &Recipe) -> Result<&Starter, Error> {
+/// Where the recipe's starter is, and what it stands on.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when the recipe names none.
+pub(crate) fn starter(recipe: &Recipe) -> Result<&Starter, Error> {
     recipe
         .starter
         .as_ref()
@@ -208,8 +216,8 @@ fn copy(from: &Path, to: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// Makes `edit` in the app at `app`, whose name is `name`.
-fn apply(app: &Path, edit: &Edit, name: &str) -> Result<(), Error> {
+/// Makes `edit` in the app at `app`, with each name of `given` put in.
+fn apply(app: &Path, edit: &Edit, given: &[(&str, &str)]) -> Result<(), Error> {
     let path = app.join(&edit.path);
     let text = engine::read(&path)?.unwrap_or_default();
     let found = text.matches(&edit.from).count();
@@ -221,7 +229,10 @@ fn apply(app: &Path, edit: &Edit, name: &str) -> Result<(), Error> {
             edit.from.trim()
         )));
     }
-    let to = edit.to.trim_start_matches('\n').replace("{{ name }}", name);
+    let mut to = edit.to.trim_start_matches('\n').to_owned();
+    for (name, value) in given {
+        to = to.replace(&format!("{{{{ {name} }}}}"), value);
+    }
     fs::write(&path, text.replacen(&edit.from, &to, 1))
         .map_err(Error::io(format!("write {}", edit.path)))
 }

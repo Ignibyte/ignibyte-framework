@@ -3,8 +3,7 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::prelude::*;
-use laravel::rate_limit::{self, Limit};
-use laravel::validation::{ValidRequest, invalid};
+use laravel::rate_limit::Limit;
 use serde::Serialize;
 
 use crate::http::handlers::account;
@@ -40,22 +39,15 @@ pub async fn show() -> Drawn {
 }
 
 /// Signs the user in. A wrong email or password goes back to the form with
-/// one error, on the email, that does not say which was wrong. An attempt
-/// is counted before it is tried, so attempts that arrive together are held
-/// to the limit too; a right one starts the count again.
+/// one error, on the email, that does not say which was wrong. So does one
+/// attempt too many, right or not; a right one starts the count again.
 ///
 /// # Errors
 ///
 /// The form's error when the email or the password is wrong, or when the
 /// limit is reached.
-pub async fn store(auth: Auth<User>, form: ValidRequest<SignIn>) -> laravel::Result<Redirect> {
-    let key = format!("sign-in:{}|{}", form.email, form.request().ip());
-    if let Err(over) = rate_limit::attempt(&key, ATTEMPTS).await? {
-        let seconds = over.retry_after().as_secs().max(1);
-        invalid!(email => format!("Too many attempts to sign in. Try again in {seconds} seconds."));
-    }
-    auth.attempt(&form.email, &form.password).await?;
-    rate_limit::clear(&key).await?;
+pub async fn store(auth: Auth<User>, form: Valid<SignIn>) -> laravel::Result<Redirect> {
+    auth.attempt(&form.email, &form.password).throttle(ATTEMPTS).await?;
 
     Ok(Redirect::intended(account::show, ()))
 }

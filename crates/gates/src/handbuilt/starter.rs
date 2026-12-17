@@ -1,4 +1,4 @@
-//! Laravel's starter at the pin, `laravel/rust` v0.3.0: the files of its
+//! Laravel's starter at the pin, `laravel/rust` v0.4.0: the files of its
 //! `src/` that hold a mark, and how many of it each holds. An app made
 //! from the starter has these before its first recipe. The list moves
 //! with the pin.

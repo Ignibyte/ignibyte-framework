@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stands in for an app's binary in the surface pin: answers `route:list
-# --json` and `list` as Laravel Rust 0.3.0 prints them, cut down.
+# --json` and `list` as Laravel Rust 0.4.0 prints them, cut down.
 set -eu
 
 case "${1:-}" in
@@ -11,7 +11,7 @@ JSON
         ;;
     list)
         cat <<'TEXT'
-Laravel for Rust 0.3.0
+Laravel for Rust 0.4.0
 
 Usage: app [OPTIONS] <COMMAND>
 

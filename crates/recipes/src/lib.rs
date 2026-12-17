@@ -21,6 +21,7 @@ mod error;
 mod find;
 mod form;
 mod frame;
+mod framework;
 mod icons;
 mod library;
 mod likeness;
