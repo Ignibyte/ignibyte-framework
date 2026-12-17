@@ -101,6 +101,11 @@
     background-image: none;
 }
 
+/* A table's lines, as dark as a card's. */
+.table :where(tr :is(th, td)) {
+    border-color: var(--color-base-300);
+}
+
 /* A table's headings, as dark as the audit asks. */
 .table :where(thead) {
     color: color-mix(in oklab, var(--color-base-content) 75%, transparent);

@@ -73,7 +73,7 @@ value_name = "PATH"
 [[argument]]
 id = "label"
 form = "option"
-help = "The page's title and its nav link's text; the name in words if left out"
+help = "The page's title and its nav link's text, which a page for anyone has none of; the name in words if left out"
 value_name = "TEXT"
 
 [[argument]]

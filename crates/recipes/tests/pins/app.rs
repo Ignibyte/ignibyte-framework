@@ -106,6 +106,14 @@ fn a_refused_app_leaves_no_folder() -> Result<(), String> {
         &["new", "shop", "--starter", "starter", "--no-install"],
         &["`vite.config.ts`", "0 times, not once"],
     )?;
+    // Planted: a folder that is no starter, as the one above a checkout.
+    fs::remove_dir_all(home.join("starter/.agents"))
+        .map_err(|error| format!("cannot take the skills out of the starter: {error}"))?;
+    support::refused(
+        &home,
+        &["new", "shop", "--starter", "starter", "--no-install"],
+        &["the starter has no `.agents/skills/inertia-frontend`"],
+    )?;
     if home.join("shop").exists() {
         return Err("a refused app left its folder".to_owned());
     }

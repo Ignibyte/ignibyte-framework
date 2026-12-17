@@ -854,28 +854,24 @@ pub(crate) fn from(name: &str) -> Value {
 /// that formatting a spec does not change it.
 pub(crate) fn line(key: &str, value: &Value) -> String {
     let lead = format!("{key} = ");
-    format!("{lead}{}\n", laid(value, 0, lead.chars().count()))
-}
-
-/// `value` after `lead` characters of a line that is `depth` levels in: on that
-/// line when it fits, and else with each item of its arrays on a line.
-fn laid(value: &Value, depth: usize, lead: usize) -> String {
     let flat = toml(value);
-    let indent = "    ".repeat(depth);
-    if indent.len() + lead + flat.chars().count() <= WIDTH {
-        return flat;
-    }
-    parted(value, depth)
+    let laid = if lead.chars().count() + flat.chars().count() <= WIDTH {
+        flat
+    } else {
+        parted(value, 0)
+    };
+    format!("{lead}{laid}\n")
 }
 
-/// `value` with each item of its arrays on a line of its own.
+/// `value`, `depth` levels in, with each item of its arrays on a line of its
+/// own: of every one of them, however short, once one line cannot hold it all.
 fn parted(value: &Value, depth: usize) -> String {
     match value {
         Value::Array(all) => {
             let indent = "    ".repeat(depth);
             let mut out = "[\n".to_owned();
             for one in all {
-                out.push_str(&format!("{indent}    {},\n", laid(one, depth + 1, 0)));
+                out.push_str(&format!("{indent}    {},\n", parted(one, depth + 1)));
             }
             format!("{out}{indent}]")
         }

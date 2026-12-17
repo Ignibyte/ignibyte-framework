@@ -1,6 +1,6 @@
 //! What an entity's spec becomes in Laravel Rust's terms: the schema
-//! builder's statements, the model's fields and the TypeScript type. The
-//! templates lay these out; they decide nothing.
+//! builder's statements and the model's fields. The templates lay these out;
+//! they decide nothing.
 
 use std::collections::BTreeMap;
 

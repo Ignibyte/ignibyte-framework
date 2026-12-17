@@ -11,7 +11,7 @@ main:
         List items=List([Text("1 project"), Text("100 tasks"), Text("Email help")])
         Button wide=Flag(true) href=Text("/sign-in"): Choose Starter
     Card
-      Stack gap=Text("none")
+      Stack gap=Text("xs")
         Row justify=Text("between")
           Heading: Team
           Badge: Popular
@@ -25,6 +25,8 @@ main:
         Text size=Text("2xl") strong=Flag(true): $48
         List items=List([Text("Single sign-on"), Text("Audit log"), Text("A person to call")])
         Button wide=Flag(true) href=Text("/sign-in"): Choose Company
+  Heading size=Text("lg"): Side by side
+  Table columns=List([Text("Plan"), Text("Projects"), Text("Help")]) rows=List([List([Text("Starter"), Text("1"), Text("Email")]), List([Text("Team"), Text("Unlimited"), Text("Chat")]), List([Text("Company"), Text("Unlimited"), Text("A person to call")])])
   Heading size=Text("lg"): Questions
   Stack gap=Text("lg")
     Stack gap=Text("sm")

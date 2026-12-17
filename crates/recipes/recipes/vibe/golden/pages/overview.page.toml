@@ -102,7 +102,7 @@ props = { align = "start", justify = "between" }
 
 [[regions.main.holds.holds]]
 component = "Stack"
-props = { gap = "none" }
+props = { gap = "xs" }
 
 [[regions.main.holds.holds.holds]]
 component = "Heading"

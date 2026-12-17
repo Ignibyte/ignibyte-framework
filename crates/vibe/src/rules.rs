@@ -423,7 +423,9 @@ impl Rules<'_> {
                     .word("size", classes.is_compact().then_some("sm"));
                 let about =
                     says.map(|says| Placed::new("Text").says(&says).word("tone", Some("muted")));
-                let close = |held| Placed::new("Stack").word("gap", Some("none")).holding(held);
+                // As far apart as the card's own heading and its line, so that cards
+                // side by side line up.
+                let close = |held| Placed::new("Stack").word("gap", Some("xs")).holding(held);
                 // The line under the heading stays on the side of what is
                 // beside them that the draft has it on: the order is read.
                 let (left, under) = match about {

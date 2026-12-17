@@ -31,7 +31,7 @@ main:
     Card title=Text("Small") about=Text("$9.00 a month") level=Number(3) compact=Flag(true)
       Words parts=List([Named([("text", Text("Choose it")), ("href", Text("/plans/small")), ("strong", Flag(true))])])
     Card compact=Flag(true)
-      Stack gap=Text("none")
+      Stack gap=Text("xs")
         Row justify=Text("between")
           Heading level=Number(3) size=Text("sm"): Large
           Badge variant=Text("outline"): Best

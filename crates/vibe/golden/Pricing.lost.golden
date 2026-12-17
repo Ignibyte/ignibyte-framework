@@ -4,5 +4,5 @@
 32: `text-indigo-700` is not kept
 41: `bg-indigo-600` is not kept
 52: `bg-indigo-600` is not kept
-66: `bg-indigo-50` is not kept
-69: its `placeholder` is not kept; its label says what it is for
+75: `bg-indigo-50` is not kept
+78: its `placeholder` is not kept; its label says what it is for

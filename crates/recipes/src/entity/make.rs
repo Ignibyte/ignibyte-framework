@@ -126,8 +126,8 @@ pub(crate) fn make(
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
-/// Refuses an entity whose name or files the app has: its model and its
-/// TypeScript type are generated, and would be written over the app's.
+/// Refuses an entity whose name or files the app has: its model is
+/// generated, and would be written over the app's.
 fn fresh(root: &Path, recipe: &Recipe, spec: &Spec) -> Result<(), Error> {
     let name = &spec.name;
     let mut taken = rules::is_prelude(name) || rules::is_field_type(name);
@@ -350,8 +350,8 @@ fn pending(entity: &Entity) -> Result<Option<&Spec>, Error> {
 }
 
 /// Why the last of two of `entities` cannot be, one line each: they share
-/// a name or a table. The app and its modules have one database, one
-/// folder of TypeScript types and one set of paths between them.
+/// a name or a table. The app and its modules have one database and
+/// one set of paths between them.
 fn clashes(entities: &[Entity]) -> Vec<String> {
     let mut problems = Vec::new();
     for (nth, entity) in entities.iter().enumerate() {
@@ -573,9 +573,8 @@ fn emptied(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Plan
     Ok(plan)
 }
 
-/// The files every spec generates: its snapshot, its model and its
-/// TypeScript type, and the models' declarations of the app and of each
-/// module. `entities` are in path order, so each side's are together.
+/// The files every spec generates: its snapshot and its model, and the
+/// models' declarations of the app and of each module. `entities` are in path order, so each side's are together.
 fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = Vec::new();
     for side in entities.chunk_by(|left, right| module::of(&left.path) == module::of(&right.path)) {

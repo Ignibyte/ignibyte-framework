@@ -104,6 +104,14 @@ fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
     }
     for path in &recipe.remove {
         let path = app.join(path);
+        if fs::symlink_metadata(&path).is_err() {
+            return Err(Error::Refused(format!(
+                "the starter has no `{}`, so it is not the one this `ignibyte` edits; `--starter` \
+                 names a checkout of it at `{}`",
+                path.strip_prefix(app).unwrap_or(&path).display(),
+                starter(&recipe)?.hash
+            )));
+        }
         let removed = if path.is_dir() {
             fs::remove_dir_all(&path)
         } else {

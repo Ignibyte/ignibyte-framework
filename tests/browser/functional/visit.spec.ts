@@ -89,3 +89,35 @@ test('a page that is not there says so, in the layout', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
   await expect(page.locator('[data-region="nav"]')).toBeVisible();
 });
+
+test('a card that replaces a list does not flash a ring as it arrives', async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill('Seen at once');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks(\/\d+)?$/);
+  await page.goto('/tasks');
+  // Each frame's outline of the card the link brings, for as long as one could fade.
+  const outlines = page.evaluate(
+    () =>
+      new Promise<string[]>((done) => {
+        const seen = new Set<string>();
+        let first: number | undefined;
+        const look = (now: number) => {
+          const card = document.querySelector('[data-region="main"] .card');
+          if (card) {
+            first ??= now;
+            seen.add(getComputedStyle(card).outlineColor);
+          }
+          if (first !== undefined && now - first > 300) {
+            done([...seen]);
+          } else {
+            requestAnimationFrame(look);
+          }
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  await page.getByRole('link', { name: 'Seen at once' }).click();
+  expect(await outlines).toEqual(['rgba(0, 0, 0, 0)']);
+});

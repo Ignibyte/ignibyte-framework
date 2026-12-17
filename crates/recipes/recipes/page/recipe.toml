@@ -4,9 +4,9 @@
 id = "page"
 goal = "build"
 marks = ["handler"]
-capability = "A page of the app's own, in the layout: its spec and its handler are the app's, and its template, its route and its link in the nav are generated from the spec"
+capability = "A page of the app's own, in the layout: its spec and its handler are the app's, and its template, its route and its link in the nav, unless it is for anyone, are generated from the spec"
 command = "ignibyte make:page <Name>"
-about = "Make a page: its spec and its handler, and from the spec its template, its route and its nav link"
+about = "Make a page: its spec and its handler, and from the spec its template, its route and, when a visitor must sign in for it, its nav link"
 golden = "crates/recipes/recipes/page/golden"
 pin = "crates/recipes/tests/pins/page.rs::the_page_recipe_matches_its_golden"
 
@@ -24,7 +24,7 @@ value_name = "PATH"
 [[argument]]
 id = "label"
 form = "option"
-help = "The page's title and its nav link's text; the name in words if left out"
+help = "The page's title and its nav link's text, which a page for anyone has none of; the name in words if left out"
 value_name = "TEXT"
 
 [[argument]]

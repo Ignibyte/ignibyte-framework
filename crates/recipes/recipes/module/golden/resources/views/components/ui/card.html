@@ -9,7 +9,7 @@ A part of a page set off from the rest, with a heading of its own.
 @slot -- What it holds.
 -#}
 {% macro card(title="", about="", level=2, compact=false) -%}
-<div class="card border border-base-300 bg-base-100{% if compact %} card-sm{% endif %}">
+<div class="card border border-base-300 bg-base-100 transition-none{% if compact %} card-sm{% endif %}">
 <div class="card-body gap-4">
 {%- if title or about %}
 <div class="flex flex-col gap-1">
