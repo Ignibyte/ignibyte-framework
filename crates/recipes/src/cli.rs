@@ -578,6 +578,9 @@ fn make_block(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>,
         except: given.many("except"),
         access: given.one("access"),
         weight: given.one("weight"),
+        load: given.one("load"),
+        height: given.one("height"),
+        refresh: given.one("refresh"),
     };
     block::make(root, arguments, mode)
 }

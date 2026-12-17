@@ -11,6 +11,9 @@ use super::nav::{self, Group};
 use super::{Layout, core, layouts};
 use crate::models::User;
 
+/// The kind of an answer to Tessera that is a part of a page.
+const PARTIAL: &str = "text/vnd.tessera+html; charset=utf-8";
+
 /// The template of a page drawn whole.
 const DOCUMENT: &str = "page.document";
 
@@ -81,12 +84,12 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     };
 
     let signed_in = auth.user().await?;
-    let nav = nav::groups(&path, signed_in.as_ref());
-    let user = signed_in.map(|user| SignedIn::of(&user));
-    let is_signed_in = user.is_some();
-    let whose = user
+    let is_signed_in = signed_in.is_some();
+    let whose = signed_in
         .as_ref()
         .map_or_else(|| "guest".to_owned(), |user| user.id.to_string());
+    let nav = nav::groups(&path, signed_in.as_ref());
+    let user = signed_in.map(|user| SignedIn::of(&user));
     let stands_in = layouts::of(name);
     let layout = format!("{}-{whose}", stands_in.name);
     let asked: Vec<&str> = asked
@@ -103,7 +106,7 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         .filter(|region| is_partial && core::is_sent(region, &asked, first, follow))
         .collect();
     let (frame, kind) = if is_partial {
-        (REGIONS, "text/vnd.tessera+html; charset=utf-8")
+        (REGIONS, PARTIAL)
     } else {
         (DOCUMENT, "text/html; charset=utf-8")
     };
@@ -122,12 +125,18 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     }
     let html = view(name, data).render()?.into_string();
 
+    Ok(answered(response, html, kind, is_signed_in))
+}
+
+/// `response` with `html`, which is of the `kind`. What a signed-in user is sent is
+/// kept by no browser.
+fn answered(mut response: Response, html: String, kind: &'static str, is_signed_in: bool) -> Response {
     *response.body_mut() = html.into();
     response.headers_mut().remove("content-length");
     let response = response.with_header("content-type", kind);
-    Ok(if is_signed_in {
+    if is_signed_in {
         response.with_header("cache-control", "no-store")
     } else {
         response
-    })
+    }
 }

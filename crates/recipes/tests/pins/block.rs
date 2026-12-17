@@ -27,6 +27,12 @@ const OPEN: &[&str] = &[
     "/upkeep",
     "--access",
     "admin,shift-lead",
+    "--load",
+    "visible",
+    "--height",
+    "120",
+    "--refresh",
+    "30s",
 ];
 
 /// A block for anyone, before what each page has.
@@ -101,9 +107,53 @@ fn a_block_that_cannot_stand_is_refused() -> Result<(), String> {
             [("OpenIncidents", "Core"), ("", "")],
             "`Core` names a file that is not the block's",
         ),
+        (
+            [("visible", "later"), ("", "")],
+            "`--load later` is neither `after` nor `visible`",
+        ),
+        (
+            [("120", "4"), ("", "")],
+            "`height = 4` is not 16 to 2000 pixels",
+        ),
+        (
+            [("30s", "1s"), ("", "")],
+            "`refresh = \"1s\"` is not 5s to 3600s",
+        ),
+        (
+            [("30s", "half a minute"), ("", "")],
+            "`refresh = \"half a minute\"` is not 5s to 3600s",
+        ),
     ] {
         support::refused(&app, &other(&changes), &[wanted])?;
     }
+    let untimed = |left: &[&str]| -> Vec<&str> {
+        let skipped = |at: usize| {
+            let option = |nth: Option<usize>| nth.and_then(|nth| OPEN.get(nth));
+            [option(Some(at)), option(at.checked_sub(1))]
+                .iter()
+                .flatten()
+                .any(|word| left.contains(word))
+        };
+        let kept = OPEN.iter().enumerate().filter(|(at, _)| !skipped(*at));
+        kept.map(|(_, word)| {
+            if *word == "OpenIncidents" {
+                "Others"
+            } else {
+                word
+            }
+        })
+        .collect()
+    };
+    support::refused(
+        &app,
+        &untimed(&["--height"]),
+        &["`load = \"visible\"` needs a `height`"],
+    )?;
+    support::refused(
+        &app,
+        &untimed(&["--load"]),
+        &["`height` is held for a block with a `load`, and it has none"],
+    )?;
     support::refused(&app, OPEN, &["`blocks/open_incidents.block.toml` exists"])?;
     let bare = support::scratch("block-shell", &support::seed())?;
     support::refused(&bare, HOURS, &["the app has no shell"])
@@ -140,6 +190,29 @@ fn a_pages_own_spec_names_no_block() -> Result<(), String> {
 }
 
 #[test]
+fn an_app_with_no_part_has_no_code_for_one() -> Result<(), String> {
+    let app = support::scratch("block-plain", &support::folder("recipes/role/golden"))?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, HOURS)?;
+    for path in [
+        "resources/views/components/parts",
+        "resources/views/page/answer.html",
+        "src/blocks/parts.rs",
+    ] {
+        if app.join(path).exists() {
+            return Err(format!("{path} is there, and no block is a part"));
+        }
+    }
+    for path in ["src/blocks/mod.rs", "src/page/draw.rs"] {
+        let text = read(&app, path)?;
+        if text.contains("is_parts") {
+            return Err(format!("{path} reads parts, and no block is one:\n{text}"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn a_block_taken_away_leaves_no_page_with_it() -> Result<(), String> {
     let app = support::scratch("block-gone", &golden())?;
     for (name, file) in [
@@ -157,7 +230,7 @@ fn a_block_taken_away_leaves_no_page_with_it() -> Result<(), String> {
     support::done(&app, &["regenerate"])?;
     support::done(&app, &["regenerate", "--check"])?;
     let page = read(&app, "resources/views/pages/upkeep.html")?;
-    if page.contains("_block") {
+    if page.contains("_block") || page.contains("_part") {
         Err(format!("a page has a block that is gone:\n{page}"))
     } else {
         Ok(())

@@ -300,6 +300,13 @@ and which roles. `regenerate` puts it into every page that matches, one made
 later too, and the server sends its data to whoever may see it and to no one
 else. Where it stands is in code, and nothing of it in a database.
 
+A block that is slow to read does not hold its page: `load = "after"` in its spec
+sends the page first and then the block, `load = "visible"` waits until its place is
+scrolled to, and `height` is the pixels held for it. `refresh = "30s"` reads the block
+alone again on that clock, while the window is looked at. Each is asked for at the
+page's own address, so the page still says who may see it, and its handler runs again
+each time. With no script, the place has a link that opens the page with the block in it.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may

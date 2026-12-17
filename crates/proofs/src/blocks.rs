@@ -3,6 +3,9 @@
 #[path = "../../recipes/recipes/block/templates/core.rs"]
 pub mod core;
 
+#[path = "../../recipes/recipes/block/templates/parts.rs"]
+pub mod parts;
+
 /// The longest pattern and route in what is proved.
 const LONGEST: usize = 3;
 
@@ -61,5 +64,41 @@ fn a_block_stands_where_its_patterns_say() {
     assert!(
         !core::stands(&[], &[except], route),
         "a block placed on no page stood on one"
+    );
+}
+
+/// A block is read when it is asked for, or when it comes with its page; one that
+/// waits has its place held; and an answer of blocks alone has no other block. An
+/// answer is of blocks alone only for the page of the same user, and only when
+/// each thing asked for is one. It is proved of up to two targets of one letter.
+#[kani::proof]
+#[kani::unwind(4)]
+fn a_part_is_read_when_it_is_asked_for() {
+    let (waits, is_asked, is_parts): (bool, bool, bool) = (kani::any(), kani::any(), kani::any());
+    let due = parts::due(waits, is_asked, is_parts);
+    assert!(
+        (due == parts::Due::Read) == (is_asked || !(waits || is_parts)),
+        "a block was read that nobody asked for, or one that was asked for was not"
+    );
+    assert!(
+        (due == parts::Due::Hold) == (waits && !is_asked && !is_parts),
+        "a place was held for a block that does not wait, or none for one that does"
+    );
+
+    let (one, other): ([u8; 1], [u8; 1]) = (kani::any(), kani::any());
+    kani::assume(one.is_ascii() && other.is_ascii());
+    let names = [
+        std::str::from_utf8(&one).unwrap_or_default(),
+        std::str::from_utf8(&other).unwrap_or_default(),
+    ];
+    let count: usize = kani::any();
+    kani::assume(count <= names.len());
+    let is_theirs: bool = kani::any();
+    let is_part = |name: u8| name == b'a' || name == b'b';
+    let are_parts = (count < 1 || is_part(one[0])) && (count < 2 || is_part(other[0]));
+    assert!(
+        parts::is_parts(is_theirs, &names[..count], &["a", "b"])
+            == (is_theirs && count > 0 && are_parts),
+        "blocks were sent to another user's page, or for a name that is none"
     );
 }

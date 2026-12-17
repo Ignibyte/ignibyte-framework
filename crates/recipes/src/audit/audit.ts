@@ -169,6 +169,14 @@ async function seen(page: Page, at: string) {
     const thrown: string[] = [];
     page.on('pageerror', (error) => thrown.push(error.message));
     const answer = await page.goto(at);
+    // A block that comes after its page is a part of what is judged.
+    // One that waits until it is seen is brought into view.
+    await page.waitForFunction(() => {
+        const held = document.querySelector('[data-lazy], [data-lazy__visible]');
+        held?.scrollIntoView();
+        return held === null;
+    });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(async () => {
         await document.fonts.ready;
         await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));

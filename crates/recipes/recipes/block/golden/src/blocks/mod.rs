@@ -4,16 +4,26 @@
 //! The app's blocks: where each stands, who sees it, and what is read of them
 //! for a page. Each block's own file beside this one is the app's.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 mod core;
 pub mod open_incidents;
 pub mod opening_hours;
+mod parts;
 
 use laravel::prelude::*;
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::models::User;
 use crate::roles::{self, Role};
+
+/// The blocks Tessera asks for by themselves, each by its region and its name.
+const PARTS: &[&str] = &["aside/open_incidents"];
+
+/// What the address of a page has for a block to be read with it, which is the
+/// way to one with no script.
+const NAMED: &str = "_block=";
 
 /// The page a block is read for.
 #[derive(Clone, Debug)]
@@ -22,6 +32,16 @@ pub struct At {
     pub route: String,
     /// The parameters of its path, each by its name.
     pub parameters: Vec<(String, String)>,
+    /// What is asked for, each by its path in the page: `aside/your_tasks`. It is
+    /// empty for a whole page.
+    asked: Vec<String>,
+    /// The layout it is asked from, which ends in whose page it is.
+    from: String,
+    /// The block the address names.
+    named: Option<String>,
+    /// The address the page can be asked for at again; none for a form that was
+    /// posted.
+    address: Option<String>,
 }
 
 impl At {
@@ -29,9 +49,29 @@ impl At {
     #[must_use]
     pub fn of(request: &Request) -> Self {
         let route = request.current_route();
+        let header = |name: &str| request.header(name).unwrap_or_default();
+        let is_tessera = request.header("tessera-request").is_some();
+        let asked = header("tessera-targets").split(',');
+        let asked = asked.filter_map(|target| target.split_whitespace().next());
+        let query = request.uri().query().unwrap_or_default();
+        let (named, kept): (Vec<&str>, Vec<&str>) = query
+            .split('&')
+            .filter(|pair| !pair.is_empty())
+            .partition(|pair| pair.starts_with(NAMED));
+        let address = match kept.as_slice() {
+            [] => request.path().to_owned(),
+            kept => format!("{}?{}", request.path(), kept.join("&")),
+        };
         Self {
             route: route.map(|route| route.uri().to_owned()).unwrap_or_default(),
             parameters: route.map(|route| route.params().to_vec()).unwrap_or_default(),
+            asked: asked.filter(|_| is_tessera).map(str::to_owned).collect(),
+            from: header("tessera-layout").to_owned(),
+            named: named
+                .first()
+                .and_then(|pair| pair.strip_prefix(NAMED))
+                .map(str::to_owned),
+            address: Some(address).filter(|_| request.method() == "GET"),
         }
     }
 
@@ -41,22 +81,96 @@ impl At {
         let found = self.parameters.iter().find(|(held, _)| held == name)?;
         Some(&found.1)
     }
+
+    /// Whether the answer is of blocks alone, when the page is `whose`.
+    #[must_use]
+    pub fn is_parts(&self, whose: &str) -> bool {
+        let is_theirs = self.from.rsplit('-').next() == Some(whose);
+        let asked: Vec<&str> = self.asked.iter().map(String::as_str).collect();
+        parts::is_parts(is_theirs, &asked, PARTS)
+    }
+
+    /// What is done with the block `name`, whose path is `target` and which
+    /// `waits` when its spec says so. A page that cannot be asked for again has
+    /// nothing to wait for.
+    fn due(&self, name: &str, target: &str, waits: bool, is_parts: bool) -> parts::Due {
+        let is_asked = if is_parts {
+            self.asked.iter().any(|asked| asked == target)
+        } else {
+            self.named.as_deref() == Some(name)
+        };
+        parts::due(waits && self.address.is_some(), is_asked, is_parts)
+    }
+
+    /// The block `name` as its place draws it, in `state`, with what it shows.
+    fn part(&self, name: &str, state: &str, shown: &Value) -> Value {
+        let address = self.address.clone().unwrap_or_default();
+        let joint = if address.contains('?') { '&' } else { '?' };
+        let alone = format!("{address}{joint}{NAMED}{name}");
+        // No two drawings have the same: a place that is held again is a new
+        // one, which Tessera then asks for.
+        let drawn = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_nanos());
+        json!({
+            "state": state,
+            "shown": shown,
+            "address": address,
+            "alone": alone,
+            "drawn": drawn.to_string(),
+        })
+    }
 }
 
 /// What each block of the page `at` shows `user`, by the block's name. A block
 /// the user may not see is not read, and not there.
-pub async fn read(at: &At, user: Option<&User>) -> Map<String, Value> {
+/// One that loads after its page is a place held for it, unless it is asked for;
+/// and when the answer `is_parts`, what is not asked for is not read.
+pub async fn read(at: &At, user: Option<&User>, is_parts: bool) -> Map<String, Value> {
     let mut out = Map::new();
     if core::stands(&["/account", "/upkeep"], &[], &at.route)
         && let Some(user) = user
         && roles::may(&[Role::Admin, Role::ShiftLead], user)
     {
-        put(&mut out, "open_incidents", open_incidents::read(user, at).await);
+        match at.due("open_incidents", "aside/open_incidents", true, is_parts) {
+            parts::Due::Read => put_part(&mut out, at, "open_incidents", open_incidents::read(user, at).await),
+            parts::Due::Hold => {
+                out.insert(
+                    "open_incidents".to_owned(),
+                    at.part("open_incidents", "held", &Value::Null),
+                );
+            }
+            parts::Due::Leave => {}
+        }
     }
-    if core::stands(&["*"], &["/sign-in"], &at.route) {
+    if !is_parts && core::stands(&["*"], &["/sign-in"], &at.route) {
         put(&mut out, "opening_hours", opening_hours::read(user, at).await);
     }
     out
+}
+
+/// The blocks `at` asks for, each as one that could not be read: the page they
+/// stand on was refused, or failed.
+#[must_use]
+pub fn unread(at: &At) -> Map<String, Value> {
+    let names = at.asked.iter().filter_map(|target| target.split('/').nth(1));
+    names
+        .map(|name| (name.to_owned(), at.part(name, "failed", &Value::Null)))
+        .collect()
+}
+
+/// Puts the block `name` in `out`, as its place draws it. One that could not be
+/// read is reported, and its place says so.
+fn put_part<T: Serialize>(out: &mut Map<String, Value>, at: &At, name: &str, shown: laravel::Result<Option<T>>) {
+    let value = shown.and_then(|shown| Ok(serde_json::to_value(shown)?));
+    let part = match value {
+        Ok(value) => at.part(name, "shown", &value),
+        Err(error) => {
+            laravel::report(error);
+            at.part(name, "failed", &Value::Null)
+        }
+    };
+    out.insert(name.to_owned(), part);
 }
 
 /// Puts what the block `name` shows in `out`. One that could not be read is

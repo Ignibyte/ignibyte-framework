@@ -50,11 +50,29 @@ form = "option"
 help = "Its place among what else is in the region: under 0 before the page's own, 0 and over after it, the lightest first; 0 if left out"
 value_name = "N"
 
+[[argument]]
+id = "load"
+form = "option"
+help = "When it is read, for one that is slow: `after` the page is there, or once it is `visible`; with the page if left out"
+value_name = "WHEN"
+
+[[argument]]
+id = "height"
+form = "option"
+help = "The height held for one with a `--load`, in pixels, so that nothing moves when it arrives"
+value_name = "N"
+
+[[argument]]
+id = "refresh"
+form = "option"
+help = "How often it alone is read again while its page is looked at: `30s`; never if left out"
+value_name = "SECONDS"
+
 [[output]]
 id = "spec"
 path = "blocks/{{ file }}.block.toml"
 kind = "seam"
-note = "the block's spec: `name`, `about`, `region`, `weight`, `pages`, `except` and `access`"
+note = "the block's spec: `name`, `about`, `region`, `weight`, `pages`, `except` and `access`; and for a part, which Tessera asks for by itself, `load` (`after` or `visible`) with the `height` held for it, and `refresh` (`30s`)"
 
 [[output]]
 id = "read"
@@ -85,6 +103,27 @@ kind = "generated"
 note = "the blocks' modules, and `read`: what each block of the page shows, for who may see it, which the shell gives the page as `blocks`"
 
 [[output]]
+id = "when"
+path = "src/blocks/parts.rs"
+template = "parts.rs"
+kind = "generated"
+note = "when a block that is asked for by itself is read, held for or left, with no I/O and no import. Proved in `crates/proofs`. Only in an app that has one"
+
+[[output]]
+id = "part"
+path = "resources/views/components/parts/{{ kebab }}.html"
+template = "part.html.tmpl"
+kind = "generated"
+note = "the place of a block that is asked for by itself: what stands there until it is read, and what does when it cannot be"
+
+[[output]]
+id = "answer"
+path = "resources/views/page/answer.html"
+template = "answer.html.tmpl"
+kind = "generated"
+note = "the answer to Tessera when it asks for such blocks alone. Only in an app that has one"
+
+[[output]]
 id = "module-wire"
 path = "src/lib.rs"
 kind = "wire"
@@ -94,7 +133,7 @@ note = "the app declares the generated module"
 
 [[seam]]
 place = "src/blocks/<file>.rs"
-edit = "`Shown`, the block's fields, and `read`, its query; it is run for each page the block stands on, so keep it one query or two"
+edit = "`Shown`, the block's fields, and `read`, its query; it is run for each page the block stands on, so keep it one query or two. The page's handler is run again each time a part is asked for, as it says who may see the page"
 
 [[seam]]
 place = "resources/views/components/blocks/<name>.html"

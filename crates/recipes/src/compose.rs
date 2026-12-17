@@ -404,6 +404,16 @@ impl Writer<'_> {
             .blocks
             .iter()
             .find(|(_, placed)| placed.component() == block.component);
+        if let Some((_, part)) = placed.filter(|(_, placed)| placed.is_part()) {
+            let (_, name) = part.drawn();
+            let drawn = format!("{name}_part");
+            out.push_str(&format!(
+                "{at}{{% if blocks.{name} is defined %}}{{{{ {drawn}(blocks.{name}) }}}}{{% endif %}}\n"
+            ));
+            let place = format!("components.parts.{}", name.replace('_', "-"));
+            self.imports.insert(place, format!("{name} as {drawn}"));
+            return;
+        }
         if let Some((_, placed)) = placed {
             let (template, name) = placed.drawn();
             let drawn = format!("{name}_block");

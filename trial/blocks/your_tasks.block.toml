@@ -5,3 +5,6 @@ weight = 0
 pages = ["/reports", "/account"]
 except = []
 access = ["admin", "editor"]
+load = "after"
+height = 120
+refresh = "30s"

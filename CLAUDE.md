@@ -336,7 +336,7 @@ directory, or on `--root <dir>`.
   in `components/` and `layouts/`. A layout has a required `main`, and its comment
   declares its regions (`@region main`, `@region aside?`).
 - `ignibyte make:block <Name> --about --region --on <pattern>… [--except …] [--access …]
-  [--weight <n>]` writes a block: something shown on many pages. Its spec
+  [--weight <n>] [--load after|visible --height <n>] [--refresh <n>s]` writes a block: something shown on many pages. Its spec
   (`blocks/<name>.block.toml`), what the server reads (`src/blocks/<name>.rs`) and its
   component (`resources/views/components/blocks/`) are seams. A pattern is a route
   (`/vehicles/{id}`), every page under one (`/vehicles/*`) or `*`. It is put into the pages
@@ -346,6 +346,13 @@ directory, or on `--root <dir>`.
   `recipes/block/templates/core.rs`, one file for the recipe, the app and Kani
   (`crates/proofs/src/blocks.rs`). A region a block stands in alone is `hidden` by
   its layout while it is empty. A draft's page is held to its draft without its blocks.
+- A block with `load` (`after`, `visible`) or `refresh` (`30s`, 5 to 3600) in its spec is a
+  **part**, which Tessera asks for by itself. `load` needs `height`, the pixels held for it,
+  so that nothing moves. A part has no route: it is asked for at its page's own address, so
+  the page's handler runs again each time and says who may see it. What is read, held or left
+  is `due` and `is_parts` in `recipes/block/templates/parts.rs`, which Kani proves. `components/parts/` draws
+  each in its place (held, shown, or not read, with a way to ask again) and `page/answer.html`
+  the answer of parts alone; both are generated only in an app that has a part.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
   read), `pattern` (the whole text; in the file alone), `lower`, `email` (a `string`'s: an

@@ -13,11 +13,17 @@ use crate::blocks;
 use crate::models::User;
 use crate::roles::Role;
 
+/// The kind of an answer to Tessera that is a part of a page.
+const PARTIAL: &str = "text/vnd.tessera+html; charset=utf-8";
+
 /// The template of a page drawn whole.
 const DOCUMENT: &str = "page.document";
 
 /// The template of the regions Tessera asked for.
 const REGIONS: &str = "page.regions";
+
+/// The template of the blocks Tessera asked for alone.
+const ANSWER: &str = "page.answer";
 
 /// The folder of the pages' templates.
 const PAGES: &str = "pages.";
@@ -90,13 +96,26 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     };
 
     let signed_in = auth.user().await?;
-    let nav = nav::groups(&path, signed_in.as_ref());
-    let blocks = blocks::read(&at, signed_in.as_ref()).await;
-    let user = signed_in.map(|user| SignedIn::of(&user));
-    let is_signed_in = user.is_some();
-    let whose = user
+    let is_signed_in = signed_in.is_some();
+    let whose = signed_in
         .as_ref()
         .map_or_else(|| "guest".to_owned(), |user| user.id.to_string());
+    let is_parts = at.is_parts(&whose);
+    // Its handler has answered for the page: one that refused it has no block to show.
+    let mut blocks = if is_parts && !response.status().is_success() {
+        blocks::unread(&at)
+    } else {
+        blocks::read(&at, signed_in.as_ref(), is_parts).await
+    };
+    if is_parts && blocks.is_empty() {
+        // Who asks may see it no longer: its region is sent, without it.
+        blocks = blocks::read(&at, signed_in.as_ref(), false).await;
+    } else if is_parts {
+        let html = view(ANSWER, data! { blocks }).render()?.into_string();
+        return Ok(answered(response, html, PARTIAL, is_signed_in));
+    }
+    let nav = nav::groups(&path, signed_in.as_ref());
+    let user = signed_in.map(|user| SignedIn::of(&user));
     let stands_in = layouts::of(name);
     let layout = format!("{}-{whose}", stands_in.name);
     let asked: Vec<&str> = asked
@@ -113,7 +132,7 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         .filter(|region| is_partial && core::is_sent(region, &asked, first, follow))
         .collect();
     let (frame, kind) = if is_partial {
-        (REGIONS, "text/vnd.tessera+html; charset=utf-8")
+        (REGIONS, PARTIAL)
     } else {
         (DOCUMENT, "text/html; charset=utf-8")
     };
@@ -133,12 +152,18 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     }
     let html = view(name, data).render()?.into_string();
 
+    Ok(answered(response, html, kind, is_signed_in))
+}
+
+/// `response` with `html`, which is of the `kind`. What a signed-in user is sent is
+/// kept by no browser.
+fn answered(mut response: Response, html: String, kind: &'static str, is_signed_in: bool) -> Response {
     *response.body_mut() = html.into();
     response.headers_mut().remove("content-length");
     let response = response.with_header("content-type", kind);
-    Ok(if is_signed_in {
+    if is_signed_in {
         response.with_header("cache-control", "no-store")
     } else {
         response
-    })
+    }
 }

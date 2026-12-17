@@ -5,3 +5,6 @@ weight = 0
 pages = ["/account", "/upkeep"]
 except = []
 access = ["admin", "shift-lead"]
+load = "visible"
+height = 120
+refresh = "30s"

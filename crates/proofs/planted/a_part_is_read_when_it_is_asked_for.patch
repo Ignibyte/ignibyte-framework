@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/block/templates/parts.rs
++++ b/crates/recipes/recipes/block/templates/parts.rs
+@@ -23,7 +23,7 @@
+         Due::Read
+     } else if is_parts {
+         Due::Leave
+-    } else if waits {
++    } else if !waits {
+         Due::Hold
+     } else {
+         Due::Read

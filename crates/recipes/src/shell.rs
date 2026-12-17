@@ -53,6 +53,8 @@ struct Has {
     roles: bool,
     /// Whether it has blocks.
     blocks: bool,
+    /// Whether one of them is a part, which is asked for by itself.
+    parts: bool,
 }
 
 impl Has {
@@ -61,6 +63,7 @@ impl Has {
         Ok(Self {
             roles: role::present(root)?,
             blocks: block::present(root)?,
+            parts: block::all(root)?.iter().any(|(_, one)| one.is_part()),
         })
     }
 }

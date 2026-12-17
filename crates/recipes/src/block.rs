@@ -5,6 +5,7 @@
 //! function that says where a block stands is the app's own file, so the pages
 //! and the server cannot differ.
 
+use std::ops::RangeInclusive;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -40,8 +41,20 @@ const FOLDER: &str = "blocks";
 /// What a spec's file name ends in.
 const SUFFIX: &str = ".block.toml";
 
+/// The output that each part has one of: its place.
+const PLACE: &str = "part";
+
+/// The outputs an app with no part does without.
+const OF_PARTS: [&str; 2] = ["when", "answer"];
+
+/// The seconds between two readings of a block: each asks for its page again.
+const CLOCK: RangeInclusive<u32> = 5..=3600;
+
+/// The pixels that are held for a block.
+const HEIGHTS: RangeInclusive<u32> = 16..=2000;
+
 /// The names a block cannot have: those of the recipe's own files.
-const KEPT: [&str; 2] = ["Core", "Mod"];
+const KEPT: [&str; 3] = ["Core", "Mod", "Parts"];
 
 /// A block of the app.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -63,6 +76,39 @@ pub(crate) struct Block {
     except: Vec<String>,
     /// Who sees it.
     access: Access,
+    /// When it is read, if not with its page.
+    load: Option<Load>,
+    /// The pixels held for it until it is.
+    height: Option<u32>,
+    /// How often it is read again: `30s`.
+    refresh: Option<String>,
+}
+
+/// When a block that does not come with its page is read.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Load {
+    /// Once the page is there.
+    After,
+    /// Once its place is seen.
+    Visible,
+}
+
+impl Load {
+    /// Its name in a spec.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::After => "after",
+            Self::Visible => "visible",
+        }
+    }
+
+    /// The one named `name`.
+    fn named(name: &str) -> Option<Self> {
+        [Self::After, Self::Visible]
+            .into_iter()
+            .find(|load| load.name() == name)
+    }
 }
 
 /// What `ignibyte make:block` is given.
@@ -82,6 +128,12 @@ pub(crate) struct Arguments<'given> {
     pub(crate) access: Option<&'given str>,
     /// `--weight`; 0 when left out.
     pub(crate) weight: Option<&'given str>,
+    /// `--load`.
+    pub(crate) load: Option<&'given str>,
+    /// `--height`.
+    pub(crate) height: Option<&'given str>,
+    /// `--refresh`.
+    pub(crate) refresh: Option<&'given str>,
 }
 
 /// What the templates are given of one block.
@@ -105,6 +157,20 @@ struct View {
     signed: bool,
     /// The roles it is for, as a Rust slice; none when it is for more.
     roles: Option<String>,
+    /// Whether it is asked for by itself.
+    part: bool,
+    /// What Tessera asks for it by: `aside/opening_hours`.
+    target: String,
+    /// When it is then read: `after` or `visible`.
+    load: Option<&'static str>,
+    /// The pixels held for it.
+    height: Option<u32>,
+    /// How often it is read again: `30s`.
+    refresh: Option<String>,
+    /// What the link to it says.
+    show: String,
+    /// What is said when it could not be read.
+    unread: String,
 }
 
 /// What the templates that declare every block are given.
@@ -112,6 +178,10 @@ struct View {
 struct Listing {
     /// The blocks, in their files' order.
     blocks: Vec<View>,
+    /// Those that are asked for by themselves.
+    parts: Vec<View>,
+    /// Whether one is drawn with its page.
+    plain: bool,
     /// Whether one is for roles.
     named: bool,
 }
@@ -146,6 +216,7 @@ impl Record for Block {
                 ));
             }
         }
+        out.extend(self.mistimed());
         out
     }
 }
@@ -154,6 +225,44 @@ impl Block {
     /// The name of its component as a page has it.
     pub(crate) fn component(&self) -> String {
         format!("{}Block", self.name)
+    }
+
+    /// Whether it is asked for by itself: after its page, or again and again.
+    pub(crate) const fn is_part(&self) -> bool {
+        self.load.is_some() || self.refresh.is_some()
+    }
+
+    /// What of when it is read is refused, one line each.
+    fn mistimed(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        match (self.load, self.height) {
+            (Some(load), None) => out.push(format!(
+                "`load = \"{}\"` needs a `height`, the pixels held for it until it is there",
+                load.name()
+            )),
+            (None, Some(_)) => {
+                out.push("`height` is held for a block with a `load`, and it has none".to_owned());
+            }
+            (Some(_), Some(height)) if !HEIGHTS.contains(&height) => out.push(format!(
+                "`height = {height}` is not {} to {} pixels",
+                HEIGHTS.start(),
+                HEIGHTS.end()
+            )),
+            _ => {}
+        }
+        if let Some(clock) = &self.refresh {
+            let seconds = clock.strip_suffix('s').and_then(|text| text.parse().ok());
+            if !seconds.is_some_and(|seconds: u32| {
+                CLOCK.contains(&seconds) && *clock == format!("{seconds}s")
+            }) {
+                out.push(format!(
+                    "`refresh = \"{clock}\"` is not {}s to {}s: each asks for the page again",
+                    CLOCK.start(),
+                    CLOCK.end()
+                ));
+            }
+        }
+        out
     }
 
     /// The template of its component, and the macro in it.
@@ -174,7 +283,7 @@ impl Block {
 
     /// The spec's text, as `make:block` writes it.
     fn text(&self) -> String {
-        format!(
+        let mut out = format!(
             "name = {}\nabout = {}\nregion = {}\nweight = {}\n{}{}access = {}\n",
             entity::quote(&self.name),
             entity::quote(&self.about),
@@ -183,7 +292,17 @@ impl Block {
             entity::array("pages", &self.pages),
             entity::array("except", &self.except),
             self.access
-        )
+        );
+        if let Some(load) = self.load {
+            out.push_str(&format!("load = {}\n", entity::quote(load.name())));
+        }
+        if let Some(height) = self.height {
+            out.push_str(&format!("height = {height}\n"));
+        }
+        if let Some(refresh) = &self.refresh {
+            out.push_str(&format!("refresh = {}\n", entity::quote(refresh)));
+        }
+        out
     }
 
     /// What the templates are given, when its spec is at `path`.
@@ -193,7 +312,15 @@ impl Block {
             let held: Vec<String> = of.iter().map(|one| entity::quote(one)).collect();
             held.join(", ")
         };
+        let called = rules::sentence(&file);
         View {
+            part: self.is_part(),
+            target: format!("{}/{file}", self.region),
+            load: self.load.map(Load::name),
+            height: self.height,
+            refresh: self.refresh.clone(),
+            show: format!("Show: {called}"),
+            unread: format!("{called} could not be read."),
             name: self.name.clone(),
             kebab: file.replace('_', "-"),
             file,
@@ -283,6 +410,16 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         pages: given.pages,
         except: given.except,
         access: given.access.map_or(Access::User, Access::parse),
+        load: timed(given.load)?,
+        height: given
+            .height
+            .map(|text| {
+                text.parse().map_err(|_| {
+                    Error::Specs(vec![format!("`--height {text}` is no number of pixels")])
+                })
+            })
+            .transpose()?,
+        refresh: given.refresh.map(str::to_owned),
     };
     let recipe = catalog::recipe("block")?;
     let file = rules::snake(&block.name);
@@ -310,6 +447,19 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         out.extend(entity::regenerate(root, Drops::Refused, None, mode)?);
     }
     Ok(out)
+}
+
+/// When the block is read that `--load <given>` is of.
+fn timed(given: Option<&str>) -> Result<Option<Load>, Error> {
+    given
+        .map(|text| {
+            Load::named(text).ok_or_else(|| {
+                Error::Specs(vec![format!(
+                    "`--load {text}` is neither `after` nor `visible`"
+                )])
+            })
+        })
+        .transpose()
 }
 
 /// A line for each page `block`, whose spec is at `path`, stands on whose
@@ -340,7 +490,17 @@ fn unfit(root: &Path, path: &str, block: &Block) -> Result<Vec<String>, Error> {
 /// [`Error::Specs`] naming each spec that is refused.
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     let blocks = all(root)?;
-    let planned = plan(&blocks)?;
+    let mut planned = plan(&blocks)?;
+    // An app that had a part has the files of them, and they are then empty.
+    if blocks.iter().any(|(_, block)| block.is_part()) {
+        planned.extend(parts(&blocks)?);
+    } else {
+        for one in parts(&blocks)? {
+            if engine::holds(root, &one)? {
+                planned.push(one);
+            }
+        }
+    }
     let mut had = !blocks.is_empty();
     for one in &planned {
         had = had || engine::holds(root, one)?;
@@ -411,18 +571,45 @@ fn plan(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
             }
             Kind::Wire => out.push(outputs::planned(&recipe, output)?),
             Kind::Generated | Kind::Region | Kind::Once => {
-                let listing = Listing {
-                    named: blocks
-                        .iter()
-                        .any(|(_, block)| block.access.rust().is_some()),
-                    blocks: blocks
-                        .iter()
-                        .map(|(path, block)| block.view(path))
-                        .collect(),
-                };
-                out.push(outputs::rendered(&recipe, output, &[], &listing)?);
+                if output.id == PLACE {
+                    for (path, block) in blocks.iter().filter(|(_, block)| block.is_part()) {
+                        let view = block.view(path);
+                        let names = [("kebab", view.kebab.as_str())];
+                        out.push(outputs::rendered(&recipe, output, &names, &view)?);
+                    }
+                } else if !OF_PARTS.contains(&output.id.as_str()) {
+                    out.push(outputs::rendered(&recipe, output, &[], &listed(blocks))?);
+                }
             }
         }
     }
     Ok(out)
+}
+
+/// The templates of the parts among `blocks`.
+fn parts(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("block")?;
+    OF_PARTS
+        .iter()
+        .map(|id| outputs::rendered(&recipe, recipe.output(id)?, &[], &listed(blocks)))
+        .collect()
+}
+
+/// What the templates that declare every one of `blocks` are given.
+fn listed(blocks: &[(String, Block)]) -> Listing {
+    let views = |is_wanted: fn(&Block) -> bool| {
+        blocks
+            .iter()
+            .filter(|(_, block)| is_wanted(block))
+            .map(|(path, block)| block.view(path))
+            .collect()
+    };
+    Listing {
+        named: blocks
+            .iter()
+            .any(|(_, block)| block.access.rust().is_some()),
+        plain: blocks.iter().any(|(_, block)| !block.is_part()),
+        parts: views(Block::is_part),
+        blocks: views(|_| true),
+    }
 }
