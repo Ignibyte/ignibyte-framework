@@ -70,6 +70,8 @@ pub enum Kind {
     Text,
     /// Text of many lines.
     Long,
+    /// A password, which a form takes and no page shows.
+    Secret,
     /// A whole number.
     Whole(Unit),
     /// A number with a fraction.
@@ -211,6 +213,7 @@ impl Shown {
         } else {
             match field.kind {
                 Kind::Long => (Look::Long, text, String::new()),
+                Kind::Secret => (Look::None, String::new(), String::new()),
                 Kind::Whole(unit) | Kind::Decimal(unit) => {
                     (Look::Plain, unit.said(&text), String::new())
                 }
@@ -277,7 +280,7 @@ pub struct Control {
     pub name: &'static str,
     /// Its label.
     pub label: &'static str,
-    /// Which control it is: `text`, `long`, `whole`, `decimal`, `flag`, `day`,
+    /// Which control it is: `text`, `long`, `secret`, `whole`, `decimal`, `flag`, `day`,
     /// `moment` or `choice`.
     pub kind: &'static str,
     /// What it opens with.
@@ -295,6 +298,7 @@ impl Control {
         let (kind, choices) = match field.kind {
             Kind::Text => ("text", Vec::new()),
             Kind::Long => ("long", Vec::new()),
+            Kind::Secret => ("secret", Vec::new()),
             Kind::Whole(_) => ("whole", Vec::new()),
             Kind::Decimal(_) => ("decimal", Vec::new()),
             Kind::Flag => ("flag", Vec::new()),

@@ -1,0 +1,15 @@
+# The `Loan` crud's page of one row. It composes `resources/views/pages/loans/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Loan"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/loans/{row.id}/edit"
+destroy = "/loans/{row.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

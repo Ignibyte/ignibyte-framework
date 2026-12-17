@@ -21,6 +21,8 @@ The control of one field of a form, as `src/page/fields.rs` makes it.
 {{ moment_input(field.label, field.name, value=field.value, optional=optional) }}
 {%- elif field.kind == "day" -%}
 {{ line(field.label, field.name, type="date", value=field.value, optional=optional) }}
+{%- elif field.kind == "secret" -%}
+{{ line(field.label, field.name, type="password", autocomplete="new-password", optional=optional) }}
 {%- elif field.kind == "whole" -%}
 {{ line(field.label, field.name, value=field.value, digits="whole", optional=optional) }}
 {%- elif field.kind == "decimal" -%}

@@ -1,0 +1,15 @@
+# The `Book` crud's page of one row. It composes `resources/views/pages/books/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Book"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/books/{row.id}/edit"
+destroy = "/books/{row.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

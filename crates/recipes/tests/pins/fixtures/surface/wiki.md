@@ -30,7 +30,15 @@
 ## Pages
 
 - `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
+- `books/create`; template `form`; regions `main: FormView`; in `resources/views/pages/books/create.html`
+- `books/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/books/edit.html`
+- `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
+- `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
+- `loans/create`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/create.html`
+- `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
+- `loans/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/loans/index.html`
+- `loans/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/loans/show.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
 - `welcome`; template `plain`; regions `main: Text`; in `resources/views/pages/welcome.html`
 
@@ -61,7 +69,7 @@
 - `Heading`: The heading of a part of a page; fields `text: text`, `level: 2|3|4 = 2`, `size: sm|md|lg = md`; in `resources/views/components/ui/heading.html`
 - `Icon`: An icon, by its name at lucide.dev. One alone needs a `label`; fields `name: icon`, `size: sm|md|lg = md`, `label: text = ""`; in `resources/views/components/ui/icon.html`
 - `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
-- `ListFilters`: What a list is searched for and narrowed by; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
+- `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
 - `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`

@@ -5,7 +5,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{feedback, guide, handover, reports, upkeep};
+use crate::http::handlers::{feedback, guide, handover, open_tasks, reports, staff, upkeep, urgent_announcements};
 use crate::roles::{Role, only};
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
@@ -19,9 +19,17 @@ pub fn routes(route: &mut Router) {
             route.get("/handover", handover::show);
             route.post("/handover", handover::submit);
         });
+        route.get("/open-tasks", open_tasks::show);
         route.get("/reports", reports::show);
         route.middleware(only(&[Role::Admin])).group(|route| {
+            route.get("/staff", staff::show);
+            route.post("/staff", staff::submit);
+        });
+        route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/upkeep", upkeep::show);
+        });
+        route.middleware(only(&[Role::Editor, Role::Admin])).group(|route| {
+            route.get("/urgent-announcements", urgent_announcements::show);
         });
     });
 }

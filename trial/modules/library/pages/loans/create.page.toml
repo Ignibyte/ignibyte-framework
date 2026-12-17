@@ -1,0 +1,13 @@
+# The `Loan` crud's create form. It composes `resources/views/pages/loans/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New loan"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/loans"
+submit = "Create loan"
+cancel = "/loans"

@@ -1,0 +1,22 @@
+name = "OpenTasks"
+path = "/open-tasks"
+label = "Open tasks"
+access = "user"
+template = "list"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/open-tasks", item = "/tasks", empty = "There is nothing here yet." }
+
+[list]
+entity = "Task"
+columns = ["title", "due", "status"]
+search = ["title"]
+filters = ["status", "done", "priority"]
+sort = ["title", "due"]
+totals = ["count", "sum:budget"]
+order = "due"
+per_page = 5

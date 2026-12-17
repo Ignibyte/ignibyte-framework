@@ -28,7 +28,7 @@ which is the reference and the source of parts.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `vibe`, `make:list`, `make:members` and `make:vibe`, each with the ticket that brings it back. What
+> then `ignibyte` refuses `new`, `vibe` and `make:vibe`, each with the ticket that brings it back. What
 > this page says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
 >
@@ -38,9 +38,10 @@ which is the reference and the source of parts.
 > library is back, one template a component in `resources/views/components/ui/`, each with its
 > props declared and every call held to them; so are `look.toml`, `ignibyte look own`, and the
 > suite's audit and visual baselines. `make:page`, `make:layout`, `make:component` and
-> `make:block` are back too: a page's spec is composed into its template. `make:crud` (but
-> not yet for a module's entity) and `make:form` are back: every form, list and edit works
-> with no script, and a moment is typed in the browser's time zone and posted in UTC.
+> `make:block` are back too: a page's spec is composed into its template. `make:crud`,
+> `make:form`, `make:list` and `make:members` are back, a module's crud too: every form, list and
+> edit works with no script, and with one a list narrows as it is typed in. An entity with
+> `nav = false` has no link of its own, for when a page of the app's lists it. And a moment is typed in the browser's time zone and posted in UTC.
 
 ## Status
 

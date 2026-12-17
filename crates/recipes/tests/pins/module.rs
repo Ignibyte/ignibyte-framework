@@ -1,4 +1,5 @@
-//! The `module` recipe: its golden, with entities inside the module, its refusals, and the boundary `make:entity` keeps. The fixture
+//! The `module` recipe: its golden, with an entity and its crud inside the
+//! module, its refusals, and the boundary `make:entity` keeps. The fixture
 //! is the manifest the app recipe leaves, which the seed has none of.
 
 use std::path::PathBuf;
@@ -54,7 +55,7 @@ const LOAN: &[&str] = &[
 ];
 
 /// An app with the shell, an entity of its own, and the module `Library`
-/// with `Book` and `Loan`.
+/// with `Book`, `Loan` and their cruds.
 fn golden() -> PathBuf {
     support::folder("recipes/module/golden")
 }
@@ -74,7 +75,9 @@ fn made(name: &str) -> Result<PathBuf, String> {
 fn the_module_recipe_matches_its_golden() -> Result<(), String> {
     let app = made("module-golden")?;
     support::done(&app, BOOK)?;
+    support::done(&app, &["make:crud", "Book"])?;
     support::done(&app, LOAN)?;
+    support::done(&app, &["make:crud", "Loan"])?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)
 }

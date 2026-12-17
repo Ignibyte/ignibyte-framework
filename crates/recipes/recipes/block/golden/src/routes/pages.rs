@@ -5,7 +5,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{handover, upkeep};
+use crate::http::handlers::{handover, incident_costs, recent_incidents, upkeep};
 use crate::roles::{Role, only};
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
@@ -15,6 +15,12 @@ pub fn routes(route: &mut Router) {
         route.middleware(only(&[Role::ShiftLead])).group(|route| {
             route.get("/handover", handover::show);
             route.post("/handover", handover::submit);
+        });
+        route.middleware(only(&[Role::Admin, Role::ShiftLead])).group(|route| {
+            route.get("/incident-costs", incident_costs::show);
+        });
+        route.middleware(only(&[Role::Admin])).group(|route| {
+            route.get("/recent-incidents", recent_incidents::show);
         });
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/upkeep", upkeep::show);

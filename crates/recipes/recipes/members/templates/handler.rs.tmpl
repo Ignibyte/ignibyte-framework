@@ -1,0 +1,37 @@
+//! The `{{ name }}` page's handlers. This file is the app's: `ignibyte
+//! make:members` wrote it once and never rewrites it. The page's routes are
+//! generated from `{{ spec }}`.
+
+use laravel::prelude::*;
+use serde::Serialize;
+
+use crate::members::{{ file }}::{self, Asked, Joining};
+use crate::page::fields::Form;
+use crate::page::list::List;
+use crate::page::{Drawn, Page, page};
+
+/// What the page is given. Each field is a name its spec may read.
+#[derive(Serialize)]
+struct {{ name }}Page {
+    list: List,
+    form: Form,
+}
+
+impl Page for {{ name }}Page {
+    const VIEW: &'static str = "{{ view }}";
+}
+
+/// The page, with the users the query string asks for.
+pub async fn show(Query(asked): Query<Asked>) -> laravel::Result<Drawn> {
+    Ok(page({{ name }}Page {
+        list: {{ file }}::index(asked).await?,
+        form: {{ file }}::blank(),
+    }))
+}
+
+/// Adds the user a post describes, and shows the page again.
+pub async fn submit(Valid(joining): Valid<Joining>) -> laravel::Result<Redirect> {
+    {{ file }}::add(joining).await?;
+
+    Ok(Redirect::to({{ file }}::PATH))
+}

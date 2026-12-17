@@ -9,8 +9,11 @@ pub mod auth;
 pub mod feedback;
 pub mod guide;
 pub mod handover;
+pub mod open_tasks;
 pub mod reports;
+pub mod staff;
 pub mod upkeep;
+pub mod urgent_announcements;
 // @generated:end
 
 // @generated:begin ignibyte crud

@@ -1,0 +1,8 @@
+# The home page. It composes `resources/views/pages/welcome.html`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Welcome"
+
+[[regions.main]]
+component = "Text"
+text = "Built by recipes, on Laravel Rust v{laravel_version}."

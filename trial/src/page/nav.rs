@@ -77,11 +77,32 @@ const ITEMS: &[Item] = &[
         who: Who::User,
     },
     Item {
+        label: "Books",
+        href: "/books",
+        icon: "book-open",
+        group: "Library",
+        who: Who::User,
+    },
+    Item {
+        label: "Loans",
+        href: "/loans",
+        icon: "handshake",
+        group: "Library",
+        who: Who::User,
+    },
+    Item {
         label: "Handover",
         href: "/handover",
         icon: "",
         group: "",
         who: Who::Of(&[Role::Editor]),
+    },
+    Item {
+        label: "Open tasks",
+        href: "/open-tasks",
+        icon: "list-todo",
+        group: "Insight",
+        who: Who::User,
     },
     Item {
         label: "Reports",
@@ -91,11 +112,25 @@ const ITEMS: &[Item] = &[
         who: Who::User,
     },
     Item {
+        label: "Staff",
+        href: "/staff",
+        icon: "users",
+        group: "Team",
+        who: Who::Of(&[Role::Admin]),
+    },
+    Item {
         label: "Upkeep",
         href: "/upkeep",
         icon: "",
         group: "",
         who: Who::Of(&[Role::Admin]),
+    },
+    Item {
+        label: "Urgent announcements",
+        href: "/urgent-announcements",
+        icon: "",
+        group: "",
+        who: Who::Of(&[Role::Editor, Role::Admin]),
     },
 ];
 

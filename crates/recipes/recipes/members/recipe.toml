@@ -1,0 +1,108 @@
+# The `members` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "members"
+goal = "build"
+marks = ["handler", "input"]
+beside = ["handler", "input"]
+capability = "The page on which the app's users are listed and one is added, with a name, an email, a password and a role, for the roles it names: staff, members, accounts. Its query, what its form posts and the user it makes are generated"
+command = "ignibyte make:members <Name>"
+about = "Make the page that lists the app's users and adds one, with a password and a role: its spec and its handlers, and from the spec its template, its query and its form"
+golden = "crates/recipes/recipes/members/golden"
+pin = "crates/recipes/tests/pins/members.rs::the_members_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The page, in Pascal case, as `Staff`: in kebab case its template, and in snake case its handler module"
+value_name = "Name"
+
+[[argument]]
+id = "access"
+form = "option"
+help = "The roles the page is for, with a `,` between; they alone see the users and may give one any role"
+value_name = "ROLES"
+
+[[argument]]
+id = "path"
+form = "option"
+help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+value_name = "PATH"
+
+[[argument]]
+id = "label"
+form = "option"
+help = "The page's title and its nav link's text; the name in words if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "icon"
+form = "option"
+help = "The icon of its entry in the nav, by its name in lucide's set: `circle-user`"
+value_name = "ICON"
+
+[[argument]]
+id = "group"
+form = "option"
+help = "The group of the nav that entry stands in; none if left out"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "pages/{{ file }}.page.toml"
+kind = "seam"
+note = "the page's spec, with its `[members]`: `columns`, `search`, `filters`, `sort`, `totals`, `order` and `per_page`, of `name`, `email` and `role`; and `[frame]`, whose `about` is the line under its title"
+
+[[output]]
+id = "handler"
+path = "src/http/handlers/{{ file }}.rs"
+template = "handler.rs.tmpl"
+kind = "seam"
+note = "the page's handlers: `show`, which lists the users, and `submit`, which adds one and shows them again"
+
+[[output]]
+id = "page"
+path = "resources/views/pages/{{ kebab }}.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "half"
+path = "src/members/{{ file }}.rs"
+template = "members.rs.tmpl"
+kind = "generated"
+note = "the generated half: the query of the users, `Joining`, what the form posts, and `add`, which makes the user"
+
+[[output]]
+id = "module"
+path = "src/members/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the modules of the pages that add a user"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod members;"
+before = "pub mod models;"
+note = "the app declares the generated module"
+
+[[seam]]
+place = "pages/<file>.page.toml"
+edit = "the `[members]` table: a column, a filter, the order; `ignibyte regenerate` then rewrites the query and what the page shows, and no handler"
+
+[[seam]]
+place = "src/http/handlers/<file>.rs"
+edit = "`submit`: what else is done when a user is added, as a mail to them, and where the visitor goes"
+
+[[seam]]
+place = "pages/<file>.page.toml, its regions"
+edit = "the page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
+
+[[detector]]
+path = "crates/recipes/tests/pins/members.rs"
+rule = "a page that adds users and is for no named role is refused, and a generated half that differs from its spec is named by `ignibyte regenerate --check`"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `src/members/` that no recipe wrote is `unwritten`"

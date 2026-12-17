@@ -121,8 +121,8 @@ pub(crate) fn make(
     ];
     plan.extend(generated(&recipe, &entities)?);
     plan.extend(modules(root, &entities)?);
-    let added = entities.iter().map(|entity| entity.spec.table.clone());
-    page::clear(root, &added.collect::<Vec<String>>())?;
+    // A page may have a path the new entity's crud would want.
+    page::clear(root, &listed(&entities))?;
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
@@ -131,7 +131,7 @@ pub(crate) fn make(
 fn fresh(root: &Path, recipe: &Recipe, spec: &Spec) -> Result<(), Error> {
     let name = &spec.name;
     let mut taken = rules::is_prelude(name) || rules::is_field_type(name);
-    for id in ["entity", "crud"] {
+    for id in ["entity", "crud", "list", "members"] {
         taken = taken || catalog::recipe(id)?.names().any(|own| own == name);
     }
     if taken {
@@ -210,6 +210,14 @@ pub(crate) fn regenerate(
     Ok(lines)
 }
 
+/// `entities` as the other recipes read them.
+fn listed(entities: &[Entity]) -> Vec<crud::Listed<'_>> {
+    entities
+        .iter()
+        .map(|entity| (entity.path.as_str(), &entity.spec))
+        .collect()
+}
+
 /// The check: every spec that waits on an alter, then every generated file
 /// that differs.
 fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String>, Error> {
@@ -251,12 +259,9 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(emptied(root, recipe, entities)?);
     plan.extend(role::current(root)?);
     plan.extend(shell::current(root)?);
-    let listed: Vec<crud::Listed<'_>> = entities
-        .iter()
-        .map(|entity| (entity.path.as_str(), &entity.spec))
-        .collect();
+    let listed = listed(entities);
     let cruds = crud::current(root, &listed)?;
-    plan.extend(page::beside(root, &cruds)?);
+    plan.extend(page::beside(root, &listed, &cruds)?);
     plan.extend(cruds.plan);
     plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
@@ -272,7 +277,12 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
 /// modules hold.
 fn modules(root: &Path, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let paths: Vec<&str> = entities.iter().map(|entity| entity.path.as_str()).collect();
-    module::current(root, &paths)
+    let listed = listed(entities);
+    let cruds: Vec<&str> = crud::with(root, &listed)?
+        .into_iter()
+        .map(|(path, _)| path)
+        .collect();
+    module::current(root, &paths, &cruds)
 }
 
 /// What the recipes write into the app at `root` as it stands: each spec as

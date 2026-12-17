@@ -1,0 +1,34 @@
+//! The `{{ name }}` page's handler. This file is the app's: `ignibyte
+//! make:list` wrote it once and never rewrites it. The page's route is
+//! generated from `{{ spec }}`.
+
+{% set known = list.owned or list.private %}
+{% if known %}
+use laravel::auth::Authenticated;
+{% endif %}
+use laravel::prelude::*;
+use serde::Serialize;
+
+use crate::lists::{{ file }}::{self, Asked};
+{% if known %}
+use crate::models::User;
+{% endif %}
+use crate::page::list::List;
+use crate::page::{Drawn, Page, page};
+
+/// What the page is given. Each field is a name its spec may read.
+#[derive(Serialize)]
+struct {{ name }}Page {
+    list: List,
+}
+
+impl Page for {{ name }}Page {
+    const VIEW: &'static str = "{{ view }}";
+}
+
+/// The page, with the rows the query string asks for.
+pub async fn show({% if known %}user: Authenticated<User>, {% endif %}Query(asked): Query<Asked>) -> laravel::Result<Drawn> {
+    Ok(page({{ name }}Page {
+        list: {{ file }}::index({% if known %}&user, {% endif %}asked).await?,
+    }))
+}

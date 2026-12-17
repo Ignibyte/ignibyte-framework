@@ -53,7 +53,7 @@ pub fn errors(errors: &mut Errors, config: &Config) {
             message: own.unwrap_or_else(named),
         });
         let mut response = response;
-        response.extensions_mut().insert(drawn);
+        drawn.leave(&mut response);
         response
     });
 }

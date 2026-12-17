@@ -57,6 +57,8 @@ struct Module {
     framework: String,
     /// Whether the module has an entity.
     models: bool,
+    /// Whether an entity of it has a crud.
+    crud: bool,
 }
 
 /// What the app's list of modules is given.
@@ -133,6 +135,7 @@ pub(crate) fn make(
     root: &Path,
     name: &str,
     entities: &[&str],
+    cruds: &[&str],
     mode: Mode,
 ) -> Result<Vec<String>, Error> {
     let file = rules::snake(name);
@@ -161,7 +164,7 @@ pub(crate) fn make(
     let mut names = names(root)?;
     names.push(file);
     names.sort();
-    engine::apply(root, &plan(root, &names, entities)?, mode)
+    engine::apply(root, &plan(root, &names, entities, cruds)?, mode)
 }
 
 /// What `regenerate` writes for the modules, given the paths of the app's
@@ -170,26 +173,40 @@ pub(crate) fn make(
 /// # Errors
 ///
 /// What [`names`] and the recipe's rendering return.
-pub(crate) fn current(root: &Path, entities: &[&str]) -> Result<Vec<Planned>, Error> {
+pub(crate) fn current(
+    root: &Path,
+    entities: &[&str],
+    cruds: &[&str],
+) -> Result<Vec<Planned>, Error> {
     let names = names(root)?;
     if names.is_empty() {
         return Ok(Vec::new());
     }
-    plan(root, &names, entities)
+    plan(root, &names, entities, cruds)
 }
 
 /// Everything the recipe writes for the modules `names`.
-fn plan(root: &Path, names: &[String], entities: &[&str]) -> Result<Vec<Planned>, Error> {
+fn plan(
+    root: &Path,
+    names: &[String],
+    entities: &[&str],
+    cruds: &[&str],
+) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("module")?;
     let framework = framework(root)?;
-    let with_models: BTreeSet<&str> = entities.iter().filter_map(|path| of(path)).collect();
+    let holders = |paths: &[&str]| -> BTreeSet<String> {
+        let modules = paths.iter().filter_map(|path| of(path));
+        modules.map(str::to_owned).collect()
+    };
+    let (with_models, with_crud) = (holders(entities), holders(cruds));
     let modules: Vec<Module> = names
         .iter()
         .map(|file| Module {
             name: rules::pascal(file),
             file: file.clone(),
             framework: framework.clone(),
-            models: with_models.contains(file.as_str()),
+            models: with_models.contains(file),
+            crud: with_crud.contains(file),
         })
         .collect();
     let mut out = Vec::new();
@@ -200,6 +217,9 @@ fn plan(root: &Path, names: &[String], entities: &[&str]) -> Result<Vec<Planned>
             planned.path = place(Some(&module.file), &planned.path);
             planned.region.clone_from(&output.region);
             out.push(planned);
+        }
+        if module.crud {
+            out.extend(pages(&recipe, module)?);
         }
         out.push(dependency(&recipe, module)?);
     }
@@ -212,6 +232,20 @@ fn plan(root: &Path, names: &[String], entities: &[&str]) -> Result<Vec<Planned>
     )?);
     for id in ["app-module-wire", "app-provider-wire"] {
         out.push(outputs::planned(&recipe, recipe.output(id)?)?);
+    }
+    Ok(out)
+}
+
+/// What the pages of `module` are answered with. A module depends on nothing of
+/// the app's, so it has a copy of its own of what the shell gives the app.
+fn pages(recipe: &Recipe, module: &Module) -> Result<Vec<Planned>, Error> {
+    let shell = catalog::recipe("shell")?;
+    let mut out = vec![outputs::planned(recipe, recipe.output("page")?)?];
+    for id in ["page-drawn", "page-fields", "page-list"] {
+        out.push(outputs::planned(&shell, shell.output(id)?)?);
+    }
+    for planned in &mut out {
+        planned.path = place(Some(&module.file), &planned.path);
     }
     Ok(out)
 }

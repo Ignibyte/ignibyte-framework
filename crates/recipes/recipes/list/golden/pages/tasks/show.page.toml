@@ -1,0 +1,15 @@
+# The `Task` crud's page of one row. It composes `resources/views/pages/tasks/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Task"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/tasks/{row.id}/edit"
+destroy = "/tasks/{row.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

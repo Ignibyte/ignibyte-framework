@@ -35,11 +35,10 @@ scenario('post-announcement/an-urgent-one', {
         ],
     ],
     outcome: [
-        'it is among the announcements, urgent, with the new title',
+        'it is among the urgent announcements, with the new title',
         async ({ page }) => {
-            await page.locator('[data-region="nav"]').getByRole('link', { name: 'Announcements' }).click();
-            const row = page.getByRole('row').filter({ hasText: 'The yard is flooded' });
-            await expect(row).toContainText('Yes');
+            await page.locator('[data-region="nav"]').getByRole('link', { name: 'Urgent announcements' }).click();
+            await expect(page.locator('[data-region="main"]')).toContainText('The yard is flooded');
         },
     ],
 });

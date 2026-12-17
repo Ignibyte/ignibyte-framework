@@ -9,13 +9,16 @@ use crate::models::User;
 enum Who {
     /// Anyone, signed in or not.
     Anyone,
+    /// A signed-in user.
+    User,
 }
 
 impl Who {
     /// Whether `user` is one of them.
-    fn has(self, _user: Option<&User>) -> bool {
+    fn has(self, user: Option<&User>) -> bool {
         match self {
             Self::Anyone => true,
+            Self::User => user.is_some(),
         }
     }
 }
@@ -33,13 +36,29 @@ struct Item {
 }
 
 /// The app's links, in order.
-const ITEMS: &[Item] = &[Item {
-    label: "Home",
-    href: "/",
-    icon: "house",
-    group: "",
-    who: Who::Anyone,
-}];
+const ITEMS: &[Item] = &[
+    Item {
+        label: "Home",
+        href: "/",
+        icon: "house",
+        group: "",
+        who: Who::Anyone,
+    },
+    Item {
+        label: "Books",
+        href: "/books",
+        icon: "",
+        group: "Library",
+        who: Who::User,
+    },
+    Item {
+        label: "Loans",
+        href: "/loans",
+        icon: "",
+        group: "Library",
+        who: Who::User,
+    },
+];
 
 /// The links under one heading.
 #[derive(Debug, Serialize)]

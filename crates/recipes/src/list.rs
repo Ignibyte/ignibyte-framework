@@ -1,7 +1,9 @@
-//! Lists: the `[list]` table of an entity's spec, which says what its crud's
-//! list shows, and how it is searched, narrowed, ordered and added up. What the
-//! templates are given of one is a [`Half`].
-// TICKET-067 brings `ignibyte make:list` back, whose page's spec has the same table.
+//! Lists: the `[list]` table of a page's spec and of an entity's, and the
+//! `list` recipe. `ignibyte make:list <Name> --entity <Entity>` gives the app
+//! a page that lists an entity's rows, beside its crud or with none, so its
+//! path, its link and who may open it are the page's. An entity's own table
+//! says the same of its crud's list. The query of both is generated, in the same
+//! words ([`Half`]).
 
 use serde::Deserialize;
 use serde::Serialize;
@@ -15,6 +17,9 @@ use crate::entity;
 use crate::entity::Field;
 use crate::entity::Spec;
 use crate::entity::Type;
+use crate::members;
+use crate::module;
+use crate::page::Page;
 use crate::role::Access;
 
 /// The rows on one page when the spec does not say.
@@ -88,6 +93,62 @@ impl Default for List {
             per_page: rows(),
         }
     }
+}
+
+/// What `make:list` was given beside a page's own arguments.
+#[derive(Debug)]
+pub(crate) struct Arguments<'given> {
+    /// `--entity`.
+    pub(crate) entity: Option<&'given str>,
+    /// Each `--column`.
+    pub(crate) columns: Vec<String>,
+    /// Each `--search`.
+    pub(crate) search: Vec<String>,
+    /// Each `--filter`.
+    pub(crate) filters: Vec<String>,
+    /// Each `--sort`.
+    pub(crate) sort: Vec<String>,
+    /// Each `--total`.
+    pub(crate) totals: Vec<String>,
+    /// `--order`.
+    pub(crate) order: Option<&'given str>,
+    /// `--per-page`.
+    pub(crate) per_page: Option<&'given str>,
+}
+
+/// What the recipe's templates are given.
+#[derive(Debug, Serialize)]
+pub(crate) struct View<'page> {
+    /// The page.
+    #[serde(flatten)]
+    page: &'page Page,
+    /// The list.
+    list: Half,
+    /// The name of what is asked of it: `Asked`.
+    asked: &'static str,
+    /// The type of the signed-in user.
+    user: &'static str,
+    /// Whether the query is given a user it has no use for; only a crud's is.
+    shared: bool,
+    /// The fields the list names, each once.
+    fields: Vec<Constant>,
+    /// Whether one of them is a number.
+    units: bool,
+    /// Whether one of them is one of the app's roles.
+    roles: bool,
+    /// The `use` lines of other crates.
+    uses: Vec<String>,
+    /// The models the Rust file names, as a `use` list.
+    models: String,
+}
+
+/// A field of a list, as the constant a generated file has of it.
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+struct Constant {
+    /// Its name.
+    constant: String,
+    /// What it is.
+    said: String,
 }
 
 /// What a generated list is made of, for a page's and for a crud's.
@@ -241,6 +302,18 @@ fn parts(spec: &Spec, name: &str, field: &Field) -> Vec<Part> {
     }
 }
 
+/// `private`, as the start of a sentence on them.
+fn are(private: &[Private]) -> String {
+    let names: Vec<String> = private
+        .iter()
+        .map(|one| format!("`{}`", one.name))
+        .collect();
+    match names.as_slice() {
+        [name] => format!("{name} is"),
+        names => format!("{} are", names.join(", ")),
+    }
+}
+
 /// The names `spec`'s fields have that are columns when a list names none.
 fn shown(spec: &Spec) -> Vec<String> {
     let shown = spec.fields.iter().filter(|(name, field)| {
@@ -260,6 +333,60 @@ fn shown(spec: &Spec) -> Vec<String> {
 }
 
 impl List {
+    /// The list of `columns`, narrowed by `filters`, that says nothing else.
+    /// Its other columns are `read`: a search reads them, and a visitor may order
+    /// it by them.
+    pub(crate) fn of(columns: Vec<String>, filters: Vec<String>, read: Vec<String>) -> Self {
+        Self {
+            columns,
+            search: Some(read.clone()),
+            filters,
+            sort: read,
+            ..Self::default()
+        }
+    }
+
+    /// The list `make:list`'s `arguments` describe, of one of `all`. With
+    /// no `--column`, its columns are the ones the entity's crud lists.
+    ///
+    /// # Errors
+    ///
+    /// One line for an argument that is missing or not its form.
+    pub(crate) fn from_arguments(
+        arguments: &Arguments<'_>,
+        all: &[Listed<'_>],
+    ) -> Result<Self, Vec<String>> {
+        let Some(entity) = arguments.entity else {
+            return Err(vec![
+                "a list is of an entity's rows; name it with `--entity <Entity>`".to_owned(),
+            ]);
+        };
+        let per_page = match arguments.per_page.map(str::parse) {
+            None => PER_PAGE,
+            Some(Ok(count)) => count,
+            Some(Err(_)) => return Err(vec!["`--per-page` is not a whole number".to_owned()]),
+        };
+        let mut columns = arguments.columns.clone();
+        if let Some((_, spec)) = all
+            .iter()
+            .find(|(_, spec)| spec.name == entity)
+            .filter(|_| columns.is_empty())
+        {
+            columns = shown(spec);
+        }
+        let search = &arguments.search;
+        Ok(Self {
+            entity: Some(entity.to_owned()),
+            columns,
+            search: (!search.is_empty()).then(|| search.clone()),
+            filters: arguments.filters.clone(),
+            sort: arguments.sort.clone(),
+            totals: arguments.totals.clone(),
+            order: arguments.order.unwrap_or(NEWEST).to_owned(),
+            per_page,
+        })
+    }
+
     /// The field the rows are ordered by, and whether the largest is first;
     /// none when `order` is not its form.
     fn ordered(&self) -> Option<(&str, bool)> {
@@ -269,6 +396,61 @@ impl List {
             Some((field, "desc")) => Some((field, true)),
             Some(_) => None,
         }
+    }
+
+    /// What in the list of a page is refused, given the app's entities `all`,
+    /// one line each. `access` says who may open the page.
+    pub(crate) fn problems(&self, access: &Access, all: &[Listed<'_>]) -> Vec<String> {
+        let Some(entity) = &self.entity else {
+            return vec!["its `[list]` has no `entity`, whose rows it lists".to_owned()];
+        };
+        let Some((path, spec)) = all.iter().find(|(_, spec)| spec.name == *entity) else {
+            return vec![format!(
+                "the app has no entity `{entity}`; `ignibyte make:entity {entity} …` makes one"
+            )];
+        };
+        let mut out = Vec::new();
+        if let Some(module) = module::of(path) {
+            out.push(format!(
+                "`{entity}` is the module `{module}`'s, and a module's tables are its own"
+            ));
+        }
+        if *access == Access::Anyone && spec.owner.is_some() {
+            out.push(format!(
+                "the rows of `{entity}` are their owners', so `access` is `user`: not anyone may list them"
+            ));
+        }
+        if let Some(shared) = spec.access.as_ref()
+            && !access.is_within(&shared.read)
+        {
+            out.push(format!(
+                "`access` is {access}, and who may read `{entity}` is {}: the page would show its \
+                 rows to others",
+                shared.read
+            ));
+        }
+        if self.columns.is_empty() {
+            out.push("it has no column; name one with `--column <field>`".to_owned());
+        }
+        out.extend(self.refused(spec, all, access));
+        let private = self.private(spec, access);
+        if *access == Access::Anyone && !private.is_empty() {
+            out.push(format!(
+                "`access` is \"anyone\", and {} for some roles alone, which a signed-out visitor \
+                 has none of",
+                are(&private)
+            ));
+        }
+        out
+    }
+
+    /// A line for each role that may see a field of its rows and is none of
+    /// the app's `roles`.
+    pub(crate) fn strangers(&self, all: &[Listed<'_>], roles: &[String]) -> Vec<String> {
+        all.iter()
+            .filter(|(_, spec)| self.entity.as_ref() == Some(&spec.name))
+            .flat_map(|(path, spec)| crud::strangers(path, spec, roles))
+            .collect()
     }
 
     /// What in the `[list]` of the entity `spec` is refused, one line each.
@@ -562,9 +744,132 @@ impl List {
             per_page: self.per_page,
         })
     }
+
+    /// What the templates are given for the list of `page`; none when its
+    /// entity is not one of `all`. `access` says who may open the page.
+    pub(crate) fn view<'page>(
+        &self,
+        page: &'page Page,
+        access: &Access,
+        all: &[Listed<'_>],
+    ) -> Option<View<'page>> {
+        let entity = self.entity.as_ref()?;
+        let (_, spec) = all.iter().find(|(_, spec)| spec.name == *entity)?;
+        self.view_of(page, spec, self.half(spec, all, access)?)
+    }
+
+    /// What the templates are given for `half`, the list of `spec`'s rows on
+    /// `page`; none when a column is no field of `spec`.
+    pub(crate) fn view_of<'page>(
+        &self,
+        page: &'page Page,
+        spec: &Spec,
+        half: Half,
+    ) -> Option<View<'page>> {
+        let mut uses = vec![
+            "use laravel::pagination::Paginator;".to_owned(),
+            "use serde::Serialize;".to_owned(),
+        ];
+        uses.extend(half.uses());
+        for name in &self.columns {
+            uses.extend(crud::used(spec.field(name)?.ty).map(str::to_owned));
+        }
+        uses.sort();
+        uses.dedup();
+        let mut models = half.models();
+        models.push(spec.name.clone());
+        for name in &self.columns {
+            if spec.field(name)?.ty == Type::Enum {
+                models.push(entity::enum_name(spec, name));
+            }
+        }
+        if spec.owner.is_some() || !half.private.is_empty() {
+            models.push("User".to_owned());
+        }
+        models.sort();
+        models.dedup();
+        let units = half.inputs().any(Input::is_number);
+        Some(View {
+            page,
+            fields: half.constants(),
+            units,
+            roles: false,
+            list: half,
+            asked: "Asked",
+            user: "User",
+            shared: false,
+            uses,
+            models: match models.as_slice() {
+                [model] => model.clone(),
+                models => format!("{{{}}}", models.join(", ")),
+            },
+        })
+    }
+}
+
+impl View<'_> {
+    /// It with a user's role as one of the app's ([`Half::naming_roles`]).
+    pub(crate) fn naming_roles(self) -> Self {
+        let list = self.list.naming_roles();
+        let roles = list.inputs().any(|input| input.name == members::ROLE);
+        Self {
+            roles,
+            fields: list.constants(),
+            list,
+            ..self
+        }
+    }
+
+    /// Adds the `use` lines `more` of what a template has beside the list.
+    pub(crate) fn add_uses(&mut self, more: &[&str]) {
+        self.uses.extend(more.iter().map(|line| (*line).to_owned()));
+        self.uses.sort();
+        self.uses.dedup();
+    }
 }
 
 impl Half {
+    /// Every field it names: its columns, what it is narrowed by and its sums.
+    fn inputs(&self) -> impl Iterator<Item = &Input> {
+        let filters = self.filters.iter().map(|filter| &filter.input);
+        let sums = self.sums.iter().map(|sum| &sum.input);
+        self.columns.iter().chain(filters).chain(sums)
+    }
+
+    /// The constant of each of them, once.
+    fn constants(&self) -> Vec<Constant> {
+        let mut out: Vec<Constant> = Vec::new();
+        for input in self.inputs() {
+            let one = Constant {
+                constant: input.constant.clone(),
+                said: input.said.clone(),
+            };
+            if !out.contains(&one) {
+                out.push(one);
+            }
+        }
+        out
+    }
+
+    /// It with a user's role as one of the app's, which is stored as a text:
+    /// its choices are the roles there are, and not those the users have.
+    fn naming_roles(mut self) -> Self {
+        for column in self
+            .columns
+            .iter_mut()
+            .filter(|one| one.name == members::ROLE)
+        {
+            column.name_roles();
+        }
+        for filter in &mut self.filters {
+            if filter.input.name == members::ROLE {
+                filter.input.name_roles();
+                filter.worded = false;
+            }
+        }
+        self
+    }
+
     /// The names of its columns, in its order.
     pub(crate) fn columns(&self) -> impl Iterator<Item = &str> {
         self.columns.iter().map(|column| column.name.as_str())

@@ -1,0 +1,21 @@
+name = "UrgentAnnouncements"
+path = "/urgent-announcements"
+label = "Urgent announcements"
+access = ["editor", "admin"]
+template = "list"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/urgent-announcements", item = "/announcements", empty = "There is nothing here yet." }
+
+[list]
+entity = "Announcement"
+columns = ["title", "urgent", "cost"]
+filters = ["urgent", "cost"]
+sort = ["cost"]
+totals = ["sum:cost"]
+order = "created_at:desc"
+per_page = 20

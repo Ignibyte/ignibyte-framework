@@ -1,0 +1,26 @@
+name = "add-member"
+about = "Give a person an account, and say what they may do."
+actor = "admin"
+uses = ["page:staff"]
+rules = []
+
+[[scenario]]
+id = "adds-an-editor"
+kind = "primary"
+starts = "an admin is signed in"
+steps = ["add a person as an editor"]
+outcome = "they sign in, and may do what an editor may"
+
+[[scenario]]
+id = "email-has-an-account"
+kind = "refusal"
+starts = "an admin is signed in, and a person has an account"
+steps = ["add someone with that person's email, in capitals"]
+outcome = "the form says the email has an account, and the list has it once"
+
+[[scenario]]
+id = "not-an-admin"
+kind = "refusal"
+starts = "an editor is signed in"
+steps = ["look for the staff page in the nav", "open it by its address"]
+outcome = "nothing leads to it, and it answers that it is not theirs"

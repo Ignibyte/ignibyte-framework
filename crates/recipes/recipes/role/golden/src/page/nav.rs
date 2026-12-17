@@ -70,6 +70,20 @@ const ITEMS: &[Item] = &[
         who: Who::Of(&[Role::ShiftLead]),
     },
     Item {
+        label: "Incident costs",
+        href: "/incident-costs",
+        icon: "",
+        group: "",
+        who: Who::Of(&[Role::Admin, Role::ShiftLead]),
+    },
+    Item {
+        label: "Recent incidents",
+        href: "/recent-incidents",
+        icon: "",
+        group: "",
+        who: Who::Of(&[Role::Admin]),
+    },
+    Item {
         label: "Upkeep",
         href: "/upkeep",
         icon: "",

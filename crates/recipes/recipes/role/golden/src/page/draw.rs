@@ -6,8 +6,9 @@ use laravel::prelude::*;
 use laravel::view::{IntoViewData as _, view};
 use serde::Serialize;
 
+use super::drawn::Left;
 use super::nav::{self, Group};
-use super::{Drawn, Layout, core};
+use super::{Layout, core, layouts};
 use crate::models::User;
 use crate::roles::Role;
 
@@ -79,7 +80,7 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let is_tessera = request.header("tessera-request").is_some();
 
     let mut response = next.run(request).await;
-    let Some(drawn) = response.extensions_mut().remove::<Drawn>() else {
+    let Some((name, given)) = response.extensions_mut().remove::<Left>() else {
         return Ok(response);
     };
 
@@ -90,13 +91,14 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let whose = user
         .as_ref()
         .map_or_else(|| "guest".to_owned(), |user| user.id.to_string());
-    let layout = format!("{}-{whose}", drawn.layout.name);
+    let stands_in = layouts::of(name);
+    let layout = format!("{}-{whose}", stands_in.name);
     let asked: Vec<&str> = asked
         .as_deref()
         .filter(|_| is_tessera)
         .map(|header| core::targets(header).collect())
         .unwrap_or_default();
-    let Layout { regions, follow, .. } = drawn.layout;
+    let Layout { regions, follow, .. } = stands_in;
     let first = regions.first().copied().unwrap_or_default();
     let is_partial = core::is_partial(from.as_deref() == Some(&*layout), &asked, regions);
     let only: Vec<&str> = regions
@@ -111,7 +113,7 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     };
     let mut data = Shared {
         user,
-        view: drawn.view.trim_start_matches(PAGES).replace('.', "/"),
+        view: name.trim_start_matches(PAGES).replace('.', "/"),
         nav,
         path,
         frame,
@@ -119,10 +121,10 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         only,
     }
     .into_view_data();
-    for (name, value) in drawn.data.iter() {
-        data.insert(name, value);
+    for (key, value) in given.iter() {
+        data.insert(key, value);
     }
-    let html = view(drawn.view, data).render()?.into_string();
+    let html = view(name, data).render()?.into_string();
 
     *response.body_mut() = html.into();
     response.headers_mut().remove("content-length");

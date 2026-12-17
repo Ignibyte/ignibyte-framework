@@ -33,6 +33,11 @@ const MAX_PRECISION: u32 = 255;
 /// A `string`'s longest length when its spec gives none.
 pub(crate) const STRING_MAX: u32 = 255;
 
+/// Whether a list has an entry in the nav when its spec does not say.
+const fn shown() -> bool {
+    true
+}
+
 /// One entity: a model and its table.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -54,6 +59,10 @@ pub(crate) struct Spec {
     pub(crate) icon: Option<String>,
     /// The group of the nav that entry stands in.
     pub(crate) group: Option<String>,
+    /// Whether its list has an entry in the nav: an entity that a page of its own
+    /// lists may do without.
+    #[serde(default = "shown")]
+    pub(crate) nav: bool,
     /// The command of the app's that makes a row of an entity no form makes,
     /// for the audit to open a page on.
     pub(crate) example: Option<String>,
@@ -747,6 +756,9 @@ impl Spec {
                 out.push_str(&format!("{key} = {}\n", quote(value)));
             }
         }
+        if !self.nav {
+            out.push_str("nav = false\n");
+        }
         if let Some(shared) = &self.access {
             out.push_str("\n[access]\n");
             for (key, access) in shared.all() {
@@ -813,6 +825,7 @@ impl Spec {
             list: None,
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
+            nav: true,
             example: None,
             fields,
             guards: Vec::new(),

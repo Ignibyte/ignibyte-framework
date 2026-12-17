@@ -47,6 +47,13 @@ kind = "generated"
 note = "`Provider`, which registers the module's migrations, routes and discovered services, and `Owner`, the signed-in user's id as a handler's argument. Its presence says the app has the module"
 
 [[output]]
+id = "page"
+path = "src/page/mod.rs"
+template = "page.rs"
+kind = "generated"
+note = "what the module's handlers answer with, once it has a crud; beside it are the shell's `drawn.rs`, `fields.rs` and `list.rs`"
+
+[[output]]
 id = "build"
 path = "build.rs"
 template = "build.rs"
@@ -58,7 +65,7 @@ id = "app-modules"
 path = "src/modules.rs"
 template = "modules.rs.tmpl"
 kind = "generated"
-note = "every module's provider, given the app's user, and the `modules` prop's links"
+note = "every module's provider, given the app's user"
 
 [[output]]
 id = "app-module-wire"

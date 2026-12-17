@@ -1,0 +1,26 @@
+name = "lend-books"
+about = "Know who has which book, and since when it is due."
+actor = "user"
+uses = [
+    "entity:Loan",
+    "page:loans/index",
+    "page:loans/create",
+    "page:loans/show",
+    "page:loans/edit",
+    "route:DELETE /loans/{id}",
+]
+rules = ["own-rows", "lent-books"]
+
+[[scenario]]
+id = "lend-a-book"
+kind = "primary"
+starts = "the user has a book"
+steps = ["lend it to a person with a due date"]
+outcome = "the loan's page has the book, the borrower and the date"
+
+[[scenario]]
+id = "lent-book-is-kept"
+kind = "refusal"
+starts = "a book is lent"
+steps = ["delete the book"]
+outcome = "the book is still there, and its page says why"

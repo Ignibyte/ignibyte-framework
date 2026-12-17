@@ -3,8 +3,9 @@
 //! from the spec, and the routes and the nav's links are generated from every
 //! spec in `pages/`.
 //!
-//! A spec may hold a form (`make:form`). Such a page is written by that recipe's
-//! templates, and is a page in all else.
+//! A spec may hold a list, a form, or the app's users with the form that adds
+//! one (`make:list`, `make:form`, `make:members`). Such a page is written by
+//! that recipe's templates, and is a page in all else.
 
 use std::path::Path;
 
@@ -13,6 +14,7 @@ use toml::Table;
 use toml::Value;
 
 use crate::catalog;
+use crate::catalog::Recipe;
 use crate::compose;
 use crate::compose::Block;
 use crate::compose::Composed;
@@ -33,6 +35,8 @@ use crate::frame::Framed;
 use crate::frame::Link;
 use crate::icons;
 use crate::library;
+use crate::list::List;
+use crate::members;
 use crate::outputs;
 use crate::part;
 use crate::record::{self, Record};
@@ -83,8 +87,12 @@ struct Spec {
     /// The components of each region.
     #[serde(default)]
     regions: Regions,
+    /// The list it shows, when `make:list` made it.
+    list: Option<List>,
     /// The form it shows, when `make:form` made it.
     form: Option<Form>,
+    /// The list of the app's users, when `make:members` made it.
+    members: Option<List>,
 }
 
 /// What `make:page` was given.
@@ -102,8 +110,14 @@ pub(crate) struct Arguments<'given> {
     pub(crate) group: Option<&'given str>,
     /// `--access`.
     pub(crate) access: Option<&'given str>,
+    /// The list of `make:list`.
+    pub(crate) list: Option<List>,
+    /// The path a row's page is under; none when the list's entity has no crud.
+    pub(crate) item: Option<String>,
     /// The form of `make:form`.
     pub(crate) form: Option<Form>,
+    /// The users of `make:members`.
+    pub(crate) members: Option<List>,
 }
 
 /// What the templates are given for one page.
@@ -124,7 +138,7 @@ pub(crate) struct Page {
     /// The roles it is for, as a Rust slice; none when any signed-in user may
     /// open it.
     named: Option<String>,
-    /// Whether it has a form, which is posted to its path.
+    /// Whether it has a form of its own, which is posted to its path.
     form: bool,
 }
 
@@ -141,11 +155,12 @@ struct Routes<'pages> {
     only: bool,
 }
 
-/// What the template of the module of the forms is given.
+/// What the template of the module of the lists, the forms or the members is
+/// given.
 #[derive(Debug, Serialize)]
 struct Halves<'pages> {
     /// The file of each one's generated half.
-    files: &'pages [&'pages str],
+    files: &'pages [String],
 }
 
 impl Spec {
@@ -160,40 +175,35 @@ impl Spec {
         let path = arguments
             .path
             .map_or_else(|| format!("/{}", words.replace('_', "-")), str::to_owned);
-        let begun = if arguments.form.is_some() {
-            Block::new(
-                "FormView",
-                vec![
-                    ("form", compose::from("form")),
-                    ("action", text(&path)),
-                    ("submit", text("Send")),
-                    ("cancel", text("/")),
-                ],
-            )
-        } else {
-            Block::new("Card", Vec::new()).holding(vec![
-                Block::new("Text", vec![("tone", text("muted"))]).saying("Nothing is here yet."),
-            ])
-        };
+        let lists = arguments.list.is_some() || arguments.members.is_some();
         let spec = Self {
             name: arguments.name.to_owned(),
-            path,
             label: arguments
                 .label
                 .map_or_else(|| rules::sentence(&words), str::to_owned),
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
             access: arguments.access.map_or(Access::User, Access::parse),
-            template: Some(if arguments.form.is_some() {
+            template: Some(if lists {
+                Template::List
+            } else if arguments.form.is_some() {
                 Template::Form
             } else {
                 Template::Plain
             }),
             layout: None,
             title: None,
-            frame: Table::new(),
-            regions: Regions::from([("main".to_owned(), vec![begun])]),
+            // A table takes the room there is.
+            frame: if lists {
+                Table::from_iter([("width".to_owned(), text("wide"))])
+            } else {
+                Table::new()
+            },
+            regions: Regions::from([("main".to_owned(), begun(arguments, &path))]),
+            path,
+            list: arguments.list.clone(),
             form: arguments.form.clone(),
+            members: arguments.members.clone(),
         };
         let problems = spec.problems();
         if problems.is_empty() {
@@ -205,7 +215,12 @@ impl Spec {
 
     /// The recipe that writes the page.
     const fn recipe(&self) -> &'static str {
-        if self.form.is_some() { "form" } else { "page" }
+        match (&self.list, &self.form, &self.members) {
+            (Some(_), _, _) => "list",
+            (None, Some(_), _) => "form",
+            (None, None, Some(_)) => "members",
+            (None, None, None) => "page",
+        }
     }
 
     /// The handler's module and the spec's file stem: the name in snake
@@ -273,7 +288,9 @@ impl Spec {
             }
         }
         out.push_str(&compose::written(&self.regions));
+        out.extend(self.list.as_ref().map(|list| list.text("list")));
         out.extend(self.form.as_ref().map(Form::text));
+        out.extend(self.members.as_ref().map(|list| list.text("members")));
         out
     }
 }
@@ -334,10 +351,56 @@ impl Record for Spec {
                     .to_owned(),
             );
         }
+        let tables = [
+            self.list.is_some(),
+            self.form.is_some(),
+            self.members.is_some(),
+        ];
+        if tables.iter().filter(|has| **has).count() > 1 {
+            out.push(
+                "it has more than one of `[list]`, `[form]` and `[members]`; a page has one"
+                    .to_owned(),
+            );
+        }
         if let Some(form) = &self.form {
             out.extend(form.problems(&self.name));
         }
         out
+    }
+}
+
+/// What the page at `path` begins with, in its region `main`.
+fn begun(arguments: &Arguments<'_>, path: &str) -> Vec<Block> {
+    let text = |text: &str| Value::String(text.to_owned());
+    let list = || {
+        let mut props = vec![("list", compose::from("list")), ("path", text(path))];
+        props.extend(arguments.item.as_deref().map(|item| ("item", text(item))));
+        props.push(("empty", text("There is nothing here yet.")));
+        Block::new("ListView", props)
+    };
+    let form = |submit: &str, cancel: Option<&str>| {
+        let mut props = vec![
+            ("form", compose::from("form")),
+            ("action", text(path)),
+            ("submit", text(submit)),
+        ];
+        props.extend(cancel.map(|to| ("cancel", text(to))));
+        Block::new("FormView", props)
+    };
+    if arguments.list.is_some() {
+        vec![list()]
+    } else if arguments.form.is_some() {
+        vec![form("Send", Some("/"))]
+    } else if arguments.members.is_some() {
+        vec![
+            list(),
+            Block::new("Heading", vec![("text", text("Add someone"))]),
+            form("Add", None),
+        ]
+    } else {
+        vec![Block::new("Card", Vec::new()).holding(vec![
+            Block::new("Text", vec![("tone", text("muted"))]).saying("Nothing is here yet."),
+        ])]
     }
 }
 
@@ -348,8 +411,8 @@ fn line(key: &str, value: Option<&Value>) -> String {
         .unwrap_or_default()
 }
 
-/// `ignibyte make:page` and `make:form`: the page `arguments` describe. `all`
-/// are the app's entities.
+/// `ignibyte make:page`, `make:list`, `make:form` and `make:members`: the page
+/// `arguments` describe. `all` are the app's entities.
 ///
 /// # Errors
 ///
@@ -373,18 +436,13 @@ pub(crate) fn make(
     let mut pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
     // The new page is last, so a path two pages want is refused as its.
     pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
-    let refused = refused(
-        &pages,
-        &tables(root)?,
-        &role::names(root)?,
-        &part::checks(root)?,
-    );
+    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
     pages.sort_by(|(left, _), (right, _)| left.cmp(right));
     let cruds = crud::current(root, all)?;
-    let plan = plan(root, &pages, &cruds, &library::shelf(root)?)?;
+    let plan = plan(root, &pages, all, &cruds, &library::shelf(root)?)?;
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
@@ -405,23 +463,15 @@ fn absent(root: &Path, spec: &Spec) -> Result<(), Error> {
     Ok(())
 }
 
-/// The tables of the app's entities, whose cruds have the paths under them.
-fn tables(root: &Path) -> Result<Vec<String>, Error> {
-    Ok(entity::specs(root)?
-        .into_iter()
-        .map(|(_, spec)| spec.table)
-        .collect())
-}
-
-/// Refuses when a page of the app's has a path the crud of one of `tables`
-/// would want.
+/// Refuses when a page of the app's can no longer be beside the entities `all`,
+/// as one whose path the crud of a new one would want.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming each such page.
-pub(crate) fn clear(root: &Path, tables: &[String]) -> Result<(), Error> {
+pub(crate) fn clear(root: &Path, all: &[Listed<'_>]) -> Result<(), Error> {
     let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
-    let refused = refused(&pages, tables, &role::names(root)?, &part::checks(root)?);
+    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
     if refused.is_empty() {
         Ok(())
     } else {
@@ -430,26 +480,26 @@ pub(crate) fn clear(root: &Path, tables: &[String]) -> Result<(), Error> {
 }
 
 /// What `regenerate` writes for the pages: the whole plan of every spec in
-/// `pages/`, with the shell's nav and layouts, which are of the app's `cruds` too.
+/// `pages/`, with the shell's nav and layouts, which are of the app's `cruds` too. `all`
+/// are its entities.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming each spec that is refused.
-pub(crate) fn beside(root: &Path, cruds: &Cruds) -> Result<Vec<Planned>, Error> {
+pub(crate) fn beside(
+    root: &Path,
+    all: &[Listed<'_>],
+    cruds: &Cruds,
+) -> Result<Vec<Planned>, Error> {
     if !shell::present(root)? {
         return Ok(Vec::new());
     }
     let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
-    let refused = refused(
-        &pages,
-        &tables(root)?,
-        &role::names(root)?,
-        &part::checks(root)?,
-    );
+    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
-    plan(root, &pages, cruds, &library::shelf(root)?)
+    plan(root, &pages, all, cruds, &library::shelf(root)?)
 }
 
 /// The routes of the app's own pages: each is shown at its path, and one with a
@@ -470,20 +520,20 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             uri: spec.path.clone(),
         };
         out.push(route("GET", "show"));
-        if spec.form.is_some() {
+        if spec.form.is_some() || spec.members.is_some() {
             out.push(route("POST", "submit"));
         }
     }
     Ok(out)
 }
 
-/// Why a page of `pages` cannot be, in an app whose entities have the `tables`
-/// and which has the `roles` and the `checks`, one line each: the shell has its
-/// path, the path is under an entity's table, an earlier page has it, it is for no
-/// role of the app's, or its form names a check there is none of.
+/// Why a page of `pages` cannot be, in an app with the entities `all`, the
+/// `roles` and the `checks`, one line each: the shell has its path, the path is
+/// under an entity's table, an earlier page has it, it is for no role of the
+/// app's, its form names a check there is none of, or its list is refused.
 fn refused(
     pages: &[(String, Spec)],
-    tables: &[String],
+    all: &[Listed<'_>],
     roles: &[String],
     checks: &[String],
 ) -> Vec<String> {
@@ -495,7 +545,7 @@ fn refused(
         let first = path.split('/').nth(1).unwrap_or_default();
         if SHELL.contains(&path.as_str()) {
             out.push(format!("{at}: the path `{path}` is the shell's"));
-        } else if tables.iter().any(|table| table == first) {
+        } else if all.iter().any(|(_, entity)| entity.table == first) {
             out.push(format!(
                 "{at}: the path `{path}` is under `/{first}`, an entity's table and its \
                  crud's paths"
@@ -512,12 +562,21 @@ fn refused(
             let unknown = form.unchecked(checks);
             out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
         }
+        let mut lists = Vec::new();
+        if let Some(list) = &spec.list {
+            lists.extend(list.problems(&spec.access, all));
+            lists.extend(list.strangers(all, roles));
+        }
+        if let Some(list) = &spec.members {
+            lists.extend(members::problems(list, &spec.access));
+        }
+        out.extend(lists.into_iter().map(|line| format!("{at}: {line}")));
     }
     out
 }
 
 /// Everything the recipe writes for `pages`, and the shell's nav and layouts
-/// with them.
+/// with them. `all` are the app's entities.
 ///
 /// # Errors
 ///
@@ -525,6 +584,7 @@ fn refused(
 fn plan(
     root: &Path,
     pages: &[(String, Spec)],
+    all: &[Listed<'_>],
     cruds: &Cruds,
     library: &Library,
 ) -> Result<Vec<Planned>, Error> {
@@ -542,7 +602,7 @@ fn plan(
             spec: at.clone(),
             signed: spec.access != Access::Anyone,
             named: spec.access.rust(),
-            form: spec.form.is_some(),
+            form: spec.form.is_some() || spec.members.is_some(),
         };
         out.push(Planned {
             path: at.clone(),
@@ -552,16 +612,7 @@ fn plan(
             region: None,
             anchor: None,
         });
-        let names = [("file", page.file.as_str())];
-        let handler = recipe.output("handler")?;
-        if let Some(form) = &spec.form {
-            let view = form.view(&page);
-            for output in [handler, recipe.output("half")?] {
-                out.push(outputs::rendered(&recipe, output, &names, &view)?);
-            }
-        } else {
-            out.push(outputs::rendered(&recipe, handler, &names, &page)?);
-        }
+        out.extend(halves(&recipe, spec, &page, all)?);
         let made = spec.composed(root, at, library)?;
         out.push(made.planned);
         framed.extend(made.layout.map(|layout| Framed {
@@ -588,20 +639,66 @@ fn plan(
     if !shown.is_empty() || engine::read(&root.join(routes))?.is_some() {
         out.extend(listing(&shown)?);
     }
-    let forms: Vec<&str> = shown
+    out.extend(modules(root, pages)?);
+    Ok(out)
+}
+
+/// The handler of `page`, whose spec is `spec`, and its generated half, when it
+/// has one.
+fn halves(
+    recipe: &Recipe,
+    spec: &Spec,
+    page: &Page,
+    all: &[Listed<'_>],
+) -> Result<Vec<Planned>, Error> {
+    let list = spec.list.as_ref();
+    if let Some(view) = list.and_then(|list| list.view(page, &spec.access, all)) {
+        written(recipe, &["handler", "half"], page, &view)
+    } else if let Some(form) = &spec.form {
+        written(recipe, &["handler", "half"], page, &form.view(page))
+    } else if let Some(view) = spec
+        .members
+        .as_ref()
+        .and_then(|list| members::view(list, page))
+    {
+        written(recipe, &["handler", "half"], page, &view)
+    } else {
+        written(recipe, &["handler"], page, page)
+    }
+}
+
+/// The `outputs` of `recipe` for `page`, whose templates are given `view`.
+fn written(
+    recipe: &Recipe,
+    outputs: &[&str],
+    page: &Page,
+    view: &impl Serialize,
+) -> Result<Vec<Planned>, Error> {
+    let names = [("file", page.file.as_str())];
+    outputs
         .iter()
-        .filter(|page| page.form)
-        .map(|page| page.file.as_str())
-        .collect();
-    let recipe = catalog::recipe("form")?;
-    let module = recipe.output("module")?;
-    if !forms.is_empty() || engine::read(&root.join(&module.path))?.is_some() {
-        out.push(outputs::rendered(
-            &recipe,
-            module,
-            &[],
-            &Halves { files: &forms },
-        )?);
+        .map(|id| outputs::rendered(recipe, recipe.output(id)?, &names, view))
+        .collect()
+}
+
+/// What declares the generated halves of `pages`: a module for the lists, the
+/// forms and the members, each where there is one or was.
+fn modules(root: &Path, pages: &[(String, Spec)]) -> Result<Vec<Planned>, Error> {
+    let mut out = Vec::new();
+    for id in ["list", "form", "members"] {
+        let recipe = catalog::recipe(id)?;
+        let module = recipe.output("module")?;
+        let files: Vec<String> = pages
+            .iter()
+            .filter(|(_, spec)| spec.recipe() == id)
+            .map(|(_, spec)| spec.file())
+            .collect();
+        // With the last one gone, the module is rewritten empty.
+        if files.is_empty() && engine::read(&root.join(&module.path))?.is_none() {
+            continue;
+        }
+        let halves = Halves { files: &files };
+        out.push(outputs::rendered(&recipe, module, &[], &halves)?);
         out.push(outputs::planned(&recipe, recipe.output("module-wire")?)?);
     }
     Ok(out)

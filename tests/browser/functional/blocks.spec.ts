@@ -27,9 +27,9 @@ test('a block is on the pages its spec names, for a role it is for', async ({ pa
   await expect(page.locator('[data-region="aside"]')).toBeVisible();
   await expect(block(page).getByRole('link')).toHaveText(['Order salt']);
   // A page that matches no pattern has neither the block nor its data.
-  await page.goto('/guide');
+  await page.goto('/open-tasks');
   await expect(block(page)).toHaveCount(0);
-  const answer = await page.request.get('/guide');
+  const answer = await page.request.get('/open-tasks');
   expect(await answer.text()).not.toContain('Your tasks');
 });
 

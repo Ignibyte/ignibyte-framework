@@ -29,6 +29,9 @@ impl<U: Authenticatable<Id = u64>> ServiceProvider for Provider<U> {
     fn register(&self, app: &mut Registrar) {
         app.discover(env!("CARGO_CRATE_NAME"));
         app.migrations().add(migrations());
+        app.routing().web(|route| {
+            route.middleware(Identify::<U>::default()).group(crate::crud::routes);
+        });
     }
 }
 

@@ -1,0 +1,156 @@
+# The `list` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "list"
+goal = "build"
+marks = ["handler", "input"]
+beside = ["handler", "input"]
+capability = "A list of an entity's rows on a page of its own, beside the entity's crud or with none: its columns, search, filters, headers that sort, totals, order and page size are in the page's spec, its query is generated, and its handler and its page's spec are the app's"
+command = "ignibyte make:list <Name>"
+about = "Make a page that lists an entity's rows: its spec and its handler, and from the spec its template and its query: what to search, filter, sort and sum"
+golden = "crates/recipes/recipes/list/golden"
+pin = "crates/recipes/tests/pins/list.rs::the_list_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The page, in Pascal case: in kebab case its template, and in snake case its handler module"
+value_name = "Name"
+
+[[argument]]
+id = "entity"
+form = "option"
+help = "The entity whose rows it lists, one of the app's own; with an `owner`, the user's rows alone"
+value_name = "Entity"
+
+[[argument]]
+id = "column"
+form = "many"
+help = "A field that is a column, given once for each in order; the ones the entity's crud lists if left out"
+value_name = "FIELD"
+
+[[argument]]
+id = "filter"
+form = "many"
+help = "A field a visitor may narrow the list by, given once for each: an `enum`, a `bool`, a `string` (by the values the rows have), a `reference`, or a range of a number or a `date`"
+value_name = "FIELD"
+
+[[argument]]
+id = "search"
+form = "many"
+help = "A `string` or `text` field a search reads, given once for each; all of them if left out"
+value_name = "FIELD"
+
+[[argument]]
+id = "sort"
+form = "many"
+help = "A column whose header a visitor may sort the list by, given once for each"
+value_name = "FIELD"
+
+[[argument]]
+id = "total"
+form = "many"
+help = "What is said of every row that matches: `count`, or `sum:<field>` of a number, given once for each"
+value_name = "TOTAL"
+
+[[argument]]
+id = "order"
+form = "option"
+help = "The field the rows are ordered by, and `:desc` for the largest first; `created_at:desc` if left out"
+value_name = "FIELD"
+
+[[argument]]
+id = "per-page"
+form = "option"
+help = "The rows on one page, 1 to 100; 20 if left out"
+value_name = "N"
+
+[[argument]]
+id = "path"
+form = "option"
+help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+value_name = "PATH"
+
+[[argument]]
+id = "label"
+form = "option"
+help = "The page's title and its nav link's text; the name in words if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "icon"
+form = "option"
+help = "The icon of its entry in the nav, by its name in lucide's set: `circle-user`"
+value_name = "ICON"
+
+[[argument]]
+id = "group"
+form = "option"
+help = "The group of the nav that entry stands in; none if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "access"
+form = "option"
+help = "Who may open the page: `user`, a signed-in user, `anyone`, or roles with a `,` between; `user` if left out"
+value_name = "WHO"
+
+[[output]]
+id = "spec"
+path = "pages/{{ file }}.page.toml"
+kind = "seam"
+note = "the page's spec with its `[list]`: `entity`, `columns`, `search`, `filters`, `sort`, `totals`, `order` and `per_page`; and `[frame]`, whose `about` is the line under its title, with the layout's other props"
+
+[[output]]
+id = "handler"
+path = "src/http/handlers/{{ file }}.rs"
+template = "handler.rs.tmpl"
+kind = "seam"
+note = "the page's handler, `show`, which reads the query string and answers with the page and its list"
+
+[[output]]
+id = "page"
+path = "resources/views/pages/{{ kebab }}.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "half"
+path = "src/lists/{{ file }}.rs"
+template = "list.rs.tmpl"
+kind = "generated"
+note = "the list's generated half: `Asked`, what the query string may hold, its columns and filters, and the query"
+
+[[output]]
+id = "module"
+path = "src/lists/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the lists' modules"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod lists;"
+before = "pub mod models;"
+note = "the app declares the generated module"
+
+[[seam]]
+place = "pages/<file>.page.toml"
+edit = "the `[list]` table: a column, a filter, a total, the order; `ignibyte regenerate` then rewrites the query and what the page shows, and no handler"
+
+[[seam]]
+place = "src/http/handlers/<file>.rs"
+edit = "what the page is given beside its rows"
+
+[[seam]]
+place = "pages/<file>.page.toml, its regions"
+edit = "the page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
+
+[[detector]]
+path = "crates/recipes/tests/pins/list.rs"
+rule = "a generated list that differs from its spec is named by `ignibyte regenerate --check`"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `src/lists/` that no recipe wrote is `unwritten`"

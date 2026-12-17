@@ -349,6 +349,13 @@ kind = "generated"
 note = "`page`, what a handler answers with, and `Page`, the trait of what a template is given"
 
 [[output]]
+id = "page-drawn"
+path = "src/page/drawn.rs"
+template = "page_drawn.rs"
+kind = "generated"
+note = "what a handler answers with, and what of it the app draws, a module's as its own"
+
+[[output]]
 id = "page-core"
 path = "src/page/core.rs"
 template = "page_core.rs"
@@ -517,11 +524,11 @@ kind = "generated"
 note = "what a write gets when its session is gone: it stands alone, for it is drawn where no session is"
 
 [[output]]
-id = "moments"
-path = "public/ignibyte/moments.js"
-template = "moments.js"
+id = "elements"
+path = "public/ignibyte/elements.js"
+template = "elements.js"
 kind = "generated"
-note = "the elements `local-time` and `local-input`: a moment in the browser's own time zone"
+note = "the elements `local-time` and `local-input`, a moment in the browser's own time zone, and `live-form`, a form that asks as it is filled in"
 
 [[output]]
 id = "tessera"

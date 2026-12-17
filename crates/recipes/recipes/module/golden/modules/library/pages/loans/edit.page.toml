@@ -1,0 +1,14 @@
+# The `Loan` crud's edit form. It composes `resources/views/pages/loans/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit loan"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/loans/{form.id}/edit"
+method = "put"
+submit = "Save loan"
+cancel = "/loans/{form.id}"

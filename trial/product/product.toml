@@ -15,13 +15,5 @@ use = "entity:Sample"
 reason = "one field of every type, for the recipes' golden; nothing shows it"
 
 [[untold]]
-use = "entity:Book"
-reason = "its pages are made anew, as templates, in TICKET-067"
-
-[[untold]]
-use = "entity:Loan"
-reason = "its pages are made anew, as templates, in TICKET-067"
-
-[[untold]]
 use = "page:error"
 reason = "what a visitor sees when a page is missing or fails"

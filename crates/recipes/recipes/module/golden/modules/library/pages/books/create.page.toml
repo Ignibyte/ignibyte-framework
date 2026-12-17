@@ -1,0 +1,13 @@
+# The `Book` crud's create form. It composes `resources/views/pages/books/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New book"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/books"
+submit = "Create book"
+cancel = "/books"

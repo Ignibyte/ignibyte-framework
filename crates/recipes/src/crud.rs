@@ -217,9 +217,9 @@ pub(crate) struct Input {
     /// The column, which is the form's key and the row's.
     pub(crate) name: String,
     /// The name of its constant: `DUE_ON`.
-    constant: String,
+    pub(crate) constant: String,
     /// What its constant is: a page's `Field`, as Rust.
-    said: String,
+    pub(crate) said: String,
     /// The spec's type.
     pub(crate) ty: &'static str,
     /// Whether every row has a value.
@@ -240,6 +240,16 @@ impl Input {
         [Type::Int, Type::Bigint, Type::Decimal]
             .iter()
             .any(|ty| ty.name() == self.ty)
+    }
+
+    /// Makes it one of the app's roles, as `src/roles/` lists them, in place of
+    /// the text it is stored as.
+    pub(crate) fn name_roles(&mut self) {
+        self.ty = Type::Enum.name();
+        self.said = format!(
+            "Field::new({}, \"Role\", Kind::Choice(Role::CHOICES))",
+            entity::quote(&self.name)
+        );
     }
 }
 
@@ -284,13 +294,6 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
             "the app has no entity `{name}`; `ignibyte make:entity {name} …` makes one"
         )));
     };
-    // TICKET-067 gives a module's entity its crud.
-    if let Some(module) = module::of(path) {
-        return Err(Error::Refused(format!(
-            "`{name}` is the module `{module}`'s, and a module's crud wrote React, which is taken \
-             out; TICKET-067 brings it back, on Laravel's templates"
-        )));
-    }
     let mark = mark(&recipe, path, spec)?;
     if engine::read(&root.join(&mark))?.is_some() {
         return Err(Error::Refused(format!(
@@ -307,9 +310,14 @@ pub(crate) fn make(root: &Path, name: &str, mode: Mode) -> Result<Vec<String>, E
     let alone = plan(root, &recipe, &[(path.as_str(), spec)], &listed)?;
     record::absent(root, &format!("make:crud {name}"), &alone.plan)?;
     let cruds = plan(root, &recipe, &with, &listed)?;
-    let pages = page::beside(root, &cruds)?;
+    let pages = page::beside(root, &listed, &cruds)?;
     let mut plan = cruds.plan;
     plan.extend(pages);
+    if module::of(path).is_some() {
+        let paths: Vec<&str> = listed.iter().map(|(path, _)| *path).collect();
+        let cruds: Vec<&str> = with.iter().map(|(path, _)| *path).collect();
+        plan.extend(module::current(root, &paths, &cruds)?);
+    }
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
@@ -591,7 +599,11 @@ fn plan(
         return Err(Error::Specs(refused));
     }
     let mut out = Cruds {
-        links: with.iter().map(|(path, spec)| link(path, spec)).collect(),
+        links: with
+            .iter()
+            .filter(|(_, spec)| spec.nav)
+            .map(|(path, spec)| link(path, spec))
+            .collect(),
         ..Cruds::default()
     };
     for side in with.chunk_by(|(left, _), (right, _)| module::of(left) == module::of(right)) {

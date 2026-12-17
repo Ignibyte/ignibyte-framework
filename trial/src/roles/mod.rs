@@ -27,6 +27,9 @@ impl Role {
     /// Every role, by its name.
     pub const ALL: &[Self] = &[Self::Admin, Self::Editor];
 
+    /// Every role's name, with the one a person reads: what a form offers.
+    pub const CHOICES: &[(&str, &str)] = &[("admin", "Admin"), ("editor", "Editor")];
+
     /// The name its spec has and the user's row holds.
     #[must_use]
     pub const fn name(self) -> &'static str {

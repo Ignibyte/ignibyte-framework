@@ -2,6 +2,21 @@
 
 /** Every scenario of `product/capabilities/`, by its capability and its id. */
 export const scenarios = {
+    'add-member/adds-an-editor': {
+        starts: 'an admin is signed in',
+        steps: ['add a person as an editor'],
+        outcome: 'they sign in, and may do what an editor may',
+    },
+    'add-member/email-has-an-account': {
+        starts: 'an admin is signed in, and a person has an account',
+        steps: ["add someone with that person's email, in capitals"],
+        outcome: 'the form says the email has an account, and the list has it once',
+    },
+    'add-member/not-an-admin': {
+        starts: 'an editor is signed in',
+        steps: ['look for the staff page in the nav', 'open it by its address'],
+        outcome: 'nothing leads to it, and it answers that it is not theirs',
+    },
     'add-user/from-the-console': {
         starts: 'no account has the email',
         steps: ['run user:create with the email and a password'],
@@ -27,6 +42,16 @@ export const scenarios = {
         steps: ["send a summary from the nav's link"],
         outcome: 'the form is taken and the home page opens',
     },
+    'keep-books/add-a-book': {
+        starts: '/books',
+        steps: ['add a book', 'open it from the list'],
+        outcome: 'its page has the title and the author',
+    },
+    'keep-books/title-taken': {
+        starts: 'the user has a book of that title',
+        steps: ['add another of the same title'],
+        outcome: 'the form says the title is taken',
+    },
     'keep-notes/write-a-note': {
         starts: '/notes',
         steps: ['write a note', 'search the list for it', 'change its title', 'delete it'],
@@ -41,6 +66,16 @@ export const scenarios = {
         starts: 'the edit form of a note is open in two tabs',
         steps: ['save a change in the first tab', 'save another in the second'],
         outcome: 'the second is refused, and the note has the first change',
+    },
+    'lend-books/lend-a-book': {
+        starts: 'the user has a book',
+        steps: ['lend it to a person with a due date'],
+        outcome: "the loan's page has the book, the borrower and the date",
+    },
+    'lend-books/lent-book-is-kept': {
+        starts: 'a book is lent',
+        steps: ['delete the book'],
+        outcome: 'the book is still there, and its page says why',
     },
     'log-parcel/in-order': {
         starts: 'a user is signed in',
@@ -90,7 +125,7 @@ export const scenarios = {
     'post-announcement/an-urgent-one': {
         starts: 'an editor is signed in',
         steps: ['post an announcement as urgent', 'mend its title'],
-        outcome: 'it is among the announcements, urgent, with the new title',
+        outcome: 'it is among the urgent announcements, with the new title',
     },
     'post-announcement/a-reader-posts': {
         starts: 'a user with no role has an announcement open',
@@ -111,6 +146,11 @@ export const scenarios = {
         starts: 'an editor has posted an announcement',
         steps: ['open it as an admin and delete it'],
         outcome: 'the list no longer has it',
+    },
+    'see-open-tasks/narrow-to-what-is-left': {
+        starts: 'the user has one task to do and one done',
+        steps: ['open the list of tasks', 'choose the status to do'],
+        outcome: 'it has the task to do alone',
     },
     'see-what-is-left/beside-the-reports': {
         starts: 'the editor has one task to do and one done',

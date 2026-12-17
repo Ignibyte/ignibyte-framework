@@ -1,0 +1,14 @@
+# The `Task` crud's edit form. It composes `resources/views/pages/tasks/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit task"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/tasks/{form.id}/edit"
+method = "put"
+submit = "Save task"
+cancel = "/tasks/{form.id}"

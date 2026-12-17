@@ -1,0 +1,31 @@
+name = "Task"
+table = "tasks"
+about = "A task a user tracks."
+owner = "owner"
+
+[fields]
+title = { type = "string", max = 120 }
+details = { type = "text", optional = true }
+priority = { type = "int", default = 0 }
+estimate = { type = "bigint", optional = true }
+budget = { type = "decimal", precision = 8, scale = 2, optional = true }
+done = { type = "bool", default = false }
+due = { type = "date", optional = true }
+status = { type = "enum", values = ["todo", "doing", "done"], default = "todo" }
+owner = { type = "reference", to = "User", on_delete = "restrict" }
+
+[[index]]
+fields = ["owner", "created_at"]
+unique = false
+
+[[guard]]
+on = ["delete"]
+field = "status"
+is = ["done"]
+says = "A task that is done is kept, for the record."
+
+[[guard]]
+on = ["edit"]
+field = "status"
+is = ["done"]
+says = "A task that is done is not changed."

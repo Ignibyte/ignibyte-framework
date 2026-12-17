@@ -17,15 +17,15 @@ test('a guest who asks for a page for users is sent to sign in, and then to the 
 });
 
 for (const { role, links, upkeep } of [
-  { role: undefined, links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Reports'], upkeep: 403 },
-  { role: 'editor', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Handover', 'Reports'], upkeep: 403 },
-  { role: 'admin', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Upkeep', 'Reports'], upkeep: 200 },
+  { role: undefined, links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Books', 'Loans', 'Open tasks', 'Reports'], upkeep: 403 },
+  { role: 'editor', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Handover', 'Urgent announcements', 'Books', 'Loans', 'Open tasks', 'Reports'], upkeep: 403 },
+  { role: 'admin', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Upkeep', 'Urgent announcements', 'Books', 'Loans', 'Open tasks', 'Reports', 'Staff'], upkeep: 200 },
 ]) {
   test(`the nav of ${role ?? 'a user with no role'} leads where they may go and nowhere else`, async ({ page }) => {
     await signIn(page, createUser('Ada', role));
     const nav = page.locator('[data-region="nav"]');
     await expect(nav.getByRole('link').filter({ hasNotText: 'Ignibyte Trial' })).toHaveText(links);
-    await expect(nav.getByRole('list', { name: 'Insight' }).getByRole('link')).toHaveText(['Reports']);
+    await expect(nav.getByRole('list', { name: 'Insight' }).getByRole('link')).toHaveText(['Open tasks', 'Reports']);
     await gotoExpecting(page, '/upkeep', upkeep);
     await checkRegions(page);
   });

@@ -7,6 +7,7 @@ uses = [
     "page:announcements/create",
     "page:announcements/show",
     "page:announcements/edit",
+    "page:urgent-announcements",
 ]
 rules = ["writers-are-named"]
 
@@ -15,7 +16,7 @@ id = "an-urgent-one"
 kind = "primary"
 starts = "an editor is signed in"
 steps = ["post an announcement as urgent", "mend its title"]
-outcome = "it is among the announcements, urgent, with the new title"
+outcome = "it is among the urgent announcements, with the new title"
 
 [[scenario]]
 id = "a-reader-posts"

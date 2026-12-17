@@ -1,5 +1,5 @@
 //! The `role` recipe and what names a role: the golden of an app with roles,
-//! a crud of shared rows, and a page and a form for some roles; what each
+//! a crud of shared rows, and a page and a list for some roles; what each
 //! refuses; and what the trace says of a role nobody is told to have.
 
 use std::path::Path;
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use crate::support;
 
 /// The golden: the seed with the shell, two roles, an entity whose rows are
-/// the business's, its crud, and a page and a form for some roles.
+/// the business's, its crud, and a list and a page for some roles.
 fn golden() -> PathBuf {
     support::folder("recipes/role/golden")
 }
@@ -73,6 +73,46 @@ const INCIDENT: &[&str] = &[
     "2026_12_16_100200",
 ];
 
+/// A list for the roles that may read its entity.
+const LIST: &[&str] = &[
+    "make:list",
+    "RecentIncidents",
+    "--entity",
+    "Incident",
+    "--access",
+    "admin",
+];
+
+/// One for both roles, of fields that one of them alone may see.
+const COSTS: &[&str] = &[
+    "make:list",
+    "IncidentCosts",
+    "--entity",
+    "Incident",
+    "--access",
+    "admin,shift-lead",
+    "--column",
+    "title",
+    "--column",
+    "cost",
+    "--column",
+    "cause",
+    "--filter",
+    "cost",
+    "--filter",
+    "cause",
+    "--filter",
+    "insurer",
+    "--sort",
+    "title",
+    "--sort",
+    "cost",
+    "--total",
+    "count",
+    "--total",
+    "sum:cost",
+];
+
 /// A page for one role.
 const PAGE: &[&str] = &["make:page", "Upkeep", "--access", "admin"];
 
@@ -106,6 +146,8 @@ fn the_role_recipe_matches_its_golden() -> Result<(), String> {
         &[
             &["make:crud", "Notice"],
             &["make:crud", "Incident"],
+            LIST,
+            COSTS,
             PAGE,
             FORM,
             &["regenerate", "--check"],
@@ -174,6 +216,29 @@ fn an_access_that_is_not_one_is_refused() -> Result<(), String> {
 }
 
 #[test]
+fn a_list_is_open_to_no_one_its_entity_is_not() -> Result<(), String> {
+    let app = support::scratch("role-list", &golden())?;
+    let list = |who| {
+        [
+            "make:list",
+            "Others",
+            "--entity",
+            "Incident",
+            "--access",
+            who,
+        ]
+    };
+    for who in ["user", "anyone"] {
+        support::refused(
+            &app,
+            &list(who),
+            &["the page would show its rows to others"],
+        )?;
+    }
+    support::done(&app, &list("shift-lead")).map(|_| ())
+}
+
+#[test]
 fn a_reference_shows_no_row_its_reader_may_not_read() -> Result<(), String> {
     let app = support::scratch("role-reference", &golden())?;
     support::edit(
@@ -193,6 +258,30 @@ fn a_reference_shows_no_row_its_reader_may_not_read() -> Result<(), String> {
         &app,
         &["regenerate"],
         &["its field `notice` shows a row of `Notice` by name"],
+    )
+}
+
+#[test]
+fn a_module_has_no_rows_by_role() -> Result<(), String> {
+    let app = support::scratch("role-module", &support::folder("recipes/module/golden"))?;
+    support::done(&app, ROLES[0])?;
+    support::done(
+        &app,
+        &[
+            "make:entity",
+            "Shelf",
+            "--module",
+            "library",
+            "--field",
+            "name:string:40",
+            "--read",
+            "admin",
+        ],
+    )?;
+    support::refused(
+        &app,
+        &["make:crud", "Shelf"],
+        &["the module `library` knows a user by id and not by role"],
     )
 }
 
@@ -235,6 +324,7 @@ fn a_role_goes_once_no_spec_names_it() -> Result<(), String> {
     for path in [
         "entities/incident.entity.toml",
         "entities/notice.entity.toml",
+        "pages/incident_costs.page.toml",
     ] {
         support::edit(&app, path, ", \"shift-lead\"]", "]")?;
     }

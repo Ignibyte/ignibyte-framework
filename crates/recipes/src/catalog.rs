@@ -245,6 +245,27 @@ impl Recipe {
     }
 }
 
+/// The templates of the recipe `list` that others include: a list is written
+/// in the same words wherever it is.
+const PARTS: [&str; 2] = ["half.rs.tmpl", "index.rs.tmpl"];
+
+/// Each part of a template that any recipe's may include, with its text.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when the recipe `list` is missing or lacks one.
+pub(crate) fn parts() -> Result<Vec<(&'static str, &'static str)>, Error> {
+    let list = recipe("list")?;
+    PARTS
+        .iter()
+        .map(|name| {
+            let text = list.template(name);
+            text.map(|text| (*name, text))
+                .ok_or_else(|| Error::Recipe(format!("recipes/list has no template `{name}`")))
+        })
+        .collect()
+}
+
 /// A recipe as the hand-built detector reads it: what its files may hold,
 /// and the command that makes one.
 #[derive(Clone, Debug, PartialEq, Eq)]

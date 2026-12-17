@@ -13,7 +13,15 @@
 {"kind":"command","name":"user:create","about":"Create a user","path":"src/console/user_create.rs"}
 {"kind":"module","name":"library"}
 {"kind":"page","name":"account","path":"resources/views/pages/account.html","recipe":"shell","template":"plain","regions":["main: AccountCard"]}
+{"kind":"page","name":"books/create","path":"resources/views/pages/books/create.html","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","name":"books/edit","path":"resources/views/pages/books/edit.html","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","name":"books/index","path":"resources/views/pages/books/index.html","recipe":"crud","template":"list","regions":["actions: Button","main: ListView"]}
+{"kind":"page","name":"books/show","path":"resources/views/pages/books/show.html","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
 {"kind":"page","name":"error","path":"resources/views/pages/error.html","recipe":"shell","template":"plain","regions":["main: Text, Button"]}
+{"kind":"page","name":"loans/create","path":"resources/views/pages/loans/create.html","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","name":"loans/edit","path":"resources/views/pages/loans/edit.html","recipe":"crud","template":"form","regions":["main: FormView"]}
+{"kind":"page","name":"loans/index","path":"resources/views/pages/loans/index.html","recipe":"crud","template":"list","regions":["actions: Button","main: ListView"]}
+{"kind":"page","name":"loans/show","path":"resources/views/pages/loans/show.html","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
 {"kind":"page","name":"sign-in","path":"resources/views/pages/sign-in.html","recipe":"shell","template":"plain","regions":["main: SignInForm"]}
 {"kind":"page","name":"welcome","path":"resources/views/pages/welcome.html","recipe":"shell","template":"plain","regions":["main: Text"]}
 {"kind":"entity","name":"Note","about":"A note a user keeps.","table":"notes","fields":["title: string","body: text","owner: reference to User"],"path":"entities/note.entity.toml"}
@@ -41,7 +49,7 @@
 {"kind":"component","name":"Heading","about":"The heading of a part of a page.","fields":["text: text","level: 2|3|4 = 2","size: sm|md|lg = md"],"path":"resources/views/components/ui/heading.html"}
 {"kind":"component","name":"Icon","about":"An icon, by its name at lucide.dev. One alone needs a `label`.","fields":["name: icon","size: sm|md|lg = md","label: text = \"\""],"path":"resources/views/components/ui/icon.html"}
 {"kind":"component","name":"List","about":"Lines of words, one under the other.","fields":["items: list","mark: none|disc|decimal = none","divided: flag = false"],"path":"resources/views/components/ui/list.html"}
-{"kind":"component","name":"ListFilters","about":"What a list is searched for and narrowed by.","fields":["list: data","path: text"],"path":"resources/views/components/ui/list-filters.html"}
+{"kind":"component","name":"ListFilters","about":"What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed.","fields":["list: data","path: text"],"path":"resources/views/components/ui/list-filters.html"}
 {"kind":"component","name":"ListView","about":"A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages.","fields":["list: data","path: text","empty: text","item: text = \"\""],"path":"resources/views/components/ui/list-view.html"}
 {"kind":"component","name":"Logo","about":"The app's logo, or its name when it has none.","path":"resources/views/components/ui/logo.html"}
 {"kind":"component","name":"MomentInput","about":"A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says.","fields":["label: text","name: text","value: text = \"\"","optional: flag = false"],"path":"resources/views/components/ui/moment-input.html"}

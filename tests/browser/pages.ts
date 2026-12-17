@@ -109,6 +109,39 @@ async function numbered(page: Page): Promise<void> {
   await page.getByText(/^1\d{3}$/).filter({ hasNotText: '1236' }).evaluate((one) => void (one.textContent = '1000'));
 }
 
+/** Creates the one book a kind shows, through the module's crud, and lands on its page. */
+async function book(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/books/create');
+  await page.getByLabel('Title').fill('Emma');
+  await page.getByLabel('Author').fill('Jane Austen');
+  await page.getByLabel('Status').selectOption('reading');
+  await page.getByRole('button', { name: 'Create book' }).click();
+  await expect(page).toHaveURL(/\/books\/\d+$/);
+}
+
+/** Lends the one book, with both moments, through the form, and lands on the loan's page. */
+async function loan(page: Page): Promise<void> {
+  await book(page);
+  await page.goto('/loans/create');
+  await page.getByLabel('Borrower').fill('Grace');
+  await page.getByLabel('Book').selectOption({ label: 'Emma' });
+  await page.getByLabel('Due at').fill('2027-01-15T09:30');
+  await page.getByLabel('Returned at').fill('2027-01-12T18:05');
+  await page.getByRole('button', { name: 'Create loan' }).click();
+  await expect(page).toHaveURL(/\/loans\/\d+$/);
+}
+
+/** Creates a task through the form, and lands on its page. */
+async function taskDue(page: Page, title: string, due: string, status: string): Promise<void> {
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Due').fill(due);
+  await page.getByLabel('Status').selectOption(status);
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+}
+
 export const KINDS: readonly Kind[] = [
   { name: 'home', shows: 'welcome', open: async (page) => void (await page.goto('/')) },
   { name: 'not-found', shows: 'error', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
@@ -332,6 +365,104 @@ export const KINDS: readonly Kind[] = [
       await signIn(page, createUser('Vera', 'editor'));
       await page.goto('/handover');
       await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
+  {
+    name: 'module-list', shows: 'books/index',
+    open: async (page) => {
+      await book(page);
+      await page.goto('/books');
+      await expect(page.getByRole('link', { name: 'Emma' })).toBeVisible();
+    },
+  },
+  {
+    name: 'module-create', shows: 'books/create',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/books/create');
+      await expect(page.getByLabel('Status')).toHaveValue('unread');
+    },
+  },
+  { name: 'module-show', shows: 'books/show', open: book },
+  {
+    name: 'module-edit', shows: 'books/edit',
+    open: async (page) => {
+      await book(page);
+      await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('Emma');
+    },
+  },
+  {
+    name: 'list-reference', shows: 'loans/index',
+    open: async (page) => {
+      await loan(page);
+      await page.goto('/loans');
+      await expect(page.getByRole('link', { name: 'Grace' })).toBeVisible();
+    },
+  },
+  {
+    name: 'create-reference', shows: 'loans/create',
+    open: async (page) => {
+      await book(page);
+      await page.goto('/loans/create');
+      await expect(page.getByLabel('Book')).toHaveValue('');
+    },
+  },
+  { name: 'show-reference', shows: 'loans/show', open: loan },
+  {
+    name: 'edit-reference', shows: 'loans/edit',
+    open: async (page) => {
+      await loan(page);
+      await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Due at')).toHaveValue('2027-01-15T09:30');
+    },
+  },
+  {
+    name: 'delete-refused', shows: 'books/show',
+    open: async (page) => {
+      await loan(page);
+      await page.goto('/books');
+      await page.getByRole('link', { name: 'Emma' }).click();
+      await page.locator('[data-slot="actions"]').getByRole('button', { name: 'Delete' }).click();
+      await expect(page.locator('[data-slot="actions"]').getByRole('alert')).toBeVisible();
+    },
+  },
+  {
+    name: 'list-filtered', shows: 'open-tasks',
+    open: async (page) => {
+      await signedIn(page);
+      await taskDue(page, 'Water the plants', '2027-01-20', 'todo');
+      await taskDue(page, 'File the taxes', '2027-01-15', 'todo');
+      await taskDue(page, 'Mend the gate', '2027-01-10', 'done');
+      await page.goto('/open-tasks?status=todo');
+      await expect(page.getByRole('link', { name: 'File the taxes' })).toBeVisible();
+    },
+  },
+  {
+    name: 'list-for-roles', shows: 'urgent-announcements',
+    open: (page) => announced(page, '/urgent-announcements'),
+    masked: searched,
+  },
+  {
+    name: 'members', shows: 'staff',
+    open: async (page) => {
+      const grace = createUser('Grace', 'editor');
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto(`/staff?search=${grace.email}`);
+      await expect(page.getByRole('cell', { name: 'Grace', exact: true })).toBeVisible();
+      // The email is new each run, and its width moves the columns.
+      await page.getByRole('cell', { name: grace.email }).evaluate((one) => void (one.textContent = 'grace@example.com'));
+    },
+    masked: searched,
+  },
+  {
+    name: 'members-refused', shows: 'staff',
+    // A search no one matches, so the list is the same every run.
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/staff?search=nobody-at-all');
+      await page.getByRole('button', { name: 'Add' }).click();
+      await expect(page.locator('[data-error-summary]')).toBeVisible();
     },
   },
 ];

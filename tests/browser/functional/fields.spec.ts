@@ -39,7 +39,7 @@ async function sent(page: Page, path: string): Promise<string> {
 test('who may see a field has it in the list, on the page and in the form', async ({ page }) => {
   const { path, tag } = await posted(page, '1250.75');
   await expect(page.locator('[data-field="cost"]')).toHaveText('$1,250.75');
-  for (const list of ['/announcements']) {
+  for (const list of ['/announcements', '/urgent-announcements']) {
     await page.goto(`${list}?search=${tag}&cost_from=1250&sort=cost`);
     await expect(page.getByRole('cell', { name: '$1,250.75' })).toBeVisible();
     await expect(page.getByLabel('Cost from')).toHaveValue('1250');
@@ -52,7 +52,7 @@ test('who may see a field has it in the list, on the page and in the form', asyn
 test('who may not see a field is sent no part of it', async ({ page }) => {
   const { path, tag } = await posted(page, '1250.75');
   await as(page, 'editor');
-  for (const list of ['/announcements']) {
+  for (const list of ['/announcements', '/urgent-announcements']) {
     // A filter that would leave the row out, and an order by the field, change nothing.
     const asked = `${list}?search=${tag}&cost_from=9999&sort=cost`;
     await page.goto(asked);

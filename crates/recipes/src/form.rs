@@ -72,6 +72,7 @@ impl Form {
             list: None,
             icon: None,
             group: None,
+            nav: true,
             example: None,
             fields: self.fields.clone(),
             guards: Vec::new(),

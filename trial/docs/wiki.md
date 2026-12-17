@@ -10,24 +10,29 @@
 
 ## What the product does
 
+- `add-member`: Give a person an account, and say what they may do; uses `page:staff`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
 - `hand-over`: Say what the next editor must go on with; uses `page:handover`; in `product/capabilities/hand-over.toml`
+- `keep-books`: Keep a list of the books one owns; uses `entity:Book`, `page:books/index`, `page:books/create`, `page:books/show`, `page:books/edit`, `route:DELETE /books/{id}`; in `product/capabilities/keep-books.toml`
 - `keep-notes`: Write a note down, find it again, change it and throw it away; uses `entity:Note`, `page:notes/index`, `page:notes/create`, `page:notes/show`, `page:notes/edit`, `route:DELETE /notes/{id}`; in `product/capabilities/keep-notes.toml`
+- `lend-books`: Know who has which book, and since when it is due; uses `entity:Loan`, `page:loans/index`, `page:loans/create`, `page:loans/show`, `page:loans/edit`, `route:DELETE /loans/{id}`; in `product/capabilities/lend-books.toml`
 - `log-parcel`: Keep a book of the parcels somebody sends; uses `entity:Parcel`, `route:DELETE /parcels/{id}`, `page:parcels/index`, `page:parcels/create`, `page:parcels/show`, `page:parcels/edit`; in `product/capabilities/log-parcel.toml`
 - `look-after-app`: Open the page for whoever looks after the app; uses `page:upkeep`; in `product/capabilities/look-after-app.toml`
 - `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
 - `open-home`: See what the app is before signing in; uses `page:welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:sign-in`, `page:account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
-- `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`; in `product/capabilities/post-announcement.toml`
+- `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`, `page:urgent-announcements`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
 - `remove-announcement`: Take down what no longer holds; uses `route:DELETE /announcements/{id}`; in `product/capabilities/remove-announcement.toml`
+- `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:open-tasks`; in `product/capabilities/see-open-tasks.toml`
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps
 
+- `lent-books`: A book that is lent is not deleted; in `product/rules/lent-books.toml`
 - `own-rows`: A user sees and changes only their own rows; in `product/rules/own-rows.toml`
 - `stale-edits`: An edit never overwrites a change its author has not seen; in `product/rules/stale-edits.toml`
 - `writers-are-named`: Only an editor or an admin changes an announcement; in `product/rules/writers-are-named.toml`
@@ -74,25 +79,36 @@
 - `announcements/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/edit.html`
 - `announcements/index`; template `list`; regions `actions: Allowed, Button`, `main: ListView`; in `resources/views/pages/announcements/index.html`
 - `announcements/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/announcements/show.html`
+- `books/create`; template `form`; regions `main: FormView`; in `resources/views/pages/books/create.html`
+- `books/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/books/edit.html`
+- `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
+- `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
 - `feedback`; template `form`; layout `Focus`; regions `aside: Callout, Text`, `header: Button`, `main: FormView`; in `resources/views/pages/feedback.html`
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
 - `handover`; template `form`; regions `main: FormView`; in `resources/views/pages/handover.html`
+- `loans/create`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/create.html`
+- `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
+- `loans/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/loans/index.html`
+- `loans/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/loans/show.html`
 - `notes/create`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/create.html`
 - `notes/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/edit.html`
 - `notes/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/notes/index.html`
 - `notes/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/notes/show.html`
+- `open-tasks`; template `list`; regions `main: ListView`; in `resources/views/pages/open-tasks.html`
 - `parcels/create`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/create.html`
 - `parcels/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/edit.html`
 - `parcels/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/parcels/index.html`
 - `parcels/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/parcels/show.html`
 - `reports`; template `plain`; regions `main: Card, Text`; in `resources/views/pages/reports.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
+- `staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/views/pages/staff.html`
 - `tasks/create`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/create.html`
 - `tasks/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/edit.html`
 - `tasks/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/tasks/index.html`
 - `tasks/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/tasks/show.html`
 - `upkeep`; template `plain`; regions `main: Card, Text`; in `resources/views/pages/upkeep.html`
+- `urgent-announcements`; template `list`; regions `main: ListView`; in `resources/views/pages/urgent-announcements.html`
 - `welcome`; template `plain`; regions `actions: Button`, `aside: Card, Text`, `main: Text, Gallery`; in `resources/views/pages/welcome.html`
 
 ## Blocks
@@ -130,7 +146,7 @@
 - `Heading`: The heading of a part of a page; fields `text: text`, `level: 2|3|4 = 2`, `size: sm|md|lg = md`; in `resources/views/components/ui/heading.html`
 - `Icon`: An icon, by its name at lucide.dev. One alone needs a `label`; fields `name: icon`, `size: sm|md|lg = md`, `label: text = ""`; in `resources/views/components/ui/icon.html`
 - `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
-- `ListFilters`: What a list is searched for and narrowed by; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
+- `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
 - `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`
@@ -154,6 +170,20 @@
 
 ## Routes
 
+- GET `/books`: `library::http::handlers::books::index`; serves `books/index`
+- GET `/books/create`: `library::http::handlers::books::create`; serves `books/create`
+- POST `/books`: `library::http::handlers::books::store`; serves `books/create`
+- GET `/books/{id}`: `library::http::handlers::books::show`; serves `books/show`
+- GET `/books/{id}/edit`: `library::http::handlers::books::edit`; serves `books/edit`
+- PUT `/books/{id}/edit`: `library::http::handlers::books::update`; serves `books/edit`
+- DELETE `/books/{id}`: `library::http::handlers::books::destroy`
+- GET `/loans`: `library::http::handlers::loans::index`; serves `loans/index`
+- GET `/loans/create`: `library::http::handlers::loans::create`; serves `loans/create`
+- POST `/loans`: `library::http::handlers::loans::store`; serves `loans/create`
+- GET `/loans/{id}`: `library::http::handlers::loans::show`; serves `loans/show`
+- GET `/loans/{id}/edit`: `library::http::handlers::loans::edit`; serves `loans/edit`
+- PUT `/loans/{id}/edit`: `library::http::handlers::loans::update`; serves `loans/edit`
+- DELETE `/loans/{id}`: `library::http::handlers::loans::destroy`
 - GET `/`: `app::http::handlers::welcome::show`; serves `welcome`
 - GET `/sign-in`: `app::http::handlers::auth::show`; serves `sign-in`
 - POST `/sign-in`: `app::http::handlers::auth::store`; serves `sign-in`
@@ -164,8 +194,12 @@
 - GET `/guide`: `app::http::handlers::guide::show`; serves `guide`
 - GET `/handover`: `app::http::handlers::handover::show`; serves `handover`
 - POST `/handover`: `app::http::handlers::handover::submit`; serves `handover`
+- GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `open-tasks`
 - GET `/reports`: `app::http::handlers::reports::show`; serves `reports`
+- GET `/staff`: `app::http::handlers::staff::show`; serves `staff`
+- POST `/staff`: `app::http::handlers::staff::submit`; serves `staff`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `upkeep`
+- GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `urgent-announcements`
 - GET `/announcements`: `app::http::handlers::announcements::index`; serves `announcements/index`
 - GET `/announcements/{id}`: `app::http::handlers::announcements::show`; serves `announcements/show`
 - GET `/announcements/create`: `app::http::handlers::announcements::create`; serves `announcements/create`

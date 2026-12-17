@@ -24,6 +24,7 @@ mod icons;
 mod library;
 mod list;
 mod look;
+mod members;
 mod module;
 mod outputs;
 mod page;

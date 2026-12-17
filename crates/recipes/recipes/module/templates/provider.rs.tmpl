@@ -33,6 +33,11 @@ impl<U: Authenticatable<Id = u64>> ServiceProvider for Provider<U> {
 {% if models %}
         app.migrations().add(migrations());
 {% endif %}
+{% if crud %}
+        app.routing().web(|route| {
+            route.middleware(Identify::<U>::default()).group(crate::crud::routes);
+        });
+{% endif %}
     }
 }
 

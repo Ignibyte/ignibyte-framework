@@ -7,6 +7,7 @@
 
 mod core;
 pub mod draw;
+mod drawn;
 mod errors;
 pub mod fields;
 mod layouts;
@@ -14,10 +15,7 @@ pub mod list;
 mod nav;
 pub mod tessera;
 
-use laravel::http::{IntoResponse, Response, StatusCode};
-use laravel::view::{IntoViewData as _, ViewData};
-use serde::Serialize;
-
+pub use drawn::{Drawn, Page, page};
 pub use errors::errors;
 
 /// A layout: its name, and its regions as its template has them.
@@ -29,47 +27,4 @@ pub struct Layout {
     pub regions: &'static [&'static str],
     /// The regions that say which page is open, sent with the first.
     pub follow: &'static [&'static str],
-}
-
-/// What a page is given. Its fields are the names its template may read,
-/// beside those every page is given ([`draw::Shared`]).
-pub trait Page: Serialize {
-    /// The template, in `resources/views/`, as `pages.sign-in`.
-    const VIEW: &'static str;
-}
-
-/// A page to draw, which [`draw::draw`] does once the handler has answered.
-#[derive(Clone, Debug)]
-#[must_use = "a page is drawn when a handler answers with it"]
-pub struct Drawn {
-    view: &'static str,
-    layout: Layout,
-    data: ViewData,
-    status: StatusCode,
-}
-
-/// The page `P` with what it is `given`.
-pub fn page<P: Page>(given: P) -> Drawn {
-    Drawn {
-        view: P::VIEW,
-        layout: layouts::of(P::VIEW),
-        data: given.into_view_data(),
-        status: StatusCode::OK,
-    }
-}
-
-impl Drawn {
-    /// Answers with `status`, as 409 for an edit that came too late.
-    pub fn with_status(mut self, status: StatusCode) -> Self {
-        self.status = status;
-        self
-    }
-}
-
-impl IntoResponse for Drawn {
-    fn into_response(self) -> Response {
-        let mut response = Response::new("").with_status(self.status);
-        response.extensions_mut().insert(self);
-        response
-    }
 }

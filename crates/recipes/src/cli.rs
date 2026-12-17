@@ -13,13 +13,15 @@ use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
 use crate::engine::Mode;
-use crate::entity::{self, Drops, Shared};
+use crate::entity::{self, Drops, Shared, Spec};
 use crate::error::Error;
 use crate::find;
 use crate::form;
 use crate::library;
+use crate::list::{self, List};
 use crate::look;
 use crate::look::Whose;
+use crate::members;
 use crate::module;
 use crate::page;
 use crate::part;
@@ -34,10 +36,8 @@ use crate::trace;
 use crate::workflow;
 
 /// The commands that wrote React, each with the ticket that brings it back.
-const WITHDRAWN: [(&str, &str); 5] = [
+const WITHDRAWN: [(&str, &str); 3] = [
     ("new", "TICKET-068"),
-    ("make:list", "TICKET-067"),
-    ("make:members", "TICKET-067"),
     ("make:vibe", "TICKET-069"),
     ("vibe", "TICKET-069"),
 ];
@@ -513,7 +513,9 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             library::component(root, given.required("name"), given.required("about"), mode)
         }
         "make:crud" => crud::make(root, given.required("entity"), mode),
-        "make:page" | "make:form" => make_page(root, name, given, mode),
+        "make:page" | "make:list" | "make:form" | "make:members" => {
+            make_page(root, name, given, mode)
+        }
         "make:entity" => {
             let (fields, indexes, uniques) = (
                 given.many("field"),
@@ -554,13 +556,25 @@ fn make_block(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>,
     block::make(root, arguments, mode)
 }
 
-/// Runs `name`, which is `make:page` or `make:form`, in the app at `root`.
+/// Runs `make:page`, `make:list`, `make:form` or `make:members`, whichever
+/// `name` is.
 fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
     let specs = entity::specs(root)?;
-    let all: Vec<crud::Listed<'_>> = specs
+    let all = listed(&specs);
+    let list = list::Arguments {
+        entity: given.one("entity"),
+        columns: given.many("column"),
+        search: given.many("search"),
+        filters: given.many("filter"),
+        sort: given.many("sort"),
+        totals: given.many("total"),
+        order: given.one("order"),
+        per_page: given.one("per-page"),
+    };
+    let item = crud::with(root, &all)?
         .iter()
-        .map(|(path, spec)| (path.as_str(), spec))
-        .collect();
+        .find(|(_, spec)| list.entity == Some(spec.name.as_str()))
+        .map(|(_, spec)| format!("/{}", spec.table));
     let arguments = page::Arguments {
         name: given.required("name"),
         path: given.one("path"),
@@ -568,6 +582,12 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
         icon: given.one("icon"),
         group: given.one("group"),
         access: given.one("access"),
+        list: (name == "make:list")
+            .then(|| List::from_arguments(&list, &all))
+            .transpose()
+            .map_err(Error::Specs)?,
+        item,
+        members: (name == "make:members").then(members::begun),
         form: (name == "make:form")
             .then(|| form::Form::from_lines(&given.many("field")))
             .transpose()
@@ -641,9 +661,22 @@ fn make_product(
     }
 }
 
-/// Runs `make:module`, which is given the app's entities.
+/// `specs` as the recipes read them.
+fn listed(specs: &[(String, Spec)]) -> Vec<crud::Listed<'_>> {
+    specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect()
+}
+
+/// Runs `make:module`, which is given the app's entities and cruds.
 fn make_module(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
     let specs = entity::specs(root)?;
-    let entities: Vec<&str> = specs.iter().map(|(path, _)| path.as_str()).collect();
-    module::make(root, given.required("name"), &entities, mode)
+    let all = listed(&specs);
+    let entities: Vec<&str> = all.iter().map(|(path, _)| *path).collect();
+    let cruds: Vec<&str> = crud::with(root, &all)?
+        .iter()
+        .map(|(path, _)| *path)
+        .collect();
+    module::make(root, given.required("name"), &entities, &cruds, mode)
 }
