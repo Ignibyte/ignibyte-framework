@@ -6,7 +6,6 @@
 use std::fmt;
 
 use serde::Deserialize;
-use serde::Serialize;
 
 use crate::entity::spec;
 use crate::entity::spec::Field;
@@ -57,26 +56,6 @@ pub(crate) struct Counter {
     pub(crate) by: Option<String>,
 }
 
-/// What the rules of a form's fields need beside Laravel's own, which the
-/// templates write or import.
-#[derive(Clone, Copy, Debug, Serialize)]
-pub(crate) struct Needs {
-    /// The app's checks.
-    checks: bool,
-    /// The rule that moves with the year.
-    year: bool,
-}
-
-impl Needs {
-    /// Those of `fields`.
-    pub(crate) fn of(fields: &[(String, Field)]) -> Self {
-        Self {
-            checks: fields.iter().any(|(_, field)| field.check.is_some()),
-            year: fields.iter().any(|(_, field)| field.is_by_year()),
-        }
-    }
-}
-
 /// The number a counter starts at when its spec does not say.
 const fn first() -> i64 {
     1
@@ -119,22 +98,6 @@ impl Limit {
         }
     }
 
-    /// The Laravel rule that holds a value to it at `end`. One that moves with
-    /// the year is an expression, made as each post is read.
-    fn rule(&self, end: End) -> String {
-        let name = match end {
-            End::Least => "min_value",
-            End::Most => "max_value",
-        };
-        if let Some(added) = self.years() {
-            return format!("Rule::{name}(this_year({added}))");
-        }
-        match self {
-            Self::Number(number) => format!("{name}({number})"),
-            Self::Text(digits) => format!("{name}({digits})"),
-        }
-    }
-
     /// Its value, for the order of two; none for one that moves.
     fn value(&self) -> Option<f64> {
         match self {
@@ -142,15 +105,6 @@ impl Limit {
             Self::Text(digits) => digits.parse().ok(),
         }
     }
-}
-
-/// Which end of a range a limit is.
-#[derive(Clone, Copy, Debug)]
-enum End {
-    /// The least a value may be.
-    Least,
-    /// The most.
-    Most,
 }
 
 /// Whether `text` is a number in digits, as `-0.50`.
@@ -354,27 +308,6 @@ impl Field {
             .into_iter()
             .flatten()
             .any(|limit| limit.years().is_some())
-    }
-
-    /// The `use` line its rules need beside the check's; none for most.
-    pub(crate) fn rule_use(&self) -> Option<&'static str> {
-        self.is_by_year()
-            .then_some("use laravel::validation::Rule;")
-    }
-
-    /// Laravel's rules for what its spec says beside its type, in order.
-    pub(crate) fn rules(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        let most = self.max.as_ref().filter(|_| self.ty != Type::String);
-        let ends = [(self.min.as_ref(), End::Least), (most, End::Most)];
-        for (limit, end) in ends {
-            out.extend(limit.map(|limit| limit.rule(end)));
-        }
-        if let Some(pattern) = &self.pattern {
-            out.push(format!("regex(r#\"\\A(?:{pattern})\\z\"#)"));
-        }
-        out.extend(self.check.as_ref().map(|check| format!("checks::{check}")));
-        out
     }
 
     /// Why what its spec says beside its type cannot be, each to follow

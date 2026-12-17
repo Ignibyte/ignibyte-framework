@@ -1,3 +1,0 @@
-name = "lent-books"
-says = "A book that is lent is not deleted."
-held_by = "scenario:lend-books/lent-book-is-kept"

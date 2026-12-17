@@ -2,7 +2,7 @@ name = "clear-the-list"
 state = "open"
 intent = "A finished task leaves the list."
 capabilities = ["finish-task"]
-recipes = ["make:crud Task"]
+recipes = ["make:service TaskList"]
 out = ["The digest mail."]
 rulers = []
 

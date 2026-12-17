@@ -9,15 +9,13 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::{self, Kind, Output, Recipe};
-use crate::crud;
 use crate::engine::{self, Mode, Planned};
-use crate::entity::{self, Field};
+use crate::entity;
 use crate::error::Error;
-use crate::library;
+use crate::outputs;
 use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
-use crate::shell;
 use crate::surface::{self, Item};
 
 /// The folder of the specs.
@@ -94,7 +92,7 @@ impl Record for Part {
     }
 
     fn problems(&self) -> Vec<String> {
-        let mut out = library::named("part", &self.name, &self.about);
+        let mut out = record::named("part", &self.name, &self.about);
         if rules::is_keyword(&rules::snake(&self.name)) {
             out.push(format!("`{}` names a file Rust keeps", self.name));
         }
@@ -322,33 +320,6 @@ pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
     Ok(out)
 }
 
-/// The names of the app's checks, which a field's spec may name.
-///
-/// # Errors
-///
-/// [`Error::Specs`] naming each spec that is refused.
-pub(crate) fn checks(root: &Path) -> Result<Vec<String>, Error> {
-    let all = parts(root, "check")?;
-    Ok(all.into_iter().map(|(_, part)| part.name).collect())
-}
-
-/// A line for each of `fields` that names a check that is none of the app's
-/// `checks`.
-pub(crate) fn unchecked(fields: &[(String, Field)], checks: &[String]) -> Vec<String> {
-    let named = fields
-        .iter()
-        .filter_map(|(name, field)| Some((name, field.check.as_ref()?)));
-    named
-        .filter(|(_, check)| !checks.contains(check))
-        .map(|(name, check)| {
-            format!(
-                "field `{name}` names the check `{check}`, and the app has none of that name; \
-                 `ignibyte make:check {check} --about …` makes it"
-            )
-        })
-        .collect()
-}
-
 /// Every part of `kind` in the app, with its spec's path, in path order.
 fn parts(root: &Path, kind: &str) -> Result<Vec<(String, Part)>, Error> {
     let all: Vec<(String, Part)> = record::load(root, FOLDER, &format!(".{kind}.toml"))?;
@@ -387,7 +358,7 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
                 for (_, part) in parts {
                     let view = part.view();
                     let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
-                    out.push(crud::rendered(recipe, output, &names, &view)?);
+                    out.push(outputs::rendered(recipe, output, &names, &view)?);
                 }
             }
             Kind::Wire if PLACES.contains(&output.id.as_str()) => {
@@ -397,10 +368,10 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
                     }
                 }
             }
-            Kind::Wire => out.push(shell::planned(recipe, output)?),
+            Kind::Wire => out.push(outputs::planned(recipe, output)?),
             Kind::Generated | Kind::Region | Kind::Once => {
                 let parts = parts.iter().map(|(_, part)| part.view()).collect();
-                let mut planned = crud::rendered(recipe, output, &[], &Listing { parts })?;
+                let mut planned = outputs::rendered(recipe, output, &[], &Listing { parts })?;
                 planned.region.clone_from(&output.region);
                 out.push(planned);
             }
@@ -413,7 +384,7 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
 /// says.
 fn stood(recipe: &Recipe, output: &Output, part: &Part) -> Result<Planned, Error> {
     let file = rules::snake(&part.name);
-    let planned = shell::planned(recipe, output)?;
+    let planned = outputs::planned(recipe, output)?;
     Ok(Planned {
         text: render::path(recipe, &planned.text, &[("file", &file)])?,
         ..planned

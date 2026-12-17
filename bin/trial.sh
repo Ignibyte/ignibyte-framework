@@ -1,15 +1,14 @@
 #!/bin/bash
 # =============================================================================
-# bin/trial.sh setup | serve | build | binary | gate-db | scenarios | audit — the trial app (trial/).
+# bin/trial.sh setup | serve | binary | gate-db | scenarios | audit — the trial app (trial/).
 # =============================================================================
 # - setup: the role ignibyte_trial and its two databases in this project's
 #   container (bin/db.sh), each with PUBLIC's CONNECT revoked; trial/.env
 #   from .env.example with the database URL, 127.0.0.1:8093 and a fresh
-#   app key; the npm packages from the lock; the build; the migrations.
+#   app key; the npm packages from the lock; the binary; the migrations.
 #   Run it again at any time: it changes nothing that is already right.
-# - build: the frontend (vp build) and the binary (cargo build --locked).
-# - binary: the binary alone, for the gate's surface lane.
-# - serve: build, then the app in the foreground on 127.0.0.1:8093, with
+# - binary: the binary (cargo build --locked).
+# - serve: the binary built, then the app in the foreground on 127.0.0.1:8093, with
 #   exec, so the caller's PID is the server's: stop it with kill -TERM.
 # - gate-db: ignibyte_trial_gate dropped to empty and migrated, for the
 #   browser lane.
@@ -77,7 +76,7 @@ environment() {
 }
 
 build() {
-    (cd "$trial" && npm run --silent build && cargo build --locked)
+    (cd "$trial" && cargo build --locked)
 }
 
 case "${1:-}" in
@@ -94,11 +93,8 @@ case "${1:-}" in
         (cd "$trial" && "$binary" migrate --force)
         echo "trial: ready; \`just trial-serve\` serves it on http://127.0.0.1:8093"
         ;;
-    build)
-        build
-        ;;
     binary)
-        (cd "$trial" && cargo build --locked)
+        build
         ;;
     serve)
         build
@@ -131,7 +127,7 @@ SQL
         url "$2"
         ;;
     *)
-        echo "usage: bin/trial.sh setup | build | binary | serve | gate-db | scenarios | audit | url <database>" >&2
+        echo "usage: bin/trial.sh setup | binary | serve | gate-db | scenarios | audit | url <database>" >&2
         exit 2
         ;;
 esac

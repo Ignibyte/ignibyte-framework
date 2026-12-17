@@ -7,7 +7,7 @@ use crate::engine;
 use crate::engine::Mode;
 use crate::engine::Planned;
 use crate::error::Error;
-use crate::shell;
+use crate::outputs;
 
 /// What a hook's file holds when the recipe wrote it.
 const MARK: &str = "ignibyte wf guard";
@@ -55,6 +55,6 @@ pub(crate) fn plan() -> Result<Vec<Planned>, Error> {
     recipe
         .outputs
         .iter()
-        .map(|output| shell::planned(&recipe, output))
+        .map(|output| outputs::planned(&recipe, output))
         .collect()
 }

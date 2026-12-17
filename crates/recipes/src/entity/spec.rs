@@ -13,8 +13,8 @@ use crate::entity::guard::Guard;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
+use crate::icons;
 use crate::list::List;
-use crate::page;
 use crate::role::Access;
 use crate::rules;
 
@@ -495,10 +495,7 @@ impl Spec {
             ));
         }
         out.extend(self.lines());
-        out.extend(page::nav_problems(
-            self.icon.as_deref(),
-            self.group.as_deref(),
-        ));
+        out.extend(nav_problems(self.icon.as_deref(), self.group.as_deref()));
         if self.fields.is_empty() {
             out.push("it has no field".to_owned());
         }
@@ -1127,4 +1124,20 @@ pub(crate) fn array(key: &str, items: &[String]) -> String {
 pub(crate) fn list(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|item| quote(item)).collect();
     format!("[{}]", quoted.join(", "))
+}
+
+/// Why an entry of the nav cannot have `icon` or stand in `group`, one line
+/// each.
+fn nav_problems(icon: Option<&str>, group: Option<&str>) -> Vec<String> {
+    let mut out = Vec::new();
+    out.extend(
+        icon.and_then(icons::refused)
+            .map(|line| format!("`icon`: {line}")),
+    );
+    if let Some(group) = group.filter(|group| !rules::is_label(group)) {
+        out.push(format!(
+            "the group `{group}` is not one: letters, digits, spaces and `-`"
+        ));
+    }
+    out
 }

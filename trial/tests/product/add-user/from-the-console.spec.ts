@@ -3,10 +3,11 @@
 
 import { expect } from '@playwright/test';
 
-import { addUser, person, signIn } from '../app';
+import { addUser, person, type Ran } from '../app';
 import { scenario } from '../scenario';
 
 const ada = person('Ada');
+let made: Ran;
 
 scenario('add-user/from-the-console', {
     starts: [
@@ -21,17 +22,17 @@ scenario('add-user/from-the-console', {
         [
             'run user:create with the email and a password',
             async () => {
-                const ran = addUser(ada);
-                expect(ran.status, ran.output).toBe(0);
+                made = addUser(ada);
                 await Promise.resolve();
             },
         ],
     ],
     outcome: [
-        'the person signs in with them',
-        async ({ page }) => {
-            await signIn(page, ada);
-            await expect(page.locator('[data-region="header"]')).toContainText('Ada');
+        'the command says the account is made',
+        async () => {
+            expect(made.status, made.output).toBe(0);
+            expect(made.output).toContain(ada.email);
+            await Promise.resolve();
         },
     ],
 });

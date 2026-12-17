@@ -5,10 +5,6 @@
 
 use crate::entity::spec::Field;
 use crate::entity::spec::Type;
-use crate::rules;
-
-/// The spaces before a property of a field in the generated TypeScript.
-const INDENT: usize = 8;
 
 /// The longest label, which is one line of a table's header.
 const LONGEST: usize = 60;
@@ -21,35 +17,6 @@ fn is_said(text: &str) -> bool {
 }
 
 impl Field {
-    /// What the field `name` is called.
-    pub(crate) fn called(&self, name: &str) -> String {
-        self.label.clone().unwrap_or_else(|| rules::sentence(name))
-    }
-
-    /// What its spec says of how it is shown, as properties of the generated
-    /// field, laid out as the app's formatter does.
-    pub(crate) fn shown(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        if let Some(labels) = self.labels.as_ref().filter(|labels| !labels.is_empty()) {
-            let held: Vec<String> = labels
-                .iter()
-                .map(|(value, label)| format!("{value}: '{label}'"))
-                .collect();
-            let line = format!("labels: {{ {} }},", held.join(", "));
-            if INDENT + line.chars().count() <= rules::TS_WIDTH {
-                out.push(line);
-            } else {
-                out.push("labels: {".to_owned());
-                out.extend(held.iter().map(|one| format!("    {one},")));
-                out.push("},".to_owned());
-            }
-        }
-        for (key, text) in [("currency", &self.currency), ("unit", &self.unit)] {
-            out.extend(text.as_ref().map(|text| format!("{key}: '{text}',")));
-        }
-        out
-    }
-
     /// Why it cannot be called or shown so, each to follow ``field `<name>` ``.
     pub(crate) fn shown_problems(&self) -> Vec<String> {
         let mut out = Vec::new();

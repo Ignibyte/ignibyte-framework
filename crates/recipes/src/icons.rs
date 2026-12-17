@@ -1,44 +1,28 @@
-//! The icons of an app: each one its specs and its React files name, imported
-//! by one generated file, so the bundle holds those and no other.
+//! The icons an app may name: lucide's, by the names its package gives them.
+//! A name is judged here, so a spec is held to the set with no package
+//! installed.
 
-use std::collections::BTreeMap;
-use std::collections::BTreeSet;
-use std::path::Path;
+/// An icon a line: its name, then each older name its package still exports it
+/// by.
+const NAMES: &str = include_str!("icons.txt");
 
-use serde::Deserialize;
+/// How many names are told to someone whose own is none.
+const NEAR: usize = 5;
 
-use crate::catalog;
-use crate::catalog::Kind;
-use crate::engine;
-use crate::engine::Planned;
-use crate::error::Error;
-use crate::module;
-use crate::rules;
-
-/// The shell's output that is the file.
-const OUTPUT: &str = "icons";
-
-/// The folders whose React files name icons, each with those in it.
-const FOLDERS: [&str; 4] = [
-    "resources/js/components/ui",
-    "resources/js/components/app",
-    "resources/js/layouts",
-    "resources/js/pages",
-];
-
-/// What of a spec names an icon.
-#[derive(Debug, Deserialize)]
-struct Entry {
-    /// The icon of its entry in the nav.
-    icon: Option<String>,
+/// Each icon's name with its older ones.
+fn all() -> impl Iterator<Item = (&'static str, std::str::SplitWhitespace<'static>)> {
+    NAMES.lines().filter_map(|line| {
+        let mut words = line.split_whitespace();
+        Some((words.next()?, words))
+    })
 }
 
 /// Why `name` is refused as an icon; none when it is one.
 pub(crate) fn refused(name: &str) -> Option<String> {
-    if ignibyte_vibe::is_icon(name) {
+    if all().any(|(icon, _)| icon == name) {
         return None;
     }
-    let near = ignibyte_vibe::near(name);
+    let near = near(name);
     let near = if near.is_empty() {
         String::new()
     } else {
@@ -49,134 +33,45 @@ pub(crate) fn refused(name: &str) -> Option<String> {
     ))
 }
 
-/// `plan` with the app's icons, as the app will be once `plan` is written;
-/// `plan` alone in an app without the shell.
-///
-/// # Errors
-///
-/// [`Error::Io`] when a file cannot be read, and [`Error::Recipe`] when the
-/// shell's recipe has no such output.
-pub(crate) fn with(root: &Path, mut plan: Vec<Planned>) -> Result<Vec<Planned>, Error> {
-    let recipe = catalog::recipe("shell")?;
-    let output = recipe.output(OUTPUT)?;
-    let shell = &recipe.output("layout")?.path;
-    let has_shell = plan.iter().any(|planned| planned.path == *shell)
-        || engine::read(&root.join(shell))?.is_some();
-    if !has_shell {
-        return Ok(plan);
-    }
-    let mut names = BTreeSet::new();
-    for (path, text) in texts(root, &plan)? {
-        if is_component(&path) {
-            names.extend(ignibyte_vibe::icons(&text));
-        } else {
-            // A spec that is not TOML is refused by its own recipe.
-            let entry: Option<Entry> = toml::from_str(&text).ok();
-            names.extend(
-                entry
-                    .and_then(|entry| entry.icon)
-                    .filter(|name| ignibyte_vibe::is_icon(name)),
-            );
-        }
-    }
-    plan.push(Planned {
-        path: output.path.clone(),
-        kind: output.kind,
-        recipe: recipe.id,
-        text: file(&names),
-        region: None,
-        anchor: None,
-    });
-    Ok(plan)
+/// `name` as the package's own components are named: `circle-user` is
+/// `CircleUser`.
+fn pascal(name: &str) -> String {
+    name.split('-')
+        .map(|word| {
+            let mut letters = word.chars();
+            letters.next().map_or_else(String::new, |first| {
+                first.to_ascii_uppercase().to_string() + letters.as_str()
+            })
+        })
+        .collect()
 }
 
-/// Each file that may name an icon, as it will be: a seam as the app has it,
-/// and any other as `plan` writes it.
-fn texts(root: &Path, plan: &[Planned]) -> Result<BTreeMap<String, String>, Error> {
-    let modules = module::names(root)?;
-    let mut folders: Vec<(String, &str)> = vec![
-        ("pages".to_owned(), ".page.toml"),
-        ("entities".to_owned(), ".entity.toml"),
-    ];
-    folders.extend(
-        modules
-            .iter()
-            .map(|name| (format!("modules/{name}/entities"), ".entity.toml")),
-    );
-    for folder in FOLDERS {
-        folders.push((folder.to_owned(), ".tsx"));
-        for held in engine::folders(&root.join(folder))? {
-            folders.push((format!("{folder}/{held}"), ".tsx"));
-        }
+fn near(name: &str) -> Vec<&'static str> {
+    if let Some(icon) = drawn(&pascal(name)) {
+        return vec![icon];
     }
-    let mut out = BTreeMap::new();
-    for (folder, suffix) in &folders {
-        for stem in engine::stems(&root.join(folder), suffix)? {
-            let path = format!("{folder}/{stem}{suffix}");
-            let text = engine::read(&root.join(&path))?.unwrap_or_default();
-            out.insert(path, text);
-        }
-    }
-    for planned in plan {
-        let wanted = planned.path.ends_with(".page.toml")
-            || planned.path.ends_with(".entity.toml")
-            || (is_component(&planned.path)
-                && FOLDERS
-                    .iter()
-                    .any(|folder| planned.path.starts_with(folder)));
-        let is_kept = planned.kind == Kind::Seam && out.contains_key(&planned.path);
-        if wanted && !is_kept {
-            out.insert(planned.path.clone(), planned.text.clone());
-        }
-    }
-    Ok(out)
-}
-
-/// The file that imports the icons `names`, in the app's own formatting.
-fn file(names: &BTreeSet<String>) -> String {
-    let mut components: Vec<String> = names
-        .iter()
-        .map(|name| ignibyte_vibe::icon_component(name))
-        .collect();
-    components.sort_by_key(|name| name.to_lowercase());
-    let line = format!(
-        "import {{ {} }} from 'lucide-react';\n",
-        components.join(", ")
-    );
-    let import = if line.trim_end().len() <= rules::TS_WIDTH {
-        line
-    } else {
-        let names: String = components
-            .iter()
-            .map(|name| format!("    {name},\n"))
-            .collect();
-        format!("import {{\n{names}}} from 'lucide-react';\n")
-    };
-    let entries: String = names
-        .iter()
-        .map(|name| {
-            let key = if name.contains('-') {
-                format!("'{name}'")
-            } else {
-                name.clone()
-            };
-            format!("    {key}: {},\n", ignibyte_vibe::icon_component(name))
+    let asked: Vec<&str> = name.split('-').filter(|word| !word.is_empty()).collect();
+    let mut found: Vec<(usize, usize, &'static str)> = all()
+        .filter_map(|(icon, _)| {
+            let shared = icon.split('-').filter(|word| asked.contains(word)).count();
+            (shared > 0).then_some((shared, icon.len(), icon))
         })
         .collect();
-    format!(
-        "// @generated by `ignibyte make:shell` (recipe `shell`). Never edit this file: \
-         `ignibyte regenerate` rewrites it.\n\n{import}\n\
-         /** Each icon the app names, by its name in lucide's set. `ignibyte regenerate` adds one \
-         that is new. */\n\
-         export const icons = {{\n{entries}}};\n\n\
-         /** The name of an icon the app has. */\n\
-         export type IconName = keyof typeof icons;\n"
-    )
+    found.sort_by(|left, right| right.0.cmp(&left.0).then(left.1.cmp(&right.1)));
+    found
+        .into_iter()
+        .take(NEAR)
+        .map(|(_, _, icon)| icon)
+        .collect()
 }
 
-/// Whether the file at `path` is a React component's.
-fn is_component(path: &str) -> bool {
-    Path::new(path)
-        .extension()
-        .is_some_and(|kind| kind == "tsx")
+/// The icon the component `name` of the package draws, by any name it is
+/// exported as; none for what is no icon.
+fn drawn(name: &str) -> Option<&'static str> {
+    let of = |name: &str| {
+        all().find_map(|(icon, mut older)| {
+            (pascal(icon) == name || older.any(|older| older == name)).then_some(icon)
+        })
+    };
+    of(name)
 }

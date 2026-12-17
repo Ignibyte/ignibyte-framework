@@ -24,10 +24,10 @@ fn golden(name: &str) -> PathBuf {
     support::folder("tests/pins/fixtures/surface").join(name.trim_start_matches("docs/"))
 }
 
-/// An app with an entity, a component, a layout, a service, a command that
+/// An app with entities, a module, a service, a command that
 /// [`binary`] lists, and a product model.
 fn app(name: &str) -> Result<PathBuf, String> {
-    let app = support::scratch(name, &support::folder("recipes/list/golden"))?;
+    let app = support::scratch(name, &support::folder("recipes/module/golden"))?;
     let service = ["make:service", "Digest", "--about", "Finds what is left."];
     support::done(&app, &service)?;
     let command = ["make:command", "Pruner", "--command", "notes:prune"];
@@ -73,7 +73,7 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
         &["`surface.jsonl` is missing; `ignibyte surface` writes it"],
     )?;
     support::done(&app, &["surface", "--bin", &binary()])?;
-    let cases: [(&[&str], &[&str]); 6] = [
+    let cases: [(&[&str], &[&str]); 4] = [
         (
             &["find", "what LEFT"],
             &[
@@ -82,7 +82,6 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
             ],
         ),
         (&["find", "notes", "--kind", "entity"], &["entity `Note`"]),
-        (&["find", "callout"], &["component `Callout`: A short note"]),
         (
             &["find", "job:SendDigest", "--kind", "capability"],
             &["capability `send-digest`: Mail each user what is left."],
@@ -90,11 +89,6 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
         (
             &["find", "queued job", "--kind", "recipe"],
             &["recipe `ignibyte make:job <Name>`: Make a queued job"],
-        ),
-        // A setting is found in the file a recipe gives the app to edit.
-        (
-            &["find", "theme dark"],
-            &["recipe `ignibyte make:shell`: ", "  look.toml: "],
         ),
     ];
     for (command, wants) in cases {
@@ -119,29 +113,29 @@ fn find_names_what_the_app_has_and_what_makes_one() -> Result<(), String> {
 
 #[test]
 fn the_check_names_the_line_that_is_behind() -> Result<(), String> {
-    let app = support::scratch("surface-check", &support::folder("recipes/page/golden"))?;
+    let app = support::scratch("surface-check", &support::folder("recipes/module/golden"))?;
     support::refused(
         &app,
         &["surface", "--check", "--bin", &binary()],
         &["`surface.jsonl` is missing", "ignibyte surface"],
     )?;
     support::done(&app, &["surface", "--bin", &binary()])?;
-    // Planted: a page the committed surface does not have.
-    fs::write(app.join("resources/js/pages/Extra.tsx"), "")
-        .map_err(|error| format!("cannot plant the page: {error}"))?;
+    // Planted: a service the committed surface does not have.
+    let service = ["make:service", "Extra", "--about", "Is extra."];
+    support::done(&app, &service)?;
     support::refused(
         &app,
         &["surface", "--check", "--bin", &binary()],
         &[
             "`surface.jsonl` is behind the app at line",
-            "the app gives `{\"kind\":\"page\",\"component\":\"Extra\"",
+            "the app gives `{\"kind\":\"service\",\"name\":\"Extra\"",
         ],
     )
 }
 
 #[test]
 fn the_surface_refuses_an_app_that_is_not_built() -> Result<(), String> {
-    let app = support::scratch("surface-unbuilt", &support::folder("recipes/page/golden"))?;
+    let app = support::scratch("surface-unbuilt", &support::folder("recipes/module/golden"))?;
     fs::write(app.join("Cargo.toml"), "[package]\nname = \"app\"\n")
         .map_err(|error| format!("cannot write the manifest: {error}"))?;
     support::refused(

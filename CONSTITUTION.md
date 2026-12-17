@@ -92,11 +92,14 @@ The pipeline is `Plan → Code → Test → Document → /commit`.
   forbids `unsafe_code`.
 - Every public item has `///` docs, and every module `//!` docs. Comments
   say why, not what.
-- **Rust holds no markup.** Pages are TSX, written by recipes, built from
-  the component library. A detector holds this rule.
+- **Rust holds no markup.** A page is a template, in `resources/views/`,
+  written by a recipe and built from the component library. Rust draws it.
+  A detector holds this rule. An app holds no JavaScript of its own
+  (`plan.md`, 2026-12-16).
 - **A module touches only its own tables**, through its models.
 - No secrets in source. Reuse a helper before adding one.
-- TypeScript is `strict`. `tsc --noEmit` and ESLint are lanes of the gate.
+- TypeScript is for specs that drive a browser, and is `strict`. `tsc
+  --noEmit` and the linter are lanes of the gate.
 
 ## §15 — Anti-circumvention (binding)
 

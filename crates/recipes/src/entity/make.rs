@@ -9,19 +9,14 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::block;
 use crate::catalog::{self, Kind, Recipe};
-use crate::crud;
 use crate::engine::{self, Mode, Planned};
 use crate::entity::diff;
 use crate::entity::diff::Drops;
 use crate::entity::emit::{self, Tables};
 use crate::entity::spec::{Arguments, Spec};
 use crate::error::Error;
-use crate::icons;
-use crate::library;
 use crate::module;
-use crate::page;
 use crate::part;
 use crate::product;
 use crate::render;
@@ -121,9 +116,7 @@ pub(crate) fn make(
     ];
     plan.extend(generated(&recipe, &entities)?);
     plan.extend(modules(root, &entities)?);
-    // A page may have a path the new entity's crud would want.
-    page::current(root, &listed(&entities))?;
-    engine::apply(root, &icons::with(root, plan)?, mode)
+    engine::apply(root, &plan, mode)
 }
 
 /// Refuses an entity whose name or files the app has: its model and its
@@ -131,24 +124,18 @@ pub(crate) fn make(
 fn fresh(root: &Path, recipe: &Recipe, spec: &Spec) -> Result<(), Error> {
     let name = &spec.name;
     let mut taken = rules::is_prelude(name) || rules::is_field_type(name);
-    for id in ["entity", "crud", "list", "members"] {
-        taken = taken || catalog::recipe(id)?.names().any(|own| own == name);
-    }
+    taken = taken || recipe.names().any(|own| own == name);
     if taken {
         return Err(Error::Specs(vec![format!(
             "`{name}` is a name the generated files use; give the entity another"
         )]));
     }
     let file = spec.file();
-    for id in ["model", "type"] {
-        // A module's model has a folder of its own, and the TypeScript types
-        // one for all.
-        let path = render::path(recipe, &recipe.output(id)?.path, &[("file", &file)])?;
-        if engine::read(&root.join(&path))?.is_some() {
-            return Err(Error::Refused(format!(
-                "`{path}` exists, which `make:entity {name}` would write over; choose another name"
-            )));
-        }
+    let path = render::path(recipe, &recipe.output("model")?.path, &[("file", &file)])?;
+    if engine::read(&root.join(&path))?.is_some() {
+        return Err(Error::Refused(format!(
+            "`{path}` exists, which `make:entity {name}` would write over; choose another name"
+        )));
     }
     Ok(())
 }
@@ -249,35 +236,25 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
 }
 
 /// Everything the recipes keep current in the app at `root`: each spec's
-/// generated files, then the shell's, each crud's and each page's outputs.
+/// generated files, then every other recipe's.
 fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = generated(recipe, entities)?;
     plan.extend(emptied(root, recipe, entities)?);
     plan.extend(role::current(root)?);
     plan.extend(shell::current(root)?);
-    let listed = listed(entities);
-    plan.extend(crud::current(root, &listed)?);
-    plan.extend(page::current(root, &listed)?);
-    plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
-    plan.extend(block::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);
     plan.extend(modules(root, entities)?);
-    icons::with(root, plan)
+    Ok(plan)
 }
 
 /// What the `module` recipe keeps current, given what `entities` its
 /// modules hold.
 fn modules(root: &Path, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let paths: Vec<&str> = entities.iter().map(|entity| entity.path.as_str()).collect();
-    let listed = listed(entities);
-    let cruds: Vec<&str> = crud::with(root, &listed)?
-        .into_iter()
-        .map(|(path, _)| path)
-        .collect();
-    module::current(root, &paths, &cruds)
+    module::current(root, &paths)
 }
 
 /// What the recipes write into the app at `root` as it stands: each spec as
@@ -324,14 +301,6 @@ pub(crate) fn specs(root: &Path) -> Result<Vec<(String, Spec)>, Error> {
         .into_iter()
         .map(|entity| (entity.path, entity.spec))
         .collect())
-}
-
-/// `entities` as the `crud` recipe reads them.
-fn listed(entities: &[Entity]) -> Vec<crud::Listed<'_>> {
-    entities
-        .iter()
-        .map(|entity| (entity.path.as_str(), &entity.spec))
-        .collect()
 }
 
 /// The snapshot `entity`'s spec differs from; none when it matches.
@@ -628,19 +597,6 @@ fn declared(
             &names,
             &emit::model(&entity.path, spec, seen),
         )?);
-        let ts = recipe.output("type")?;
-        plan.push(Planned {
-            path: render::path(recipe, &ts.path, &names)?,
-            kind: ts.kind,
-            recipe: recipe.id.clone(),
-            text: render::template(
-                recipe,
-                ts.template.as_deref().unwrap_or_default(),
-                &emit::interface(&entity.path, spec),
-            )?,
-            region: None,
-            anchor: None,
-        });
         let mut names: Vec<String> = spec
             .fields
             .iter()

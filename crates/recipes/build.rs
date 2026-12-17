@@ -19,7 +19,9 @@ fn main() -> Result<(), Box<dyn Error>> {
          type Folder = (&'static str, &'static str, &'static [(&'static str, &'static str)]);\n\n\
          /// Each recipe folder.\nconst FOLDERS: &[Folder] = &[\n"
     );
-    let folders = sorted(&recipes)?.into_iter().filter(|path| path.is_dir());
+    let folders = sorted(&recipes)?
+        .into_iter()
+        .filter(|path| path.join("recipe.toml").is_file());
     for folder in folders {
         let id = folder
             .file_name()

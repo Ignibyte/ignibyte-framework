@@ -1,76 +1,21 @@
 {"kind":"surface","schema":"ignibyte.surface/1"}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/mod.rs","page":"Welcome","middleware":["laravel::session::middleware::StartSession"]}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/open_tasks.rs","page":"OpenTasks","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
-{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/auth.rs","page":"auth/SignIn","middleware":[]}
-{"kind":"route","methods":["PUT"],"uri":"/notes/{id}/edit","handler":"app::http::handlers::notes::update","path":"src/http/handlers/notes.rs","page":"notes/Edit","middleware":[]}
-{"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy","path":"src/http/handlers/notes.rs","middleware":[]}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/inline","handler":"app::http::handlers::open_tasks::inner::show","path":"src/http/handlers/open_tasks.rs","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/mod.rs","middleware":["laravel::session::middleware::StartSession"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/mod.rs","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/mod.rs","middleware":[]}
+{"kind":"route","methods":["PUT"],"uri":"/notes/{id}/edit","handler":"app::http::handlers::notes::update","path":"src/http/handlers/mod.rs","middleware":[]}
+{"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy","path":"src/http/handlers/mod.rs","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/inline","handler":"app::http::handlers::open_tasks::inner::show","path":"src/http/handlers/mod.rs","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/{fallback}","handler":"Closure","middleware":[]}
 {"kind":"command","name":"list","about":"List the available commands"}
 {"kind":"command","name":"notes:prune","about":"Prunes","path":"src/console/pruner.rs"}
 {"kind":"command","name":"route:list","about":"List registered routes of the app"}
 {"kind":"command","name":"serve","about":"Serve the application"}
 {"kind":"command","name":"user:create","about":"Create a user","path":"src/console/user_create.rs"}
-{"kind":"page","component":"Account","path":"resources/js/pages/Account.tsx","recipe":"shell","template":"plain","regions":["main: AccountCard"]}
-{"kind":"page","component":"Error","path":"resources/js/pages/Error.tsx","recipe":"shell","template":"plain","regions":["main: EmptyState"]}
-{"kind":"page","component":"Feedback","path":"resources/js/pages/Feedback.tsx","recipe":"form","template":"form","regions":["main: FormView"]}
-{"kind":"page","component":"OpenTasks","path":"resources/js/pages/OpenTasks.tsx","recipe":"list","template":"list","regions":["main: ListView"]}
-{"kind":"page","component":"Welcome","path":"resources/js/pages/Welcome.tsx","recipe":"shell","template":"plain","regions":["main: Card, CardHeader, CardTitle, CardDescription"]}
-{"kind":"page","component":"auth/SignIn","path":"resources/js/pages/auth/SignIn.tsx","recipe":"shell","template":"plain","regions":["main: SignInForm"]}
-{"kind":"page","component":"notes/Create","path":"resources/js/pages/notes/Create.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
-{"kind":"page","component":"notes/Edit","path":"resources/js/pages/notes/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
-{"kind":"page","component":"notes/Index","path":"resources/js/pages/notes/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
-{"kind":"page","component":"notes/Show","path":"resources/js/pages/notes/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
-{"kind":"page","component":"tasks/Create","path":"resources/js/pages/tasks/Create.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
-{"kind":"page","component":"tasks/Edit","path":"resources/js/pages/tasks/Edit.tsx","recipe":"crud","template":"form","regions":["main: FormView"]}
-{"kind":"page","component":"tasks/Index","path":"resources/js/pages/tasks/Index.tsx","recipe":"crud","template":"list","regions":["actions: Button, Link","main: ListView"]}
-{"kind":"page","component":"tasks/Show","path":"resources/js/pages/tasks/Show.tsx","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
+{"kind":"module","name":"library"}
 {"kind":"entity","name":"Note","about":"A note a user keeps.","table":"notes","fields":["title: string","body: text","owner: reference to User"],"path":"entities/note.entity.toml"}
-{"kind":"entity","name":"Sample","about":"One field of every type.","table":"samples","fields":["label: string","notes: text","quantity: int","total_cents: bigint","amount: decimal","active: bool","due: date","sent_at: datetime","status: enum","note: reference to Note","data: json"],"path":"entities/sample.entity.toml"}
-{"kind":"entity","name":"Task","about":"A task a user tracks.","table":"tasks","fields":["title: string","details: text","priority: int","estimate: bigint","budget: decimal","done: bool","due: date","status: enum","owner: reference to User"],"path":"entities/task.entity.toml"}
+{"kind":"entity","name":"Book","about":"A book a user owns.","table":"books","module":"library","fields":["title: string","author: string","status: enum","owner: reference to User"],"path":"modules/library/entities/book.entity.toml"}
+{"kind":"entity","name":"Loan","about":"A book a user lent, and to whom.","table":"loans","module":"library","fields":["borrower: string","book: reference to Book","due_at: datetime","returned_at: datetime","owner: reference to User"],"path":"modules/library/entities/loan.entity.toml"}
 {"kind":"service","name":"Digest","about":"Finds what is left.","path":"src/services/digest.rs"}
-{"kind":"layout","name":"AppLayout","about":"the layout every page stands in: it sets the document's title and the heading, and renders the regions; a page gives `title`, `children` (the `main` region) and may give `actions`. Its presence says the app has the shell","path":"resources/js/layouts/app-layout.tsx"}
-{"kind":"component","name":"Icon","about":"an icon by its name in lucide's set, as `circle-user`","path":"resources/js/components/ui/icon.tsx"}
-{"kind":"component","name":"DropdownMenu","about":"shadcn's dropdown menu: entries and choices under a button","path":"resources/js/components/ui/dropdown-menu.tsx"}
-{"kind":"component","name":"Sheet","about":"shadcn's sheet: what opens over the page from its left or its right","path":"resources/js/components/ui/sheet.tsx"}
-{"kind":"component","name":"Logo","about":"the app's logo, from `look.toml`, or its name","path":"resources/js/components/ui/logo.tsx"}
-{"kind":"component","name":"SidebarNav","about":"the app's links in their groups, the open page's marked","path":"resources/js/components/ui/sidebar-nav.tsx"}
-{"kind":"component","name":"NavDrawer","about":"the app's links on a narrow screen: a button that opens them over the page","path":"resources/js/components/ui/nav-drawer.tsx"}
-{"kind":"component","name":"UserMenu","about":"the signed-in user's menu: the account and signing out; a guest's link to sign in","path":"resources/js/components/ui/user-menu.tsx"}
-{"kind":"component","name":"ThemeMenu","about":"light, dark or as the visitor's system is","path":"resources/js/components/ui/theme-menu.tsx"}
-{"kind":"component","name":"Button","about":"shadcn's button, with an icon by its name","path":"resources/js/components/ui/button.tsx"}
-{"kind":"component","name":"Input","about":"shadcn's input","path":"resources/js/components/ui/input.tsx"}
-{"kind":"component","name":"Label","about":"shadcn's label","path":"resources/js/components/ui/label.tsx"}
-{"kind":"component","name":"Card","about":"shadcn's card","path":"resources/js/components/ui/card.tsx"}
-{"kind":"component","name":"Alert","about":"shadcn's alert","path":"resources/js/components/ui/alert.tsx"}
-{"kind":"component","name":"Badge","about":"shadcn's badge","path":"resources/js/components/ui/badge.tsx"}
-{"kind":"component","name":"Field","about":"a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one","path":"resources/js/components/ui/field.tsx"}
-{"kind":"component","name":"Stack","about":"its children in a column: a form's fields and its button","path":"resources/js/components/ui/stack.tsx"}
-{"kind":"component","name":"Row","about":"its children on a line, which breaks where the screen is narrow","path":"resources/js/components/ui/row.tsx"}
-{"kind":"component","name":"Grid","about":"its children in columns of one width","path":"resources/js/components/ui/grid.tsx"}
-{"kind":"component","name":"Text","about":"words on a page: a paragraph or a part of one, by size, tone and weight","path":"resources/js/components/ui/text.tsx"}
-{"kind":"component","name":"Heading","about":"the heading of a part of a page","path":"resources/js/components/ui/heading.tsx"}
-{"kind":"component","name":"List","about":"items one under the other, marked, numbered or parted by lines","path":"resources/js/components/ui/list.tsx"}
-{"kind":"component","name":"PageHeader","about":"a page's heading, with what stands beside it","path":"resources/js/components/ui/page-header.tsx"}
-{"kind":"component","name":"Textarea","about":"shadcn's textarea","path":"resources/js/components/ui/textarea.tsx"}
-{"kind":"component","name":"Table","about":"shadcn's table","path":"resources/js/components/ui/table.tsx"}
-{"kind":"component","name":"Select","about":"the browser's select, drawn as the input is","path":"resources/js/components/ui/select.tsx"}
-{"kind":"component","name":"Checkbox","about":"the browser's checkbox","path":"resources/js/components/ui/checkbox.tsx"}
-{"kind":"component","name":"DateTimeInput","about":"a moment's control, in the browser's time zone; it posts UTC","path":"resources/js/components/ui/date-time-input.tsx"}
-{"kind":"component","name":"FieldInput","about":"the control of one field of an entity, by an exhaustive switch over the field types","path":"resources/js/components/ui/field-input.tsx"}
-{"kind":"component","name":"FieldDisplay","about":"one field's value as a person reads it, by an exhaustive switch over the field types","path":"resources/js/components/ui/field-display.tsx"}
-{"kind":"component","name":"ErrorSummary","about":"what is wrong with a form, each line a link to its control","path":"resources/js/components/ui/error-summary.tsx"}
-{"kind":"component","name":"Allowed","about":"what is drawn only for a visitor who may use it","path":"resources/js/components/ui/allowed.tsx"}
-{"kind":"component","name":"EmptyState","about":"what a list shows when it has no row","path":"resources/js/components/ui/empty-state.tsx"}
-{"kind":"component","name":"Pager","about":"the way to a list's other pages","path":"resources/js/components/ui/pager.tsx"}
-{"kind":"component","name":"ListForm","about":"what a list is searched for and narrowed by: the list alone is asked for, after a pause","path":"resources/js/components/ui/list-form.tsx"}
-{"kind":"component","name":"ListView","about":"a list: what it is searched for and narrowed by, the table with headers that sort it, the totals and the pager","path":"resources/js/components/ui/list-view.tsx"}
-{"kind":"component","name":"DetailView","about":"one row of a crud, and its edit and delete actions","path":"resources/js/components/ui/detail-view.tsx"}
-{"kind":"component","name":"FormView","about":"a crud's form: the summary, the controls, the version and the stale message","path":"resources/js/components/ui/form-view.tsx"}
-{"kind":"component","name":"SignInForm","about":"the email and password of a user, posted to `/sign-in`","path":"resources/js/components/ui/sign-in-form.tsx"}
-{"kind":"component","name":"AccountCard","about":"the signed-in user's name and email","path":"resources/js/components/ui/account-card.tsx"}
-{"kind":"component","name":"Callout","about":"A short note set apart from the text around it.","path":"resources/js/components/app/callout.tsx"}
-{"kind":"layout","name":"FocusLayout","about":"A page with one thing to do, and no nav.","regions":["header","main","aside:optional"],"path":"resources/js/layouts/focus-layout.tsx"}
 {"kind":"capability","name":"finish-task","about":"Take a task off the list.","uses":["entity:Task","page:tasks/Index","route:DELETE /tasks/{id}"],"path":"product/capabilities/finish-task.toml"}
 {"kind":"capability","name":"send-digest","about":"Mail each user what is left.","uses":["command:digests:send","job:SendDigest"],"path":"product/capabilities/send-digest.toml"}
 {"kind":"rule","name":"own-tasks","about":"A user sees and changes only their own tasks.","path":"product/rules/own-tasks.toml"}

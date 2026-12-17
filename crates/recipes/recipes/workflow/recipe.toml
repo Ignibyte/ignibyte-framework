@@ -61,34 +61,6 @@ text = '''
 }
 '''
 
-[[output]]
-id = "claude-vibe-page"
-path = ".claude/skills/vibe-page/SKILL.md"
-template = "vibe-page.md"
-kind = "generated"
-note = "Claude Code's skill: how a page is built loosely, as a draft"
-
-[[output]]
-id = "claude-vibe-intake"
-path = ".claude/skills/vibe-intake/SKILL.md"
-template = "vibe-intake.md"
-kind = "generated"
-note = "Claude Code's skill: how a draft becomes a page"
-
-[[output]]
-id = "codex-vibe-page"
-path = ".agents/skills/vibe-page/SKILL.md"
-template = "vibe-page.md"
-kind = "generated"
-note = "Codex's skill: how a page is built loosely, as a draft"
-
-[[output]]
-id = "codex-vibe-intake"
-path = ".agents/skills/vibe-intake/SKILL.md"
-template = "vibe-intake.md"
-kind = "generated"
-note = "Codex's skill: how a draft becomes a page"
-
 [[seam]]
 place = "none"
 edit = "nothing: each client has a file for a person's own settings"

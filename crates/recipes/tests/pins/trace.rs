@@ -84,8 +84,15 @@ fn a_role_and_the_capabilities_it_does_are_held_to_each_other() -> Result<(), St
     )
     .map_err(|error| format!("roles/admin.role.toml: {error}"))?;
     support::refused(&app, &["trace"], &["untold role:admin:"])?;
+    let model = app.join("product/product.toml");
+    let before = fs::read_to_string(&model).map_err(|error| format!("product: {error}"))?;
+    let left = "\n[[untold]]\nuse = \"role:admin\"\nreason = \"nobody has it yet\"\n";
+    fs::write(&model, format!("{before}{left}")).map_err(|error| format!("product: {error}"))?;
+    support::done(&app, &["trace"])?;
     let capability = format!("{CAPABILITIES}/finish-task.toml");
     support::edit(&app, &capability, "actor = \"user\"", "actor = \"admin\"")?;
+    support::refused(&app, &["trace"], &["told role:admin:"])?;
+    fs::write(&model, before).map_err(|error| format!("product: {error}"))?;
     support::done(&app, &["trace"])?;
     support::edit(&app, &capability, "actor = \"admin\"", "actor = \"boss\"")?;
     support::refused(

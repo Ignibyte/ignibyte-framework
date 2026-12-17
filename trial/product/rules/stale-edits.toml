@@ -1,3 +1,0 @@
-name = "stale-edits"
-says = "An edit never overwrites a change its author has not seen."
-held_by = "scenario:keep-notes/changed-underneath"

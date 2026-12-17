@@ -41,8 +41,9 @@ struct Thing {
 pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     let model = product::model(root)?;
     let things: Vec<Thing> = surface::committed(root)?.iter().filter_map(thing).collect();
-    let mut faults = unbuilt(&model, &things);
-    faults.extend(roles(&model, &role::names(root)?));
+    let known = role::names(root)?;
+    let mut faults = unbuilt(&model, &things, &known);
+    faults.extend(roles(&model, &known));
     faults.extend(untold(&model, &things));
     faults.extend(unheld(&model));
     faults.extend(scenarios::unproved(root, &model.capabilities)?);
@@ -79,9 +80,12 @@ fn thing(line: &Value) -> Option<Thing> {
     })
 }
 
-/// A line for each thing the model tells that the app does not have.
-fn unbuilt(model: &Model, things: &[Thing]) -> Vec<String> {
-    let has = |id: &str| things.iter().any(|thing| thing.id == id);
+/// A line for each thing the model tells that the app, whose roles are
+/// `known`, does not have.
+fn unbuilt(model: &Model, things: &[Thing], known: &[String]) -> Vec<String> {
+    let has = |id: &str| {
+        things.iter().any(|thing| thing.id == id) || known.iter().any(|role| role_id(role) == id)
+    };
     let mut out = Vec::new();
     for (path, capability) in &model.capabilities {
         for used in capability.uses.iter().filter(|used| !has(used)) {
@@ -101,8 +105,14 @@ fn unbuilt(model: &Model, things: &[Thing]) -> Vec<String> {
     out
 }
 
+/// The role `name` as `untold` names it: `role:admin`.
+fn role_id(name: &str) -> String {
+    format!("{}:{name}", product::ROLE)
+}
+
 /// A line for each of the app's roles `known` that does nothing of the
-/// model's, and for each that does and is no role of the app's.
+/// model's and is not left untold, for each that does and is, and for each
+/// that does and is no role of the app's.
 fn roles(model: &Model, known: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for (path, capability) in &model.capabilities {
@@ -113,18 +123,28 @@ fn roles(model: &Model, known: &[String]) -> Vec<String> {
             ));
         }
     }
-    let idle = known.iter().filter(|role| {
-        !model
+    for role in known {
+        let acts = model
             .capabilities
             .iter()
-            .any(|(_, capability)| capability.role() == Some(role))
-    });
-    out.extend(idle.map(|role| {
-        format!(
-            "untold role:{role}: no capability has it as its `actor`; make the one that says what \
-             this role is for with `ignibyte make:capability … --actor {role}`"
-        )
-    }));
+            .any(|(_, capability)| capability.role() == Some(role));
+        let id = role_id(role);
+        let left = model.product.untold.iter().any(|one| one.thing == id);
+        if acts && left {
+            out.push(format!(
+                "told {id}: a capability has it as its `actor`, and {} calls it untold; take it \
+                 out there",
+                product::FILE
+            ));
+        } else if !acts && !left {
+            out.push(format!(
+                "untold {id}: no capability has it as its `actor`; make the one that says what \
+                 this role is for with `ignibyte make:capability … --actor {role}`, or list it in \
+                 {} as `untold` with a reason",
+                product::FILE
+            ));
+        }
+    }
     out
 }
 

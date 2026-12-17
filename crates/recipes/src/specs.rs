@@ -262,12 +262,16 @@ impl Record for Spec {
 
 impl Spec {
     /// Each of the spec's `recipes` that is no command that makes a part,
-    /// one line each.
+    /// one line each. A done spec is not judged: it tells what was built with
+    /// the recipes of its day.
     ///
     /// # Errors
     ///
     /// [`Error::Recipe`] when the catalog does not parse.
     fn unmade(&self) -> Result<Vec<String>, Error> {
+        if self.state == State::Done {
+            return Ok(Vec::new());
+        }
         let makers = catalog::makers()?;
         Ok(self
             .recipes
@@ -280,7 +284,7 @@ impl Spec {
             })
             .map(|given| {
                 format!(
-                    "`{given}` is not a recipe's command, as `make:crud Note` is; `ignibyte find \
+                    "`{given}` is not a recipe's command, as `make:entity Note` is; `ignibyte find \
                      <text> --kind recipe` says which there are"
                 )
             })

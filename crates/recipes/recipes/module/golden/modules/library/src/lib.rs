@@ -3,10 +3,6 @@
 //! but for the lines between the markers.
 
 // @generated:begin ignibyte module
-pub mod crud;
-pub mod http {
-    pub mod handlers;
-}
 pub mod models;
 pub mod provider;
 

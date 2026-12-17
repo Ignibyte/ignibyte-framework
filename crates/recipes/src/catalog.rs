@@ -63,44 +63,12 @@ pub(crate) struct Recipe {
     /// recipe is not the way to one of the app's own.
     #[serde(default)]
     pub(crate) beside: Vec<String>,
-    /// Where the app recipe's starter is; the other recipes have none.
-    pub(crate) starter: Option<Starter>,
-    /// The folders of the starter an app does not keep.
-    #[serde(default)]
-    pub(crate) remove: Vec<String>,
-    /// What the app recipe changes in the starter, in order.
-    #[serde(default, rename = "edit")]
-    pub(crate) edits: Vec<Edit>,
     /// The checks that hold the recipe's output.
     #[serde(default, rename = "detector")]
     pub(crate) _detectors: Vec<toml::Table>,
     /// The templates, by name.
     #[serde(skip)]
     pub(crate) templates: &'static [(&'static str, &'static str)],
-}
-
-/// Laravel's starter, at the pin.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Starter {
-    /// Its repository.
-    pub(crate) url: String,
-    /// The hash it is fetched at.
-    pub(crate) hash: String,
-}
-
-/// One change to a file of the starter.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Edit {
-    /// The file.
-    pub(crate) path: String,
-    /// The text it holds exactly once.
-    pub(crate) from: String,
-    /// What replaces it; `{{ name }}` is the app's name.
-    pub(crate) to: String,
-    /// What the change is for.
-    pub(crate) note: String,
 }
 
 /// One argument of a recipe's command.
@@ -153,9 +121,6 @@ pub(crate) struct Output {
     pub(crate) before: Option<String>,
     /// A wire goes after the line holding this.
     pub(crate) after: Option<String>,
-    /// Whether it is a part of the app's look, which an app may own.
-    #[serde(default)]
-    pub(crate) look: bool,
     /// What the file holds.
     pub(crate) note: String,
 }
@@ -272,32 +237,6 @@ impl Recipe {
             .find(|(template, _)| *template == name)
             .map(|(_, text)| *text)
     }
-}
-
-/// The templates of the recipe `list` that others include: a list is written
-/// in the same words wherever it is.
-const PARTS: [&str; 4] = [
-    "half.rs.tmpl",
-    "index.rs.tmpl",
-    "half.ts.tmpl",
-    "props.ts.tmpl",
-];
-
-/// Each part of a template that any recipe's may include, with its text.
-///
-/// # Errors
-///
-/// [`Error::Recipe`] when the recipe `list` is missing or lacks one.
-pub(crate) fn parts() -> Result<Vec<(&'static str, &'static str)>, Error> {
-    let list = recipe("list")?;
-    PARTS
-        .iter()
-        .map(|name| {
-            let text = list.template(name);
-            text.map(|text| (*name, text))
-                .ok_or_else(|| Error::Recipe(format!("recipes/list has no template `{name}`")))
-        })
-        .collect()
 }
 
 /// A recipe as the hand-built detector reads it: what its files may hold,

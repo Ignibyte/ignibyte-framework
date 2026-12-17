@@ -9,7 +9,7 @@ id = "from-the-console"
 kind = "primary"
 starts = "no account has the email"
 steps = ["run user:create with the email and a password"]
-outcome = "the person signs in with them"
+outcome = "the command says the account is made"
 
 [[scenario]]
 id = "email-taken"

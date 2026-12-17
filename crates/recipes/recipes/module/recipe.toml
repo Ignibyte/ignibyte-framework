@@ -77,14 +77,6 @@ after = "Application::configure()"
 note = "the app registers every module"
 
 [[output]]
-id = "app-nav-wire"
-path = "src/http/middleware/handle_inertia_requests.rs"
-kind = "wire"
-text = "            modules => crate::modules::nav(),"
-after = "Ok(props! {"
-note = "every page is given the `modules` prop, which the shell's layout renders"
-
-[[output]]
 id = "app-dependency-wire"
 path = "Cargo.toml"
 kind = "wire"

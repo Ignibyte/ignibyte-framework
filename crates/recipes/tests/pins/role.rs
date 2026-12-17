@@ -1,14 +1,13 @@
-//! The `role` recipe and what names a role: the golden of an app with roles,
-//! a crud of shared rows, and a page and a list for some roles; what each
-//! refuses; and what the trace says of a role nobody is told to have.
+//! The `role` recipe and what names a role: the golden of an app with roles
+//! and shared rows, and what each refuses.
 
 use std::path::Path;
 use std::path::PathBuf;
 
 use crate::support;
 
-/// The golden: the seed with the shell, two roles, an entity whose rows are
-/// the business's, its crud, and a list and a page for some roles.
+/// The golden: the seed with the shell, two roles, and two entities whose rows
+/// are the business's.
 fn golden() -> PathBuf {
     support::folder("recipes/role/golden")
 }
@@ -73,59 +72,6 @@ const INCIDENT: &[&str] = &[
     "2026_12_16_100200",
 ];
 
-/// A list for the roles that may read its entity.
-const LIST: &[&str] = &[
-    "make:list",
-    "RecentIncidents",
-    "--entity",
-    "Incident",
-    "--access",
-    "admin",
-];
-
-/// One for both roles, of fields that one of them alone may see.
-const COSTS: &[&str] = &[
-    "make:list",
-    "IncidentCosts",
-    "--entity",
-    "Incident",
-    "--access",
-    "admin,shift-lead",
-    "--column",
-    "title",
-    "--column",
-    "cost",
-    "--column",
-    "cause",
-    "--filter",
-    "cost",
-    "--filter",
-    "cause",
-    "--filter",
-    "insurer",
-    "--sort",
-    "title",
-    "--sort",
-    "cost",
-    "--total",
-    "count",
-    "--total",
-    "sum:cost",
-];
-
-/// A page for one role.
-const PAGE: &[&str] = &["make:page", "Upkeep", "--access", "admin"];
-
-/// A form for one role.
-const FORM: &[&str] = &[
-    "make:form",
-    "Handover",
-    "--access",
-    "shift-lead",
-    "--field",
-    "summary:text",
-];
-
 /// Runs each of `commands` in `app`.
 fn all(app: &Path, commands: &[&[&str]]) -> Result<(), String> {
     for command in commands {
@@ -139,17 +85,12 @@ fn the_role_recipe_matches_its_golden() -> Result<(), String> {
     let app = support::scratch("role-golden", &support::seed())?;
     all(
         &app,
-        &[&["make:shell"], ROLES[0], ROLES[1], NOTICE, INCIDENT],
-    )?;
-    all(
-        &app,
         &[
-            &["make:crud", "Notice"],
-            &["make:crud", "Incident"],
-            LIST,
-            COSTS,
-            PAGE,
-            FORM,
+            &["make:shell"],
+            ROLES[0],
+            ROLES[1],
+            NOTICE,
+            INCIDENT,
             &["regenerate", "--check"],
         ],
     )?;
@@ -169,120 +110,6 @@ fn a_role_that_cannot_be_is_refused() -> Result<(), String> {
     support::refused(&app, &make("admin"), &["`roles/admin.role.toml` exists"])?;
     let bare = support::scratch("role-shell", &support::seed())?;
     support::refused(&bare, &make("admin"), &["the app has no shell"])
-}
-
-#[test]
-fn an_access_that_is_not_one_is_refused() -> Result<(), String> {
-    let app = support::scratch("role-access", &golden())?;
-    let spec = "entities/incident.entity.toml";
-    let read = "read = [\"admin\", \"shift-lead\"]";
-    for (to, wanted) in [
-        (
-            "read = [\"admin\", \"shift-lead\", \"boss\"]",
-            "`access.read` names `boss`, which is no role of the app; it has `admin`, \
-             `shift-lead`, and `ignibyte make:role boss --about …` makes it",
-        ),
-        (
-            "read = []",
-            "`access.write` is [\"admin\", \"shift-lead\"], and `access.read` is []",
-        ),
-        (
-            "read = \"anyone\"",
-            "a crud's pages are for who is signed in",
-        ),
-        ("read = [\"admin\"]", "who may write a row may read it"),
-        ("read = \"admin\"", "as `[\"admin\"]`"),
-    ] {
-        support::edit(&app, spec, read, to)?;
-        support::refused(&app, &["regenerate"], &[wanted])?;
-        support::edit(&app, spec, to, read)?;
-    }
-    support::edit(
-        &app,
-        spec,
-        "table = \"incidents\"\n",
-        "table = \"incidents\"\nowner = \"notice\"\n",
-    )?;
-    support::refused(
-        &app,
-        &["regenerate"],
-        &["it has an `owner` and an `[access]`"],
-    )?;
-    support::refused(
-        &support::scratch("role-none", &support::folder("recipes/crud/golden"))?,
-        &["make:page", "Upkeep", "--access", "admin"],
-        &["`access` names `admin`, which is no role of the app; `ignibyte make:role admin"],
-    )
-}
-
-#[test]
-fn a_list_is_open_to_no_one_its_entity_is_not() -> Result<(), String> {
-    let app = support::scratch("role-list", &golden())?;
-    let list = |who| {
-        [
-            "make:list",
-            "Others",
-            "--entity",
-            "Incident",
-            "--access",
-            who,
-        ]
-    };
-    for who in ["user", "anyone"] {
-        support::refused(
-            &app,
-            &list(who),
-            &["the page would show its rows to others"],
-        )?;
-    }
-    support::done(&app, &list("shift-lead")).map(|_| ())
-}
-
-#[test]
-fn a_reference_shows_no_row_its_reader_may_not_read() -> Result<(), String> {
-    let app = support::scratch("role-reference", &golden())?;
-    support::edit(
-        &app,
-        "entities/notice.entity.toml",
-        "read = \"user\"",
-        "read = [\"admin\", \"shift-lead\"]",
-    )?;
-    support::done(&app, &["regenerate"])?;
-    support::edit(
-        &app,
-        "entities/incident.entity.toml",
-        "read = [\"admin\", \"shift-lead\"]",
-        "read = \"user\"",
-    )?;
-    support::refused(
-        &app,
-        &["regenerate"],
-        &["its field `notice` shows a row of `Notice` by name"],
-    )
-}
-
-#[test]
-fn a_module_has_no_rows_by_role() -> Result<(), String> {
-    let app = support::scratch("role-module", &support::folder("recipes/module/golden"))?;
-    support::done(&app, ROLES[0])?;
-    support::done(
-        &app,
-        &[
-            "make:entity",
-            "Shelf",
-            "--module",
-            "library",
-            "--field",
-            "name:string:40",
-            "--read",
-            "admin",
-        ],
-    )?;
-    support::refused(
-        &app,
-        &["make:crud", "Shelf"],
-        &["the module `library` knows a user by id and not by role"],
-    )
 }
 
 #[test]
@@ -312,42 +139,10 @@ fn a_module_is_declared_in_order_whichever_recipe_is_run_first() -> Result<(), S
 }
 
 #[test]
-fn a_role_goes_once_no_spec_names_it() -> Result<(), String> {
-    let app = support::scratch("role-gone", &golden())?;
-    let role = app.join("roles/shift-lead.role.toml");
-    std::fs::remove_file(&role).map_err(|error| error.to_string())?;
-    support::refused(
-        &app,
-        &["regenerate"],
-        &["names `shift-lead`, which is no role"],
-    )?;
-    for path in [
-        "entities/incident.entity.toml",
-        "entities/notice.entity.toml",
-        "pages/incident_costs.page.toml",
-    ] {
-        support::edit(&app, path, ", \"shift-lead\"]", "]")?;
-    }
-    support::edit(&app, "pages/handover.page.toml", "shift-lead", "admin")?;
-    support::done(&app, &["regenerate"])?;
-    let text = support::tree(&app)?
-        .remove("src/roles/mod.rs")
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-        .unwrap_or_default();
-    if text.contains("ShiftLead") || !text.contains("Admin") {
-        return Err(format!(
-            "`Role` still has the role, or lost another:\n{text}"
-        ));
-    }
-    Ok(())
-}
-
-#[test]
 fn a_field_for_some_roles_is_refused_where_it_would_tell_the_others() -> Result<(), String> {
     let app = support::scratch("role-field", &golden())?;
     let spec = "entities/incident.entity.toml";
     let cost = "cost = { type = \"decimal\", read = [\"admin\"], precision = 10, scale = 2, optional = true }";
-    let list = "\n[list]\ncolumns = [\"title\"]\norder = \"title\"\nper_page = 20\n";
     for (to, wanted) in [
         (
             "cost = { type = \"decimal\", read = [\"admin\"], precision = 10, scale = 2 }",
@@ -369,23 +164,17 @@ fn a_field_for_some_roles_is_refused_where_it_would_tell_the_others() -> Result<
     }
     let path = app.join(spec);
     let text = std::fs::read_to_string(&path).map_err(|error| error.to_string())?;
-    for (added, wanted) in [
-        (
-            list.replace("order = \"title\"", "search = [\"title\", \"insurer\"]"),
-            "the searched field `insurer` is for some roles alone",
-        ),
-        (
-            list.replace("\"title\"\n", "\"cost\"\n"),
-            "the rows are in the order of `cost`, which is for some roles alone",
-        ),
-        (
-            "\n[[index]]\nfields = [\"insurer\"]\nunique = true\n".to_owned(),
-            "the refusal of a row would tell who may not see it what another row has",
-        ),
-    ] {
-        std::fs::write(&path, format!("{text}{added}")).map_err(|error| error.to_string())?;
-        support::refused(&app, &["regenerate"], &[wanted])?;
-    }
+    let index = "
+[[index]]
+fields = [\"insurer\"]
+unique = true
+";
+    std::fs::write(&path, format!("{text}{index}")).map_err(|error| error.to_string())?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &["the refusal of a row would tell who may not see it what another row has"],
+    )?;
     std::fs::write(&path, text).map_err(|error| error.to_string())?;
     let field = ["--field", "cost:int:optional:read(admin)"];
     let owned = [
@@ -403,10 +192,5 @@ fn a_field_for_some_roles_is_refused_where_it_would_tell_the_others() -> Result<
         &app,
         &owned.concat(),
         &["which is for an entity with an `[access]`"],
-    )?;
-    support::refused(
-        &app,
-        &[&["make:form", "Claim"][..], &field].concat(),
-        &["whoever opens a form fills all of it in"],
     )
 }

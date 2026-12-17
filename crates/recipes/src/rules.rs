@@ -280,29 +280,3 @@ pub(crate) fn is_label(text: &str) -> bool {
     let plain = |c: char| c.is_ascii_alphanumeric() || c == ' ' || c == '-';
     !text.trim().is_empty() && text.chars().all(plain)
 }
-
-/// The TypeScript constant `name`, an array of `items`, as the app's formatter
-/// lays it out: on one line when it fits.
-pub(crate) fn constant(name: &str, items: impl Iterator<Item = String>) -> String {
-    let items: Vec<String> = items.collect();
-    let line = format!("export const {name} = [{}] as const;", items.join(", "));
-    if line.len() <= TS_WIDTH {
-        return line;
-    }
-    let held: String = items.iter().map(|item| format!("    {item},\n")).collect();
-    format!("export const {name} = [\n{held}] as const;")
-}
-
-/// The TypeScript type `name`, one of the texts `items`, as the app's
-/// formatter lays it out: on one line when it fits. It is `never` of none.
-pub(crate) fn union(name: &str, items: &[&str]) -> String {
-    let held: Vec<String> = items.iter().map(|item| format!("'{item}'")).collect();
-    let line = match held.as_slice() {
-        [] => format!("type {name} = never;"),
-        held => format!("type {name} = {};", held.join(" | ")),
-    };
-    if line.len() <= TS_WIDTH {
-        return line;
-    }
-    format!("type {name} =\n    | {};", held.join("\n    | "))
-}

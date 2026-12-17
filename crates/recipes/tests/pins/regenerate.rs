@@ -149,7 +149,7 @@ fn check_passes_the_golden_and_names_each_drift() -> Result<(), String> {
         "pub title: String,",
         "pub title: String, // by hand",
     )?;
-    fs::remove_file(app.join("resources/js/types/sample.ts")).map_err(|error| error.to_string())?;
+    fs::remove_file(app.join("src/models/sample.rs")).map_err(|error| error.to_string())?;
     support::edit(&app, "src/models/mod.rs", "mod sample;\n", "")?;
     support::edit(
         &app,
@@ -162,7 +162,7 @@ fn check_passes_the_golden_and_names_each_drift() -> Result<(), String> {
         &["regenerate", "--check"],
         &[
             "stale src/models/note.rs (recipe `entity`)",
-            "missing resources/js/types/sample.ts (recipe `entity`)",
+            "missing src/models/sample.rs (recipe `entity`)",
             "stale src/models/mod.rs (recipe `entity`)",
             "changed entities/note.entity.toml: differs from its snapshot",
         ],

@@ -10,6 +10,15 @@ one ignores. It has no remote yet.
 The repository is `Ignibyte/ignibyte_framework` (`git@github.com:Ignibyte/ignibyte_framework.git`).
 Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 
+> **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
+> pages come back as Laravel's templates with Tessera, a ticket at a time
+> (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
+> then `ignibyte` refuses `new`, `look`, `vibe` and `make:page`, `make:layout`,
+> `make:component`, `make:block`, `make:crud`, `make:form`, `make:list`,
+> `make:members` and `make:vibe`, each with the ticket that brings it back. What
+> this file says of those, of the library, the browser suite and the lanes
+> `likeness`, `app` and `browser` is how they are at the tag `react-final`.
+
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
@@ -365,7 +374,7 @@ directory, or on `--root <dir>`.
   route is told by the page it serves (`page` on its line of the surface,
   for a route a recipe wrote) or by name, `route:DELETE /tasks/{id}`. What
   no capability uses is an `[[untold]]` of `product/product.toml`, with a
-  reason. A role no capability has as its `actor` is untold too. An `actor` may be a role not made
+  reason. A role no capability has as its `actor` is untold too; an `[[untold]]` may name it, `role:<name>`. An `actor` may be a role not made
   yet, for a run to plan; the trace is red until it is. So a new page,
   route, entity, job or command needs a capability,
   then `just surface`.

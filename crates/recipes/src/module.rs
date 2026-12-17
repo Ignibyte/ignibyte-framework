@@ -3,7 +3,7 @@
 //! app's list of modules current.
 //!
 //! A module holds what the app's root holds, in the same folders, but for
-//! the React files, which stay in the app's `resources/`. So a recipe plans
+//! the frontend, which stays in the app's `resources/`. So a recipe plans
 //! an output the same way for both and asks [`place`] where it goes.
 
 use std::collections::BTreeSet;
@@ -15,12 +15,12 @@ use serde::Serialize;
 
 use crate::catalog;
 use crate::catalog::Recipe;
-use crate::crud;
 use crate::engine;
 use crate::engine::Anchor;
 use crate::engine::Mode;
 use crate::engine::Planned;
 use crate::error::Error;
+use crate::outputs;
 use crate::render;
 use crate::rules;
 use crate::shell;
@@ -57,8 +57,6 @@ struct Module {
     framework: String,
     /// Whether the module has an entity.
     models: bool,
-    /// Whether an entity of the module has a crud.
-    crud: bool,
 }
 
 /// What the app's list of modules is given.
@@ -66,8 +64,6 @@ struct Module {
 struct Listing<'modules> {
     /// Every module.
     modules: &'modules [Module],
-    /// The crates of the modules with a link in the nav.
-    linked: Vec<&'modules str>,
 }
 
 /// The module a file of the app at `path` is in; none for the app's own.
@@ -79,7 +75,7 @@ pub(crate) fn of(path: &str) -> Option<&str> {
 }
 
 /// Where an output of `module`, or of the app when none, goes: `path` in
-/// the module's folder, unless it is one of the React files.
+/// the module's folder, unless it is under `resources/`.
 pub(crate) fn place(module: Option<&str>, path: &str) -> String {
     match module {
         Some(module) if !path.starts_with("resources/") => format!("{FOLDER}/{module}/{path}"),
@@ -137,7 +133,6 @@ pub(crate) fn make(
     root: &Path,
     name: &str,
     entities: &[&str],
-    cruds: &[&str],
     mode: Mode,
 ) -> Result<Vec<String>, Error> {
     let file = rules::snake(name);
@@ -166,7 +161,7 @@ pub(crate) fn make(
     let mut names = names(root)?;
     names.push(file);
     names.sort();
-    engine::apply(root, &plan(root, &names, entities, cruds)?, mode)
+    engine::apply(root, &plan(root, &names, entities)?, mode)
 }
 
 /// What `regenerate` writes for the modules, given the paths of the app's
@@ -175,72 +170,48 @@ pub(crate) fn make(
 /// # Errors
 ///
 /// What [`names`] and the recipe's rendering return.
-pub(crate) fn current(
-    root: &Path,
-    entities: &[&str],
-    cruds: &[&str],
-) -> Result<Vec<Planned>, Error> {
+pub(crate) fn current(root: &Path, entities: &[&str]) -> Result<Vec<Planned>, Error> {
     let names = names(root)?;
     if names.is_empty() {
         return Ok(Vec::new());
     }
-    plan(root, &names, entities, cruds)
+    plan(root, &names, entities)
 }
 
 /// Everything the recipe writes for the modules `names`.
-fn plan(
-    root: &Path,
-    names: &[String],
-    entities: &[&str],
-    cruds: &[&str],
-) -> Result<Vec<Planned>, Error> {
+fn plan(root: &Path, names: &[String], entities: &[&str]) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("module")?;
     let framework = framework(root)?;
-    let holders = |paths: &[&str]| -> BTreeSet<String> {
-        paths
-            .iter()
-            .filter_map(|path| of(path))
-            .map(str::to_owned)
-            .collect()
-    };
-    let (with_models, with_crud) = (holders(entities), holders(cruds));
+    let with_models: BTreeSet<&str> = entities.iter().filter_map(|path| of(path)).collect();
     let modules: Vec<Module> = names
         .iter()
         .map(|file| Module {
             name: rules::pascal(file),
             file: file.clone(),
             framework: framework.clone(),
-            models: with_models.contains(file),
-            crud: with_crud.contains(file),
+            models: with_models.contains(file.as_str()),
         })
         .collect();
     let mut out = Vec::new();
     for module in &modules {
         for id in ["manifest", "library", "library-region", MARK, "build"] {
             let output = recipe.output(id)?;
-            let mut planned = crud::rendered(&recipe, output, &[], module)?;
+            let mut planned = outputs::rendered(&recipe, output, &[], module)?;
             planned.path = place(Some(&module.file), &planned.path);
             planned.region.clone_from(&output.region);
             out.push(planned);
         }
         out.push(dependency(&recipe, module)?);
     }
-    let listing = Listing {
-        linked: modules
-            .iter()
-            .filter(|module| module.crud)
-            .map(|module| module.file.as_str())
-            .collect(),
-        modules: &modules,
-    };
-    out.push(crud::rendered(
+    let listing = Listing { modules: &modules };
+    out.push(outputs::rendered(
         &recipe,
         recipe.output("app-modules")?,
         &[],
         &listing,
     )?);
-    for id in ["app-module-wire", "app-provider-wire", "app-nav-wire"] {
-        out.push(shell::planned(&recipe, recipe.output(id)?)?);
+    for id in ["app-module-wire", "app-provider-wire"] {
+        out.push(outputs::planned(&recipe, recipe.output(id)?)?);
     }
     Ok(out)
 }

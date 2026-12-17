@@ -4,7 +4,7 @@ The core of the Ignibyte framework. Ignibyte is the layer an agent builds
 Laravel Rust apps through, and that holds the agent to the method.
 
 [Laravel Rust](https://github.com/laravel/rust-framework) provides the
-framework: HTTP, the models, the queue, auth, mail, Inertia and the rest.
+framework: HTTP, the models, the queue, auth, mail, views and the rest.
 Laravel's own agent skills teach an agent how to write a Laravel Rust app.
 Ignibyte adds the part that enforces:
 
@@ -12,10 +12,11 @@ Ignibyte adds the part that enforces:
   a golden, the seams an agent may edit, and a detector that refuses a
   hand-built copy;
 - **spec-driven entities**: one TOML spec for each table. It drives the
-  model, the migrations and the TypeScript prop types;
-- **a generated React frontend**: Inertia pages built from one component
-  library (shadcn plus our patterns). Rust holds no markup;
-- **the gate**: the detectors, `tsc`, ESLint and the browser suite. A
+  model and the migrations;
+- **generated pages**: templates built from one component library, which Rust
+  draws. Rust holds no markup;
+- **the gate**: the detectors, the proofs, the scenarios and the browser
+  suite. A
   commit needs a green gate on that tree;
 - **the workflow engine**: plan, code, test, document and complete, with
   frozen specs and a record of the checks it ran. Its laws are proved, not
@@ -23,6 +24,15 @@ Ignibyte adds the part that enforces:
 
 Ignibyte continues Rustal (`Ignibyte/rustal-nextgen`, closed 2026-12-05),
 which is the reference and the source of parts.
+
+> **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
+> pages come back as Laravel's templates with Tessera, a ticket at a time
+> (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
+> then `ignibyte` refuses `new`, `look`, `vibe` and `make:page`, `make:layout`,
+> `make:component`, `make:block`, `make:crud`, `make:form`, `make:list`,
+> `make:members` and `make:vibe`, each with the ticket that brings it back. What
+> this page says of those, of the library, the browser suite and the lanes
+> `likeness`, `app` and `browser` is how they are at the tag `react-final`.
 
 ## Status
 

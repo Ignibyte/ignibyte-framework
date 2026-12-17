@@ -4,6 +4,10 @@
 
 `ignibyte find <text>` answers from the same facts, and names the recipe that makes what is missing.
 
+## Modules
+
+- `library`, in `modules/library/`
+
 ## What the product does
 
 - `finish-task`: Take a task off the list; uses `entity:Task`, `page:tasks/Index`, `route:DELETE /tasks/{id}`; in `product/capabilities/finish-task.toml`
@@ -16,77 +20,12 @@
 ## Entities
 
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
-- `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
-- `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`; in `entities/task.entity.toml`
+- `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
+- `Loan`: A book a user lent, and to whom; fields `borrower: string`, `book: reference to Book`, `due_at: datetime`, `returned_at: datetime`, `owner: reference to User`; in `modules/library/entities/loan.entity.toml`
 
 ## Services
 
 - `Digest`: Finds what is left; in `src/services/digest.rs`
-
-## Pages
-
-- `Account`; template `plain`; regions `main: AccountCard`; in `resources/js/pages/Account.tsx`
-- `Error`; template `plain`; regions `main: EmptyState`; in `resources/js/pages/Error.tsx`
-- `Feedback`; template `form`; regions `main: FormView`; in `resources/js/pages/Feedback.tsx`
-- `OpenTasks`; template `list`; regions `main: ListView`; in `resources/js/pages/OpenTasks.tsx`
-- `Welcome`; template `plain`; regions `main: Card, CardHeader, CardTitle, CardDescription`; in `resources/js/pages/Welcome.tsx`
-- `auth/SignIn`; template `plain`; regions `main: SignInForm`; in `resources/js/pages/auth/SignIn.tsx`
-- `notes/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Create.tsx`
-- `notes/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/notes/Edit.tsx`
-- `notes/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/notes/Index.tsx`
-- `notes/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/notes/Show.tsx`
-- `tasks/Create`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Create.tsx`
-- `tasks/Edit`; template `form`; regions `main: FormView`; in `resources/js/pages/tasks/Edit.tsx`
-- `tasks/Index`; template `list`; regions `actions: Button, Link`, `main: ListView`; in `resources/js/pages/tasks/Index.tsx`
-- `tasks/Show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/js/pages/tasks/Show.tsx`
-
-## Layouts
-
-- `AppLayout`: the layout every page stands in: it sets the document's title and the heading, and renders the regions; a page gives `title`, `children` (the `main` region) and may give `actions`. Its presence says the app has the shell; in `resources/js/layouts/app-layout.tsx`
-- `FocusLayout`: A page with one thing to do, and no nav; regions `header`, `main`, `aside:optional`; in `resources/js/layouts/focus-layout.tsx`
-
-## Components
-
-- `Icon`: an icon by its name in lucide's set, as `circle-user`; in `resources/js/components/ui/icon.tsx`
-- `DropdownMenu`: shadcn's dropdown menu: entries and choices under a button; in `resources/js/components/ui/dropdown-menu.tsx`
-- `Sheet`: shadcn's sheet: what opens over the page from its left or its right; in `resources/js/components/ui/sheet.tsx`
-- `Logo`: the app's logo, from `look.toml`, or its name; in `resources/js/components/ui/logo.tsx`
-- `SidebarNav`: the app's links in their groups, the open page's marked; in `resources/js/components/ui/sidebar-nav.tsx`
-- `NavDrawer`: the app's links on a narrow screen: a button that opens them over the page; in `resources/js/components/ui/nav-drawer.tsx`
-- `UserMenu`: the signed-in user's menu: the account and signing out; a guest's link to sign in; in `resources/js/components/ui/user-menu.tsx`
-- `ThemeMenu`: light, dark or as the visitor's system is; in `resources/js/components/ui/theme-menu.tsx`
-- `Button`: shadcn's button, with an icon by its name; in `resources/js/components/ui/button.tsx`
-- `Input`: shadcn's input; in `resources/js/components/ui/input.tsx`
-- `Label`: shadcn's label; in `resources/js/components/ui/label.tsx`
-- `Card`: shadcn's card; in `resources/js/components/ui/card.tsx`
-- `Alert`: shadcn's alert; in `resources/js/components/ui/alert.tsx`
-- `Badge`: shadcn's badge; in `resources/js/components/ui/badge.tsx`
-- `Field`: a labeled input with its error: `aria-invalid` and `aria-describedby` while there is one; in `resources/js/components/ui/field.tsx`
-- `Stack`: its children in a column: a form's fields and its button; in `resources/js/components/ui/stack.tsx`
-- `Row`: its children on a line, which breaks where the screen is narrow; in `resources/js/components/ui/row.tsx`
-- `Grid`: its children in columns of one width; in `resources/js/components/ui/grid.tsx`
-- `Text`: words on a page: a paragraph or a part of one, by size, tone and weight; in `resources/js/components/ui/text.tsx`
-- `Heading`: the heading of a part of a page; in `resources/js/components/ui/heading.tsx`
-- `List`: items one under the other, marked, numbered or parted by lines; in `resources/js/components/ui/list.tsx`
-- `PageHeader`: a page's heading, with what stands beside it; in `resources/js/components/ui/page-header.tsx`
-- `Textarea`: shadcn's textarea; in `resources/js/components/ui/textarea.tsx`
-- `Table`: shadcn's table; in `resources/js/components/ui/table.tsx`
-- `Select`: the browser's select, drawn as the input is; in `resources/js/components/ui/select.tsx`
-- `Checkbox`: the browser's checkbox; in `resources/js/components/ui/checkbox.tsx`
-- `DateTimeInput`: a moment's control, in the browser's time zone; it posts UTC; in `resources/js/components/ui/date-time-input.tsx`
-- `FieldInput`: the control of one field of an entity, by an exhaustive switch over the field types; in `resources/js/components/ui/field-input.tsx`
-- `FieldDisplay`: one field's value as a person reads it, by an exhaustive switch over the field types; in `resources/js/components/ui/field-display.tsx`
-- `ErrorSummary`: what is wrong with a form, each line a link to its control; in `resources/js/components/ui/error-summary.tsx`
-- `Allowed`: what is drawn only for a visitor who may use it; in `resources/js/components/ui/allowed.tsx`
-- `EmptyState`: what a list shows when it has no row; in `resources/js/components/ui/empty-state.tsx`
-- `Pager`: the way to a list's other pages; in `resources/js/components/ui/pager.tsx`
-- `ListForm`: what a list is searched for and narrowed by: the list alone is asked for, after a pause; in `resources/js/components/ui/list-form.tsx`
-- `ListView`: a list: what it is searched for and narrowed by, the table with headers that sort it, the totals and the pager; in `resources/js/components/ui/list-view.tsx`
-- `DetailView`: one row of a crud, and its edit and delete actions; in `resources/js/components/ui/detail-view.tsx`
-- `FormView`: a crud's form: the summary, the controls, the version and the stale message; in `resources/js/components/ui/form-view.tsx`
-- `SignInForm`: the email and password of a user, posted to `/sign-in`; in `resources/js/components/ui/sign-in-form.tsx`
-- `AccountCard`: the signed-in user's name and email; in `resources/js/components/ui/account-card.tsx`
-- `Callout`: A short note set apart from the text around it; in `resources/js/components/app/callout.tsx`
 
 ## Commands
 
@@ -96,10 +35,10 @@
 
 ## Routes
 
-- GET `/`: `app::http::handlers::welcome::show`; serves `Welcome`
-- GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `OpenTasks`
-- POST `/sign-in`: `app::http::handlers::auth::store`; serves `auth/SignIn`
-- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`; serves `notes/Edit`
+- GET `/`: `app::http::handlers::welcome::show`
+- GET `/open-tasks`: `app::http::handlers::open_tasks::show`
+- POST `/sign-in`: `app::http::handlers::auth::store`
+- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`
 - DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
 - GET `/inline`: `app::http::handlers::open_tasks::inner::show`
 - GET `/{fallback}`: `Closure`

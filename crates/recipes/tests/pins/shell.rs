@@ -23,18 +23,7 @@ fn make_shell_refuses_a_second_run() -> Result<(), String> {
     support::refused(
         &app,
         &["make:shell"],
-        &["resources/js/layouts/app-layout.tsx", "ignibyte regenerate"],
-    )
-}
-
-#[test]
-fn make_shell_refuses_a_missing_package() -> Result<(), String> {
-    let app = support::scratch("shell-package", &support::seed())?;
-    support::edit(&app, "package.json", "        \"cn\": \"^0.5.2\",\n", "")?;
-    support::refused(
-        &app,
-        &["make:shell"],
-        &["`package.json` lacks `cn`", "npm install cn"],
+        &["src/console/user_create.rs", "ignibyte regenerate"],
     )
 }
 
@@ -43,16 +32,16 @@ fn make_shell_refuses_a_missing_anchor() -> Result<(), String> {
     let app = support::scratch("shell-anchor", &support::seed())?;
     support::edit(
         &app,
-        "src/routes/web.rs",
-        "    route.fallback(async || laravel::abort(404));\n",
-        "",
+        "src/app.rs",
+        "with_middleware(|middleware, _|",
+        "with_middleware(|stack, _|",
     )?;
     support::refused(
         &app,
         &["make:shell"],
         &[
-            "`src/routes/web.rs` has no line holding `route.fallback(`",
-            "crate::routes::shell::routes(route);",
+            "`src/app.rs` has no line holding `.with_middleware(|middleware, _| {`",
+            "middleware.prepend(crate::http::middleware::content_security_policy);",
         ],
     )
 }
@@ -63,8 +52,8 @@ fn the_dry_run_of_make_shell_writes_nothing() -> Result<(), String> {
     let before = support::tree(&app)?;
     let run = support::done(&app, &["make:shell", "--dry-run"])?;
     for want in [
-        "would write resources/js/layouts/app-layout.tsx",
-        "would wire src/routes/web.rs",
+        "would write src/console/user_create.rs",
+        "would wire src/app.rs",
     ] {
         if !run.stdout.contains(want) {
             return Err(format!("the dry run does not say `{want}`: {}", run.stdout));
@@ -82,18 +71,18 @@ fn the_dry_run_of_make_shell_writes_nothing() -> Result<(), String> {
 fn check_names_a_drifted_shell_file_and_a_removed_wire() -> Result<(), String> {
     let app = support::scratch("shell-check", &golden())?;
     support::done(&app, &["regenerate", "--check"])?;
-    // Planted: a library component edited by hand, a wire removed, and a
+    // Planted: a generated file edited by hand, a wire removed, and a
     // region emptied.
     support::edit(
         &app,
-        "resources/js/components/ui/button.tsx",
-        "function Button(",
-        "function Button2(",
+        "src/http/middleware/csp.rs",
+        "default-src 'self'",
+        "default-src *",
     )?;
     support::edit(
         &app,
-        "src/routes/web.rs",
-        "    crate::routes::shell::routes(route);\n",
+        "src/app.rs",
+        "            middleware.prepend(crate::http::middleware::content_security_policy);\n",
         "",
     )?;
     support::edit(&app, "src/console/mod.rs", "mod user_create;\n", "")?;
@@ -101,8 +90,8 @@ fn check_names_a_drifted_shell_file_and_a_removed_wire() -> Result<(), String> {
         &app,
         &["regenerate", "--check"],
         &[
-            "stale resources/js/components/ui/button.tsx (recipe `shell`)",
-            "unwired src/routes/web.rs: it lacks `crate::routes::shell::routes(route);` (recipe `shell`)",
+            "stale src/http/middleware/csp.rs (recipe `shell`)",
+            "unwired src/app.rs: it lacks `middleware.prepend(crate::http::middleware::content_security_policy);` (recipe `shell`)",
             "stale src/console/mod.rs (recipe `shell`)",
         ],
     )
@@ -113,9 +102,9 @@ fn a_wire_the_app_moved_is_left_where_it_is() -> Result<(), String> {
     let app = support::scratch("shell-moved", &golden())?;
     support::edit(
         &app,
-        "src/routes/web.rs",
-        "    route.get(\"/\", welcome::show);\n\n    crate::routes::shell::routes(route);\n",
-        "    crate::routes::shell::routes(route);\n    route.get(\"/\", welcome::show);\n\n",
+        "src/app.rs",
+        "            middleware.prepend(crate::http::middleware::content_security_policy);\n            middleware.web(|web| {\n                web.append(example_middleware);\n            });\n",
+        "            middleware.web(|web| {\n                web.append(example_middleware);\n            });\n            middleware.prepend(crate::http::middleware::content_security_policy);\n",
     )?;
     let moved = support::tree(&app)?;
     support::done(&app, &["regenerate"])?;

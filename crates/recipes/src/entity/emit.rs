@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::entity::diff::Change;
 use crate::entity::rule::Counter;
-use crate::entity::spec::{Field, Index, MAX_IDENTIFIER, OnDelete, Spec, Type};
+use crate::entity::spec::{Field, Index, OnDelete, Spec, Type};
 use crate::rules;
 
 /// The table of each model a reference may point at, by the model's name.
@@ -136,19 +136,6 @@ fn numbered(spec: &Spec, name: &str, field: &Field) -> Option<Numbered> {
 /// braces.
 fn literal(sql: &str) -> String {
     format!("{:?}", sql.replace('{', "{{").replace('}', "}}"))
-}
-
-/// What the TypeScript type's template is given.
-#[derive(Debug, Serialize)]
-pub(crate) struct Interface {
-    /// The spec's path, for the header.
-    spec: String,
-    /// The interface's name.
-    name: String,
-    /// The type aliases of the enums, each its lines.
-    aliases: Vec<String>,
-    /// The fields between `id` and the timestamps.
-    fields: Vec<Column>,
 }
 
 /// The name of the enum for `spec`'s field `field`.
@@ -423,71 +410,4 @@ fn index_statement(spec: &Spec, index: &Index, prefix: &str) -> String {
         .collect();
     let method = if index.unique { "unique" } else { "index" };
     format!("table.{prefix}{method}({columns:?})")
-}
-
-/// The TypeScript type of `spec`'s rows, as the model serializes them.
-pub(crate) fn interface(path: &str, spec: &Spec) -> Interface {
-    let mut aliases = Vec::new();
-    let mut fields = Vec::new();
-    for (name, field) in &spec.fields {
-        let base = match field.ty {
-            Type::String | Type::Text | Type::Decimal | Type::Date | Type::Datetime => {
-                "string".to_owned()
-            }
-            Type::Int | Type::Bigint | Type::Reference => "number".to_owned(),
-            Type::Bool => "boolean".to_owned(),
-            Type::Json => "unknown".to_owned(),
-            Type::Enum => {
-                let alias = enum_name(spec, name);
-                aliases.push(union(&alias, field.values.as_deref().unwrap_or_default()));
-                alias
-            }
-        };
-        fields.push(Column {
-            attributes: Vec::new(),
-            name: field.column(name),
-            ty: if field.optional {
-                format!("{base} | null")
-            } else {
-                base
-            },
-        });
-    }
-    Interface {
-        spec: path.to_owned(),
-        name: spec.name.clone(),
-        aliases,
-        fields,
-    }
-}
-
-/// The alias `name` for the union of `values`, on one line when it fits the
-/// formatter's width, and one value a line when it does not.
-fn union(name: &str, values: &[String]) -> String {
-    let quoted: Vec<String> = values.iter().map(|value| format!("'{value}'")).collect();
-    let line = format!("export type {name} = {};", quoted.join(" | "));
-    if line.len() <= rules::TS_WIDTH {
-        return line;
-    }
-    let rows: Vec<String> = quoted
-        .iter()
-        .map(|value| format!("    | {value}"))
-        .collect();
-    format!("export type {name} =\n{};", rows.join("\n"))
-}
-
-/// The name Laravel gives the unique `index` of `spec`, as PostgreSQL keeps
-/// it: cut to its longest identifier.
-pub(crate) fn unique_name(spec: &Spec, index: &Index) -> String {
-    let columns: Vec<String> = index
-        .fields
-        .iter()
-        .map(|name| {
-            spec.field(name)
-                .map_or_else(|| name.clone(), |field| field.column(name))
-        })
-        .collect();
-    let mut name = format!("{}_{}_unique", spec.table, columns.join("_"));
-    name.truncate(MAX_IDENTIFIER);
-    name
 }

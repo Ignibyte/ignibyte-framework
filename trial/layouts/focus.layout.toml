@@ -1,3 +1,0 @@
-name = "Focus"
-about = "A page with one thing to do, and no nav."
-regions = ["header", "main", "aside:optional"]

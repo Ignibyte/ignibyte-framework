@@ -3,10 +3,6 @@ audience = "The trial: whoever checks what the recipes make."
 never = ["Share one user's rows with another.", "Send mail to anybody but the user it is about."]
 
 [[untold]]
-use = "page:Error"
-reason = "what a visitor sees when a page is missing or fails"
-
-[[untold]]
 use = "route:GET /{fallback}"
 reason = "answers 404 for an unknown path"
 
@@ -17,3 +13,43 @@ reason = "Laravel's starter answers its version there"
 [[untold]]
 use = "entity:Sample"
 reason = "one field of every type, for the recipes' golden; nothing shows it"
+
+[[untold]]
+use = "entity:Announcement"
+reason = "its pages are made anew, as templates, in TICKET-066"
+
+[[untold]]
+use = "entity:Note"
+reason = "its pages are made anew, as templates, in TICKET-066"
+
+[[untold]]
+use = "entity:Parcel"
+reason = "its pages are made anew, as templates, in TICKET-066"
+
+[[untold]]
+use = "entity:Task"
+reason = "its pages are made anew, as templates, in TICKET-066"
+
+[[untold]]
+use = "entity:Book"
+reason = "its pages are made anew, as templates, in TICKET-066"
+
+[[untold]]
+use = "entity:Loan"
+reason = "its pages are made anew, as templates, in TICKET-066"
+
+[[untold]]
+use = "command:digests:send"
+reason = "its scenarios begin with a task, whose form comes in TICKET-066"
+
+[[untold]]
+use = "job:SendDigest"
+reason = "the command digests:send queues it"
+
+[[untold]]
+use = "role:admin"
+reason = "the pages it may open come in TICKET-065 to TICKET-067"
+
+[[untold]]
+use = "role:editor"
+reason = "the pages it may open come in TICKET-065 to TICKET-067"

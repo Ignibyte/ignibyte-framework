@@ -1,7 +1,0 @@
-name = "OpenIncidents"
-about = "The incidents nobody has closed yet."
-region = "aside"
-weight = 0
-pages = ["/incidents/{id}", "/upkeep"]
-except = []
-access = ["admin", "shift-lead"]

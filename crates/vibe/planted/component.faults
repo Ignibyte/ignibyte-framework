@@ -1,3 +1,0 @@
-4: `Filters` makes its own `input`; use the library's `Field`
-5: `Filters` makes its own `button`; use the library's `Button`
-10: `Card` is a name the page has already; give this one another

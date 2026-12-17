@@ -15,7 +15,7 @@ name = "app"
 [dependencies]
 library = { path = "modules/library" }
 # Pinned exactly: `ignibyte` knows this version, and the two move together.
-laravel-rust = { version = "=0.3.0", features = ["database-postgres"] }
+laravel-rust = { version = "=0.3.0", default-features = false, features = ["database-postgres", "minijinja"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

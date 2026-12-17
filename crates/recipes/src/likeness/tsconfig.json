@@ -1,5 +1,0 @@
-{
-    "extends": "../../tsconfig.json",
-    "compilerOptions": { "paths": { "@/*": ["../../resources/js/*"] } },
-    "include": ["draw.ts", "measure.ts", "vite.config.ts"]
-}

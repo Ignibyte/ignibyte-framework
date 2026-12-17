@@ -1,5 +1,5 @@
-//! The specs that are one file each in a folder of their own: a page's, a
-//! component's and a layout's. They are read the same way, and refused in
+//! The specs that are one file each in a folder of their own: a role's, a
+//! part's and a capability's. They are read the same way, and refused in
 //! the same words.
 
 use std::path::Path;
@@ -11,6 +11,9 @@ use crate::engine;
 use crate::engine::Planned;
 use crate::error::Error;
 use crate::rules;
+
+/// The longest name a part has.
+const LONGEST: usize = 30;
 
 /// A spec with a name, which is its file's stem in snake case.
 pub(crate) trait Record: DeserializeOwned {
@@ -79,4 +82,20 @@ pub(crate) fn absent(root: &Path, command: &str, plan: &[Planned]) -> Result<(),
         }
     }
     Ok(())
+}
+
+/// What a name and the line about it are refused for.
+pub(crate) fn named(what: &str, name: &str, about: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    if !rules::is_pascal(name) || name.len() > LONGEST {
+        out.push(format!(
+            "`{name}` is not a {what}'s name: Pascal case, at most {LONGEST} letters"
+        ));
+    }
+    if about.trim().is_empty() || about.chars().any(char::is_control) || about.contains("*/") {
+        out.push(format!(
+            "a {what} needs `about`, one line saying what it is for"
+        ));
+    }
+    out
 }

@@ -1,5 +1,0 @@
-1: `Huose` is no icon of `lucide-react`; https://lucide.dev/icons shows them all
-2: import each icon from `lucide-react` by its own name, with no `as`
-9: `Huose` is neither declared in this file nor one of the app's components
-10: `Bin` is neither declared in this file nor one of the app's components
-11: a button says what it does: in words, or as the `aria-label` of one with an icon alone

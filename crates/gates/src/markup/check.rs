@@ -12,9 +12,6 @@ use super::tag;
 use crate::error::Error;
 use crate::files;
 
-/// The folder of the app's frontend.
-const FRONTEND: &str = "resources/js";
-
 /// The folder of Laravel's views.
 const VIEWS: &str = "resources/views";
 
@@ -44,8 +41,8 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         let extension = path.extension().and_then(|extension| extension.to_str());
         match extension {
             Some("rs") if files::is_source(relative) => findings.extend(rust(&path)?),
-            Some("tsx" | "jsx") if !relative.starts_with(FRONTEND) => {
-                let message = "a TSX file outside resources/js/";
+            Some("tsx" | "jsx") => {
+                let message = "a TSX file";
                 findings.push(Finding::new(&path, 1, Rule::Tsx, message));
             }
             Some("html" | "htm") if !relative.starts_with(VIEWS) => {

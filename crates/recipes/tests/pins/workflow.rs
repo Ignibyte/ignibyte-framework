@@ -233,10 +233,11 @@ fn a_plan_is_held_until_it_is_told_and_nothing_is_built() -> Result<(), String> 
 
 #[test]
 fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), String> {
-    const SCRIPT: &str = "resources/views/theme.html";
-    const LINT: &str = "resources/js/lint/pages.ts";
+    const SCRIPT: &str = "src/http/middleware/csp.rs";
+    const HOOK: &str = ".claude/settings.json";
     let app = support::scratch("wf-newer", &support::seed())?;
     support::done(&app, &["make:shell"])?;
+    support::done(&app, &["make:workflow"])?;
     for command in product::MODEL {
         support::done(&app, command)?;
     }
@@ -248,9 +249,9 @@ fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), St
     // As an older `ignibyte` wrote them: a file of the app's, and one that measures it.
     put(
         SCRIPT,
-        &read(SCRIPT)?.replace("dataset.theme", "dataset.mode"),
+        &read(SCRIPT)?.replace("img-src 'self' data:", "img-src 'self'"),
     )?;
-    put(LINT, &format!("{}// older\n", read(LINT)?))?;
+    put(HOOK, &format!("{}\n", read(HOOK)?))?;
     git(&app, &["init", "--quiet", "--initial-branch", "main"])?;
     git(&app, &["add", "--all"])?;
     git(&app, &["commit", "--quiet", "--message", "as it was"])?;
@@ -259,35 +260,29 @@ fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), St
     held(
         &app,
         &["wf", "pass"],
-        "stale resources/views/theme.html (recipe `shell`)",
+        "stale src/http/middleware/csp.rs (recipe `shell`)",
     )?;
     support::done(&app, &["regenerate"])?;
     held(
         &app,
         &["wf", "pass"],
-        "resources/js/lint/pages.ts measures the change, and this `ignibyte` writes it anew",
+        ".claude/settings.json measures the change, and this `ignibyte` writes it anew",
     )?;
     // Named in the spec, it passes; what is built early does not, beside it.
     let path = format!("specs/{NAME}.spec.toml");
     put(
         &path,
-        &read(&path)?.replace("rulers = []", &format!("rulers = [\"{LINT}\"]")),
+        &read(&path)?.replace("rulers = []", &format!("rulers = [\"{HOOK}\"]")),
     )?;
-    let home = "pages/shell/welcome.page.toml";
-    let kept = read(home)?;
-    put(
-        home,
-        &kept.replace("title = \"Welcome\"", "title = \"Early\""),
+    let early = "src/services/early.rs";
+    support::done(&app, &["make:service", "Early", "--about", "Is early."])?;
+    held(
+        &app,
+        &["wf", "pass"],
+        &format!("{early} is changed, and the plan has not passed"),
     )?;
-    support::done(&app, &["regenerate"])?;
-    for early in [home, "resources/js/pages/Welcome.tsx"] {
-        held(
-            &app,
-            &["wf", "pass"],
-            &format!("{early} is changed, and the plan has not passed"),
-        )?;
-    }
-    put(home, &kept)?;
+    git(&app, &["clean", "--quiet", "--force", "-d", "parts", "src"])?;
+    git(&app, &["checkout", "--quiet", "src/lib.rs"])?;
     support::done(&app, &["regenerate"])?;
     support::done(&app, &["wf", "pass"])?;
     says(&app, "at `code`")

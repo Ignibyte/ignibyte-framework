@@ -7,27 +7,18 @@
 //! `recipes/`, embedded in the binary: its `recipe.toml`, its templates and,
 //! for the pins, its golden output.
 
-mod app;
 pub mod audit;
-mod block;
 mod catalog;
 mod check;
 mod cli;
-mod compose;
-mod crud;
 mod engine;
 mod entity;
 mod error;
 mod find;
-mod form;
 mod icons;
-mod library;
-mod likeness;
 mod list;
-mod look;
-mod members;
 mod module;
-mod page;
+mod outputs;
 mod part;
 mod product;
 mod questions;
@@ -41,7 +32,6 @@ mod specs;
 mod surface;
 mod tool;
 mod trace;
-mod vibe;
 mod wiki;
 mod workflow;
 mod written;

@@ -1,7 +1,0 @@
-name = "OpeningHours"
-about = "When the place is open."
-region = "main"
-weight = -10
-pages = ["*"]
-except = ["/sign-in"]
-access = "anyone"

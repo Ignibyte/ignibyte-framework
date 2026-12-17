@@ -40,22 +40,12 @@ fn task(app: &Path, given: &[&str]) -> Result<(), String> {
 #[test]
 fn an_entity_is_refused_a_name_or_a_table_that_is_taken() -> Result<(), String> {
     let app = shell("recheck-names")?;
-    let cases: [(&str, &str, &str); 7] = [
-        ("User", "people", "`User` is a name the generated files use"),
+    let cases: [(&str, &str, &str); 5] = [
+        ("User", "people", "`src/models/user.rs` exists"),
         (
             "Decimal",
             "sums",
             "`Decimal` is a name the generated files use",
-        ),
-        (
-            "Search",
-            "searches",
-            "`Search` is a name the generated files use",
-        ),
-        (
-            "Fields",
-            "fields",
-            "`resources/js/types/fields.ts` exists, which `make:entity Fields` would write over",
         ),
         (
             "Match",
@@ -295,106 +285,13 @@ fn a_write_that_fails_leaves_the_app_as_it_was() -> Result<(), String> {
 }
 
 #[test]
-fn a_crud_and_a_page_never_want_one_file_or_path() -> Result<(), String> {
-    let app = shell("recheck-paths")?;
-    support::done(&app, &["make:page", "Tasks", "--path", "/all-tasks"])?;
-    task(
-        &app,
-        &["--field", "owner:reference:User", "--owner", "owner"],
-    )?;
-    support::refused(
-        &app,
-        &["make:crud", "Task"],
-        &["`src/http/handlers/tasks.rs` exists, which `make:crud Task` would write"],
-    )?;
-    support::done(&app, &["make:page", "Plans", "--path", "/plans/next"])?;
-    support::refused(
-        &app,
-        &["make:entity", "Plan", "--field", "title:string"],
-        &["the path `/plans/next` is under `/plans`, an entity's table"],
-    )
-}
-
-#[test]
-fn a_list_made_before_its_crud_is_current_after_it() -> Result<(), String> {
-    let app = shell("recheck-list")?;
-    task(
-        &app,
-        &["--field", "owner:reference:User", "--owner", "owner"],
-    )?;
-    support::done(&app, &["make:list", "Todo", "--entity", "Task"])?;
-    support::done(&app, &["make:crud", "Task"])?;
-    support::done(&app, &["regenerate", "--check"]).map(|_| ())
-}
-
-/// The entity's table is its name, and its default has a quote in it.
-#[test]
-fn an_entity_whose_plural_is_its_name_has_a_crud() -> Result<(), String> {
-    let app = shell("recheck-news")?;
-    support::done(
-        &app,
-        &[
-            "make:entity",
-            "News",
-            "--table",
-            "news",
-            "--field",
-            "title:string=It's new",
-            "--field",
-            "owner:reference:User",
-            "--owner",
-            "owner",
-        ],
-    )?;
-    support::done(&app, &["make:crud", "News"])?;
-    holds(&app, "src/crud/mod.rs", "handlers::news::index")?;
-    holds(&app, "resources/js/crud/news.ts", "default: \"It's new\",")?;
-    Ok(())
-}
-
-#[test]
-fn the_crud_of_an_entity_named_as_a_shared_file_is_refused() -> Result<(), String> {
-    let app = shell("recheck-shared")?;
-    for (entity, file) in [("Core", "core"), ("Database", "database")] {
-        support::done(
-            &app,
-            &[
-                "make:entity",
-                entity,
-                "--field",
-                "title:string",
-                "--field",
-                "owner:reference:User",
-                "--owner",
-                "owner",
-            ],
-        )?;
-        support::refused(
-            &app,
-            &["make:crud", entity],
-            &[&format!(
-                "its crud would be `src/crud/{file}.rs`, which every crud shares"
-            )],
-        )?;
-    }
-    Ok(())
-}
-
-#[test]
 fn the_last_of_a_kind_removed_leaves_nothing_that_names_it() -> Result<(), String> {
     let app = shell("recheck-last")?;
     task(
         &app,
         &["--field", "owner:reference:User", "--owner", "owner"],
     )?;
-    support::done(&app, &["make:crud", "Task"])?;
-    support::done(&app, &["make:list", "Todo", "--entity", "Task"])?;
     for path in [
-        "pages/todo.page.toml",
-        "src/http/handlers/todo.rs",
-        "src/lists/todo.rs",
-        "src/crud/task.rs",
-        "src/http/handlers/tasks.rs",
         "entities/task.entity.toml",
         "entities/.schema/task.toml",
         "src/models/task.rs",
@@ -402,51 +299,12 @@ fn the_last_of_a_kind_removed_leaves_nothing_that_names_it() -> Result<(), Strin
         remove(&app, path)?;
     }
     support::done(&app, &["regenerate"])?;
-    for path in [
-        "src/models/mod.rs",
-        "src/crud/mod.rs",
-        "src/lists/mod.rs",
-        "src/routes/pages.rs",
-        "src/http/handlers/mod.rs",
-    ] {
-        let text = read(&app, path)?.to_lowercase();
-        if text.contains("task") || text.contains("todo") {
-            return Err(format!("{path} still names what is gone:\n{text}"));
-        }
+    let path = "src/models/mod.rs";
+    let text = read(&app, path)?.to_lowercase();
+    if text.contains("task") {
+        return Err(format!("{path} still names what is gone:\n{text}"));
     }
     support::done(&app, &["regenerate", "--check"]).map(|_| ())
-}
-
-#[test]
-fn a_list_for_everyone_shows_no_owner_s_rows() -> Result<(), String> {
-    let app = shell("recheck-everyone")?;
-    let owned = ["--field", "owner:reference:User", "--owner", "owner"];
-    task(&app, &owned)?;
-    support::done(
-        &app,
-        &[
-            "make:entity",
-            "Report",
-            "--field",
-            "title:string",
-            "--field",
-            "task:reference:Task",
-        ],
-    )?;
-    support::refused(
-        &app,
-        &[
-            "make:list",
-            "Reports",
-            "--entity",
-            "Report",
-            "--column",
-            "title",
-            "--column",
-            "task",
-        ],
-        &["the column or filter `task` is a `Task`, whose rows are their owners'"],
-    )
 }
 
 #[test]
@@ -478,10 +336,5 @@ fn each_reference_of_a_new_entity_has_an_index() -> Result<(), String> {
     if read(&app, path)?.contains("table.index([\"to_id\"]") {
         return Err("a unique index that starts with the reference serves it".to_owned());
     }
-    support::done(&app, &["make:crud", "Task"])?;
-    holds(
-        &app,
-        "src/crud/task.rs",
-        "Some(\"tasks_to_id_title_unique\")",
-    )
+    Ok(())
 }

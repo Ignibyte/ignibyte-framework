@@ -48,11 +48,9 @@ trial-setup:
 trial-serve:
     bash bin/trial.sh serve
 
-# Rewrite the recipes' goldens from what the recipes write now, in order: the
-# app's reads the shell's, and the list's starts from the crud's. Review the
-# diff.
+# Rewrite the recipes' goldens from what the recipes write now, the
+# shell's first. Review the diff.
 goldens:
-    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-vibe --test pins
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-recipes --test pins shell_recipe_matches_its_golden
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden -- --test-threads=1
 
@@ -60,20 +58,3 @@ goldens:
 # the diff.
 surface:
     . bin/env.sh && bash bin/trial.sh binary && cargo run --quiet --locked -p ignibyte-recipes -- surface --root trial
-
-# Rewrite the names of the icons from the trial's `lucide-react`. Review the diff,
-# and move the version in the recipes with it.
-icons:
-    . bin/env.sh && python3 -I bin/icons.py trial/node_modules/lucide-react/dist/esm/lucide-react.mjs crates/vibe/src/icons.txt
-
-# Run the screenshot tests against their baselines.
-visual: _renderer
-    . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual
-
-# Rewrite the screenshot baselines that changed; the only writer of one. Look at each.
-visual-update: _renderer
-    . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual --update-snapshots=changed
-
-# Refuse unless this machine draws the baselines (CONSTITUTION §7).
-_renderer:
-    @bash bin/renderer.sh

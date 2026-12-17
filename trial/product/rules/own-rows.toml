@@ -1,3 +1,0 @@
-name = "own-rows"
-says = "A user sees and changes only their own rows."
-held_by = "scenario:keep-notes/another-users-note"

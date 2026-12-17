@@ -7,25 +7,14 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
-use crate::app;
 use crate::audit;
-use crate::block;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
-use crate::crud;
 use crate::engine::Mode;
-use crate::entity::{self, Drops, Shared, Spec};
+use crate::entity::{self, Drops, Shared};
 use crate::error::Error;
 use crate::find;
-use crate::form;
-use crate::library;
-use crate::likeness;
-use crate::list::{self, List};
-use crate::look;
-use crate::look::Whose;
-use crate::members;
 use crate::module;
-use crate::page;
 use crate::part;
 use crate::product;
 use crate::role;
@@ -35,8 +24,23 @@ use crate::shell;
 use crate::specs;
 use crate::surface;
 use crate::trace;
-use crate::vibe;
 use crate::workflow;
+
+/// The commands that wrote React, each with the ticket that brings it back.
+const WITHDRAWN: [(&str, &str); 12] = [
+    ("new", "TICKET-068"),
+    ("make:page", "TICKET-065"),
+    ("make:layout", "TICKET-065"),
+    ("make:component", "TICKET-065"),
+    ("make:block", "TICKET-065"),
+    ("make:crud", "TICKET-066"),
+    ("make:form", "TICKET-066"),
+    ("make:list", "TICKET-067"),
+    ("make:members", "TICKET-067"),
+    ("make:vibe", "TICKET-069"),
+    ("vibe", "TICKET-069"),
+    ("look", "TICKET-064"),
+];
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -91,6 +95,9 @@ fn command() -> Result<Command, Error> {
                 .value_name("DIR")
                 .help("The app; the current directory if left out"),
         );
+    for (name, _) in WITHDRAWN {
+        command = command.subcommand(withdrawn_command(name));
+    }
     for recipe in catalog::recipes()? {
         command = command.subcommand(make_command(&recipe));
     }
@@ -108,11 +115,19 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("audit").about(
             "Open each page of the app's surface in a browser, light and dark, and hold it to WCAG 2.1 A and AA and to its layout's regions, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
-        .subcommand(look_command())
-        .subcommand(vibe_command())
         .subcommand(workflow_command())
         .subcommand(find_command())
         .subcommand(regenerate_command()))
+}
+
+/// The subcommand `name`, which takes whatever it is given and is refused.
+fn withdrawn_command(name: &'static str) -> Command {
+    Command::new(name).hide(true).arg(
+        Arg::new("rest")
+            .num_args(0..)
+            .trailing_var_arg(true)
+            .allow_hyphen_values(true),
+    )
 }
 
 /// The subcommand `recipe` documents, with its arguments.
@@ -131,11 +146,7 @@ fn make_command(recipe: &Recipe) -> Command {
             None => arg,
         });
     }
-    // An app has no tree to plan against before the starter is there.
-    if recipe.starter.is_none() {
-        make = make.args(dry_run());
-    }
-    make
+    make.args(dry_run())
 }
 
 /// The two arguments of a dry run.
@@ -170,42 +181,6 @@ fn surface_command() -> Command {
                 .long("bin")
                 .value_name("PATH")
                 .help("The app's built binary; `target/debug/<package>` if left out"),
-        )
-}
-
-/// `ignibyte look`.
-fn look_command() -> Command {
-    Command::new("look")
-        .about("Whose the app's look is, which `look.toml` says")
-        .subcommand_required(true)
-        .subcommand(
-            Command::new("own")
-                .about(
-                    "Make the look the app's own: its components, layout and stylesheet \
-                     are yours to change, and no command writes over them again",
-                )
-                .args(dry_run()),
-        )
-}
-
-/// `ignibyte vibe`.
-fn vibe_command() -> Command {
-    let name = |help: &'static str| Arg::new("name").value_name("NAME").help(help);
-    Command::new("vibe")
-        .about("What is done with the drafts in `vibe/`")
-        .subcommand_required(true)
-        .subcommand(
-            Command::new("check")
-                .about("Say what of a draft cannot be rebuilt, and what its page will not keep")
-                .arg(name("The draft's page; every draft if left out")),
-        )
-        .subcommand(
-            Command::new("likeness")
-                .about(
-                    "Hold each page made from a draft to its draft: the same words and parts, \
-                     each in its place",
-                )
-                .arg(name("The page; every page made from a draft if left out")),
         )
 }
 
@@ -393,7 +368,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             .transpose()
             .map_err(Error::io(format!("find the path `--{id}` gives")))
     };
-    let (starter, binary, from) = (path("starter")?, path("bin")?, path("from")?);
+    let binary = path("bin")?;
     if let Some(app) = matches.get_one::<String>("root") {
         std::env::set_current_dir(app).map_err(Error::io(format!("enter {app}")))?;
     }
@@ -401,6 +376,12 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     let Some((name, given)) = matches.subcommand() else {
         return Err(Error::Recipe("no subcommand was given".to_owned()));
     };
+    if let Some((_, ticket)) = WITHDRAWN.iter().find(|(withdrawn, _)| *withdrawn == name) {
+        return Err(Error::Refused(format!(
+            "`ignibyte {name}` wrote React, which is taken out; {ticket} brings it back, on \
+             Laravel's templates"
+        )));
+    }
     let given = Given(given);
     match name {
         "surface" => {
@@ -414,28 +395,9 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
         "wf" => work(&root, &given),
-        "vibe" => draft(&root, &given),
-        "make:vibe" => vibe::make(&root, given.required("name"), from.as_deref(), given.mode()),
-        // `own` is the one thing the subcommand takes.
-        "look" => look::own(
-            &root,
-            given
-                .0
-                .subcommand()
-                .map_or(Mode::Write, |(_, own)| Given(own).mode()),
-        ),
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root),
         "audit" => audit::run(&root),
-        "new" => {
-            let arguments = app::Arguments {
-                name: given.required("name"),
-                starter: starter.as_deref(),
-                look: Whose::parse(given.one("look"))?,
-                install: !given.flag("no-install"),
-            };
-            app::make(&root, &arguments)
-        }
         "regenerate" => {
             let drops = if given.flag("allow-drop") {
                 Drops::Allowed
@@ -450,18 +412,6 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             entity::regenerate(&root, drops, given.one("at"), mode)
         }
         _ => make(&root, name, &given),
-    }
-}
-
-/// Runs the subcommand of `ignibyte vibe` that `given` names.
-fn draft(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
-    let Some((subcommand, matches)) = given.0.subcommand() else {
-        return Err(Error::Recipe("no subcommand was given".to_owned()));
-    };
-    let name = Given(matches).one("name");
-    match subcommand {
-        "likeness" => likeness::run(root, name),
-        _ => vibe::check(root, name),
     }
 }
 
@@ -508,7 +458,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             mode,
         ),
         "make:module" => make_module(root, given, mode),
-        "make:shell" => shell::make(root, Whose::parse(given.one("look"))?, mode),
+        "make:shell" => shell::make(root, mode),
         "make:role" => role::make(
             root,
             given.required("name"),
@@ -516,13 +466,6 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             given.one("at"),
             mode,
         ),
-        "make:crud" => crud::make(root, given.required("entity"), mode),
-        "make:page" | "make:list" | "make:form" | "make:members" => {
-            make_page(root, name, given, mode)
-        }
-        "make:component" => {
-            library::component(root, given.required("name"), given.required("about"), mode)
-        }
         "make:service" | "make:check" | "make:command" | "make:job" | "make:notification"
         | "make:middleware" => {
             let arguments = part::Arguments {
@@ -534,25 +477,6 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)
         }
-        "make:block" => {
-            let arguments = block::Arguments {
-                name: given.required("name"),
-                about: given.required("about"),
-                region: given.required("region"),
-                pages: given.many("on"),
-                except: given.many("except"),
-                access: given.one("access"),
-                weight: given.one("weight"),
-            };
-            block::make(root, arguments, mode)
-        }
-        "make:layout" => library::layout(
-            root,
-            given.required("name"),
-            given.required("about"),
-            given.many("region"),
-            mode,
-        ),
         "make:entity" => {
             let (fields, indexes, uniques) = (
                 given.many("field"),
@@ -644,58 +568,9 @@ fn make_product(
     }
 }
 
-/// Runs `make:module`, which is given the app's entities and cruds.
+/// Runs `make:module`, which is given the app's entities.
 fn make_module(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
     let specs = entity::specs(root)?;
-    let all = listed(&specs);
-    let entities: Vec<&str> = all.iter().map(|(path, _)| *path).collect();
-    let cruds: Vec<&str> = crud::with(root, &all)?
-        .iter()
-        .map(|(path, _)| *path)
-        .collect();
-    module::make(root, given.required("name"), &entities, &cruds, mode)
-}
-
-/// Runs `make:page`, `make:list`, `make:form` or `make:members`, whichever
-/// `name` is.
-fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
-    let specs = entity::specs(root)?;
-    let all = listed(&specs);
-    let list = list::Arguments {
-        entity: given.one("entity"),
-        columns: given.many("column"),
-        search: given.many("search"),
-        filters: given.many("filter"),
-        sort: given.many("sort"),
-        totals: given.many("total"),
-        order: given.one("order"),
-        per_page: given.one("per-page"),
-    };
-    let arguments = page::Arguments {
-        name: given.required("name"),
-        path: given.one("path"),
-        label: given.one("label"),
-        icon: given.one("icon"),
-        group: given.one("group"),
-        access: given.one("access"),
-        vibe: given.flag("vibe"),
-        list: (name == "make:list")
-            .then(|| List::from_arguments(&list, &all))
-            .transpose()
-            .map_err(Error::Specs)?,
-        form: (name == "make:form")
-            .then(|| form::Form::from_lines(&given.many("field")))
-            .transpose()
-            .map_err(Error::Specs)?,
-        members: (name == "make:members").then(members::begun),
-    };
-    page::make(root, &arguments, &all, mode)
-}
-
-/// `specs` as the recipes read them: each with its path, borrowed.
-fn listed(specs: &[(String, Spec)]) -> Vec<crud::Listed<'_>> {
-    specs
-        .iter()
-        .map(|(path, spec)| (path.as_str(), spec))
-        .collect()
+    let entities: Vec<&str> = specs.iter().map(|(path, _)| path.as_str()).collect();
+    module::make(root, given.required("name"), &entities, mode)
 }

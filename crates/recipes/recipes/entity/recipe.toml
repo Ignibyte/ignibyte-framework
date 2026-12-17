@@ -131,13 +131,6 @@ template = "alter.rs.tmpl"
 kind = "once"
 note = "an alter migration, written by `ignibyte regenerate [--allow-drop] [--at <version>]` for a spec edited after it was made: fields added, removed (`--allow-drop`) and changed, and indexes, from the spec's difference with its snapshot"
 
-[[output]]
-id = "type"
-path = "resources/js/types/{{ file }}.ts"
-template = "type.ts.tmpl"
-kind = "generated"
-note = "the TypeScript type of a row as the model serializes it: an interface, and a union alias for each enum field"
-
 [[seam]]
 place = "entities/<file>.entity.toml"
 edit = "a field, an index or a `default` added, changed or removed; then `ignibyte regenerate` (`--allow-drop` for a removed field) writes the alter migration, the model, the type and the snapshot"

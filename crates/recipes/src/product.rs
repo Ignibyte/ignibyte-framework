@@ -37,6 +37,10 @@ const LONGEST: usize = 60;
 /// The kinds of thing a capability uses, as the surface names them.
 pub(crate) const KINDS: [&str; 6] = ["block", "command", "entity", "job", "page", "route"];
 
+/// The kind of a role, which a capability has as its `actor` and never uses,
+/// and which may be untold.
+pub(crate) const ROLE: &str = "role";
+
 /// What opens the name of a scenario in a rule's `held_by`.
 pub(crate) const SCENARIO: &str = "scenario:";
 
@@ -225,19 +229,23 @@ pub(crate) fn is_kebab(text: &str, words: usize) -> bool {
         && text.split('-').count() >= words
 }
 
-/// What `things`, each a kind and a name, are refused for.
-fn misnamed(things: &[&str]) -> Vec<String> {
+/// What `things`, each one of `kinds` and a name, are refused for.
+fn misnamed(things: &[&str], kinds: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
     for (nth, thing) in things.iter().enumerate() {
         let known = thing
             .split_once(':')
-            .is_some_and(|(kind, name)| KINDS.contains(&kind) && says(name));
+            .is_some_and(|(kind, name)| kinds.contains(&kind) && says(name));
         if !known {
             out.push(format!(
                 "`{thing}` is not a thing of the app's: a kind and a name as `surface.jsonl` has \
                  them, such as `page:OpenTasks`, `route:DELETE /tasks/{{id}}` or \
                  `command:digests:send`; the kinds are {}",
-                KINDS.map(|kind| format!("`{kind}`")).join(", ")
+                kinds
+                    .iter()
+                    .map(|kind| format!("`{kind}`"))
+                    .collect::<Vec<String>>()
+                    .join(", ")
             ));
         } else if things.iter().take(nth).any(|earlier| earlier == thing) {
             out.push(format!("`{thing}` is given twice"));
@@ -260,7 +268,7 @@ impl Product {
             out.push("each `never` is one line saying what the product will not do".to_owned());
         }
         let untold: Vec<&str> = self.untold.iter().map(|one| one.thing.as_str()).collect();
-        out.extend(misnamed(&untold));
+        out.extend(misnamed(&untold, &[&KINDS[..], &[ROLE]].concat()));
         for one in self.untold.iter().filter(|one| !says(&one.reason)) {
             out.push(format!(
                 "`{}` is untold and has no `reason`, one line saying why no capability uses it",
@@ -381,7 +389,7 @@ impl Record for Capability {
             out.push("a capability needs `uses`, what of the app it uses".to_owned());
         }
         let uses: Vec<&str> = self.uses.iter().map(String::as_str).collect();
-        out.extend(misnamed(&uses));
+        out.extend(misnamed(&uses, &KINDS));
         for (nth, rule) in self.rules.iter().enumerate() {
             if !is_kebab(rule, 1) {
                 out.push(format!("`{rule}` is not a rule's name"));

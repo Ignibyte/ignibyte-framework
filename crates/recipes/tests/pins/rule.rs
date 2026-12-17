@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use crate::support;
 
 /// The golden: the seed with the shell, a check, an entity with every rule
-/// and its crud, a counter it gains later, and a form with rules.
+/// and a counter it gains later.
 fn golden() -> PathBuf {
     support::folder("recipes/check/golden")
 }
@@ -49,29 +49,13 @@ const CRATE: &[&str] = &[
     "2026_12_15_100000",
 ];
 
-/// A form with rules of its own.
-const FORM: &[&str] = &[
-    "make:form",
-    "Booking",
-    "--field",
-    "barcode:string:17:check(CheckDigit)",
-    "--field",
-    "year:int:min(this_year)",
-];
-
 /// The spec of the entity.
 const SPEC: &str = "entities/parcel.entity.toml";
 
 #[test]
 fn a_field_with_every_rule_matches_its_golden() -> Result<(), String> {
     let app = support::scratch("rule-golden", &support::seed())?;
-    for command in [
-        &["make:shell"],
-        CHECK,
-        CRATE,
-        &["make:crud", "Parcel"],
-        FORM,
-    ] {
+    for command in [&["make:shell"], CHECK, CRATE] {
         support::done(&app, command)?;
     }
     support::edit(
@@ -114,7 +98,7 @@ fn a_rule_alone_writes_no_migration() -> Result<(), String> {
 #[test]
 fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
     let app = support::scratch("rule-refused", &golden())?;
-    let cases: [(&str, &str); 13] = [
+    let cases: [(&str, &str); 12] = [
         ("a:string:min(3)", "`min = 3` is no limit of one"),
         ("a:int:max(next_year)", "is no limit of one"),
         ("a:decimal:6,2:min(this_year)", "is no limit of one"),
@@ -123,10 +107,6 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
         (
             "a:date:check(CheckDigit)",
             "`check` belongs to a string or a text",
-        ),
-        (
-            "a:string:check(Missing)",
-            "`ignibyte make:check Missing --about …` makes it",
         ),
         (
             "a:int:app",
@@ -148,19 +128,9 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
         ("a:int:counter:optional", "which gives every row a value"),
     ];
     for (field, wanted) in cases {
-        // A check is looked for when a form or a crud is made with it.
-        let command: &[&str] = if field.contains("Missing") {
-            &["make:form", "Wrong", "--field", field]
-        } else {
-            &["make:entity", "Wrong", "--field", field]
-        };
-        support::refused(&app, command, &[wanted])?;
+        support::refused(&app, &["make:entity", "Wrong", "--field", field], &[wanted])?;
     }
-    support::refused(
-        &app,
-        &["make:form", "Wrong", "--field", "a:int:counter"],
-        &["a form has the fields it posts alone"],
-    )
+    Ok(())
 }
 
 #[test]

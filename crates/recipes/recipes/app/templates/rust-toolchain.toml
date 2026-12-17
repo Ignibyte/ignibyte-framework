@@ -1,5 +1,0 @@
-[toolchain]
-# Laravel Rust v0.3.0 needs rust-version 1.99, whatever the machine's default.
-channel = "1.99.1"
-components = ["rustfmt", "clippy"]
-profile = "minimal"

@@ -12,14 +12,10 @@
 #                 while the app's `package.json` lacks one;
 #   [[argument]]: id, help, form (`positional`, `option`, `many` or `flag`),
 #                 value_name;
-#   [starter], remove, [[edit]]: the app recipe's alone: the repository and
-#                 hash the app starts from, the folders it does not keep,
-#                 and each exact text (`from`) it replaces (`to`) in a file;
 #   [[output]]:   id, path (with `{{ name }}` placeholders), kind, note, and
 #                 `template`, or `text` for a region's lines or a wire's
 #                 line; a region's `region` name; a wire's `before` or
-#                 `after`, text its anchor line holds; `look`, set on the
-#                 shell's files that are the app's when its look is;
+#                 `after`, text its anchor line holds;
 #   [[seam]]:     place, edit: where a person or an agent edits afterwards;
 #   [[detector]]: path, rule: what holds the recipe's output.
 #
@@ -40,4 +36,4 @@
 # "@generated": the catalog pin checks both.
 
 schema = "ignibyte-recipes/1"
-folders = ["app", "module", "entity", "shell", "role", "crud", "page", "vibe", "list", "form", "members", "component", "layout", "block", "service", "check", "command", "job", "notification", "middleware", "product", "capability", "rule", "spec", "workflow"]
+folders = ["module", "entity", "shell", "role", "service", "check", "command", "job", "notification", "middleware", "product", "capability", "rule", "spec", "workflow"]

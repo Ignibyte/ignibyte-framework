@@ -117,7 +117,7 @@ lane_doc() {
 # ahead of its snapshot. `ignibyte regenerate` in trial/ is the fix.
 lane_drift() { cargo run --quiet --locked -p ignibyte-recipes -- regenerate --check --root trial; }
 
-# The detectors over the trial: markup outside the React frontend, a file
+# The detectors over the trial: markup outside the app's views, a file
 # no recipe wrote in a folder only recipes write, a capability (a model, a
 # handler, a middleware) in a file no recipe wrote for it, and a table
 # reached from outside the module that owns it. All run, so one red does not hide another.
@@ -153,14 +153,19 @@ lane_app() { bash bin/new-app.sh; }
 lane_scenarios() {
     cargo build --quiet --locked -p ignibyte-recipes || return 1
     bash bin/trial.sh scenarios || return 1
-    bash bin/trial.sh audit
+    # The audit opens the surface's pages; with none there is none to open.
+    if grep -q '"kind":"page"' trial/surface.jsonl; then
+        bash bin/trial.sh audit
+    else
+        echo "scenarios: no page to audit; the trial's come back in TICKET-065"
+    fi
 }
 
-# The trial app's frontend (trial/, Laravel's starter): its own type check
-# and its own `vp check` (oxlint, the formatter, type-aware), then the
-# browser suite's types.
+# The types of the trial's scenarios and its own `vp check` (oxlint, the
+# formatter, type-aware), then the browser suite's types.
 lane_tsc() {
     (cd trial && npm run --silent types:check) || return 1
+    [ -f tests/browser/package.json ] || return 0
     (cd tests/browser && npx --no-install tsc --noEmit -p .)
 }
 # The trial's page made from a draft, drawn beside the draft and held to it,
@@ -176,7 +181,7 @@ lane_lint() { (cd trial && npm run --silent check); }
 # the lane refuses any other before it builds.
 lane_browser() {
     bash bin/renderer.sh || return 1
-    bash bin/trial.sh build || return 1
+    bash bin/trial.sh binary || return 1
     bash bin/trial.sh gate-db || return 1
     (cd tests/browser && npx --no-install playwright test)
 }
@@ -233,10 +238,22 @@ if [ -f trial/package.json ]; then
     lane tsc lane_tsc
     lane lint lane_lint
     if [ "$mode" = --diff ]; then
-        lane likeness lane_likeness
-        lane app lane_app
+        if [ -d trial/vibe ]; then
+            lane likeness lane_likeness
+        else
+            skip likeness "(the trial has no draft; TICKET-069 brings it back)"
+        fi
+        if [ -f bin/new-app.sh ]; then
+            lane app lane_app
+        else
+            skip app "(no \`ignibyte new\`; TICKET-068 brings it back)"
+        fi
         lane scenarios lane_scenarios
-        lane browser lane_browser
+        if [ -f tests/browser/package.json ]; then
+            lane browser lane_browser
+        else
+            skip browser "(no browser suite; TICKET-063 brings it back)"
+        fi
     else
         skip likeness "(--fast)"
         skip app "(--fast)"

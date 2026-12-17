@@ -2,21 +2,12 @@
 //! recipe's output, a refusal or the catalog to what is committed. They run
 //! the built `ignibyte` on a copy of a small Laravel Rust app.
 
-mod app;
 mod audit;
-mod block;
 mod catalog;
-mod compose;
-mod crud;
 mod dry_run;
 mod golden;
 mod guard;
-mod icon;
-mod list;
-mod look;
-mod members;
 mod module;
-mod page;
 mod part;
 mod product;
 mod recheck;
@@ -28,6 +19,6 @@ mod specs;
 mod support;
 mod surface;
 mod trace;
-mod vibe;
 mod wall;
+mod withdrawn;
 mod workflow;

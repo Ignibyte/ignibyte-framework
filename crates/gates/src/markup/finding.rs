@@ -9,7 +9,7 @@ use std::path::PathBuf;
 pub enum Rule {
     /// A string literal in the app's Rust holds an HTML tag.
     Tag,
-    /// A TSX or JSX file outside `resources/js/`.
+    /// A TSX or JSX file.
     Tsx,
     /// An HTML file outside `resources/views/`.
     Template,
@@ -23,12 +23,15 @@ impl Rule {
         match self {
             Self::Tag => (
                 "tag",
-                "Rust holds no markup; pass props to a page built from the library",
+                "Rust holds no markup; pass values to a template built from the library",
             ),
-            Self::Tsx => ("tsx", "the frontend lives under resources/js/"),
+            Self::Tsx => (
+                "tsx",
+                "a page is a template from a recipe, under resources/views/",
+            ),
             Self::Template => (
                 "template",
-                "a page is TSX from a recipe; only Laravel's document lives in resources/views/",
+                "a page is a template from a recipe, under resources/views/",
             ),
         }
     }

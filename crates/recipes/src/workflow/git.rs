@@ -9,8 +9,10 @@ use std::process::Command;
 use rustal_wf::Area;
 use rustal_wf::digest;
 
-use crate::app;
 use crate::error::Error;
+
+/// The command that makes an app's first commit.
+const FIRST: &str = "`git add -A && git commit -m \"Make the app\"`";
 
 /// What `git` prints for `arguments` in the app at `root`, with `index` as
 /// its index when one is given.
@@ -66,8 +68,7 @@ pub(crate) fn commit(root: &Path) -> Result<Option<String>, Error> {
 pub(crate) fn head(root: &Path) -> Result<String, Error> {
     commit(root)?.ok_or_else(|| {
         Error::Refused(format!(
-            "the app has no commit to begin from; commit it as it is first, with {}",
-            app::FIRST
+            "the app has no commit to begin from; commit it as it is first, with {FIRST}"
         ))
     })
 }

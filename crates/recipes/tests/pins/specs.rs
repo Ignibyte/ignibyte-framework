@@ -17,7 +17,7 @@ const COMMAND: [&str; 14] = [
     "--capability",
     "finish-task",
     "--recipe",
-    "make:crud Task",
+    "make:service TaskList",
     "--out",
     "The digest mail.",
     "--answer",

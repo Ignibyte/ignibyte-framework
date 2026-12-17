@@ -4,10 +4,10 @@
 //! wiki; `--check` holds both files to the app.
 //!
 //! The document is JSON Lines: the schema's line, then one line for each
-//! route, command, module, page, entity, part, component, layout, block,
-//! capability and rule. A
-//! change to the app is then one line of the diff, and an app's formatter, which has its own layout for a `.json`
-//! file, leaves the file alone.
+//! route, command, module, entity, part, capability and rule. A change to the
+//! app is then one line of the diff, and an app's formatter, which has its own
+//! layout for a `.json` file, leaves the file alone.
+// TICKET-065 brings back the pages, the components, the layouts and the blocks.
 
 use std::fs;
 use std::path::Path;
@@ -16,30 +16,21 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::block;
-use crate::compose::Told;
-use crate::crud;
 use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
-use crate::library;
 use crate::module;
-use crate::page;
 use crate::part;
 use crate::product;
 use crate::role;
 use crate::shell;
 use crate::wiki;
-use crate::written;
 
 /// The document's file in the app.
 const FILE: &str = "surface.jsonl";
 
 /// The document's schema.
 const SCHEMA: &str = "ignibyte.surface/1";
-
-/// The folder the pages are in.
-const PAGES: &str = "resources/js/pages";
 
 /// The line of `list`'s output that the commands follow.
 const COMMANDS: &str = "Commands:";
@@ -62,8 +53,6 @@ enum Line {
         /// The module's crate, which is its folder in `modules/`.
         name: String,
     },
-    /// A page; the pages are by path.
-    Page(Page),
 }
 
 /// The width the app's `list` is asked for. At a terminal's own, clap wraps
@@ -85,14 +74,6 @@ struct Route {
     /// The handler's file in the app; none for Laravel's own and a closure.
     #[serde(default, rename = "path", skip_serializing_if = "Option::is_none")]
     file: Option<String>,
-    /// The page it serves, when a recipe wrote the route: the one it shows,
-    /// or whose form it takes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    page: Option<String>,
-    /// The roles the recipe that wrote it holds it to; none when it is for
-    /// any signed-in user, or anyone.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    roles: Vec<String>,
     /// The middleware it runs through, outermost first.
     middleware: Vec<String>,
 }
@@ -140,22 +121,6 @@ pub(crate) struct Item {
     pub(crate) path: String,
 }
 
-/// A route a recipe writes for a page.
-#[derive(Clone, Debug)]
-pub(crate) struct Served {
-    /// The method it answers.
-    pub(crate) method: &'static str,
-    /// The path, with its parameters.
-    pub(crate) uri: String,
-    /// The handler's module and function, which end its path.
-    pub(crate) handler: String,
-    /// The component of the page.
-    pub(crate) page: String,
-    /// The roles it is for; none when any signed-in user may use it, or
-    /// anyone.
-    pub(crate) roles: Vec<String>,
-}
-
 /// An [`Item`]'s line, with its kind.
 #[derive(Debug, Serialize)]
 struct Made<'item> {
@@ -164,26 +129,6 @@ struct Made<'item> {
     /// The thing.
     #[serde(flatten)]
     item: &'item Item,
-}
-
-/// One page.
-#[derive(Debug, Serialize)]
-struct Page {
-    /// The component's name, as a handler renders it: `notes/Index`.
-    component: String,
-    /// The file in the app.
-    path: String,
-    /// The recipe that wrote it; none for a file no recipe wrote.
-    recipe: Option<String>,
-    /// Its template, when a spec composed it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    template: Option<String>,
-    /// Its layout, when it is not the app's.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    layout: Option<String>,
-    /// Each region with the components in it.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    regions: Vec<String>,
 }
 
 /// `ignibyte surface`: writes the app's surface, or in [`Mode::Check`]
@@ -195,7 +140,7 @@ struct Page {
 /// [`Error::Refused`] when the binary is not built, when one of its
 /// commands fails or prints what is not read, and in [`Mode::Check`] when
 /// the file is behind; [`Error::Io`] when a file cannot be read or written;
-/// and what [`written::written`] returns.
+/// and [`Error::Specs`] when a spec the surface reads is refused.
 pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<String>, Error> {
     let binary = match binary {
         Some(path) => path.to_owned(),
@@ -208,16 +153,8 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         ))
     })?;
     let modules = module::names(root)?;
-    let served = served(root)?;
     for route in &mut routes {
         route.file = handled(root, &route.handler, &modules);
-        let of = served.iter().find(|one| {
-            route.uri == one.uri
-                && route.methods.iter().any(|method| method == one.method)
-                && route.handler.ends_with(&format!("::{}", one.handler))
-        });
-        route.page = of.map(|one| one.page.clone());
-        route.roles = of.map(|one| one.roles.clone()).unwrap_or_default();
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);
     let mut things = entities(root)?;
@@ -229,8 +166,6 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         }
     }
     things.extend(role::items(root)?);
-    things.extend(library::items(root)?);
-    things.extend(block::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell
@@ -242,7 +177,6 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     lines.extend(routes.into_iter().map(Line::Route));
     lines.extend(listed.into_iter().map(Line::Command));
     lines.extend(modules.into_iter().map(|name| Line::Module { name }));
-    lines.extend(pages(root)?.into_iter().map(Line::Page));
     let mut values = Vec::new();
     for line in &lines {
         values.push(json(line)?);
@@ -256,23 +190,6 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     for (file, text) in [(FILE, &text), (wiki::FILE, &page)] {
         out.push(hold(root, file, text, mode)?);
     }
-    Ok(out)
-}
-
-/// Every route the recipes write for a page of the app's.
-///
-/// # Errors
-///
-/// [`Error::Specs`] naming each spec that is refused, and [`Error::Io`].
-pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
-    let specs = entity::specs(root)?;
-    let listed: Vec<crud::Listed<'_>> = specs
-        .iter()
-        .map(|(path, spec)| (path.as_str(), spec))
-        .collect();
-    let mut out = shell::served(root)?;
-    out.extend(crud::served(&crud::with(root, &listed)?));
-    out.extend(page::served(root)?);
     Ok(out)
 }
 
@@ -462,49 +379,6 @@ fn commands(listing: &str) -> Vec<Console> {
         .collect();
     out.sort_by(|left, right| left.name.cmp(&right.name));
     out
-}
-
-/// Every `.tsx` under the pages' folder, each with the recipe that wrote
-/// it.
-fn pages(root: &Path) -> Result<Vec<Page>, Error> {
-    let written = written::written(root)?;
-    let mut out = Vec::new();
-    let mut pending = vec![PAGES.to_owned()];
-    while let Some(folder) = pending.pop() {
-        let entries = match fs::read_dir(root.join(&folder)) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(error) => return Err(Error::io(format!("list {folder}"))(error)),
-        };
-        for entry in entries {
-            let entry = entry.map_err(Error::io(format!("list {folder}")))?;
-            let path = format!("{folder}/{}", entry.file_name().to_string_lossy());
-            if entry.path().is_dir() {
-                pending.push(path);
-            } else if let Some(component) = path
-                .strip_prefix(PAGES)
-                .and_then(|rest| rest.strip_prefix('/'))
-                .and_then(|rest| rest.strip_suffix(".tsx"))
-            {
-                let recipe = written
-                    .iter()
-                    .find(|file| file.path == Path::new(&path))
-                    .map(|file| file.recipe.clone());
-                let text = engine::read(&root.join(&path))?.unwrap_or_default();
-                let told = Told::of(root, &text)?.unwrap_or_default();
-                out.push(Page {
-                    component: component.to_owned(),
-                    path,
-                    recipe,
-                    regions: told.regions(),
-                    template: told.template,
-                    layout: told.layout,
-                });
-            }
-        }
-    }
-    out.sort_by(|left, right| left.path.cmp(&right.path));
-    Ok(out)
 }
 
 /// Why the check of `file` fails: the first line of `committed` that is not

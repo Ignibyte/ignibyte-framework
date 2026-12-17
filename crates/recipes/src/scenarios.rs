@@ -10,10 +10,10 @@ use serde::Serialize;
 
 use crate::catalog;
 use crate::catalog::Kind;
-use crate::crud;
 use crate::engine;
 use crate::engine::Planned;
 use crate::error::Error;
+use crate::outputs;
 use crate::product;
 use crate::product::Capability;
 use crate::render;
@@ -62,7 +62,7 @@ struct View {
 ///
 /// # Errors
 ///
-/// What [`crud::rendered`] returns.
+/// What [`outputs::rendered`] returns.
 pub(crate) fn planned(capabilities: &[(String, Capability)]) -> Result<Vec<Planned>, Error> {
     let listing = Listing {
         scenarios: capabilities
@@ -77,7 +77,7 @@ pub(crate) fn planned(capabilities: &[(String, Capability)]) -> Result<Vec<Plann
         .iter()
         .filter(|one| one.kind == Kind::Generated)
     {
-        out.push(crud::rendered(&runner, output, &[], &listing)?);
+        out.push(outputs::rendered(&runner, output, &[], &listing)?);
     }
     let recipe = catalog::recipe("capability")?;
     let output = recipe.output("scenario")?;
@@ -86,7 +86,7 @@ pub(crate) fn planned(capabilities: &[(String, Capability)]) -> Result<Vec<Plann
             ("file", view.capability.as_str()),
             ("scenario", view.scenario.as_str()),
         ];
-        out.push(crud::rendered(&recipe, output, &names, view)?);
+        out.push(outputs::rendered(&recipe, output, &names, view)?);
     }
     Ok(out)
 }
@@ -258,7 +258,13 @@ impl Ready {
 pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
     let database = database(root)?;
     tool::run(root, "cargo", &["build", "--quiet", "--locked"], &[])?;
-    tool::run(root, "npm", &["run", "--silent", "build"], &[])?;
+    // An app with nothing to build has no such script.
+    tool::run(
+        root,
+        "npm",
+        &["run", "--silent", "--if-present", "build"],
+        &[],
+    )?;
     let binary = std::path::absolute(root.join(surface::built(root)?))
         .map_err(Error::io("find the app's binary"))?;
     let binary = binary.to_string_lossy().into_owned();
