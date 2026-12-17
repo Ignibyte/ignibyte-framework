@@ -7,6 +7,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -37,6 +38,12 @@ function UserMenu({ user }: Props) {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                    <span className="block font-medium text-foreground">{user.name}</span>
+                    <span className="block">{user.email}</span>
+                    {user.role ? <span className="block">{user.role.label}</span> : null}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                     <Link href="/account">
                         <Icon name="user" />

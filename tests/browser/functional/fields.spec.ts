@@ -38,10 +38,10 @@ async function sent(page: Page, path: string): Promise<string> {
 
 test('who may see a field has it in the list, on the page and in the form', async ({ page }) => {
   const { path, tag } = await posted(page, '1250.75');
-  await expect(page.locator('[data-field="cost"]')).toHaveText('1250.75');
+  await expect(page.locator('[data-field="cost"]')).toHaveText('$1,250.75');
   for (const list of ['/announcements', '/urgent-announcements']) {
     await page.goto(`${list}?search=${tag}&cost_from=1250&sort=cost`);
-    await expect(page.getByRole('cell', { name: '1250.75' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '$1,250.75' })).toBeVisible();
     await expect(page.getByLabel('Cost from')).toHaveValue('1250');
     expect(await sent(page, `${list}?search=${tag}`)).toContain('1250.75');
   }
@@ -89,5 +89,5 @@ test('what is posted by who may not see a field leaves it as it was', async ({ p
 
   await as(page, 'admin');
   await page.goto(path);
-  await expect(page.locator('[data-field="cost"]')).toHaveText('1250.75');
+  await expect(page.locator('[data-field="cost"]')).toHaveText('$1,250.75');
 });

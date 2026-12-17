@@ -285,9 +285,11 @@ impl Counter {
 impl Field {
     /// Takes what `word` of a `--field` line says of it beside its type and
     /// that type's argument: `optional`, `lower`, `app`, `min(<limit>)`,
-    /// `max(<limit>)`, `check(<Name>)`, `read(<role>,<role>)`, `counter`, `counter(<from>)` or
+    /// `max(<limit>)`, `check(<Name>)`, `read(<role>,<role>)`, `label(<text>)`,
+    /// `currency(<code>)`, `unit(<text>)`, `counter`, `counter(<from>)` or
     /// `counter(<prefix>,<digits>)`. False for a word that is none of them. A
-    /// pattern is written in the spec, for a shell would read it too.
+    /// pattern is written in the spec, for a shell would read it too, and so
+    /// are an enum's `labels`.
     ///
     /// # Errors
     ///
@@ -304,6 +306,9 @@ impl Field {
             ("min", Some(limit)) => self.min = Some(Limit::read(limit)),
             ("max", Some(limit)) => self.max = Some(Limit::read(limit)),
             ("check", Some(name)) => self.check = Some(name.to_owned()),
+            ("label", Some(text)) => self.label = Some(text.to_owned()),
+            ("currency", Some(code)) => self.currency = Some(code.to_owned()),
+            ("unit", Some(text)) => self.unit = Some(text.to_owned()),
             ("read", Some(roles)) => self.read = Some(Access::parse(roles)),
             ("counter", given) if given.is_some() || word == "counter" => {
                 self.counter = Some(Counter::read(given.unwrap_or("1"))?);

@@ -5,7 +5,7 @@ import { DateTimeInput } from '@/components/ui/date-time-input';
 import { Field, FieldFrame } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { humanize, textOf, unreachable } from '@/types/fields';
+import { calledOf, textOf, unreachable } from '@/types/fields';
 import type { Choice, FieldSpec } from '@/types/fields';
 
 interface Props {
@@ -106,7 +106,7 @@ function FieldInput({ field, value, error, choices }: Props) {
                             {field.required && value ? null : <option value="">Choose…</option>}
                             {(field.values ?? []).map((choice) => (
                                 <option key={choice} value={choice}>
-                                    {humanize(choice)}
+                                    {calledOf(field, choice)}
                                 </option>
                             ))}
                         </Select>

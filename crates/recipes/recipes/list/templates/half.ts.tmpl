@@ -40,6 +40,9 @@ export const totals = [
         type: '{{ sum.ty }}',
         required: false,
         list: false,
+{% for line in sum.shown %}
+        {{ line }}
+{% endfor %}
     },
 {% endfor %}
 ] as const satisfies readonly FieldSpec[];

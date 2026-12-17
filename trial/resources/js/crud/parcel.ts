@@ -26,7 +26,7 @@ export const fields = [
     },
     {
         name: 'barcode',
-        label: 'Barcode',
+        label: 'Barcode (EAN)',
         type: 'string',
         required: true,
         list: true,
@@ -53,6 +53,7 @@ export const fields = [
         type: 'decimal',
         required: true,
         list: true,
+        unit: 'kg',
     },
     {
         name: 'state',
@@ -61,6 +62,7 @@ export const fields = [
         required: true,
         list: true,
         values: ['waiting', 'sent'],
+        labels: { waiting: 'Not sent yet' },
         default: 'waiting',
         posted: false,
     },

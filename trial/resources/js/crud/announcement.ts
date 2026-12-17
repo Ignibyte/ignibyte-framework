@@ -37,6 +37,7 @@ export const fields = [
         type: 'decimal',
         required: false,
         list: true,
+        currency: 'USD',
     },
 ] as const satisfies readonly FieldSpec[];
 
@@ -59,6 +60,7 @@ export const filters = [
         type: 'decimal',
         required: false,
         list: true,
+        currency: 'USD',
     },
 ] as const satisfies readonly FieldSpec[];
 
@@ -80,6 +82,7 @@ export const totals = [
         type: 'decimal',
         required: false,
         list: false,
+        currency: 'USD',
     },
 ] as const satisfies readonly FieldSpec[];
 

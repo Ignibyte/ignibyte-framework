@@ -25,6 +25,7 @@ pub struct Parcel {
     pub email: Option<String>,
     pub year: i32,
     pub weight: Decimal,
+    pub insured: Option<Decimal>,
     #[default]
     pub state: ParcelState,
     #[default]

@@ -3,6 +3,7 @@
 //! table, and writes it back in its canonical form, which is also the
 //! snapshot's.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::fmt::Write as _;
 
@@ -138,6 +139,14 @@ pub(crate) struct Field {
     /// Who may see it, of those who may read the row; all of them when left
     /// out.
     pub(crate) read: Option<Access>,
+    /// What it is called, when its name in words is not that.
+    pub(crate) label: Option<String>,
+    /// What each value of an `enum` is called, when its own words are not that.
+    pub(crate) labels: Option<BTreeMap<String, String>>,
+    /// The currency of a number, by its code: `USD`.
+    pub(crate) currency: Option<String>,
+    /// The unit of a number: `mi`.
+    pub(crate) unit: Option<String>,
     /// The numbers the database gives it.
     pub(crate) counter: Option<Counter>,
     /// A `decimal`'s digits.
@@ -315,6 +324,10 @@ impl Field {
             check: None,
             set_by: None,
             read: None,
+            label: None,
+            labels: None,
+            currency: None,
+            unit: None,
             counter: None,
             precision: None,
             scale: None,
@@ -339,6 +352,10 @@ impl Field {
             check: None,
             set_by: None,
             read: None,
+            label: None,
+            labels: None,
+            currency: None,
+            unit: None,
             counter: field.counter.clone().map(|counter| Counter {
                 by: None,
                 ..counter
@@ -656,6 +673,7 @@ impl Spec {
         belongs(field.to.is_some(), "to", Type::Reference);
         belongs(field.on_delete.is_some(), "on_delete", Type::Reference);
         out.extend(field.rule_problems());
+        out.extend(field.shown_problems());
         if let Some(by) = field.counter.as_ref().and_then(|one| one.by.as_ref())
             && !IMPLIED.contains(&by.as_str())
             && self
@@ -984,58 +1002,97 @@ fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
     })
 }
 
-/// `fields` as the lines of a TOML table, the same for any spelling of them.
+/// `fields` as the lines of a TOML table, the same for any spelling of them,
+/// as the app's formatter lays them out: where a line is too long, each array
+/// in it has an item a line.
 pub(crate) fn fields_text(fields: &[(String, Field)]) -> String {
     let mut out = String::new();
     for (name, field) in fields {
-        let mut parts = vec![format!("type = {}", quote(field.ty.name()))];
-        for (key, limit) in [("min", &field.min), ("max", &field.max)] {
-            parts.extend(limit.as_ref().map(|limit| format!("{key} = {limit}")));
+        let line = field_text(name, field, list);
+        if line.chars().count() <= rules::TS_WIDTH {
+            out.push_str(&line);
+        } else {
+            out.push_str(&field_text(name, field, opened));
         }
-        for (key, text) in [("pattern", &field.pattern), ("check", &field.check)] {
-            parts.extend(text.as_ref().map(|text| format!("{key} = {}", quote(text))));
-        }
-        if field.lower {
-            parts.push("lower = true".to_owned());
-        }
-        if field.set_by.is_some() {
-            parts.push("set_by = \"app\"".to_owned());
-        }
-        parts.extend(field.read.as_ref().map(|read| format!("read = {read}")));
-        if let Some(counter) = &field.counter {
-            parts.push(format!("counter = {}", counter.text()));
-        }
-        if let Some(precision) = field.precision {
-            parts.push(format!("precision = {precision}"));
-        }
-        if let Some(scale) = field.scale {
-            parts.push(format!("scale = {scale}"));
-        }
-        if let Some(values) = &field.values {
-            parts.push(format!("values = {}", list(values)));
-        }
-        if let Some(to) = &field.to {
-            parts.push(format!("to = {}", quote(to)));
-            parts.push(format!("on_delete = {}", quote(field.on_delete().name())));
-        }
-        if field.optional {
-            parts.push("optional = true".to_owned());
-        }
-        match &field.default {
-            Some(toml::Value::String(text)) => parts.push(format!("default = {}", quote(text))),
-            Some(toml::Value::Integer(number)) => parts.push(format!("default = {number}")),
-            Some(toml::Value::Boolean(flag)) => parts.push(format!("default = {flag}")),
-            _ => {}
-        }
-        match &field.example {
-            Some(Example::Text(text)) => parts.push(format!("example = {}", quote(text))),
-            Some(other) => parts.push(format!("example = {other}")),
-            None => {}
-        }
-        // Writing to a String cannot fail.
-        let _ = writeln!(out, "{name} = {{ {} }}", parts.join(", "));
+        out.push('\n');
     }
     out
+}
+
+/// `items` as a TOML array of strings, an item a line.
+fn opened(items: &[String]) -> String {
+    let held: String = items
+        .iter()
+        .map(|item| format!("    {},\n", quote(item)))
+        .collect();
+    format!("[\n{held}]")
+}
+
+/// The field `name` as it is in a TOML table, with its arrays as `lay` writes
+/// one.
+fn field_text(name: &str, field: &Field, lay: fn(&[String]) -> String) -> String {
+    let mut parts = vec![format!("type = {}", quote(field.ty.name()))];
+    for (key, limit) in [("min", &field.min), ("max", &field.max)] {
+        parts.extend(limit.as_ref().map(|limit| format!("{key} = {limit}")));
+    }
+    for (key, text) in [("pattern", &field.pattern), ("check", &field.check)] {
+        parts.extend(text.as_ref().map(|text| format!("{key} = {}", quote(text))));
+    }
+    if field.lower {
+        parts.push("lower = true".to_owned());
+    }
+    if field.set_by.is_some() {
+        parts.push("set_by = \"app\"".to_owned());
+    }
+    parts.extend(field.read.as_ref().map(|read| match read.roles() {
+        [] => format!("read = {read}"),
+        roles => format!("read = {}", lay(roles)),
+    }));
+    for (key, text) in [
+        ("label", &field.label),
+        ("currency", &field.currency),
+        ("unit", &field.unit),
+    ] {
+        parts.extend(text.as_ref().map(|text| format!("{key} = {}", quote(text))));
+    }
+    if let Some(labels) = field.labels.as_ref().filter(|labels| !labels.is_empty()) {
+        let held: Vec<String> = labels
+            .iter()
+            .map(|(value, label)| format!("{value} = {}", quote(label)))
+            .collect();
+        parts.push(format!("labels = {{ {} }}", held.join(", ")));
+    }
+    if let Some(counter) = &field.counter {
+        parts.push(format!("counter = {}", counter.text()));
+    }
+    if let Some(precision) = field.precision {
+        parts.push(format!("precision = {precision}"));
+    }
+    if let Some(scale) = field.scale {
+        parts.push(format!("scale = {scale}"));
+    }
+    if let Some(values) = &field.values {
+        parts.push(format!("values = {}", lay(values)));
+    }
+    if let Some(to) = &field.to {
+        parts.push(format!("to = {}", quote(to)));
+        parts.push(format!("on_delete = {}", quote(field.on_delete().name())));
+    }
+    if field.optional {
+        parts.push("optional = true".to_owned());
+    }
+    match &field.default {
+        Some(toml::Value::String(text)) => parts.push(format!("default = {}", quote(text))),
+        Some(toml::Value::Integer(number)) => parts.push(format!("default = {number}")),
+        Some(toml::Value::Boolean(flag)) => parts.push(format!("default = {flag}")),
+        _ => {}
+    }
+    match &field.example {
+        Some(Example::Text(text)) => parts.push(format!("example = {}", quote(text))),
+        Some(other) => parts.push(format!("example = {other}")),
+        None => {}
+    }
+    format!("{name} = {{ {} }}", parts.join(", "))
 }
 
 /// `text` as a TOML basic string.

@@ -33,6 +33,12 @@ export type FieldSpec = {
     max?: number;
     /** An `enum`'s values. */
     values?: readonly string[];
+    /** What a value of an `enum` is called, when its own words are not that. */
+    labels?: Readonly<Record<string, string>>;
+    /** The currency of a number, by its code. */
+    currency?: string;
+    /** The unit of a number. */
+    unit?: string;
     /** A `reference`'s key in a row, under which the row it points at is loaded. */
     relation?: string;
     /** The field of that row which names it. */
@@ -133,4 +139,35 @@ export function humanize(value: string): string {
  */
 export function unreachable(type: never): never {
     throw new Error(`no case for the field type ${String(type)}`);
+}
+
+/** What the value `value` of an `enum` is called. */
+export function calledOf(field: FieldSpec, value: string): string {
+    return field.labels?.[value] ?? humanize(value);
+}
+
+/** Whether `text` is a number in digits, which can be formatted as it stands. */
+function isDigits(text: string): text is `${number}` {
+    return /^-?\d+(\.\d+)?$/.test(text);
+}
+
+/**
+ * The number `text` as `field` shows it: as it is, or, for one with a
+ * currency or a unit, grouped in thousands with that. It is formatted from its
+ * digits, and keeps each of them.
+ */
+export function numberOf(field: FieldSpec, text: string): string {
+    const { currency, unit } = field;
+    if ((currency === undefined && unit === undefined) || !isDigits(text)) {
+        return text;
+    }
+    const places = text.split('.')[1]?.length ?? 0;
+    const format = new Intl.NumberFormat('en', {
+        ...(currency === undefined ? {} : { style: 'currency', currency }),
+        minimumFractionDigits: places,
+        maximumFractionDigits: places,
+    });
+    const said = format.format(text);
+
+    return unit === undefined ? said : `${said} ${unit}`;
 }

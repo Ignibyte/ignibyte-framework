@@ -17,7 +17,7 @@ value_name = "Name"
 
 [[argument]]
 id = "field"
-help = "A field, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`: `string[:<max>]`, `decimal:<precision>,<scale>`, `enum:<value>,…`, `reference:<Model>[,cascade|restrict|set_null]`, or text, int, bigint, bool, date, datetime or json. A rule is `min(<limit>)`, `max(<limit>)`, `lower`, `check(<Name>)`, `app` (the app sets it, and no form), `read(<role>,<role>)` (who may see it, in an entity with `--read`; everyone who reads the row when left out), `counter(<from>)` or a string's `counter(<prefix>,<digits>)`; a limit is a number, or `this_year+1`; a `pattern` is written in the spec"
+help = "A field, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`: `string[:<max>]`, `decimal:<precision>,<scale>`, `enum:<value>,…`, `reference:<Model>[,cascade|restrict|set_null]`, or text, int, bigint, bool, date, datetime or json. A rule is `min(<limit>)`, `max(<limit>)`, `lower`, `check(<Name>)`, `app` (the app sets it, and no form), `read(<role>,<role>)` (who may see it, in an entity with `--read`; everyone who reads the row when left out), `counter(<from>)` or a string's `counter(<prefix>,<digits>)`; `label(<text>)`, what it is called; `currency(<code>)` or `unit(<text>)`, how a number is shown; a limit is a number, or `this_year+1`; a `pattern` and an enum's `labels` are written in the spec"
 form = "many"
 value_name = "FIELD"
 

@@ -7,7 +7,7 @@ import type { ChangeEvent, SyntheticEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { humanize, textOf, valueOf } from '@/types/fields';
+import { calledOf, textOf, valueOf } from '@/types/fields';
 import type { FieldSpec, Offered } from '@/types/fields';
 
 interface Props {
@@ -41,7 +41,7 @@ function choicesOf(field: FieldSpec, options: Offered): (readonly [string, strin
         ];
     }
     if (field.values !== undefined) {
-        return field.values.map((value) => [value, humanize(value)] as const);
+        return field.values.map((value) => [value, calledOf(field, value)] as const);
     }
 
     return (options[field.name] ?? []).map((one) =>
@@ -97,11 +97,13 @@ function Filter({ field, values, options }: { field: FieldSpec; values: object; 
 function ListForm({ path, search, filters, values, options }: Props) {
     const form = useRef<HTMLFormElement>(null);
     const waiting = useRef<number | undefined>(undefined);
+    // The control that was typed in last, whose words are in the address or will be.
+    const typed = useRef<string | undefined>(undefined);
 
     useEffect(() => () => window.clearTimeout(waiting.current), []);
 
-    /** Asks for the list the form says; `typed` is the control that was typed in. */
-    function ask(typed?: string) {
+    /** Asks for the list the form says. Words typed on take the place of those asked for before. */
+    function ask() {
         window.clearTimeout(waiting.current);
         if (form.current === null) {
             return;
@@ -123,7 +125,7 @@ function ListForm({ path, search, filters, values, options }: Props) {
             only: LIST,
             preserveState: true,
             preserveScroll: true,
-            replace: typed !== undefined && address.has(typed),
+            replace: typed.current !== undefined && address.has(typed.current),
         });
     }
 
@@ -132,9 +134,11 @@ function ListForm({ path, search, filters, values, options }: Props) {
         const control: EventTarget & { name?: string } = event.target;
         window.clearTimeout(waiting.current);
         if (control instanceof HTMLSelectElement) {
+            typed.current = undefined;
             ask();
         } else {
-            waiting.current = window.setTimeout(() => ask(control.name), PAUSE);
+            typed.current = control.name;
+            waiting.current = window.setTimeout(ask, PAUSE);
         }
     }
 

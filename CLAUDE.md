@@ -332,6 +332,10 @@ directory, or on `--root <dir>`.
   `L-00001`); added to a table with rows, it numbers them in the order of the
   field `by`. It cannot be given to a field that is there. All of it is
   `crates/recipes/src/entity/rule.rs`.
+- How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
+  `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
+  (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
+  changes a column. `numberOf` and `calledOf` in `types/fields.ts` draw them.
 - `ignibyte make:check <Name> --about <text>` writes a check: one function of a
   text, `src/checks/<name>.rs` (a seam), named by an entity's field or a form's.
   It refuses every text until it is written. A module has none.

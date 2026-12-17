@@ -17,6 +17,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("email").length(120).nullable();
             table.integer("year");
             table.decimal("weight", 6, 2);
+            table.decimal("insured", 8, 2).nullable();
             table.enumeration("state", ["waiting", "sent"]).default("waiting");
             table.timestamp("sent_at").nullable();
             table.timestamps();

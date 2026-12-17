@@ -213,6 +213,8 @@ struct Sum {
     input: Input,
     /// The type its sum has.
     summed: &'static str,
+    /// How it is shown, as properties of the generated total.
+    shown: Vec<String>,
 }
 
 /// How a visitor may narrow a list by a field of a type.
@@ -699,6 +701,7 @@ impl List {
             sums.push(Sum {
                 input: crud::input(spec, name, field, None),
                 summed: summed(field.ty)?,
+                shown: field.shown(),
             });
         }
         let text = |field: &Field| matches!(field.ty, Type::String | Type::Text);

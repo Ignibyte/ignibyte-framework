@@ -10,6 +10,7 @@ export interface Parcel {
     email: string | null;
     year: number;
     weight: string;
+    insured: string | null;
     state: ParcelState;
     ticket: number;
     sent_at: string | null;

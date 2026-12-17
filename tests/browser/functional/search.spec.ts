@@ -70,6 +70,21 @@ test('typing asks once for the list alone, keeps the focus, and Back leaves the 
   await expect(search).toHaveValue('');
 });
 
+test('Enter before the pause is over adds no step of its own', async ({ page }) => {
+  await begin(page);
+  const search = page.getByLabel('Search', { exact: true });
+  await search.pressSequentially('paint', { delay: 20 });
+  await expect(page).toHaveURL(/search=paint$/);
+  await search.pressSequentially(' the g', { delay: 20 });
+  await search.press('Enter');
+  await expect(page).toHaveURL(/search=paint\+the\+g$/);
+  await expect(titles(page)).toHaveText(['Paint the gate']);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(titles(page)).toHaveCount(3);
+});
+
 test('a range, a choice and a search narrow the list together, and the totals are of what is left', async ({
   page,
 }) => {

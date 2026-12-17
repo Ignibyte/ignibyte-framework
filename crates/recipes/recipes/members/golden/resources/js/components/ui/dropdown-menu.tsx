@@ -55,6 +55,17 @@ function DropdownMenuRadioItem({ className, children, ...props }: React.Componen
     );
 }
 
+/** A line of text in a menu, which is not one of its items. */
+function DropdownMenuLabel({ className, ...props }: React.ComponentProps<typeof Primitive.Label>) {
+    return (
+        <Primitive.Label
+            data-slot="dropdown-menu-label"
+            className={cn('px-2 py-1.5 text-sm break-words text-muted-foreground', className)}
+            {...props}
+        />
+    );
+}
+
 function DropdownMenuSeparator({ className, ...props }: React.ComponentProps<typeof Primitive.Separator>) {
     return (
         <Primitive.Separator
@@ -69,6 +80,7 @@ export {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuSeparator,

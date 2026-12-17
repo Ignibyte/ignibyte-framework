@@ -6,6 +6,7 @@ mod diff;
 mod emit;
 mod make;
 mod rule;
+mod shown;
 mod spec;
 
 pub(crate) use diff::Drops;

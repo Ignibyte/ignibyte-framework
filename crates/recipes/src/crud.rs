@@ -912,7 +912,13 @@ fn uniques(spec: &Spec, owner: &str) -> Vec<Unique> {
                     .map(|(name, _)| name)
                     .find(|name| posted(name))
             })?;
-            let words: Vec<String> = named.iter().map(|name| name.replace('_', " ")).collect();
+            let words: Vec<String> = named
+                .iter()
+                .map(|name| {
+                    let label = spec.field(name).and_then(|field| field.label.clone());
+                    label.unwrap_or_else(|| name.replace('_', " "))
+                })
+                .collect();
             Some(Unique {
                 index: entity::unique_name(spec, index),
                 field: spec.field(at)?.column(at),
@@ -993,7 +999,9 @@ pub(crate) fn input(
         // The type reads a moment with its offset, and refuses any other.
         Type::Datetime => "Timestamp".to_owned(),
         Type::Reference => {
-            rules.push(format!("label = \"{}\"", name.replace('_', " ")));
+            if field.label.is_none() {
+                rules.push(format!("label = \"{}\"", name.replace('_', " ")));
+            }
             if let Some(reference) = reference {
                 extra.push(format!("relation: '{}',", reference.relation));
                 extra.push(format!("shows: '{}',", reference.shows));
@@ -1004,6 +1012,10 @@ pub(crate) fn input(
         Type::Json => "serde_json::Value".to_owned(),
     };
     rules.extend(field.rules());
+    if let Some(label) = &field.label {
+        rules.push(format!("label = \"{label}\""));
+    }
+    extra.extend(field.shown());
     let mut attributes = Vec::new();
     if field.lower {
         attributes.push("#[transform(lowercase)]".to_owned());
@@ -1016,7 +1028,7 @@ pub(crate) fn input(
     }
     Input {
         name: field.column(name),
-        label: rules::sentence(name),
+        label: field.called(name),
         ty: field.ty.name(),
         required,
         posted: field.is_posted(),

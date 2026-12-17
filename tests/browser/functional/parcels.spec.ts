@@ -44,7 +44,7 @@ test('what the app sets is shown, and no form has it', async ({ page }) => {
   const main = page.locator('[data-region="main"]');
   await expect(main).toContainText(/P-\d{5}/);
   await expect(main).toContainText('ada@example.com');
-  await expect(main).toContainText('Waiting');
+  await expect(main).toContainText('Not sent yet');
 
   await page.locator('[data-region="actions"]').getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByLabel('Barcode')).toHaveValue('1236');

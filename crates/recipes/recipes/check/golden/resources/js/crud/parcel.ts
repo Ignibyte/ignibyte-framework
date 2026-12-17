@@ -18,7 +18,7 @@ export const fields = [
     },
     {
         name: 'barcode',
-        label: 'Barcode',
+        label: 'Barcode (EAN)',
         type: 'string',
         required: true,
         list: true,
@@ -45,6 +45,15 @@ export const fields = [
         type: 'decimal',
         required: true,
         list: true,
+        unit: 'kg',
+    },
+    {
+        name: 'insured',
+        label: 'Insured',
+        type: 'decimal',
+        required: false,
+        list: true,
+        currency: 'USD',
     },
     {
         name: 'state',
@@ -53,6 +62,7 @@ export const fields = [
         required: true,
         list: true,
         values: ['waiting', 'sent'],
+        labels: { waiting: 'Not sent yet' },
         default: 'waiting',
         posted: false,
     },
@@ -84,6 +94,7 @@ export const columns = [
     fields[5],
     fields[6],
     fields[7],
+    fields[8],
 ] as const;
 
 /** The fields the list may be narrowed by; a number or a date from one value to another. */

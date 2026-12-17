@@ -26,13 +26,15 @@ const CRATE: &[&str] = &[
     "--field",
     "number:string:40:counter(P-,5)",
     "--field",
-    "barcode:string:17:check(CheckDigit)",
+    "barcode:string:17:check(CheckDigit):label(Barcode (EAN))",
     "--field",
     "email:string:120:lower:optional",
     "--field",
     "year:int:min(1900):max(this_year+1)",
     "--field",
-    "weight:decimal:6,2:min(0.01):max(1000)",
+    "weight:decimal:6,2:min(0.01):max(1000):unit(kg)",
+    "--field",
+    "insured:decimal:8,2:optional:currency(USD)",
     "--field",
     "state:enum:waiting,sent:app=waiting",
     "--field",
@@ -77,6 +79,12 @@ fn a_field_with_every_rule_matches_its_golden() -> Result<(), String> {
         SPEC,
         "barcode = { type = \"string\", max = 17,",
         "barcode = { type = \"string\", max = 17, pattern = \"[A-Z0-9]+\",",
+    )?;
+    support::edit(
+        &app,
+        SPEC,
+        "values = [\"waiting\", \"sent\"]",
+        "labels = { waiting = \"Not sent yet\" }, values = [\"waiting\", \"sent\"]",
     )?;
     support::edit(
         &app,
@@ -153,6 +161,49 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
         &["make:form", "Wrong", "--field", "a:int:counter"],
         &["a form has the fields it posts alone"],
     )
+}
+
+#[test]
+fn a_field_is_called_and_shown_only_as_it_can_be() -> Result<(), String> {
+    let app = support::scratch("rule-shown", &golden())?;
+    for (field, wanted) in [
+        (
+            "a:string:label(It's)",
+            "has the `label` `It's`, which is not letters",
+        ),
+        (
+            "a:string:unit(kg)",
+            "`unit` belongs to an int, a bigint or a decimal",
+        ),
+        (
+            "a:bool:currency(USD)",
+            "`currency` belongs to an int, a bigint or a decimal",
+        ),
+        ("a:int:currency(usd)", "which is no code of three capitals"),
+        (
+            "a:int:currency(USD):unit(kg)",
+            "has a `currency` and a `unit`",
+        ),
+    ] {
+        support::refused(&app, &["make:entity", "Wrong", "--field", field], &[wanted])?;
+    }
+    for (from, to, wanted) in [
+        (
+            "{ waiting =",
+            "{ gone =",
+            "has a label for `gone`, which is none of its `values`",
+        ),
+        (
+            "year = {",
+            "year = { labels = { a = \"A\" },",
+            "`labels` belongs to an enum",
+        ),
+    ] {
+        support::edit(&app, SPEC, from, to)?;
+        support::refused(&app, &["regenerate"], &[wanted])?;
+        support::edit(&app, SPEC, to, from)?;
+    }
+    Ok(())
 }
 
 #[test]

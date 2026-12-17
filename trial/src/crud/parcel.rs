@@ -34,7 +34,8 @@ pub struct Create {
         max_length(12),
         not_regex(r"\x00"),
         regex(r#"\A(?:[0-9]+)\z"#),
-        checks::CheckDigit
+        checks::CheckDigit,
+        label = "Barcode (EAN)"
     )]
     pub barcode: String,
     #[transform(lowercase)]
@@ -58,7 +59,8 @@ pub struct Edit {
         max_length(12),
         not_regex(r"\x00"),
         regex(r#"\A(?:[0-9]+)\z"#),
-        checks::CheckDigit
+        checks::CheckDigit,
+        label = "Barcode (EAN)"
     )]
     pub barcode: String,
     #[transform(lowercase)]

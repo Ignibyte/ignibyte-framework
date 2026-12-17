@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
-import { humanize, localTime, textOf, unreachable } from '@/types/fields';
+import { calledOf, localTime, numberOf, textOf, unreachable } from '@/types/fields';
 import type { FieldSpec } from '@/types/fields';
 
 interface Props {
@@ -22,10 +22,11 @@ function FieldDisplay({ field, value }: Props): ReactNode {
     }
 
     switch (field.type) {
-        case 'string':
         case 'int':
         case 'bigint':
         case 'decimal':
+            return numberOf(field, textOf(value));
+        case 'string':
         case 'date':
         case 'reference':
             return textOf(value);
@@ -36,7 +37,7 @@ function FieldDisplay({ field, value }: Props): ReactNode {
         case 'bool':
             return value === true ? 'Yes' : 'No';
         case 'enum':
-            return <Badge variant="secondary">{humanize(textOf(value))}</Badge>;
+            return <Badge variant="secondary">{calledOf(field, textOf(value))}</Badge>;
         case 'json':
             return <pre className="text-xs">{JSON.stringify(value, null, 2)}</pre>;
         // No page is sent one.

@@ -11,7 +11,7 @@ delete = ["admin"]
 title = { type = "string", max = 120 }
 body = { type = "text", optional = true }
 urgent = { type = "bool", default = false }
-cost = { type = "decimal", min = 0, read = ["admin"], precision = 10, scale = 2, optional = true }
+cost = { currency = "USD", type = "decimal", min = 0, read = ["admin"], precision = 10, scale = 2, optional = true }
 
 [list]
 columns = ["title", "urgent", "cost"]

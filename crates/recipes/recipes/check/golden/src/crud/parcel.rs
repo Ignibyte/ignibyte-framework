@@ -35,7 +35,8 @@ pub struct Create {
         max_length(17),
         not_regex(r"\x00"),
         regex(r#"\A(?:[A-Z0-9]+)\z"#),
-        checks::CheckDigit
+        checks::CheckDigit,
+        label = "Barcode (EAN)"
     )]
     pub barcode: String,
     #[transform(lowercase)]
@@ -45,6 +46,8 @@ pub struct Create {
     pub year: i32,
     #[validate(required, decimal(0, 2), between(-9999.99, 9999.99), min_value(0.01), max_value(1000))]
     pub weight: Decimal,
+    #[validate(decimal(0, 2), between(-999999.99, 999999.99))]
+    pub insured: Option<Decimal>,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -59,7 +62,8 @@ pub struct Edit {
         max_length(17),
         not_regex(r"\x00"),
         regex(r#"\A(?:[A-Z0-9]+)\z"#),
-        checks::CheckDigit
+        checks::CheckDigit,
+        label = "Barcode (EAN)"
     )]
     pub barcode: String,
     #[transform(lowercase)]
@@ -69,6 +73,8 @@ pub struct Edit {
     pub year: i32,
     #[validate(required, decimal(0, 2), between(-9999.99, 9999.99), min_value(0.01), max_value(1000))]
     pub weight: Decimal,
+    #[validate(decimal(0, 2), between(-999999.99, 999999.99))]
+    pub insured: Option<Decimal>,
 }
 
 /// The rows on one page of the list.
@@ -132,6 +138,7 @@ pub struct Row {
     pub email: Option<String>,
     pub year: i32,
     pub weight: Decimal,
+    pub insured: Option<Decimal>,
     pub state: ParcelState,
     pub ticket: i64,
     pub sent_at: Option<Timestamp>,
@@ -146,6 +153,7 @@ impl From<Parcel> for Row {
             email: row.email,
             year: row.year,
             weight: row.weight,
+            insured: row.insured,
             state: row.state,
             ticket: row.ticket,
             sent_at: row.sent_at,

@@ -33,6 +33,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Vera' }).click();
     await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
+    // The address is a new one each run, and the menu is as wide as it.
+    await page.getByText(/^vera-.*@example\.com$/).evaluate((one) => void (one.textContent = 'vera@example.com'));
     await shot('user-menu');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Theme' }).click();
