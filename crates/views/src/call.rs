@@ -199,6 +199,20 @@ fn listed(declared: &Declaration) -> String {
     format!("they are `{}`", names.join("`, `"))
 }
 
+/// The icons that the parts of the list `value`, as a template writes it, name:
+/// what each has as its `icon`.
+#[must_use]
+pub fn icons_in(value: &str) -> Vec<String> {
+    let named = value.split("\"icon\"").skip(1);
+    named
+        .filter_map(|rest| {
+            let rest = rest.trim_start().strip_prefix(':')?.trim_start();
+            let (icon, _) = rest.strip_prefix('"')?.split_once('"')?;
+            Some(icon.to_owned()).filter(|icon| !icon.is_empty())
+        })
+        .collect()
+}
+
 /// Why `prop` cannot be `value`, as a template writes it; none when it can, or
 /// when that is known only as the page is drawn.
 #[must_use]
@@ -211,8 +225,12 @@ pub fn refused(prop: &Prop, value: &str) -> Option<String> {
         (_, Value::Other)
         | (Kind::Data, _)
         | (Kind::Text, Value::Text(_) | Value::Number(_))
-        | (Kind::Flag, Value::Flag)
-        | (Kind::List, Value::List) => None,
+        | (Kind::Number, Value::Number(_))
+        | (Kind::Flag, Value::Flag) => None,
+        (Kind::List, Value::List) => icons_in(value)
+            .iter()
+            .find_map(|icon| icons::refused(icon))
+            .map(|why| format!("`{name}`: {why}")),
         (Kind::Icon, Value::Text(icon)) => {
             icons::refused(&icon).map(|why| format!("`{name}`: {why}"))
         }
@@ -230,6 +248,7 @@ pub fn refused(prop: &Prop, value: &str) -> Option<String> {
         (Kind::OneOf(words), _) => wrong(&format!("one of `{}`", words.join("`, `"))),
         (Kind::Text, _) => wrong("a text"),
         (Kind::Icon, _) => wrong("the name of an icon"),
+        (Kind::Number, _) => wrong("a whole number"),
         (Kind::Flag, _) => wrong("`true` or `false`"),
         (Kind::List, _) => wrong("a list"),
     }

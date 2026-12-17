@@ -1,0 +1,10 @@
+3: nothing has the id `nowhere`, which it opens
+4: a button says what it does: in words, or as its `aria-label`
+6: nothing opens it: give it an `id`, and the button that opens it that id in `commandfor` for a `dialog`, or in `popovertarget`
+8: a `dialog` begins with a heading, which names it
+10: a menu holds links, and forms of one button; make it a component of the app's own: give it `data-component="<Name>"`
+12: the form says in `action` where the answer is posted
+13: tabs are a `role="tablist"` with a `role="tab"` for each `role="tabpanel"` beside it, and nothing else
+14: it does not say who it is: give a picture an `alt`, or initials an `aria-label`, with their name
+15: a `progress` says in its `aria-label` what it is of
+16: a `progress` has a whole number as its `value`

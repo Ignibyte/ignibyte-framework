@@ -9,21 +9,21 @@ main:
   Stack
     Card compact=Flag(true)
       Row align=Text("start")
-        Avatar initials=Text("AM")
+        Initials initials=Text("AM")
         Stack gap=Text("none") grow=Flag(true)
           Words parts=List([Named([("text", Text("Ada Moreno")), ("strong", Flag(true))]), Text(" closed "), Named([("text", Text("Order the paper")), ("href", Text("/tasks"))])]) size=Text("sm")
           Text size=Text("sm") tone=Text("muted"): 2 minutes ago
         Badge variant=Text("secondary"): done
     Card compact=Flag(true)
       Row align=Text("start")
-        Avatar initials=Text("GO")
+        Initials initials=Text("GO")
         Stack gap=Text("none") grow=Flag(true)
           Words parts=List([Named([("text", Text("Grace Okafor")), ("strong", Flag(true))]), Text(" commented on "), Named([("text", Text("Print the March issue")), ("href", Text("/tasks"))])]) size=Text("sm")
           Text size=Text("sm") tone=Text("muted"): 1 hour ago
         Badge variant=Text("secondary"): note
     Card compact=Flag(true)
       Row align=Text("start")
-        Avatar initials=Text("AR")
+        Initials initials=Text("AR")
         Stack gap=Text("none") grow=Flag(true)
           Words parts=List([Named([("text", Text("Alan Reyes")), ("strong", Flag(true))]), Text(" opened "), Named([("text", Text("Fix the sign on the door")), ("href", Text("/tasks"))])]) size=Text("sm")
           Text size=Text("sm") tone=Text("muted"): Yesterday

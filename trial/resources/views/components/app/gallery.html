@@ -6,6 +6,18 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% from "components.ui.alert" import alert %}
 {% from "components.ui.allowed" import allowed %}
 {% from "components.ui.badge" import badge %}
+{% from "components.ui.avatar" import avatar %}
+{% from "components.ui.breadcrumb" import breadcrumb %}
+{% from "components.ui.confirm" import confirm %}
+{% from "components.ui.dialog" import dialog %}
+{% from "components.ui.menu" import menu %}
+{% from "components.ui.progress" import progress %}
+{% from "components.ui.skeleton" import skeleton %}
+{% from "components.ui.stat" import stat %}
+{% from "components.ui.switch" import switch %}
+{% from "components.ui.tab" import tab %}
+{% from "components.ui.tabs" import tabs %}
+{% from "components.ui.tooltip" import tooltip %}
 {% from "components.ui.button" import button %}
 {% from "components.ui.card" import card %}
 {% from "components.ui.checkbox" import checkbox %}
@@ -110,6 +122,44 @@ This file is the app's: `ignibyte make:component` wrote it once.
 </section>
 <section id="sample-row-actions" aria-label="row actions">
 {{ row_actions({"actions": [{"name": "send", "label": "Send it", "address": "/", "is_form": false, "is_destructive": false, "once": "1"}, {"name": "sell", "label": "Sell it", "address": "/#sample-row-actions", "is_form": true, "is_destructive": false, "once": "2"}, {"name": "scrap", "label": "Scrap it", "address": "/", "is_form": false, "is_destructive": true, "once": "3"}]}) }}
+</section>
+<section id="sample-avatar" aria-label="avatar">
+{% call row() %}{{ avatar("Grace Hopper", size="sm") }}{{ avatar("Ada") }}{{ avatar("Mira van Holt", size="lg") }}{% endcall %}
+</section>
+<section id="sample-breadcrumb" aria-label="breadcrumb">
+{{ breadcrumb([{"text": "Vehicles", "href": "/#vehicles"}, {"text": "Trucks", "href": "/#trucks"}, "F-150"]) }}
+</section>
+<section id="sample-openers" aria-label="menu, tooltip, dialog and confirm">
+{% call row() %}
+{{ menu("Export", "export", [{"label": "As a table", "href": "/#table", "icon": "table"}, {"label": "As a page", "href": "/#page"}, {"label": "Forget it", "action": "/", "destructive": true}]) }}
+{{ menu("More", "more", [{"label": "Copy", "href": "/#copy"}], icon="ellipsis", hidden_text=true) }}
+{{ tooltip("About the price", "It is what the buyer pays, with the fees.", "price") }}
+{% call dialog("See the terms", "The terms", "terms", about="As of this spring") %}{{ text("A vehicle may be brought back within three days.") }}{% endcall %}
+{{ confirm("Scrap it", "Scrap this vehicle?", "It is taken out of the stock for good.", "/", "scrap") }}
+{% endcall %}
+</section>
+<section id="sample-progress" aria-label="progress">
+{% call stack(gap="sm") %}{{ progress("Uploaded", 40) }}{{ progress("Sold", 9, max=12, tone="success") }}{{ progress("Days left", 2, max=30, tone="warning") }}{{ progress("Over the limit", 30, max=30, tone="destructive") }}{% endcall %}
+</section>
+<section id="sample-skeleton" aria-label="skeleton">
+{{ skeleton() }}
+</section>
+<section id="sample-stat" aria-label="stat">
+{% call grid(columns=4) %}
+{{ stat("In stock", "42", icon="truck", href="/#stock") }}
+{{ stat("Sold this month", "17", note="4 more than last month", tone="success") }}
+{{ stat("Days on the lot", "31", note="2 more than last month", tone="warning") }}
+{{ stat("Late", "3", note="1 more than yesterday", tone="destructive") }}
+{% endcall %}
+</section>
+<section id="sample-switch" aria-label="switch">
+{% call grid(columns=2) %}{{ switch("Show it on the site", "sample_shown", checked=true) }}{{ switch("Mail me", "sample_mail", help="Once a day, at seven.") }}{% endcall %}
+</section>
+<section id="sample-tabs" aria-label="tabs">
+{% call tabs("The vehicle") %}
+{% call tab("History", "vehicle", selected=true) %}{{ text("One owner.") }}{% endcall %}
+{% call tab("Photos", "vehicle") %}{{ text("None yet.") }}{% endcall %}
+{% endcall %}
 </section>
 <section id="sample-list-view" aria-label="list view">
 {{ list_view({

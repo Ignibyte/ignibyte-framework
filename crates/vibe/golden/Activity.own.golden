@@ -4,7 +4,7 @@
     <span class="px-3 py-1 text-sm text-gray-600">Done</span>
     <span class="px-3 py-1 text-sm text-gray-600">Notes</span>
 </div>
-=== Avatar(initials): The round picture of a person, from their initials.
+=== Initials(initials): The round picture of a person, from their initials.
 <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
     <span>{{ initials }}</span>
 </div>

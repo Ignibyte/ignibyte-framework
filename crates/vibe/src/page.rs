@@ -9,6 +9,7 @@ use crate::draft::Element;
 use crate::fault::Fault;
 use crate::own;
 use crate::own::Own;
+use crate::pieces;
 use crate::placed::Placed;
 use crate::read;
 use crate::rules::Rules;
@@ -64,6 +65,7 @@ pub fn rebuild(text: &str) -> Result<Rebuilt, Vec<Fault>> {
         text,
         dropped: draft.dropped,
         labels: labels(&draft.root),
+        opened: opened(&draft.root),
         own: Vec::new(),
         faults: draft.faults,
         lost: draft.lost,
@@ -159,6 +161,17 @@ fn labels(root: &Element) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// What a button in `root` opens, by its id.
+fn opened(root: &Element) -> BTreeMap<String, Element> {
+    let all = root.all();
+    let ids: Vec<&str> = all.iter().filter_map(|one| pieces::opens(one)).collect();
+    all.iter()
+        .filter_map(|one| Some((one.value("id")?, *one)))
+        .filter(|(id, _)| ids.contains(id))
+        .map(|(id, one)| (id.to_owned(), one.clone()))
+        .collect()
+}
+
 /// What stands in the page once the elements that only center it and give it
 /// room are taken off, and the layout's width they ask for.
 fn peeled(root: &Element, rules: &mut Rules<'_>) -> (Option<&'static str>, Vec<Child>) {
@@ -207,7 +220,15 @@ fn top(rules: &mut Rules<'_>, root: &Element, children: &[Child]) -> (Top, Vec<C
         // What else cannot be rebuilt is told in the same run.
         return (Top::default(), children.to_vec());
     };
-    let (title, about, beside) = if let Some((title, about)) = titled(first, is_title) {
+    let named = |one| {
+        let crumb = || pieces::crumbed(one).map(|title| (title, None));
+        titled(one, is_title).or_else(crumb)
+    };
+    if let Some(title) = pieces::crumbed(first) {
+        let says = "the pages over its title are not kept: the page begins with its title";
+        rules.lose(title, says);
+    }
+    let (title, about, beside) = if let Some((title, about)) = named(first) {
         (title, about, Vec::new())
     } else {
         let held: Vec<&Child> = first
@@ -219,7 +240,7 @@ fn top(rules: &mut Rules<'_>, root: &Element, children: &[Child]) -> (Top, Vec<C
             Some((Child::Element(left), beside))
                 if matches!(first.tag.as_str(), "div" | "header" | "section") =>
             {
-                titled(left, is_title).map(|(title, about)| (title, about, beside.to_vec()))
+                named(left).map(|(title, about)| (title, about, beside.to_vec()))
             }
             _ => None,
         };

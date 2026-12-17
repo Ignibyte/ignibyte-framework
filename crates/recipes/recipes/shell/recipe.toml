@@ -280,6 +280,102 @@ look = true
 note = "a button for each of the app's actions on a row, and why one was refused"
 
 [[output]]
+id = "ui-avatar"
+path = "resources/views/components/ui/avatar.html"
+template = "ui-avatar.html"
+kind = "generated"
+look = true
+note = "who somebody is: their picture, or the letters their name begins with"
+
+[[output]]
+id = "ui-breadcrumb"
+path = "resources/views/components/ui/breadcrumb.html"
+template = "ui-breadcrumb.html"
+kind = "generated"
+look = true
+note = "the pages above this one, then its own name"
+
+[[output]]
+id = "ui-confirm"
+path = "resources/views/components/ui/confirm.html"
+template = "ui-confirm.html"
+kind = "generated"
+look = true
+note = "a button that asks before it does what cannot be undone"
+
+[[output]]
+id = "ui-dialog"
+path = "resources/views/components/ui/dialog.html"
+template = "ui-dialog.html"
+kind = "generated"
+look = true
+note = "a button, and what it opens over the page"
+
+[[output]]
+id = "ui-menu"
+path = "resources/views/components/ui/menu.html"
+template = "ui-menu.html"
+kind = "generated"
+look = true
+note = "a button that opens a short list of links and of things to do"
+
+[[output]]
+id = "ui-progress"
+path = "resources/views/components/ui/progress.html"
+template = "ui-progress.html"
+kind = "generated"
+look = true
+note = "how far along something is"
+
+[[output]]
+id = "ui-skeleton"
+path = "resources/views/components/ui/skeleton.html"
+template = "ui-skeleton.html"
+kind = "generated"
+look = true
+note = "the shape of what is still on its way"
+
+[[output]]
+id = "ui-stat"
+path = "resources/views/components/ui/stat.html"
+template = "ui-stat.html"
+kind = "generated"
+look = true
+note = "one number that matters, with its name and a line under it"
+
+[[output]]
+id = "ui-switch"
+path = "resources/views/components/ui/switch.html"
+template = "ui-switch.html"
+kind = "generated"
+look = true
+note = "a setting that is on or off, with its label after it"
+
+[[output]]
+id = "ui-tab"
+path = "resources/views/components/ui/tab.html"
+template = "ui-tab.html"
+kind = "generated"
+look = true
+note = "one of the parts of `Tabs`"
+
+[[output]]
+id = "ui-tabs"
+path = "resources/views/components/ui/tabs.html"
+template = "ui-tabs.html"
+kind = "generated"
+look = true
+note = "parts of a page of which one is shown at a time"
+
+[[output]]
+id = "ui-tooltip"
+path = "resources/views/components/ui/tooltip.html"
+template = "ui-tooltip.html"
+kind = "generated"
+look = true
+note = "a small button that shows a word more about what stands beside it"
+
+[[output]]
 id = "ui-detail-view"
 path = "resources/views/components/ui/detail-view.html"
 template = "ui-detail-view.html"

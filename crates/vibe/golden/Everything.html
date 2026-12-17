@@ -144,4 +144,63 @@
         <div class="w-1/2 rounded-full bg-lime-700 text-white"><span data-prop="says" class="px-2">done</span></div>
     </div>
     <figure data-component="Dot"><i data-lucide="circle" class="size-3"></i><img src="/favicon.ico" alt="The mark"></figure>
+    <nav aria-label="Breadcrumb" class="text-sm">
+        <ol class="flex gap-2">
+            <li><a href="/plans">Plans</a></li>
+            <li>/</li>
+            <li aria-current="page">Large</li>
+        </ol>
+    </nav>
+    <div class="flex items-center gap-2">
+        <span class="inline-flex size-8 items-center justify-center rounded-full bg-gray-200 text-xs" aria-label="Ada Moreno">AM</span>
+        <img class="w-14 rounded-full" src="/favicon.ico" alt="Grace Okafor">
+        <button popovertarget="more" class="rounded border px-3 py-1" aria-label="More"><i data-lucide="ellipsis"></i></button>
+        <ul id="more" popover class="rounded border bg-white p-2 shadow">
+            <li><a href="/plans"><i data-lucide="copy"></i> Copy</a></li>
+            <li><form method="post" action="/plans"><button class="text-red-600">Forget it</button></form></li>
+        </ul>
+        <button popovertarget="why" aria-label="About the price">?</button>
+        <p id="why" popover>What the buyer pays, with the fees.</p>
+        <button commandfor="terms" command="show-modal" class="btn">See the terms</button>
+        <button commandfor="scrap" command="show-modal" class="btn btn-error btn-sm">Scrap it</button>
+    </div>
+    <dialog id="terms" class="rounded-lg p-6 shadow">
+        <h2>The terms</h2>
+        <p>As of this spring.</p>
+        <ul><li>Three days to think</li></ul>
+        <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <dialog id="scrap">
+        <div>
+            <h2>Scrap this vehicle?</h2>
+            <p>It is taken out of the stock for good.</p>
+            <form method="dialog"><button>Cancel</button></form>
+            <form method="post" action="/plans"><input type="hidden" name="_method" value="DELETE"><button>Yes, scrap it</button></form>
+        </div>
+    </dialog>
+    <div>
+        <div role="tablist" aria-label="The vehicle" class="flex gap-4 border-b">
+            <button role="tab" aria-selected="false">History</button>
+            <button role="tab" aria-selected="true">Photos</button>
+        </div>
+        <div role="tabpanel"><p>One owner.</p></div>
+        <div role="tabpanel"><p>None yet.</p></div>
+    </div>
+    <div class="animate-pulse space-y-2">
+        <div class="h-4 rounded bg-gray-200"></div>
+        <div class="h-4 w-1/2 rounded bg-gray-200"></div>
+    </div>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-title">In stock</div>
+            <div class="stat-value">42</div>
+            <div class="stat-desc text-success">4 more than last month</div>
+        </div>
+        <div class="rounded-lg border p-6">
+            <div class="flex justify-between"><a href="/plans" class="text-sm text-gray-500">Sold</a> <i data-lucide="truck"></i></div>
+            <p class="text-3xl font-semibold">17</p>
+        </div>
+    </div>
+    <label class="flex gap-2"><input type="checkbox" role="switch" name="shown" checked> Show it on the site</label>
+    <progress value="9" max="12" aria-label="Sold" class="progress progress-success"></progress>
 </div>

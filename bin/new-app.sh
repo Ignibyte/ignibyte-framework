@@ -499,10 +499,10 @@ grep '^vibe = "sha256:' pages/pricing.page.toml pages/activity.page.toml
 # The draft was drawn light, and has two colors no one held to a rule.
 faulty "a draft's pale green behind white words" "activity (light and dark): [color-contrast]"
 faulty "a draft's white box on a dark page" "activity (dark): [color-contrast]"
-sed -i.bak 's/bg-emerald-600/bg-emerald-800/' resources/views/components/app/avatar.html
+sed -i.bak 's/bg-emerald-600/bg-emerald-800/' resources/views/components/app/initials.html
 sed -i.bak -e 's/bg-gray-100/bg-base-200/' -e 's/bg-white/bg-base-100/' -e 's/text-gray-600/text-base-content/' \
     resources/views/components/app/filter.html
-rm resources/views/components/app/avatar.html.bak resources/views/components/app/filter.html.bak
+rm resources/views/components/app/initials.html.bak resources/views/components/app/filter.html.bak
 "$ignibyte" vibe likeness
 sed -i.bak 's/columns = 3/columns = 2/' pages/pricing.page.toml
 rm pages/pricing.page.toml.bak

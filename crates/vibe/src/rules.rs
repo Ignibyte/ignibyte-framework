@@ -81,6 +81,8 @@ pub(crate) struct Rules<'draft> {
     pub(crate) dropped: Vec<Range<usize>>,
     /// What each label says, by the id of the control it is for.
     pub(crate) labels: BTreeMap<String, String>,
+    /// What a button of the draft opens, by its id.
+    pub(crate) opened: BTreeMap<String, Element>,
     /// The components of the app's own, in the draft's order.
     pub(crate) own: Vec<Own>,
     /// What cannot be rebuilt.
@@ -163,6 +165,9 @@ impl Rules<'_> {
         if let Some(name) = element.icon() {
             return self.icon(element, name);
         }
+        if let Some(placed) = self.piece(element) {
+            return placed;
+        }
         let tag = element.tag.as_str();
         match tag {
             "h1" => self.refuse(
@@ -183,6 +188,7 @@ impl Rules<'_> {
                 }
                 field
             }
+            "progress" => self.progress(element),
             "br" => self.refuse(element, "`br`: write two paragraphs"),
             "hr" => {
                 self.lose(

@@ -125,14 +125,19 @@ fn names(texts: &BTreeMap<String, String>) -> BTreeSet<String> {
                 continue;
             };
             let given = call.given.iter().enumerate();
-            out.extend(given.filter_map(|(at, (key, value))| {
+            for (at, (key, value)) in given {
                 let prop = match key {
                     Some(key) => declared.prop(key),
                     None => declared.props.get(at),
                 };
-                prop.filter(|prop| prop.kind == Kind::Icon)
-                    .map(|_| value.trim_matches(['"', '\'']).to_owned())
-            }));
+                match prop.map(|prop| &prop.kind) {
+                    Some(Kind::Icon) => {
+                        out.insert(value.trim_matches(['"', '\'']).to_owned());
+                    }
+                    Some(Kind::List) => out.extend(call::icons_in(value)),
+                    _ => {}
+                }
+            }
         }
     }
     out

@@ -105,7 +105,7 @@
 - `notes/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/notes/index.html`
 - `notes/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/notes/show.html`
 - `open-tasks`; template `list`; regions `main: ListView`; in `resources/views/pages/open-tasks.html`
-- `overview`; template `plain`; regions `actions: Row, Button`, `main: Grid, Card, Stack, Text, Row, Heading, Badge, Table, WeekBars, List, Words`; in `resources/views/pages/overview.html`
+- `overview`; template `plain`; regions `actions: Row, Button`, `main: Grid, Stat, Card, Row, Stack, Heading, Text, Badge, Table, WeekBars, List, Words`; in `resources/views/pages/overview.html`
 - `parcels/create`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/create.html`
 - `parcels/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/edit.html`
 - `parcels/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/parcels/index.html`
@@ -136,13 +136,17 @@
 - `AccountCard`: What the app knows of the signed-in user; fields `user: data`; in `resources/views/components/ui/account-card.html`
 - `Alert`: Something the reader must see before the rest; fields `text: text`, `title: text = ""`, `variant: default|info|success|warning|destructive = default`, `bare: flag = false`; in `resources/views/components/ui/alert.html`
 - `Allowed`: What only some may use: it draws what it holds, or nothing. The server refuses the others all the same; fields `when: flag`; in `resources/views/components/ui/allowed.html`
+- `Avatar`: Who somebody is, by a picture or by the letters their name begins with; fields `name: text`, `src: text = ""`, `size: sm|md|lg = md`; in `resources/views/components/ui/avatar.html`
 - `Badge`: A word or two about the thing beside it: a status, a count; fields `text: text`, `variant: default|secondary|outline|success|warning|destructive = default`; in `resources/views/components/ui/badge.html`
+- `Breadcrumb`: Where the page stands: the pages above it, then its own name; fields `items: list`; in `resources/views/components/ui/breadcrumb.html`
 - `Button`: A button, or with an `href` a link that looks like one; fields `text: text`, `variant: default|secondary|outline|ghost|link|destructive = default`, `size: xs|sm|default|lg = default`, `icon: icon = ""`, `href: text = ""`, `target: text = "main"`, `wide: flag = false`, `hidden_text: flag = false`; in `resources/views/components/ui/button.html`
 - `Callout`: Words set apart from the rest, for what must not be missed; fields `title: text = ""`; in `resources/views/components/app/callout.html`
 - `Card`: A part of a page set off from the rest, with a heading of its own; fields `title: text = ""`, `about: text = ""`, `level: 2|3|4 = 2`, `compact: flag = false`; in `resources/views/components/ui/card.html`
 - `Checkbox`: A box to tick, with its label after it. An unticked one is not posted, and is read as no; fields `label: text`, `name: text`, `checked: flag = false`, `help: text = ""`; in `resources/views/components/ui/checkbox.html`
+- `Confirm`: A button that asks before it does what cannot be undone; fields `opens: text`, `title: text`, `about: text`, `action: text`, `name: text`, `method: post|put|delete = post`, `confirms: text = ""`, `destructive: flag = true`; in `resources/views/components/ui/confirm.html`
 - `DetailActions`: What a row's page offers beside its heading: its edit page, and its deletion, or why that was refused; fields `edit: text`, `destroy: text`, `may_edit: flag = true`, `may_delete: flag = true`; in `resources/views/components/ui/detail-actions.html`
 - `DetailView`: A row's values, each under what it is called; fields `row: data`; in `resources/views/components/ui/detail-view.html`
+- `Dialog`: A button, and what it opens over the page: something to read or to fill in before going on. Escape, its own button and a press beside it close it; fields `opens: text`, `title: text`, `name: text`, `about: text = ""`, `variant: default|secondary|outline|ghost|destructive = outline`; in `resources/views/components/ui/dialog.html`
 - `EmptyState`: What stands in place of things when there are none; fields `title: text`, `text: text = ""`, `icon: icon = ""`; in `resources/views/components/ui/empty-state.html`
 - `ErrorSummary`: What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn; fields `fields: list = []`; in `resources/views/components/ui/error-summary.html`
 - `Facts`: What a thing is, a name and a value to a line; fields `items: list`; in `resources/views/components/ui/facts.html`
@@ -159,20 +163,28 @@
 - `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
+- `Menu`: A button that opens a short list of links and of things to do; fields `label: text`, `name: text`, `items: list`, `icon: icon = ""`, `hidden_text: flag = false`; in `resources/views/components/ui/menu.html`
 - `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
 - `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
 - `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
+- `Progress`: How far along something is; fields `label: text`, `value: number`, `max: number = 100`, `tone: default|success|warning|destructive = default`; in `resources/views/components/ui/progress.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
 - `RowActions`: What else may be done to a row beside its heading: a button for each of the app's actions on it, and why one was refused. Each button has a key, so pressed twice it does its action once; fields `row: data`; in `resources/views/components/ui/row-actions.html`
 - `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`
 - `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
+- `Skeleton`: The shape of what is still on its way, so that nothing moves when it arrives; fields `lines: number = 3`, `label: text = "Loading"`; in `resources/views/components/ui/skeleton.html`
 - `Stack`: What stands in it in a column, evenly apart; fields `gap: none|xs|sm|md|lg = md`, `divided: flag = false`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
+- `Stat`: One number that matters, with its name over it and what it is beside; fields `label: text`, `value: text`, `note: text = ""`, `tone: muted|success|warning|destructive = muted`, `icon: icon = ""`, `href: text = ""`; in `resources/views/components/ui/stat.html`
+- `Switch`: A setting that is on or off, with its label after it. One that is off is not posted, and is read as no; fields `label: text`, `name: text`, `checked: flag = false`, `help: text = ""`; in `resources/views/components/ui/switch.html`
+- `Tab`: One of the parts of `Tabs`; fields `title: text`, `group: text`, `selected: flag = false`; in `resources/views/components/ui/tab.html`
 - `Table`: A table of words, links and badges that the page is given whole. An entity's rows are a `list-view`; fields `columns: list`, `rows: list`; in `resources/views/components/ui/table.html`
+- `Tabs`: Parts of a page of which one is shown at a time. The arrow keys go from one to the next, as among any choice; fields `label: text`; in `resources/views/components/ui/tabs.html`
 - `Text`: Words on a page: a paragraph, or a part of one; fields `text: text`, `size: inherit|sm|md|lg|xl|2xl = inherit`, `tone: default|muted|destructive = default`, `strong: flag = false`, `align: start|center|end = start`, `inline: flag = false`; in `resources/views/components/ui/text.html`
 - `Textarea`: A labeled box to type many lines in, with its error. It keeps what was typed when the form is refused; fields `label: text`, `name: text`, `value: text = ""`, `help: text = ""`, `rows: 3|6|12 = 6`, `optional: flag = false`; in `resources/views/components/ui/textarea.html`
 - `ThemeMenu`: Whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice; in `resources/views/components/ui/theme-menu.html`
+- `Tooltip`: A word more about what stands beside it, for whoever asks: a small button that shows it, by a press or a key, and Escape hides it; fields `label: text`, `text: text`, `name: text`; in `resources/views/components/ui/tooltip.html`
 - `UserMenu`: Who is signed in and what they can do about it, or for a guest the way to sign in; fields `user: data`; in `resources/views/components/ui/user-menu.html`
 - `WeekBars`: A bar for each day of the week; in `resources/views/components/app/week-bars.html`
 - `Words`: A line of words, some of them a link, a badge, or heavier than the rest; fields `parts: list`, `size: inherit|sm|md|lg|xl|2xl = inherit`, `tone: default|muted|destructive = default`, `align: start|center|end = start`, `inline: flag = false`; in `resources/views/components/ui/words.html`

@@ -12,11 +12,66 @@ const FULL: u16 = 400;
 /// what a wide screen shows.
 const SCREENS: [&str; 6] = ["", "sm", "md", "lg", "xl", "2xl"];
 
+/// What daisyUI's own classes draw, in Tailwind's words, the ones a thing begins
+/// with first: a draft may be written in either.
+const DAISY: [(&str, &str); 45] = [
+    ("alert", "rounded border p-4"),
+    ("badge", "rounded-full border px-2"),
+    ("btn", "border px-4 bg-gray-100"),
+    ("card", "rounded-lg border p-6"),
+    ("stat", "rounded border p-4"),
+    ("stats", "grid grid-cols-4 gap-4"),
+    ("alert-error", "bg-red-50"),
+    ("alert-info", "bg-blue-50"),
+    ("alert-success", "bg-green-50"),
+    ("alert-warning", "bg-yellow-50"),
+    ("badge-accent", "bg-indigo-100"),
+    ("badge-error", "bg-red-100"),
+    ("badge-ghost", "bg-gray-100"),
+    ("badge-info", "bg-blue-100"),
+    ("badge-neutral", "bg-gray-100"),
+    ("badge-primary", "bg-indigo-100"),
+    ("badge-secondary", "bg-gray-100"),
+    ("badge-soft", ""),
+    ("badge-success", "bg-green-100"),
+    ("badge-warning", "bg-yellow-100"),
+    ("btn-accent", "bg-indigo-600"),
+    ("btn-block", "w-full"),
+    ("btn-circle", "px-2"),
+    ("btn-error", "bg-red-600"),
+    ("btn-info", "bg-blue-600"),
+    ("btn-link", "underline"),
+    ("btn-neutral", "bg-black"),
+    ("btn-outline", "bg-white"),
+    ("btn-primary", "bg-indigo-600"),
+    ("btn-secondary", "bg-gray-100"),
+    ("btn-sm", "px-3"),
+    ("btn-square", "px-2"),
+    ("btn-success", "bg-green-600"),
+    ("btn-warning", "bg-yellow-600"),
+    ("btn-xs", "px-2"),
+    ("card-sm", "p-4"),
+    ("card-title", "text-lg font-semibold"),
+    ("card-xs", "p-4"),
+    ("link", "underline"),
+    ("stat-desc", "text-sm text-gray-500"),
+    ("stat-title", "text-sm text-gray-500"),
+    ("stat-value", "text-3xl font-bold"),
+    ("text-error", "text-red-600"),
+    ("text-success", "text-green-600"),
+    ("text-warning", "text-yellow-600"),
+];
+
+/// The classes that take the ground and the border of a daisyUI button away.
+const BARE: [&str; 2] = ["btn-ghost", "btn-link"];
+
 /// The classes of one element, as a wide screen shows it.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Classes {
     /// Each class without its screen, the narrowest screen's first.
     names: Vec<String>,
+    /// The same as they are written, without what daisyUI's stand for.
+    written: Vec<String>,
     /// The ones a wide screen does not show at rest: of a state or a theme.
     other: Vec<String>,
 }
@@ -99,6 +154,7 @@ impl Classes {
     pub(crate) fn of(text: &str) -> Self {
         let mut ranked: Vec<(usize, &str)> = Vec::new();
         let mut other = Vec::new();
+        let is_bare = text.split_whitespace().any(|class| BARE.contains(&class));
         for class in text.split_whitespace() {
             let (prefix, name) = class.rsplit_once(':').unwrap_or(("", class));
             match SCREENS.iter().position(|screen| *screen == prefix) {
@@ -107,8 +163,25 @@ impl Classes {
             }
         }
         ranked.sort_by_key(|(rank, _)| *rank);
+        let written = ranked.iter().map(|(_, name)| (*name).to_owned()).collect();
+        let daisy = DAISY
+            .iter()
+            .filter(|(name, _)| ranked.iter().any(|(_, held)| held == name))
+            .flat_map(|(name, means)| {
+                match *name {
+                    "btn" if is_bare => "px-4",
+                    _ => means,
+                }
+                .split_whitespace()
+            });
+        // What is written by hand has the last word.
+        let names = daisy
+            .chain(ranked.iter().map(|(_, name)| *name))
+            .map(str::to_owned)
+            .collect();
         Self {
-            names: ranked.iter().map(|(_, name)| (*name).to_owned()).collect(),
+            names,
+            written,
             other,
         }
     }
@@ -270,6 +343,44 @@ impl Classes {
             None if GRAYS.contains(&name) && is_light => Ground::Soft,
             None if GRAYS.contains(&name) => Ground::Full(Hue::Brand),
             None => Ground::Plain,
+        }
+    }
+
+    /// Whether it is drawn as what is still on its way.
+    pub(crate) fn is_waiting(&self) -> bool {
+        self.has("animate-pulse") || self.has("skeleton")
+    }
+
+    /// Whether it is a disc of one size, as a person's picture is.
+    pub(crate) fn is_disc(&self) -> bool {
+        self.has("rounded-full") && self.length(&["size-", "w-"]).is_some()
+    }
+
+    /// The library's size of a person's picture with these classes.
+    pub(crate) fn disc(&self) -> Option<&'static str> {
+        self.length(&["size-", "w-"]).map(|length| match length {
+            ..9.0 => "sm",
+            9.0..12.5 => "md",
+            _ => "lg",
+        })
+    }
+
+    /// What a line under a number says by its color; none for a quiet one.
+    pub(crate) fn said(&self) -> Option<&'static str> {
+        match Hue::of(self.color()?.0)? {
+            Hue::Bad => Some("destructive"),
+            Hue::Good => Some("success"),
+            Hue::Warning => Some("warning"),
+            Hue::Info | Hue::Brand => None,
+        }
+    }
+
+    /// What a `progress` says by its color; none for the usual one.
+    pub(crate) fn state(&self) -> Option<&'static str> {
+        match self.last(&["progress-error", "progress-success", "progress-warning"])? {
+            "progress-error" => Some("destructive"),
+            "progress-success" => Some("success"),
+            _ => Some("warning"),
         }
     }
 
@@ -436,7 +547,7 @@ impl Classes {
                 .iter()
                 .any(|prefix| class.starts_with(prefix))
         };
-        self.names
+        self.written
             .iter()
             .chain(&self.other)
             .map(String::as_str)

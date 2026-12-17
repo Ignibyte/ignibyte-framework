@@ -66,7 +66,9 @@ default.
 (`resources/views/layouts/`), the component library
 (`resources/views/components/ui/`, over [daisyUI](https://daisyui.com)'s classes),
 and the home and error pages. All of it is generated, so `regenerate --check`
-holds the library as it holds a model. The recipe also needs a few lines in files
+holds the library as it holds a model. What opens (`Menu`, `Tooltip`, `Dialog`,
+`Confirm`) and what shows one part at a time (`Tabs`) do so in the browser's own way,
+by keyboard and with scripts off. The recipe also needs a few lines in files
 the app owns, such as the call to its routes in `src/routes/web.rs`; it puts each
 beside a line it expects to find, and the check names one that is gone.
 
@@ -241,7 +243,7 @@ of the app and needs no open run. `ignibyte vibe check` names each line that
 cannot be rebuilt and what to do there, and the classes the page will not keep.
 `ignibyte make:page <Name> --vibe` then writes the page's spec: each element
 becomes the library's component for it, by rules. What the library has none for,
-as a chart or an avatar, is an element with `data-component="<Name>"`, and goes
+as a chart or a picture, is an element with `data-component="<Name>"`, and goes
 into `resources/views/components/app/` as it was written. The same draft always
 gives the same page, and the page's spec keeps the draft's SHA-256. When the draft
 changes, run the same command again.

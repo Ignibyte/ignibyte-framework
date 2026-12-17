@@ -30,7 +30,7 @@ checks in a browser, and a running app needs no node.
 
 A component is one file, `resources/views/components/ui/<name>.html`: a comment that
 says what it is for and declares each prop (`@prop tone: neutral|info = neutral -- …`,
-`@slot`, `@icons`), then one macro of the file's name. Its classes are daisyUI's
+`@slot`, `@icons`; the types are `text`, `number`, `flag`, `icon`, `list`, `data` and words), then one macro of the file's name. Its classes are daisyUI's
 (MIT), in two themes of ours. What was before, with React, is at the tag
 `react-final`.
 
@@ -242,6 +242,10 @@ directory, or on `--root <dir>`.
   `npm run check` would change one, the fault is in the printer. A page is named as its
   template is (`reports`), in the surface, in the product model (`page:reports`) and in
   `main`'s `data-view`, which the audit reads.
+- A component that opens something uses `commandfor` or `popovertarget`, never a script, and
+  an app's own component wins over the library's of the same name. A draft's daisyUI classes
+  are read as the Tailwind they stand for (`DAISY`, `crates/vibe/src/classes.rs`), and the
+  rules for what opens are `pieces.rs` beside it.
 - The look (`crates/recipes/src/look.rs`): `look.toml` says `base` or `own`
   (`--look` on `new` and `make:shell`). The shell's outputs with `look = true` in
   its `recipe.toml` are generated in the first, with `look.toml`'s colors (`[colors]`,

@@ -6,5 +6,7 @@ A button.
 @prop level: 2|3 = 2 -- Its level.
 @prop icon: icon = "" -- Its icon.
 @prop wide: flag = false -- Whether it is wide.
+@prop count: number = 0 -- How many it says there are.
+@prop items: list = [] -- What it opens.
 -#}
-{% macro button(text, size="sm", level=2, icon="", wide=false) %}{{ text }}{{ size }}{{ level }}{{ icon }}{{ wide }}{% endmacro %}
+{% macro button(text, size="sm", level=2, icon="", wide=false, count=0, items=[]) %}{{ text }}{{ size }}{{ level }}{{ icon }}{{ wide }}{{ count }}{{ items }}{% endmacro %}

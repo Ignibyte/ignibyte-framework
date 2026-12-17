@@ -20,6 +20,7 @@ mod fault;
 pub mod likeness;
 mod own;
 mod page;
+mod pieces;
 mod placed;
 mod read;
 mod rules;

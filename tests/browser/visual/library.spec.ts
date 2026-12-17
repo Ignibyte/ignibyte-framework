@@ -48,4 +48,20 @@ for (const colorScheme of SCHEMES) {
       await expect.soft(page.locator(`#sample-${name}`)).toHaveScreenshot(`${name}-${colorScheme}.png`);
     }
   });
+
+  test(`what each opener opens looks like its ${colorScheme} baseline`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    const openers = page.locator('#sample-openers button:is([popovertarget], [commandfor])');
+    const ids = await openers.evaluateAll((all) =>
+      all.map((one) => one.getAttribute('popovertarget') ?? one.getAttribute('commandfor') ?? ''));
+    expect(ids).toHaveLength(5);
+    for (const [at, id] of ids.entries()) {
+      await openers.nth(at).click();
+      const opened = page.locator(`#${id}`);
+      const box = opened.locator('.modal-box');
+      await expect.soft((await box.count()) > 0 ? box : opened).toHaveScreenshot(`open-${id}-${colorScheme}.png`);
+      await page.keyboard.press('Escape');
+    }
+  });
 }

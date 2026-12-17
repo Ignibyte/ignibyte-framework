@@ -35,6 +35,11 @@ fn a_component_of_the_apps_own_that_cannot_be_one_is_refused() -> Result<(), Str
 }
 
 #[test]
+fn a_piece_that_says_too_little_is_refused_by_line() -> Result<(), String> {
+    refused("pieces")
+}
+
+#[test]
 fn an_icon_lucide_has_not_is_refused_by_line() -> Result<(), String> {
     refused("icon")
 }

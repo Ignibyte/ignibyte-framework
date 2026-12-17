@@ -117,6 +117,22 @@
         @apply fixed inset-auto top-14 right-4 m-0 w-60 rounded-box border border-base-300 bg-base-100 p-2 text-base-content shadow-lg lg:right-6;
     }
 
+    /* What a button opens beside itself, on the side that has room; where a browser cannot say
+       where the button is, it opens in the middle. */
+    .panel[popover] {
+        @apply m-auto w-max max-w-80 min-w-48 rounded-box border border-base-300 bg-base-100 p-2 text-start text-base-content shadow-lg;
+    }
+    @supports (position-area: block-end) {
+        .panel[popover] {
+            @apply inset-auto m-0 my-1;
+            position-area: block-end span-inline-end;
+            position-try-fallbacks:
+                flip-inline,
+                flip-block,
+                flip-block flip-inline;
+        }
+    }
+
     /* The choice of a mode is kept by the browser's script; with none there is no menu. */
     :root:not([data-choice]) .theme-menu {
         display: none;

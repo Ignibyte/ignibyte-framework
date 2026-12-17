@@ -69,3 +69,23 @@ main:
   Meter says=Text("half")
   Meter says=Text("done")
   Dot
+  Breadcrumb items=List([Named([("text", Text("Plans")), ("href", Text("/plans"))]), Text("Large")])
+  Row gap=Text("sm")
+    Avatar name=Text("Ada Moreno") size=Text("sm")
+    Avatar name=Text("Grace Okafor") src=Text("/favicon.ico") size=Text("lg")
+    Menu label=Text("More") name=Text("more") items=List([Named([("label", Text("Copy")), ("href", Text("/plans")), ("icon", Text("copy"))]), Named([("label", Text("Forget it")), ("action", Text("/plans")), ("destructive", Flag(true))])]) icon=Text("ellipsis") hidden_text=Flag(true)
+    Tooltip label=Text("About the price") text=Text("What the buyer pays, with the fees.") name=Text("why")
+    Dialog opens=Text("See the terms") title=Text("The terms") name=Text("terms") about=Text("As of this spring.") variant=Text("secondary")
+      List items=List([Text("Three days to think")])
+    Confirm opens=Text("Scrap it") title=Text("Scrap this vehicle?") about=Text("It is taken out of the stock for good.") action=Text("/plans") name=Text("scrap") method=Text("delete") confirms=Text("Yes, scrap it")
+  Tabs label=Text("The vehicle")
+    Tab title=Text("History") group=Text("the_vehicle")
+      Text: One owner.
+    Tab title=Text("Photos") group=Text("the_vehicle") selected=Flag(true)
+      Text: None yet.
+  Skeleton lines=Number(2)
+  Grid columns=Number(4)
+    Stat label=Text("In stock") value=Text("42") note=Text("4 more than last month") tone=Text("success")
+    Stat label=Text("Sold") value=Text("17") icon=Text("truck") href=Text("/plans")
+  Switch label=Text("Show it on the site") name=Text("shown") checked=Flag(true)
+  Progress label=Text("Sold") value=Number(9) max=Number(12) tone=Text("success")

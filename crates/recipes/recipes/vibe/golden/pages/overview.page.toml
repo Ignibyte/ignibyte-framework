@@ -28,70 +28,16 @@ component = "Grid"
 props = { columns = 3 }
 
 [[regions.main.holds]]
-component = "Card"
-
-[[regions.main.holds.holds]]
-component = "Stack"
-props = { gap = "sm" }
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "sm", tone = "muted" }
-text = "Open tasks"
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "xl", strong = true }
-text = "24"
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "sm", tone = "muted" }
-text = "3 more than last week"
+component = "Stat"
+props = { label = "Open tasks", value = "24", note = "3 more than last week" }
 
 [[regions.main.holds]]
-component = "Card"
-
-[[regions.main.holds.holds]]
-component = "Stack"
-props = { gap = "sm" }
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "sm", tone = "muted" }
-text = "Done this week"
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "xl", strong = true }
-text = "17"
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "sm", tone = "muted" }
-text = "5 more than last week"
+component = "Stat"
+props = { label = "Done this week", value = "17", note = "5 more than last week" }
 
 [[regions.main.holds]]
-component = "Card"
-
-[[regions.main.holds.holds]]
-component = "Stack"
-props = { gap = "sm" }
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "sm", tone = "muted" }
-text = "Late"
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "xl", strong = true }
-text = "2"
-
-[[regions.main.holds.holds.holds]]
-component = "Text"
-props = { size = "sm", tone = "muted" }
-text = "the same as last week"
+component = "Stat"
+props = { label = "Late", value = "2", note = "the same as last week" }
 
 [[regions.main]]
 component = "Card"

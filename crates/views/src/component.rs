@@ -36,6 +36,8 @@ pub enum Kind {
     Text,
     /// The name of an icon.
     Icon,
+    /// A whole number.
+    Number,
     /// Whether something is so.
     Flag,
     /// A list.
@@ -106,6 +108,7 @@ impl fmt::Display for Prop {
         let kind = match &self.kind {
             Kind::Text => "text".to_owned(),
             Kind::Icon => "icon".to_owned(),
+            Kind::Number => "number".to_owned(),
             Kind::Flag => "flag".to_owned(),
             Kind::List => "list".to_owned(),
             Kind::Data => "data".to_owned(),
@@ -200,6 +203,7 @@ fn prop(line: &str) -> Result<Prop, String> {
     let kind = match kind {
         "text" => Kind::Text,
         "icon" => Kind::Icon,
+        "number" => Kind::Number,
         "flag" => Kind::Flag,
         "list" => Kind::List,
         "data" => Kind::Data,
@@ -211,8 +215,8 @@ fn prop(line: &str) -> Result<Prop, String> {
         ),
         other => {
             return Err(format!(
-                "`{other}` is no type; they are `text`, `icon`, `flag`, `list`, `data`, and words \
-                 joined by `|`"
+                "`{other}` is no type; they are `text`, `icon`, `number`, `flag`, `list`, `data`, and \
+                 words joined by `|`"
             ));
         }
     };

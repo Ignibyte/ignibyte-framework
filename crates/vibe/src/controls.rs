@@ -391,7 +391,10 @@ impl Rules<'_> {
                     .number("rows", rows)
             }
             (_, "checkbox") => {
-                placed("Checkbox").flag("checked", element.value("checked").is_some())
+                let is_switch = element.value("role") == Some("switch")
+                    || Classes::of(element.class()).has("toggle");
+                placed(if is_switch { "Switch" } else { "Checkbox" })
+                    .flag("checked", element.value("checked").is_some())
             }
             (_, "datetime-local") => placed("MomentInput"),
             (_, "number") => placed("Field")
@@ -469,7 +472,7 @@ fn choices(element: &Element) -> (Given, Option<String>) {
 
 /// The name a field posts under, from `text`: its label, or the name or the id
 /// the draft gives it.
-fn field_name(text: &str) -> String {
+pub(crate) fn field_name(text: &str) -> String {
     let words: Vec<String> = text
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|word| !word.is_empty())

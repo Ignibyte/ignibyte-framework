@@ -18,7 +18,9 @@
 {{ button("Save", level="3") }} {# caught: prop #}
 {{ button("Save", icon="floppy") }} {# caught: prop #}
 {{ button("Save", wide="yes") }} {# caught: prop #}
-{{ button("a", "sm", 2, "", true, 6) }} {# caught: prop #}
+{{ button("a", "sm", 2, "", true, 6, [], 7) }} {# caught: prop #}
+{{ button("Save", count=7) }} {{ button("Save", count="7") }} {# caught: prop #}
+{{ button("Save", items=[{"icon": "check"}, {"icon": "floppy"}]) }} {# caught: prop #}
 {{ card() }} {# caught: prop #}
 {% call press("Save") %}{% endcall %} {# caught: prop #}
 {% call card() %}

@@ -179,7 +179,10 @@ async function seen(page: Page, at: string) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(async () => {
         await document.fonts.ready;
-        await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+        // One that goes on for good, as a skeleton's does, has no end to wait for.
+        const ending = document.getAnimations()
+            .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+        await Promise.allSettled(ending.map((animation) => animation.finished));
     });
     const found = await page.evaluate(() => ({
         opened: document.querySelector('[data-view]')?.getAttribute('data-view'),

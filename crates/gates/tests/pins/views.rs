@@ -15,7 +15,7 @@ use crate::support::Case;
 const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/views");
 
 /// How many lines of it are marked.
-const MARKS: usize = 25;
+const MARKS: usize = 27;
 
 /// The apps with pages, which only recipes wrote: the shell's alone, a page and a
 /// layout of the app's own, blocks, and pages made from drafts.
