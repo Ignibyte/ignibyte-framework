@@ -152,6 +152,11 @@ export const scenarios = {
         steps: ['open the list of tasks', 'choose the status to do'],
         outcome: 'it has the task to do alone',
     },
+    'see-team-overview/who-is-late': {
+        starts: '/overview',
+        steps: ['look down the members'],
+        outcome: 'Grace Okafor is late, and Ada Moreno is on time',
+    },
     'see-what-is-left/beside-the-reports': {
         starts: 'the editor has one task to do and one done',
         steps: ['open the reports'],

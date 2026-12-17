@@ -19,6 +19,7 @@ use crate::error::Error;
 use crate::find;
 use crate::form;
 use crate::library;
+use crate::likeness;
 use crate::list::{self, List};
 use crate::look;
 use crate::look::Whose;
@@ -34,10 +35,8 @@ use crate::shell;
 use crate::specs;
 use crate::surface;
 use crate::trace;
+use crate::vibe;
 use crate::workflow;
-
-/// The commands that wrote React, each with the ticket that brings it back.
-const WITHDRAWN: [(&str, &str); 2] = [("make:vibe", "TICKET-069"), ("vibe", "TICKET-069")];
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
 /// what the command wrote, or `ignibyte: <reason>`, and returns the exit
@@ -92,9 +91,6 @@ fn command() -> Result<Command, Error> {
                 .value_name("DIR")
                 .help("The app; the current directory if left out"),
         );
-    for (name, _) in WITHDRAWN {
-        command = command.subcommand(withdrawn_command(name));
-    }
     for recipe in catalog::recipes()? {
         command = command.subcommand(make_command(&recipe));
     }
@@ -102,6 +98,7 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("check").about(
             "Run the app's gate: what is generated, the detectors, the surface, the product model, the app's own format, lints and types, the scenarios, and the audit of its pages",
         ))
+        .subcommand(vibe_command())
         .subcommand(surface_command())
         .subcommand(Command::new("trace").about(
             "Hold the product model in `product/` to the app's surface, both ways",
@@ -131,16 +128,6 @@ fn look_command() -> Command {
                 )
                 .args(dry_run()),
         )
-}
-
-/// The subcommand `name`, which takes whatever it is given and is refused.
-fn withdrawn_command(name: &'static str) -> Command {
-    Command::new(name).hide(true).arg(
-        Arg::new("rest")
-            .num_args(0..)
-            .trailing_var_arg(true)
-            .allow_hyphen_values(true),
-    )
 }
 
 /// The subcommand `recipe` documents, with its arguments.
@@ -198,6 +185,27 @@ fn surface_command() -> Command {
                 .long("bin")
                 .value_name("PATH")
                 .help("The app's built binary; `target/debug/<package>` if left out"),
+        )
+}
+
+/// `ignibyte vibe`.
+fn vibe_command() -> Command {
+    let name = |help: &'static str| Arg::new("name").value_name("NAME").help(help);
+    Command::new("vibe")
+        .about("What is done with the drafts in `vibe/`")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("check")
+                .about("Say what of a draft cannot be rebuilt, and what its page will not keep")
+                .arg(name("The draft's page; every draft if left out")),
+        )
+        .subcommand(
+            Command::new("likeness")
+                .about(
+                    "Hold each page made from a draft to its draft: the same words and parts, \
+                     each in its place",
+                )
+                .arg(name("The page; every page made from a draft if left out")),
         )
 }
 
@@ -385,7 +393,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             .transpose()
             .map_err(Error::io(format!("find the path `--{id}` gives")))
     };
-    let (starter, binary) = (path("starter")?, path("bin")?);
+    let (starter, binary, from) = (path("starter")?, path("bin")?, path("from")?);
     if let Some(app) = matches.get_one::<String>("root") {
         std::env::set_current_dir(app).map_err(Error::io(format!("enter {app}")))?;
     }
@@ -393,12 +401,6 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     let Some((name, given)) = matches.subcommand() else {
         return Err(Error::Recipe("no subcommand was given".to_owned()));
     };
-    if let Some((_, ticket)) = WITHDRAWN.iter().find(|(withdrawn, _)| *withdrawn == name) {
-        return Err(Error::Refused(format!(
-            "`ignibyte {name}` wrote React, which is taken out; {ticket} brings it back, on \
-             Laravel's templates"
-        )));
-    }
     let given = Given(given);
     match name {
         "surface" => {
@@ -423,6 +425,8 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
                 .subcommand()
                 .map_or(Mode::Write, |(_, own)| Given(own).mode()),
         ),
+        "vibe" => draft(&root, &given),
+        "make:vibe" => vibe::make(&root, given.required("name"), from.as_deref(), given.mode()),
         "new" => {
             let arguments = app::Arguments {
                 name: given.required("name"),
@@ -446,6 +450,18 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
             entity::regenerate(&root, drops, given.one("at"), mode)
         }
         _ => make(&root, name, &given),
+    }
+}
+
+/// Runs the subcommand of `ignibyte vibe` that `given` names.
+fn draft(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
+    let Some((subcommand, matches)) = given.0.subcommand() else {
+        return Err(Error::Recipe("no subcommand was given".to_owned()));
+    };
+    let name = Given(matches).one("name");
+    match subcommand {
+        "likeness" => likeness::run(root, name),
+        _ => vibe::check(root, name),
     }
 }
 
@@ -603,6 +619,9 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
             .transpose()
             .map_err(Error::Specs)?,
     };
+    if name == "make:page" && given.flag("vibe") {
+        return page::rebuilt(root, &arguments, &all, mode);
+    }
     page::make(root, &arguments, &all, mode)
 }
 

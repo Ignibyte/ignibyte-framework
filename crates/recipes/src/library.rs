@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use ignibyte_vibe::Own;
 use ignibyte_views::component;
 use ignibyte_views::component::Declaration;
 use ignibyte_views::layout;
@@ -37,7 +38,7 @@ const LONGEST: usize = 30;
 const KEPT: [&str; 6] = ["body", "frame", "only", "regions", "self", "title"];
 
 /// The folder of the app's templates.
-const VIEWS: &str = "resources/views/";
+pub(crate) const VIEWS: &str = "resources/views/";
 
 /// The folders of the components a page may have, the shell's and the app's own.
 const COMPONENTS: [&str; 2] = ["components/ui", "components/app"];
@@ -89,6 +90,23 @@ struct View {
     spec: String,
     /// A layout's regions.
     regions: Vec<Region>,
+}
+
+/// What the template of a draft's own component is given.
+#[derive(Debug, Serialize)]
+struct Drafted<'own> {
+    /// Its name in snake case, which is its macro's.
+    file: &'own str,
+    /// What it is for.
+    about: &'own str,
+    /// The page whose draft it is from.
+    page: &'own str,
+    /// Its props, each a text.
+    props: &'own [String],
+    /// Whether it draws an icon.
+    has_icon: bool,
+    /// Its markup.
+    markup: &'own str,
 }
 
 /// One region of a layout.
@@ -220,6 +238,61 @@ pub(crate) fn layout(
         return Err(Error::Specs(problems));
     }
     make(root, "layout", &spec, layouts, mode)
+}
+
+/// The files of each of `own`, a component a draft has of its own, as one of
+/// the app's. `page` is the page the draft is of.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a name is not a component's, or is one of the
+/// library's.
+pub(crate) fn drafted(root: &Path, own: &[Own], page: &str) -> Result<Vec<Planned>, Error> {
+    let library: Vec<String> = shell::library(root)?
+        .into_iter()
+        .map(|one| one.path)
+        .collect();
+    let (recipe, vibe) = (catalog::recipe("component")?, catalog::recipe("vibe")?);
+    let output = vibe.output("component")?;
+    let mut out = Vec::new();
+    for one in own {
+        let spec = Component {
+            name: one.name.clone(),
+            about: one
+                .about
+                .clone()
+                .unwrap_or_else(|| format!("A part of the page `{page}`, from its draft.")),
+        };
+        let mut problems = spec.problems();
+        let file = rules::snake(&spec.name);
+        let kebab = file.replace('_', "-");
+        if library.contains(&format!("{VIEWS}{}/{kebab}{SUFFIX}", COMPONENTS[0])) {
+            problems.push(format!(
+                "`{}` is a component of the library's; give the draft's another name",
+                spec.name
+            ));
+        }
+        if !problems.is_empty() {
+            return Err(Error::Specs(problems));
+        }
+        let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
+        let view = Drafted {
+            file: &file,
+            about: &spec.about,
+            page,
+            props: &one.props,
+            has_icon: one.has_icon,
+            markup: &one.markup,
+        };
+        let made = outputs::rendered(&vibe, output, &[("kebab", &kebab)], &view)?;
+        let plan = components(&[(path.clone(), spec.clone())])?;
+        out.extend(plan.into_iter().filter(|planned| planned.path == path));
+        out.push(Planned {
+            recipe: recipe.id.clone(),
+            ..made
+        });
+    }
+    Ok(out)
 }
 
 /// Writes one `spec` of the recipe `id`, which `plan` plans.

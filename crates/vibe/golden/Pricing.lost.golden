@@ -1,0 +1,8 @@
+9: `bg-gradient-to-b` is not kept
+27: `bg-indigo-600` is not kept
+32: `bg-indigo-100` is not kept
+32: `text-indigo-700` is not kept
+41: `bg-indigo-600` is not kept
+52: `bg-indigo-600` is not kept
+66: `bg-indigo-50` is not kept
+69: its `placeholder` is not kept; its label says what it is for

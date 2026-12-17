@@ -1,0 +1,70 @@
+<main class="mx-auto max-w-2xl space-y-6 p-6">
+    <header class="flex items-end justify-between">
+        <h1 class="text-2xl font-bold">Activity</h1>
+        <!-- A row of choices, one of them taken. -->
+        <div data-component="Filter" class="inline-flex rounded-lg bg-gray-100 p-1">
+            <span class="rounded-md bg-white px-3 py-1 text-sm shadow">All</span>
+            <span class="px-3 py-1 text-sm text-gray-600">Done</span>
+            <span class="px-3 py-1 text-sm text-gray-600">Notes</span>
+        </div>
+    </header>
+    <div role="alert" class="rounded-md border-l-4 border-yellow-400 bg-yellow-50 p-4 text-sm">
+        <p class="font-medium">Two tasks are late</p>
+        <p>Grace has been told about both.</p>
+    </div>
+    <section class="space-y-4">
+        <div class="flex items-start gap-4 rounded-lg border border-gray-200 p-4">
+            <!-- The round picture of a person, from their initials. -->
+            <div data-component="Avatar" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
+                <span data-prop="initials">AM</span>
+            </div>
+            <div class="flex-1">
+                <p class="text-sm">
+                    <span class="font-semibold">Ada Moreno</span> closed <a href="/tasks" class="text-blue-600 hover:underline">Order the paper</a>
+                </p>
+                <p class="text-xs text-gray-500">2 minutes ago</p>
+            </div>
+            <span class="rounded bg-gray-100 px-2 py-0.5 text-xs">done</span>
+        </div>
+        <div class="flex items-start gap-4 rounded-lg border border-gray-200 p-4">
+            <!-- The round picture of a person, from their initials. -->
+            <div data-component="Avatar" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
+                <span data-prop="initials">GO</span>
+            </div>
+            <div class="flex-1">
+                <p class="text-sm">
+                    <span class="font-semibold">Grace Okafor</span> commented on <a href="/tasks" class="text-blue-600 hover:underline">Print the March issue</a>
+                </p>
+                <p class="text-xs text-gray-500">1 hour ago</p>
+            </div>
+            <span class="rounded bg-gray-100 px-2 py-0.5 text-xs">note</span>
+        </div>
+        <div class="flex items-start gap-4 rounded-lg border border-gray-200 p-4">
+            <!-- The round picture of a person, from their initials. -->
+            <div data-component="Avatar" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
+                <span data-prop="initials">AR</span>
+            </div>
+            <div class="flex-1">
+                <p class="text-sm">
+                    <span class="font-semibold">Alan Reyes</span> opened <a href="/tasks" class="text-blue-600 hover:underline">Fix the sign on the door</a>
+                </p>
+                <p class="text-xs text-gray-500">Yesterday</p>
+            </div>
+            <span class="rounded bg-gray-100 px-2 py-0.5 text-xs">new</span>
+        </div>
+    </section>
+    <div class="prose">
+        <h2 class="text-lg font-semibold">How this list is kept</h2>
+        <p class="mt-2 leading-7 text-gray-700">
+            Each line is written when somebody changes a task, and none is ever taken away. A line older than a year is
+            moved to the archive, where it can still be read.
+        </p>
+        <ul class="mt-2 list-disc pl-5 text-gray-700">
+            <li>Closing a task writes one line.</li>
+            <li>So does a comment, whoever writes it.</li>
+        </ul>
+    </div>
+    <div class="flex justify-center">
+        <button type="button" class="rounded border px-4 py-2 text-sm">Show older lines</button>
+    </div>
+</main>

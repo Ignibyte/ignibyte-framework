@@ -1,0 +1,24 @@
+<!--
+A draft of the `Parts` page. Write it as you like, with any element and any Tailwind class.
+
+- It begins with its title, an `h1`, with its actions beside it. The layout has the nav and the footer.
+- What it shows is a sample, written out: each card, each row.
+- What the library has not, as a chart or a picture, is a component of the app's own: an element
+  with `data-component="Name"`, under a comment that says what it is for.
+
+`ignibyte vibe check` says what cannot be rebuilt; `ignibyte make:page Parts --vibe` makes the page.
+-->
+<main class="mx-auto max-w-3xl space-y-6 p-8">
+    <h1 class="text-2xl font-semibold">Parts</h1>
+    <p class="text-gray-500">Say what the page is for.</p>
+    <div class="grid gap-4 md:grid-cols-2">
+        <div class="rounded-xl border bg-white p-6 shadow-sm">
+            <h2 class="font-semibold">One</h2>
+            <p class="text-sm text-gray-500">The first of them.</p>
+        </div>
+        <div class="rounded-xl border bg-white p-6 shadow-sm">
+            <h2 class="font-semibold">Two</h2>
+            <p class="text-sm text-gray-500">The other.</p>
+        </div>
+    </div>
+</main>

@@ -12,8 +12,10 @@
 #    where it should be, and its record is refused once it is tampered with;
 #    the hooks of both clients, run as a client runs them, refuse a write and a
 #    commit out of turn, and the wall a commit made past them;
-# 5. a model written by hand turns `ignibyte check` red, and so does a service;
-# 6. the app takes its look for its own and restyles it, and is green; a
+# 5. two pages written by hand as HTML drafts go in with no run open, and come
+#    out as the app's, rebuilt, alike and audited;
+# 6. a model written by hand turns `ignibyte check` red, and so does a service;
+# 7. the app takes its look for its own and restyles it, and is green; a
 #    component short of a prop, a layout short of a region, a color no one can
 #    read, a field with no label and a region drawn twice are refused.
 #
@@ -430,6 +432,57 @@ sed 's/a comment came after it/nothing came after it/' "$home/record" > "$record
 broken "a line edited" "is not what the engine wrote there"
 "$ignibyte" wf status
 
+# Phase 6's exit: two pages built by hand go in as drafts, with no run open, and
+# come out as the app's, rebuilt, stamped and alike. The skills `vibe-page` and
+# `vibe-intake` give these steps.
+for skill in .claude/skills/vibe-page .claude/skills/vibe-intake .agents/skills/vibe-page .agents/skills/vibe-intake; do
+    git ls-files --error-unmatch "$skill/SKILL.md"
+done
+for page in Pricing Activity; do
+    "$ignibyte" make:vibe "$page" --from "$root/crates/vibe/golden/$page.html"
+done
+"$ignibyte" vibe check
+git add vibe
+asked 0 "" "$with" Bash '{"command": "git commit -m drafts"}'
+saved "Two pages, as drafts"
+"$ignibyte" wf wall
+"$ignibyte" wf start take-drafts
+"$ignibyte" make:capability compare-plans --about "Say what each plan costs, and what the team did." \
+    --actor anyone --use page:pricing --use page:activity \
+    --starts /pricing --step "open what the team did" --outcome "it is titled Activity"
+"$ignibyte" make:spec take-drafts --intent "A visitor compares the plans." --capability compare-plans \
+    --recipe "make:page Pricing --vibe" --recipe "make:page Activity --vibe" "${answers[@]}"
+"$ignibyte" wf pass
+"$ignibyte" make:page Pricing --vibe --access anyone
+"$ignibyte" make:page Activity --vibe --access anyone
+prove compare-plans compare-plans "await page.goto('/pricing');" "await page.goto('/activity');" \
+    "await expect(page.getByRole('heading', { level: 1, name: 'Activity' })).toBeVisible();"
+npx --no-install vp check --fix >/dev/null
+cargo build --quiet
+"$ignibyte" surface
+grep '^vibe = "sha256:' pages/pricing.page.toml pages/activity.page.toml
+"$ignibyte" vibe likeness
+# The draft was drawn light, and has two colors no one held to a rule.
+faulty "a draft's pale green behind white words" "activity (light and dark): [color-contrast]"
+faulty "a draft's white box on a dark page" "activity (dark): [color-contrast]"
+sed -i.bak 's/bg-emerald-600/bg-emerald-800/' resources/views/components/app/avatar.html
+sed -i.bak -e 's/bg-gray-100/bg-base-200/' -e 's/bg-white/bg-base-100/' -e 's/text-gray-600/text-base-content/' \
+    resources/views/components/app/filter.html
+rm resources/views/components/app/avatar.html.bak resources/views/components/app/filter.html.bak
+"$ignibyte" vibe likeness
+sed -i.bak 's/columns = 3/columns = 2/' pages/pricing.page.toml
+rm pages/pricing.page.toml.bak
+"$ignibyte" regenerate
+held "a page that is not like its draft" "check:likeness is red"
+"$ignibyte" make:page Pricing --vibe
+"$ignibyte" wf pass
+"$ignibyte" wf pass
+printf '\nThe plans are compared on their own page.\n' >> README.md
+"$ignibyte" wf pass
+"$ignibyte" wf pass
+saved "Say what each plan costs"
+"$ignibyte" wf wall --since HEAD~1
+
 # What the app has and what makes one, from the surface just written.
 "$ignibyte" find invoice --kind entity
 "$ignibyte" find "queued job" --kind recipe
@@ -518,4 +571,4 @@ unfit "a region drawn twice" resources/views/layouts/app.html \
 {{ self.region_footer() }}
 </div>" "the region \`footer\` is there 2 times" audit
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, a hand-written model and service refused, a look taken, restyled and audited"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited"

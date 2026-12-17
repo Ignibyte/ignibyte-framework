@@ -1,0 +1,147 @@
+<div class="p-10">
+    <h1>Everything</h1>
+    <p>One of each part a rule takes.</p>
+    <section class="flex flex-col gap-2 md:flex-row md:items-center md:justify-end">
+        <button class="rounded bg-black px-4 py-2 text-white">Save</button>
+        <button type="submit" disabled class="rounded border px-3 py-1 text-xs">
+            Small
+        </button>
+        <button class="rounded bg-gray-100 px-4 py-2">Second</button>
+        <button class="bg-red-600 px-4 py-2 text-white">Remove</button>
+        <button>Quiet</button>
+        <button class="text-blue-600 underline">As a link</button>
+    </section>
+    <div class="space-y-2">
+        <h2 class="text-2xl font-bold">A large heading</h2>
+        <h3>A heading under it</h3>
+        <h5 class="text-sm">A small one</h5>
+        <h3 class="flex items-center gap-2"><i data-lucide="truck" class="size-4"></i> With an icon</h3>
+        <p class="text-center text-lg font-semibold italic">A strong line in the middle.</p>
+        <p class="text-right text-xs text-red-600">A warning at the end.</p>
+        <p>
+            Words with <b>weight</b>, <em>stress</em>, <code>code</code> and
+            <span class="text-gray-400">a quiet part</span>, from $9.00&nbsp;&mdash; &#8220;or so&#x201D; R&D.
+        </p>
+        <p><a href="/plans"><strong>All of them</strong></a></p>
+        <div>A line in a div.</div>
+        words alone
+    </div>
+    <div role="alert" class="rounded border border-red-200 bg-red-50 p-4 text-red-700">
+        <strong>It failed</strong>
+        <p>Try it again.</p>
+    </div>
+    <div role="alert">Only a line.</div>
+    <div role="alert" class="flex gap-2 rounded bg-green-50 p-4">
+        <i data-lucide="circle-check"></i>
+        <p>It was sent.</p>
+    </div>
+    <div class="grid grid-cols-2 gap-8">
+        <article class="rounded-lg p-4 shadow">
+            <h3 class="text-lg">Small</h3>
+            <p class="text-gray-500">$9.00 a month</p>
+            <a href="/plans/small" class="font-medium underline">Choose it</a>
+        </article>
+        <article class="col-span-2 rounded-lg p-4 shadow">
+            <div class="flex justify-between">
+                <h3 class="text-lg">Large</h3>
+                <span class="rounded-full border px-2">Best</span>
+            </div>
+            <p class="text-gray-500">$29.00 a month</p>
+            <a href="#large">Choose it</a>
+        </article>
+    </div>
+    <div class="rounded border">
+        <p>A box with no heading.</p>
+    </div>
+    <ul class="list-disc space-y-6">
+        <li>One</li>
+        <li class="font-bold">Two</li>
+        <li>Three, <a href="/three">with a link</a></li>
+    </ul>
+    <ol class="list-decimal">
+        <li>First</li>
+    </ol>
+    <ul class="divide-y rounded border">
+        <li class="flex justify-between py-2">
+            <span>Left</span>
+            <a href="/right">Right</a>
+        </li>
+    </ul>
+    <ul class="space-y-2">
+        <li class="flex gap-2"><i data-lucide="circle-check" class="size-5"></i> <span>Paid</span></li>
+        <li class="flex gap-2"><svg class="lucide lucide-truck size-5" viewBox="0 0 24 24"><path d="M1 1h2" /></svg> <span>Sent</span></li>
+    </ul>
+    <div class="max-w-sm space-y-4">
+        <div>
+            <label for="email">Email</label>
+            <input id="email" type="email" placeholder="you@example.com" required>
+        </div>
+        <label>
+            Full name
+            <input value="Ada">
+        </label>
+        <div class="flex gap-2">
+            <input id="news" type="checkbox" checked>
+            <label for="news">Send me news</label>
+        </div>
+        <div>
+            <label>Plan</label>
+            <select name="plan">
+                <option value="s">Small</option>
+                <option value="l" selected>Large</option>
+            </select>
+        </div>
+        <div>
+            <label>Why</label>
+            <textarea rows="4"></textarea>
+        </div>
+        <label>How many <input type="number" name="how-many" value="3"></label>
+        <label>When <input type="datetime-local"></label>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Plan</th>
+                <th class="text-right">Price</th>
+                <th>Standing</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="font-bold">Small</td>
+                <td class="text-right text-gray-500">$9.00</td>
+                <td><span class="rounded-full bg-green-100 px-2">Open</span></td>
+                <td><a href="/plans/small">See it</a> or <b>wait</b></td>
+            </tr>
+            <tr>
+                <td>Large</td>
+                <td>$29.00</td>
+                <td><span class="rounded bg-yellow-200 px-2">Soon</span></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+    <p>
+        <i data-lucide="circle-check" class="size-4"></i> Paid
+    </p>
+    <i data-lucide="trash-2"></i>
+    <button class="flex items-center gap-2 rounded bg-black px-4 py-2 text-white">
+        <i data-lucide="trash-2" class="size-4"></i> Delete it
+    </button>
+    <button class="rounded border p-2" aria-label="Delete it">
+        <i data-lucide="trash-2" class="size-4"></i>
+    </button>
+    <a href="/plans" class="inline-flex rounded border px-4 py-2">
+        Next <i data-lucide="arrow-right" class="size-4"></i>
+    </a>
+    <hr>
+    <!-- How far along something is. -->
+    <div data-component="Meter" class="rounded-full bg-gray-200">
+        <div class="w-1/2 rounded-full bg-lime-700 text-white"><span data-prop="says" class="px-2">half</span></div>
+    </div>
+    <div data-component="Meter" class="rounded-full bg-gray-200">
+        <div class="w-1/2 rounded-full bg-lime-700 text-white"><span data-prop="says" class="px-2">done</span></div>
+    </div>
+    <figure data-component="Dot"><i data-lucide="circle" class="size-3"></i><img src="/favicon.ico" alt="The mark"></figure>
+</div>

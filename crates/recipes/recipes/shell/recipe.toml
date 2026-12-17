@@ -136,6 +136,30 @@ look = true
 note = "an icon, by its name at lucide.dev. One alone needs a `label`"
 
 [[output]]
+id = "ui-phrase"
+path = "resources/views/components/ui/phrase.html"
+template = "ui-phrase.html"
+kind = "generated"
+look = true
+note = "the library's line: words, and a link, a badge or a heavier part among them"
+
+[[output]]
+id = "ui-table"
+path = "resources/views/components/ui/table.html"
+template = "ui-table.html"
+kind = "generated"
+look = true
+note = "the library's table of words, links and badges"
+
+[[output]]
+id = "ui-words"
+path = "resources/views/components/ui/words.html"
+template = "ui-words.html"
+kind = "generated"
+look = true
+note = "the library's line of words that are not all alike, as a page composes it"
+
+[[output]]
 id = "ui-list"
 path = "resources/views/components/ui/list.html"
 template = "ui-list.html"

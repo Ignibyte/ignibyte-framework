@@ -1,0 +1,70 @@
+<body class="min-h-screen bg-gradient-to-b from-white to-slate-50">
+    <div class="mx-auto max-w-6xl px-6 py-16">
+        <div class="text-center">
+            <h1 class="text-5xl font-extrabold tracking-tight text-slate-900">Simple pricing</h1>
+            <p class="mx-auto mt-4 max-w-2xl text-lg text-slate-600">
+                Start for nothing and pay when your team grows. Every plan has every feature that matters.
+            </p>
+        </div>
+        <div class="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+                <h2 class="text-xl font-semibold">Starter</h2>
+                <p class="mt-2 text-sm text-slate-500">For one person trying it out.</p>
+                <p class="mt-6 text-4xl font-bold">$0</p>
+                <ul class="mt-6 space-y-3 text-sm">
+                    <li>1 project</li>
+                    <li>100 tasks</li>
+                    <li>Email help</li>
+                </ul>
+                <a href="/sign-in" class="mt-8 block w-full rounded-lg bg-indigo-600 py-2 text-center text-sm font-semibold text-white">Choose Starter</a>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold">Team</h2>
+                    <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700">Popular</span>
+                </div>
+                <p class="mt-2 text-sm text-slate-500">For a small team that ships.</p>
+                <p class="mt-6 text-4xl font-bold">$12</p>
+                <ul class="mt-6 space-y-3 text-sm">
+                    <li>Unlimited projects</li>
+                    <li>Unlimited tasks</li>
+                    <li>Chat help</li>
+                </ul>
+                <a href="/sign-in" class="mt-8 block w-full rounded-lg bg-indigo-600 py-2 text-center text-sm font-semibold text-white">Choose Team</a>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+                <h2 class="text-xl font-semibold">Company</h2>
+                <p class="mt-2 text-sm text-slate-500">For many teams together.</p>
+                <p class="mt-6 text-4xl font-bold">$48</p>
+                <ul class="mt-6 space-y-3 text-sm">
+                    <li>Single sign-on</li>
+                    <li>Audit log</li>
+                    <li>A person to call</li>
+                </ul>
+                <a href="/sign-in" class="mt-8 block w-full rounded-lg bg-indigo-600 py-2 text-center text-sm font-semibold text-white">Choose Company</a>
+            </div>
+        </div>
+        <h2 class="mt-16 text-2xl font-bold">Questions</h2>
+        <div class="mt-6 space-y-6">
+            <div>
+                <h3 class="font-semibold">Can I change plans later?</h3>
+                <p class="mt-1 text-slate-600">Yes, at any time. You pay the difference for the days that are left.</p>
+            </div>
+            <div>
+                <h3 class="font-semibold">Is there a contract?</h3>
+                <p class="mt-1 text-slate-600">No. You pay by the month and can stop when you like.</p>
+            </div>
+        </div>
+        <div class="mt-12 rounded-xl bg-indigo-50 p-6">
+            <label for="mail" class="block text-sm font-medium">Tell me when prices change</label>
+            <div class="mt-2 flex gap-2">
+                <input id="mail" type="email" placeholder="you@example.com" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                <button type="button" class="flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+                    Subscribe
+                </button>
+            </div>
+        </div>
+    </div>
+    
+</body>

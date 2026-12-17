@@ -1,0 +1,40 @@
+title: Simple pricing
+about: Some("Start for nothing and pay when your team grows. Every plan has every feature that matters.")
+centered: true
+width: Some("full")
+actions:
+main:
+  Grid columns=Number(3) gap=Text("lg")
+    Card title=Text("Starter") about=Text("For one person trying it out.")
+      Stack gap=Text("lg")
+        Text size=Text("2xl") strong=Flag(true): $0
+        List items=List([Text("1 project"), Text("100 tasks"), Text("Email help")])
+        Button wide=Flag(true) href=Text("/sign-in"): Choose Starter
+    Card
+      Stack gap=Text("none")
+        Row justify=Text("between")
+          Heading: Team
+          Badge: Popular
+        Text tone=Text("muted"): For a small team that ships.
+      Stack gap=Text("lg")
+        Text size=Text("2xl") strong=Flag(true): $12
+        List items=List([Text("Unlimited projects"), Text("Unlimited tasks"), Text("Chat help")])
+        Button wide=Flag(true) href=Text("/sign-in"): Choose Team
+    Card title=Text("Company") about=Text("For many teams together.")
+      Stack gap=Text("lg")
+        Text size=Text("2xl") strong=Flag(true): $48
+        List items=List([Text("Single sign-on"), Text("Audit log"), Text("A person to call")])
+        Button wide=Flag(true) href=Text("/sign-in"): Choose Company
+  Heading size=Text("lg"): Questions
+  Stack gap=Text("lg")
+    Stack gap=Text("sm")
+      Heading level=Number(3): Can I change plans later?
+      Text tone=Text("muted"): Yes, at any time. You pay the difference for the days that are left.
+    Stack gap=Text("sm")
+      Heading level=Number(3): Is there a contract?
+      Text tone=Text("muted"): No. You pay by the month and can stop when you like.
+  Card
+    Row gap=Text("sm") align=Text("end")
+      Stack grow=Flag(true)
+        Field label=Text("Tell me when prices change") name=Text("mail") type=Text("email")
+      Button icon=Text("mail"): Subscribe

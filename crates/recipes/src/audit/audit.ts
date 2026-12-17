@@ -4,14 +4,15 @@
  * writes this file afresh on every run.
  */
 
-import { spawn, spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
+
+import { binary, origin, served, signIn } from './app.ts';
 
 interface Value {
     name: string;
@@ -44,32 +45,10 @@ interface Visit {
 /** WCAG 2.1 A and AA, and nothing turned off. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-/** How long the app has to answer first, and a page to be drawn. */
-const PATIENCE = 30_000;
-
 const here = import.meta.dirname;
-const binary = process.env.SCENARIO_BINARY ?? '';
-const address = process.env.SCENARIO_ADDRESS ?? '';
-const origin = `http://${address}`;
 const asked: { rows: Row[]; visits: Visit[] } = JSON.parse(readFileSync(path.join(here, 'asked.json'), 'utf8'));
 
-// What the server has, each command it is asked beside it has too.
-Object.assign(process.env, {
-    APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
-    APP_URL: origin,
-    SERVER_HOST: address.split(':')[0],
-    SERVER_PORT: address.split(':')[1],
-    MAIL_MAILER: 'log',
-    QUEUE_CONNECTION: 'database',
-    LOG_LEVEL: 'warn',
-});
-
-const server = spawn(binary, [], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-});
-const ended = new Promise<void>((resolve) => server.once('exit', () => resolve()));
-try {
-    await answers();
+await served(async () => {
     const browser = await chromium.launch();
     try {
         const guest = await browser.newContext({ baseURL: origin });
@@ -120,44 +99,7 @@ try {
     } finally {
         await browser.close();
     }
-} finally {
-    server.kill('SIGTERM');
-    await ended;
-}
-
-/** Waits until the app answers. */
-async function answers(): Promise<void> {
-    for (const until = Date.now() + PATIENCE; Date.now() < until; ) {
-        if (server.exitCode !== null) {
-            break;
-        }
-        const answered = await fetch(origin).catch(() => null);
-        if (answered) {
-            return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    throw new Error(`the app did not answer at ${origin}`);
-}
-
-/** Makes a user of the role `role` with `user:create`, and signs them in. */
-async function signIn(page: Page, role: string | null): Promise<void> {
-    const email = `audit-${randomBytes(6).toString('hex')}@example.com`;
-    const password = randomBytes(12).toString('hex');
-    const ran = spawnSync(binary, ['user:create', email, '--name', 'Audit', ...(role === null ? [] : ['--role', role])], {
-        input: `${password}\n`,
-        encoding: 'utf8',
-    });
-    if (ran.status !== 0) {
-        throw new Error(`user:create failed: ${ran.stdout}${ran.stderr}`);
-    }
-    await page.goto('/sign-in');
-    await page.locator('[name="email"]').fill(email);
-    await page.locator('[name="password"]').fill(password);
-    await page.locator('[name="password"]').press('Enter');
-    await page.waitForURL((url) => url.pathname !== '/sign-in', { timeout: PATIENCE });
-    await page.close();
-}
+});
 
 /** Makes `row`, and returns why it was refused, a line for each reason. */
 async function made(page: Page, row: Row, ids: Map<string, string>): Promise<string[]> {

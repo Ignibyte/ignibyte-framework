@@ -10,83 +10,35 @@ one ignores. It has no remote yet.
 The repository is `Ignibyte/ignibyte_framework` (`git@github.com:Ignibyte/ignibyte_framework.git`).
 Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 
-> **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
-> pages come back as Laravel's templates with Tessera, a ticket at a time
-> (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `vibe` and `make:vibe`, and names the ticket that brings them back. What
-> this file says of those, of the library, the browser suite and the lanes
-> `likeness`, `app` and `browser` is how they are at the tag `react-final`.
->
-> **What is back.** `ignibyte make:shell` writes how a page is drawn, in `src/page/`
-> (TICKET-063). A handler answers with `page(Struct)`; the struct's `impl Page` names its
-> template in `resources/views/`, and its fields, with `Shared`'s, are the names that template
-> may read. The middleware `draw` draws it whole, or the regions Tessera asks for;
-> `tessera` holds the protocol; `errors` draws an error's page, and answers a write whose
-> session is gone with 419. Which regions are sent is decided in `core.rs`, which Kani proves.
-> Tessera is `public/tessera/tessera.js`, as released. `ignibyte-gates views` names a template
-> that does not compile or reads what nothing gives it, and `markup` names `|safe`, a value with
-> no quotes around it, and one printed into what the browser runs. The suite is
-> `tests/browser/functional/`.
->
-> The library and the look are back too (TICKET-064). A component is one file,
-> `resources/views/components/ui/<name>.html`: a comment that says what it is for and declares
-> each prop (`@prop tone: neutral|info = neutral -- …`, and `@slot`, `@icons`), then one macro of
-> the file's name. `crates/views` reads both, and the `views` detector refuses a call with a prop
-> the component has not, without one it requires, or with a value of another type. The look is
-> daisyUI's classes (MIT) in two themes of ours, `resources/css/ignibyte.css`; `look.toml` sets
-> them, and `ignibyte look own` hands the files over. Vite builds the stylesheet alone
-> (`npm run build`). An icon is drawn by `ui/icons.html`, generated with those the app names;
-> `just icons <version>` makes the list again from `lucide-static`. The suite has its projects
-> `audit` and `visual` back: a page kind is in `tests/browser/pages.ts`, and a component's sample
-> is a `section id="sample-…"` of the trial's home page. A contrast the audit cannot measure is
-> a fault, so no words stand on an image. An answer to Tessera carries no nonce (`csp.rs`).
->
-> Pages are composed again (TICKET-065): `make:page`, `make:layout`, `make:component` and
-> `make:block` are back, and a page's spec makes a template, `resources/views/pages/<name>.html`,
-> with the spec's hash in its first line. `crates/recipes/src/compose.rs` is the composer. A spec
-> has no `[given]`: a value a page reads, `{name}` in a text or `{ from = "name" }` in a prop, is a
-> field of its handler's struct, which the `views` detector holds. A component of the app's is
-> `resources/views/components/app/<name>.html`, and a layout `resources/views/layouts/<name>.html`,
-> whose comment declares its regions (`@region main`, `@region aside?`). The generated
-> `src/page/layouts.rs` lists them, for the census and the audit. A block is read in `draw`,
-> once the handler has answered with a page; one that cannot be read is logged and left out.
-> A page is named as its template is (`reports`), in the surface, in the product model
-> (`page:reports`) and in `main`'s `data-view`, which the audit reads.
->
-> Cruds and forms are back (TICKET-066). What a page says of a
-> field is made in Rust: the generated `FIELDS` of `src/crud/<name>.rs` or `src/forms/<name>.rs`,
-> read by the shell's `src/page/fields.rs` (`Form`, `Detail`) and `src/page/list.rs` (`List`). A
-> new kind of field is a `Kind` there, with its case in `ui/field-input.html` and
-> `ui/field-value.html`. The handler's structs hold `form`, `row` or `list`, and are the app's. A
-> refused form draws what was posted, and no control has a `maxlength`: a long paste is kept and
-> refused. A stale edit answers 409 with the form as the row is now. `public/ignibyte/elements.js`
-> has the elements `local-time` and `local-input`, which turn a UTC moment into the browser's
-> zone; with no script it is UTC and says so. The markup detector allows no attribute printed by
-> a macro, so each control writes out its own.
->
-> Lists, members and a module's crud are back (TICKET-067). A list is typed in by the element
-> `live-form` (`elements.js`): it sends the form 300 ms after the last key, as one step of history,
-> and puts back what is being typed when an answer is drawn over it. `main` alone is asked for; the
-> nav comes with it and is drawn as it was. `src/page/drawn.rs` (`page`, `Drawn`) is written into a
-> module as well, with `fields.rs` and `list.rs`, for a module cannot name the app's types: a handler's
-> answer carries types of Laravel's alone, and the app's `draw` draws it. `nav = false` in an entity's
-> spec leaves its crud out of the nav, for an entity that a page of the app's own lists. After an edit
-> of `elements.js`, its hash and version in `assets.html` are to be written again.
->
-> `ignibyte new` is back (TICKET-068). Laravel's starter is React, so the recipe
-> (`recipes/app/recipe.toml`) says what of it an app has not: `remove` lists files and folders,
-> `[[edit]]`s take out the crate's `inertia` feature and React's packages, and the shell writes the
-> pages. Laravel's skill on Inertia goes, and the other three are taught the app's way.
-> `ignibyte check` has the detector `views`; `types` and `lint` stay, over `tests/product/` and
-> `vite.config.ts` alone. The starter as fetched is a fixture,
-> `crates/recipes/tests/pins/fixtures/starter/`, which names React on purpose. The lane `app` is
-> `bin/new-app.sh`.
+## How a page is drawn
+
+Rust draws every page whole, from a template (`src/page/`, which `make:shell`
+writes). A handler answers with `page(Struct)`. The struct's `impl Page` names
+its template in `resources/views/`, and its fields, with `Shared`'s, are the
+names that template may read. The middleware `draw` draws it whole, or the
+regions Tessera asks for: `tessera.rs` holds the protocol, `core.rs` decides
+which regions are sent, and Kani proves it. `errors.rs` draws an error's page,
+and answers a write whose session is gone with 419.
+
+In the browser there is Tessera, `public/tessera/tessera.js`, served as it was
+released, and `public/ignibyte/elements.js`, three elements of ours: `local-time`
+and `local-input` turn a UTC moment into the browser's zone, and `live-form` sends
+a list's form 300 ms after the last key. Every page works with neither. After an
+edit of `elements.js`, write its hash and version in `assets.html` again. An answer
+to Tessera carries no nonce (`csp.rs`). npm builds the stylesheet and runs the
+checks in a browser, and a running app needs no node.
+
+A component is one file, `resources/views/components/ui/<name>.html`: a comment that
+says what it is for and declares each prop (`@prop tone: neutral|info = neutral -- …`,
+`@slot`, `@icons`), then one macro of the file's name. Its classes are daisyUI's
+(MIT), in two themes of ours. What was before, with React, is at the tag
+`react-final`.
 
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
 at tag `v0.3.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
-entity specs, the generated React frontend, the gate and the workflow
+entity specs, the templates Rust draws pages with, the gate and the workflow
 engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
 tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out
 read-only at `/srv/stacks/ignibyte-refs/rustal-nextgen`, beside Laravel
@@ -195,8 +147,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   the laws and Lean on their models, then each proof's planted break refused;
   about three minutes), `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
-  gone), `detectors` (`ignibyte-gates markup`, `scaffold`, `handbuilt`
-  and `data` on the trial) and `surface` (the trial's binary built, then
+  gone), `detectors` (`ignibyte-gates markup`, `scaffold`, `handbuilt`,
+  `data` and `views` on the trial) and `surface` (the trial's binary built, then
   `ignibyte surface --check`: red when `trial/surface.jsonl` is behind
   the trial's routes, commands or pages; `just surface` rewrites it)
   and `trace` (`ignibyte trace` on the trial: red when a page, route,
@@ -205,14 +157,13 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   nothing).
 - **The browser guard** (`tests/browser/guard.ts`) also takes a region
   census: a page with a layout has each required region of it exactly once,
-  and no other. The regions are in `trial/resources/js/layouts/regions.ts`,
-  or in `<name>-layout.regions.ts` for a layout that names itself in
-  `data-layout`. The
+  and no other. The regions are those the layout's
+  comment declares, which the generated `src/page/layouts.rs` lists. The
   suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
   oxlint, the formatter, type-aware), and with `--diff` four more: `likeness`
-  (the trial's `Overview` held to `trial/vibe/Overview.tsx`), `app`
+  (the trial's `Overview` held to `trial/vibe/Overview.html`), `app`
   (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
   `ignibyte check` green, then a hand-written model and service refused; the starter is
   kept in `var/starter/`, the build in `target/new-app-target`; its scenarios run on
@@ -225,7 +176,7 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
 - **The suite has three projects.** `functional`; `audit`, axe with WCAG
   2.1 A and AA on each page kind, no rule disabled; and `visual`, each
   page kind against its baseline, with no pixel budget. The page kinds
-  are `tests/browser/pages.ts`, each naming the `component` it shows.
+  are `tests/browser/pages.ts`, each naming the page it `shows`.
   The census (`functional/census.spec.ts`) fails for a page of the
   trial's surface that no kind names, and the audit fails a kind that
   opens another page than it names. A new page needs `just surface`,
@@ -259,45 +210,44 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `data`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint`, `likeness`, `scenarios` and `audit`, each run to
-  its end with a `check-result:` line. It needs `ignibyte-gates` beside
+  `handbuilt`, `data`, `views`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint`, `likeness`, `scenarios` and `audit`, each run to
+  its end with a `check-result:` line. `types` and `lint` are over `tests/product/` and `vite.config.ts` alone. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
 - `ignibyte make:module <Name>` makes a module: a Laravel package in
   `modules/<name>/`, registered through the app's generated
   `src/modules.rs`. `Cargo.toml` and `src/lib.rs` (outside its region) are
   seams. `make:entity … --module <name>` and then `make:crud` grow it; the
-  React files stay in the app. A module knows a user as `Owner`, an id, and
+  templates stay in the app, and `src/page/drawn.rs`, `fields.rs` and `list.rs` are written
+  into the module, which cannot name the app's types. A module knows a user as `Owner`, an id, and
   its `Provider` is given the app's `User`.
 - `ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]…`
   writes `entities/<name>.entity.toml` and, from it, the model in
-  `src/models/`, the create migration, the row's TypeScript type in
-  `resources/js/types/` and the snapshot in `entities/.schema/`.
-- `ignibyte make:shell` writes the app shell: sign-in and sign-out, the
-  shared `auth.user`, `user:create`, the layout with its regions and the
-  library's first components, the home and error pages, and the page
-  rules (`resources/js/lint/pages.ts`, wired into `vite.config.ts`).
-  Every file is generated, or the look's are the app's (below). It refuses while
-  `package.json` lacks a package the library imports.
+  `src/models/`, the create migration and the snapshot in `entities/.schema/`.
+- `ignibyte make:shell` writes the app shell: how a page is drawn, sign-in and
+  sign-out, `user:create`, the layout with its regions, the library, and the home,
+  account and error pages. Every file is generated, or the look's are the app's
+  (below). It refuses while `package.json` lacks a package the stylesheet needs.
 - A page is composed (`crates/recipes/src/compose.rs`). Its spec is a seam: its
   `template` (`list`, `detail`, `form`, `plain`), its `layout`, its `title`, the
-  layout's other props (`[frame]`), what a plain page's handler gives it
-  (`[given]`), and the components of each region (`[[regions.main]]`, with `props`
-  and `text` or `holds`). Its React file is generated from it, stamped with the
-  spec's SHA-256. The app's own specs are `pages/<name>.page.toml`, a crud's
+  layout's other props (`[frame]`), and the components of each region
+  (`[[regions.main]]`, with `props` and `text` or `holds`). Its template,
+  `resources/views/pages/<name>.html`, is generated from it, with the spec's SHA-256
+  in its first line. A value a page reads, `{name}` in a text or `{ from = "name" }` in
+  a prop, is a field of its handler's struct, which the `views` detector holds. The
+  app's own specs are `pages/<name>.page.toml`, a crud's
   `pages/<table>/<page>.page.toml` (a module's in the module), the shell's
-  `pages/shell/`. A component's props are read from its own file
-  (`crates/vibe/src/library.rs`), so there is no second list of them. A spec holds
-  no code: a page that needs some gets a component, by `make:component`. The
-  printer lays a page out as the app's formatter does; when `npm run check` would
-  change a generated page, the fault is in the printer. A React page with no
-  `@generated` line is refused and never written over, but for the starter's,
-  which `make:shell` replaces.
+  `pages/shell/`. A component's props are read from its own file, so there is no second
+  list of them. A spec holds no code: a page that needs some gets a component, by
+  `make:component`. A spec is written as the app's formatter lays it out; when
+  `npm run check` would change one, the fault is in the printer. A page is named as its
+  template is (`reports`), in the surface, in the product model (`page:reports`) and in
+  `main`'s `data-view`, which the audit reads.
 - The look (`crates/recipes/src/look.rs`): `look.toml` says `base` or `own`
   (`--look` on `new` and `make:shell`). The shell's outputs with `look = true` in
   its `recipe.toml` are generated in the first, with `look.toml`'s colors (`[colors]`,
   `[dark]`), radius, font and `[logo]`, and seams in the second. `ignibyte look own` hands them over, and there
   is no way back by command. `theme` (`system`, `dark`, `light`) is the mode before a
-  visitor picks, in either look: `theme.html` alone has it, and puts the mode in force on
+  visitor picks, in either look: `page/look.html` alone has it, and puts the mode in force on
   the document (`data-theme`), where the menu reads it. A new library component gets `look = true`. No command
   writes over a look file with no `@generated` line.
 - `ignibyte make:role <name> --about <text>` writes a role, `roles/<name>.role.toml`
@@ -323,32 +273,36 @@ directory, or on `--root <dir>`.
   `wf status` names the fields everyone sees.
 - `ignibyte make:crud <Entity>` writes the entity's crud.
   The handlers (`src/http/handlers/<table>.rs`) and the specs of the four
-  pages (`pages/<table>/`) are seams, written once. The inputs,
-  props and queries (`src/crud/<name>.rs`) and the field list and props
-  types (`resources/js/crud/<name>.ts`) are generated. It refuses an
+  pages (`pages/<table>/`) are seams, written once. The inputs, the
+  `FIELDS` as the pages show them and the queries (`src/crud/<name>.rs`) are generated.
+  `nav = false` in the entity's spec leaves the crud out of the nav. It refuses an
   entity with no `owner` and no `[access]`, or with a `json` field, or with a reference whose
   target is no entity or has no required `string` field to name a row by.
 - `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
   user|anyone|<role>,<role>]` writes a page of the app's own. Its spec
   (`pages/<name>.page.toml`) and its handler
-  (`src/http/handlers/<name>.rs`) are seams. Its React page
-  (`resources/js/pages/<Name>.tsx`) is composed. Its route and its nav link
+  (`src/http/handlers/<name>.rs`) are seams. Its template
+  (`resources/views/pages/<name>.html`) is composed, and its handler answers `page(Struct)`. Its route and its nav link
   (`src/routes/pages.rs`) are generated from every spec in `pages/`. It
   refuses a path with a parameter, a path the shell, another page or an
   entity's table has, and a file that exists.
 - `ignibyte make:vibe <Name> [--from <file>]` begins a draft of a page,
-  `vibe/<Name>.tsx`, with any markup; `ignibyte vibe check [<Name>]` names what
-  of it cannot be rebuilt; `ignibyte make:page <Name> --vibe` makes the page
-  from it. The rules are `crates/vibe` (`rules.rs` for an element, `classes.rs`
-  for a class), pure text to text: a new rule goes in `golden/Everything.tsx`,
-  a new refusal in `planted/`, then `just goldens`. The page's spec gets `vibe`,
-  the draft's hash, and the components: a block of the draft with code in it
-  becomes a component of the app's, `<Page><Heading>`. Remove the page's React file,
-  and those of the components to change, to have it made again; its path, its
-  handler and each component whose file is there stay. A draft is `Area::Draft`: no run, no lint, no build.
+  `vibe/<Name>.html`, plain HTML with any markup and no script; `ignibyte vibe check
+  [<Name>]` names what of it cannot be rebuilt; `ignibyte make:page <Name> --vibe` makes
+  the page's spec from it. The rules are `crates/vibe` (`read.rs` the HTML, `rules.rs`
+  an element, `classes.rs` a class), pure text to text: a new rule goes in
+  `golden/Everything.html`, a new refusal in `planted/`, then
+  `IGNIBYTE_GOLDEN=write cargo test -p ignibyte-vibe`. What the library has no component
+  for is an element with `data-component="<Name>"`, under a comment that says what it is
+  for, and becomes the app's as written; the words that differ between two of them are in
+  an element with `data-prop="<name>"`. The page's spec gets `vibe`, the draft's hash.
+  Change the draft and run the command again: the regions are written anew, and its
+  path, its label, its handler and each component whose file is there stay. A draft is
+  `Area::Draft`: no run, no lint, no build.
 - `ignibyte vibe likeness [<Name>]` holds each page whose spec has `vibe` to its
   draft. `crates/recipes/src/likeness/` is the harness, written into the app's
-  `target/likeness/` on each run: it draws both sides and measures them
+  `target/likeness/` on each run: it draws the draft with the app's stylesheet and the
+  page as the running app serves it, on the scenarios' database, measures both
   (`measure.ts`), and judges nothing. The verdict and the tolerance are
   `crates/vibe/src/likeness.rs`, pinned by planted drawings. When an ordinary
   draft comes out unlike, the fault is in a rule or a library part: fix that,
@@ -360,41 +314,38 @@ directory, or on `--root <dir>`.
   entity has no owner. `ignibyte make:form <Name> --field …` writes a page
   with a form of its own fields. Both take `make:page`'s options. Each is a
   `[list]` or `[form.fields]` table in the page's spec: edit it, then
-  regenerate. `src/lists/`, `src/forms/`, `resources/js/lists/` and
-  `resources/js/forms/` are generated; the handler (a form's is `submit`)
+  regenerate. `src/lists/` and `src/forms/` are generated; the handler (a form's is `submit`)
   is a seam. A list takes no module's entity.
 - `ignibyte make:members <Name> --access <role>[,<role>]` writes the page that lists the
   app's users and adds one, with a name, an email, a password and a role. It is for named
   roles alone: who opens it gives any role. Its `[members]` is a `[list]` with no `entity`,
   over `name`, `email` and `role`; what a user is to it is `users()` in
-  `crates/recipes/src/members.rs`. `src/members/` and `resources/js/members/` are
-  generated, and the roles it offers are `resources/js/types/roles.ts`, `make:role`'s. A
+  `crates/recipes/src/members.rs`. `src/members/` is
+  generated, and the roles it offers are `make:role`'s. A
   field of type `password` is the library's; no entity and no `make:form` has one.
 - An entity's own `[list]`, in its spec with no `entity`, is its crud's list: the same
   table, and no column changes with it. Both are `crates/recipes/src/list.rs`
-  (`List`, what a spec says; `Half`, what a template is given) and the four
-  templates of `recipes/list/` that the crud's include: `half.rs.tmpl`,
-  `index.rs.tmpl`, `half.ts.tmpl`, `props.ts.tmpl`. Change a list there, once. The
-  browser's side is the shell's `list-form.tsx` and `list-view.tsx`; they ask for
-  the six list props alone (`LIST`), so a seam's own prop is not asked for again
-  as a visitor types. A page past the last is the last.
+  (`List`, what a spec says; `Half`, what a template is given) and the two
+  templates of `recipes/list/` that the crud's include: `half.rs.tmpl` and
+  `index.rs.tmpl`. Change a list there, once. It is drawn by `ui/list-view.html`, and the
+  element `live-form` asks for `main` alone as a visitor types. A page past the last is the last.
 - `ignibyte make:component <Name> --about <text>` writes a component of the
-  app's own in `resources/js/components/app/`, and `ignibyte make:layout
-  <Name> --about <text> --region <name>[:optional]…` a layout in
-  `resources/js/layouts/<name>-layout.tsx`. Both are seams; their specs are
-  in `components/` and `layouts/`. A layout has a required `main`, and its
-  list of regions, `<name>-layout.regions.ts`, is generated.
+  app's own, `resources/views/components/app/<name>.html`, and `ignibyte make:layout
+  <Name> --about <text> --region <name>[:optional]…` a layout,
+  `resources/views/layouts/<name>.html`. Both are seams; their specs are
+  in `components/` and `layouts/`. A layout has a required `main`, and its comment
+  declares its regions (`@region main`, `@region aside?`).
 - `ignibyte make:block <Name> --about --region --on <pattern>… [--except …] [--access …]
   [--weight <n>]` writes a block: something shown on many pages. Its spec
   (`blocks/<name>.block.toml`), what the server reads (`src/blocks/<name>.rs`) and its
-  component (`resources/js/components/blocks/`) are seams. A pattern is a route
+  component (`resources/views/components/blocks/`) are seams. A pattern is a route
   (`/vehicles/{id}`), every page under one (`/vehicles/*`) or `*`. It is put into the pages
   that match as they are composed, so a page made later has it, and no page's spec names
-  it. The prop `blocks`, in `src/blocks/mod.rs`, is read as the page is drawn, for who may
+  it. `draw` reads it (`src/blocks/mod.rs`) once the handler has answered with a page, for who may
   see the block; one that cannot be read is reported and left out. Where a block stands is
   `recipes/block/templates/core.rs`, one file for the recipe, the app and Kani
-  (`crates/proofs/src/blocks.rs`). A region a block stands in alone needs `empty:hidden` in
-  its layout. A draft's page is held to its draft without its blocks.
+  (`crates/proofs/src/blocks.rs`). A region a block stands in alone is `hidden` by
+  its layout while it is empty. A draft's page is held to its draft without its blocks.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
   read), `pattern` (the whole text; in the file alone), `lower`, and `check`, the
@@ -407,7 +358,7 @@ directory, or on `--root <dir>`.
 - How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
   `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
-  changes a column. `numberOf` and `calledOf` in `types/fields.ts` draw them.
+  changes a column. The shell's `src/page/fields.rs` says them.
 - An entity's `[[guard]]`, written in its spec, keeps a row as it is: `on` (`"delete"`,
   `"edit"`), `field` (a required enum), `is` (its values that keep the row) and `says` (why).
   It is in the `WHERE` of the statement that writes, and the reason is read after, when
@@ -519,7 +470,7 @@ directory, or on `--root <dir>`.
 - `ignibyte surface [--check] [--bin <path>]` writes the app's surface,
   `surface.jsonl`: one JSON line for each route (from the app's own
   `route:list --json`), each console command (from its `list`) and each
-  page under `resources/js/pages/` with the recipe that wrote it, then each
+  page under `resources/views/pages/` with the recipe that wrote it, then each
   entity, part, component, layout, capability and rule with its file and what it is for. From
   it the command writes `docs/wiki.md`, the same for a reader; `--check`
   holds both. It runs the app's built binary, `target/debug/<package>` unless `--bin`
@@ -541,20 +492,21 @@ documents the fields, and `build.rs` embeds them.
 - `src/models/mod.rs` is the app's file. The recipe owns only the lines
   between `// @generated:begin ignibyte models` and `// @generated:end`.
 - A **wire** is one line a recipe needs in a file the app owns (the call
-  to the shell's routes in `src/routes/web.rs`, the `auth` prop in
-  `handle_inertia_requests.rs`, the theme's import in `app.css`). The
+  to the shell's routes in `src/routes/web.rs`, the middleware in
+  `src/app.rs`, the theme's import in `app.css`). The
   recipe puts it beside an anchor line; it may be moved, never removed:
   the check says `unwired`.
-- The library (`trial/resources/js/components/ui/`) and the layout are
+- The library (`trial/resources/views/components/ui/`) and the layout are
   generated: change a template in `crates/recipes/recipes/shell/templates/`,
-  then regenerate. A TSX or CSS template must already be in the trial's
-  formatting (`npm run check` in `trial/` says so).
+  then regenerate. A new component has a sample in the trial's `gallery.html`. A CSS
+  or TypeScript template must already be in the trial's formatting (`npm run check` in
+  `trial/` says so).
 - `ignibyte` enters `--root` before it works, so rustfmt reads the app's
   own `rustfmt.toml`. The pins' seed carries the starter's.
 - A crud's page changes in three places, by what is changing: a field,
   its label or its rule in the entity's spec; how every list or form
-  looks in the shell's templates (`list-view.tsx`, `form-view.tsx`,
-  `field-input.tsx`, `field-display.tsx`); one page's own title,
+  looks in the shell's templates (`list-view`, `form-view`,
+  `field-input`, `field-value`); one page's own title,
   layout or components in its spec, `pages/<table>/<page>.page.toml`.
 - A reference's choices are the target's rows the user owns, or all of them
   when the target has no owner; the server holds a post to the same rows.
@@ -570,22 +522,25 @@ documents the fields, and `build.rs` embeds them.
 - A `datetime` is posted and stored in UTC, and typed and shown in the
   browser's zone. The suite's browser is in `America/Chicago`, so a moment
   that skips its conversion fails.
-- `FieldInput` and `FieldDisplay` switch over every field type and end in
-  `unreachable(field.type)`: a new type in
-  `resources/js/types/fields.ts` fails `tsc` until both have its case.
+- What a page says of a field is made in Rust, `src/page/fields.rs` (`Form`, `Detail`) and
+  `src/page/list.rs` (`List`). A new kind of field is a `Kind` there, with its case in
+  `ui/field-input.html` and `ui/field-value.html`. A refused form draws what was posted, and no
+  control has a `maxlength`: a long paste is kept and refused.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
   `src/{checks,crud,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
-  `resources/js/{pages,components,layouts,crud,lists,forms,members}/` as `unwritten`, and a
+  `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
-  short of a region its list requires is `regionless`. The lint holds a page to
-  the page rules: imports only from `@inertiajs/react`,
-  `@/components/`, `@/layouts/`, `@/crud/`, `@/lists/`, `@/forms/`,
-  `@/members/` and `@/types/`, no HTML element, no `className` or `style`.
+  whose declared region has no block, or that sends a region it does not mark, is
+  `regionless`.
 - Rust holds no markup: the markup detector names an HTML tag in a string
-  literal under `src/`, a `.tsx` outside `resources/js/` and a `.html`
-  outside `resources/views/`.
+  literal under `src/` and a `.html` outside `resources/views/`; in a template, `|safe`, a
+  value with no quotes around it, and one printed into what the browser runs. No macro may
+  print an attribute.
+- The `views` detector names a template that does not compile or reads what nothing gives
+  it, and a call of a component with a prop it has not, without one it requires, or with a
+  value of another type. `crates/views` reads the templates.
 - A capability in `src/` comes from its recipe. The hand-built detector
   names a Laravel mark (`#[model]`, `#[command]`, `#[middleware]`,
   `#[job]`, `#[singleton]`, …, a `with_services` call, or a function a
@@ -606,7 +561,7 @@ documents the fields, and `build.rs` embeds them.
 - The strict content security policy is the shell recipe's
   (`src/http/middleware/csp.rs`, generated, and a wire in `src/app.rs`).
 - A detector's planted cases live with it: `crates/gates/planted/markup/`
-  `planted/handbuilt/` and `planted/data/` (each violating line marked `caught: <rule>`),
+  `planted/handbuilt/`, `planted/views/` and `planted/data/` (each violating line marked `caught: <rule>`),
   and the crud golden planted in `crates/gates/tests/pins/`.
 - `src/crud/core.rs` is the pure core: who may see a row, which ids can be
   one, whether an edit may be written. It does no I/O and imports nothing, and
@@ -641,20 +596,19 @@ documents the fields, and `build.rs` embeds them.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.
-- The nav has three props: `nav`, the app's cruds' lists, `modules`, the
-  modules', and `pages`, the app's own pages for a signed-in user. A link has
-  the `icon` and the `group` of its spec; `sidebar-nav.tsx` draws those with no
+- The nav is `src/page/nav.rs`, generated: the app's cruds' lists, the modules', and the
+  app's own pages for a signed-in user. A link has
+  the `icon` and the `group` of its spec; `ui/nav-list.html` draws those with no
   group first, then each group under its heading, a module's under the module's
   name. A page for anyone has no link. The account and the sign-out are in the
   header's user menu, not in the nav (`signOut` in `account.ts`).
-- An icon is a name of lucide's (`crates/vibe/src/icons.txt`, written by `just
-  icons` from the trial's `lucide-react`, for a moved pin). `icons.ts` is
-  generated from what the app's specs and components name, so one no one names
-  is not bundled. A prop typed `IconName` takes one, in a spec and in a draft.
-- The theme is a class, `dark`, set by `resources/views/theme.html` before the
-  body, so a page never flashes; a wire in `app.html` includes it. A library
-  component needs its `dark:` classes or the look's colors: the audit draws
-  every kind light and dark. A menu is not modal, for axe; a drawer is.
+- An icon is a name of lucide's (`crates/views/src/icons.txt`, written by `just
+  icons <version>` from `lucide-static`). `ui/icons.html` is generated with those the
+  app's specs and components name (`@icons`), and no other.
+- The theme is `data-theme` on the document, set by `resources/views/page/look.html`
+  before the body, so a page never flashes. A component takes the look's colors
+  (`bg-base-100`, `text-base-content`): the audit draws every kind light and dark, and a
+  contrast it cannot measure is a fault, so no words stand on an image.
 - A `Button` is as wide as what it says. `wide` fills what it stands in.
 - A page's title is `title` in its spec, or its `label`, which is also the nav
   link's text.

@@ -1,0 +1,12 @@
+<div>
+    <h1>What a page may not do</h1>
+    <button onclick="save()">Save</button>
+    <p style="color: red">Red</p>
+    <form action="/save">
+        <input name="name">
+        <textarea id="message"></textarea>
+        <label>Copy me <input type="checkbox" name="Copy me"></label>
+    </form>
+    <div data-component="Chart"><canvas onmouseover="draw()"></canvas><script>draw()</script></div>
+    <p>{{ name }}</p>
+</div>

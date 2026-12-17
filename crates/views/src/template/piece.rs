@@ -104,17 +104,23 @@ fn next(left: &str, is_raw: bool) -> (Shape, &str, &str) {
     )
 }
 
-/// Where `close` is in `code`, past any in a string.
+/// Where `close` is in `code`, past any in a string and past the end of a
+/// mapping in another, whose braces are no mark: `{"a": {"b": 1}}`.
 fn closing(code: &str, close: &str) -> Option<usize> {
     let mut quote = None;
     let mut is_escaped = false;
+    let mut depth = 0_usize;
     for (at, letter) in code.char_indices() {
         match quote {
             Some(_) if is_escaped => is_escaped = false,
             Some(_) if letter == '\\' => is_escaped = true,
             Some(open) if letter == open => quote = None,
-            None if code.get(at..).is_some_and(|rest| rest.starts_with(close)) => return Some(at),
+            None if depth == 0 && code.get(at..).is_some_and(|rest| rest.starts_with(close)) => {
+                return Some(at);
+            }
             None if matches!(letter, '"' | '\'') => quote = Some(letter),
+            None if matches!(letter, '{' | '[' | '(') => depth += 1,
+            None if matches!(letter, '}' | ']' | ')') => depth = depth.saturating_sub(1),
             Some(_) | None => {}
         }
     }

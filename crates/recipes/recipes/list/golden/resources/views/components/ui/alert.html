@@ -5,14 +5,15 @@ Something the reader must see before the rest.
 @prop text: text -- What it says.
 @prop title: text = "" -- What it is about.
 @prop variant: default|info|success|warning|destructive = default -- What it says by its color.
+@prop bare: flag = false -- Whether it goes without its icon.
 @icons info circle-check triangle-alert circle-alert
 -#}
 {% from "components.ui.icon" import icon %}
-{% macro alert(text, title="", variant="default") -%}
+{% macro alert(text, title="", variant="default", bare=false) -%}
 {% set looks = {"default": "", "info": "alert-info", "success": "alert-success", "warning": "alert-warning", "destructive": "alert-error"} -%}
 {% set icons = {"default": "info", "info": "info", "success": "circle-check", "warning": "triangle-alert", "destructive": "circle-alert"} -%}
 <div role="{{ "alert" if variant in ["warning", "destructive"] else "status" }}" class="alert alert-soft {{ looks[variant] }}">
-{{ icon(icons[variant]) }}
+{%- if not bare %}{{ icon(icons[variant]) }}{% endif %}
 <div class="text-base-content">
 {%- if title %}<p class="font-semibold">{{ title }}</p>{% endif %}
 <p>{{ text }}</p>

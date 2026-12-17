@@ -5,7 +5,7 @@
 {% from "components.ui.detail-view" import detail_view %}
 {% set title = "Notice" %}
 {% block main %}
-{% if blocks.opening_hours is defined %}{{ opening_hours_block(blocks.opening_hours) }}{% endif %}
+{% if blocks.opening_hours is defined %}{% set shown = opening_hours_block(blocks.opening_hours) %}{% if shown|trim %}<div data-block="opening_hours" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {{ detail_view(row=row) }}
 {% endblock %}
 {% block actions %}

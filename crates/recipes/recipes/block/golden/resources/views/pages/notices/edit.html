@@ -4,6 +4,6 @@
 {% from "components.ui.form-view" import form_view %}
 {% set title = "Edit notice" %}
 {% block main %}
-{% if blocks.opening_hours is defined %}{{ opening_hours_block(blocks.opening_hours) }}{% endif %}
+{% if blocks.opening_hours is defined %}{% set shown = opening_hours_block(blocks.opening_hours) %}{% if shown|trim %}<div data-block="opening_hours" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {{ form_view(form=form, action="/notices/" ~ form.id ~ "/edit", method="put", submit="Save notice", cancel="/notices/" ~ form.id) }}
 {% endblock %}

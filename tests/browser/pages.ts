@@ -202,6 +202,14 @@ export const KINDS: readonly Kind[] = [
       await expect(page.locator('[data-region="aside"] ul')).toBeVisible();
     },
   },
+  // Made from a draft, `trial/vibe/Overview.html`.
+  {
+    name: 'page-from-draft', shows: 'overview',
+    open: async (page) => {
+      await page.goto('/overview');
+      await expect(page.getByRole('heading', { level: 1, name: 'Team overview' })).toBeVisible();
+    },
+  },
   {
     name: 'list-empty', shows: 'notes/index',
     open: async (page) => {

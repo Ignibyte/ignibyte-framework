@@ -118,6 +118,7 @@ name = "ignibyte-recipes"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "ignibyte-vibe",
  "ignibyte-views",
  "minijinja",
  "rustal_wf",
@@ -125,6 +126,14 @@ dependencies = [
  "serde_json",
  "sha2",
  "toml",
+]
+
+[[package]]
+name = "ignibyte-vibe"
+version = "0.1.0"
+dependencies = [
+ "ignibyte-views",
+ "serde",
 ]
 
 [[package]]

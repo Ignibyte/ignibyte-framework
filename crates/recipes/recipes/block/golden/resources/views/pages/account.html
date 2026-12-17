@@ -6,9 +6,9 @@
 {% set title = "Account" %}
 {% set about = "Who you are signed in as." %}
 {% block main %}
-{% if blocks.opening_hours is defined %}{{ opening_hours_block(blocks.opening_hours) }}{% endif %}
+{% if blocks.opening_hours is defined %}{% set shown = opening_hours_block(blocks.opening_hours) %}{% if shown|trim %}<div data-block="opening_hours" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {{ account_card(user=user) }}
 {% endblock %}
 {% block aside %}
-{% if blocks.open_incidents is defined %}{{ open_incidents_block(blocks.open_incidents) }}{% endif %}
+{% if blocks.open_incidents is defined %}{% set shown = open_incidents_block(blocks.open_incidents) %}{% if shown|trim %}<div data-block="open_incidents" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% endblock %}

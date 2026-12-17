@@ -4,6 +4,6 @@
 {% from "components.ui.text" import text %}
 {% set title = "Welcome" %}
 {% block main %}
-{% if blocks.opening_hours is defined %}{{ opening_hours_block(blocks.opening_hours) }}{% endif %}
+{% if blocks.opening_hours is defined %}{% set shown = opening_hours_block(blocks.opening_hours) %}{% if shown|trim %}<div data-block="opening_hours" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {{ text("Built by recipes, on Laravel Rust v" ~ laravel_version ~ ".") }}
 {% endblock %}

@@ -281,10 +281,10 @@ const fn asks(phase: Phase) -> &'static str {
              writes of a newer `ignibyte`"
         }
         Phase::Code => {
-            "every check of `ignibyte check` but the scenarios, and no ruler changed that the spec \
+            "every check of `ignibyte check` but the scenarios and the audit, and no ruler changed that the spec \
              does not name"
         }
-        Phase::Test => "the scenarios, on the app as code passed on it",
+        Phase::Test => "the scenarios and the audit, on the app as code passed on it",
         Phase::Document => {
             "a change to `docs/` or `README.md`, or `--because <why>` when no reader needs one"
         }

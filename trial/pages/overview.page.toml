@@ -1,0 +1,178 @@
+name = "Overview"
+path = "/overview"
+label = "Team overview"
+access = "anyone"
+template = "plain"
+vibe = "sha256:ddb3268ca8d79543750f6d6b25ca9dd019f201a1d5e4d1c6d77cabc831d6a5ec"
+
+[frame]
+about = "What the team has in hand this week."
+width = "wide"
+
+[[regions.actions]]
+component = "Row"
+props = { gap = "sm", align = "start" }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { variant = "outline", href = "/tasks" }
+text = "See all tasks"
+
+[[regions.actions.holds]]
+component = "Button"
+props = { href = "/tasks/create" }
+text = "New task"
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 3 }
+
+[[regions.main.holds]]
+component = "Card"
+
+[[regions.main.holds.holds]]
+component = "Stack"
+props = { gap = "sm" }
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "sm", tone = "muted" }
+text = "Open tasks"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "xl", strong = true }
+text = "24"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "sm", tone = "muted" }
+text = "3 more than last week"
+
+[[regions.main.holds]]
+component = "Card"
+
+[[regions.main.holds.holds]]
+component = "Stack"
+props = { gap = "sm" }
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "sm", tone = "muted" }
+text = "Done this week"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "xl", strong = true }
+text = "17"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "sm", tone = "muted" }
+text = "5 more than last week"
+
+[[regions.main.holds]]
+component = "Card"
+
+[[regions.main.holds.holds]]
+component = "Stack"
+props = { gap = "sm" }
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "sm", tone = "muted" }
+text = "Late"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "xl", strong = true }
+text = "2"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { size = "sm", tone = "muted" }
+text = "the same as last week"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "Row"
+props = { align = "start", justify = "between" }
+
+[[regions.main.holds.holds]]
+component = "Stack"
+props = { gap = "none" }
+
+[[regions.main.holds.holds.holds]]
+component = "Heading"
+props = { size = "sm" }
+text = "Who has what"
+
+[[regions.main.holds.holds.holds]]
+component = "Text"
+props = { tone = "muted" }
+text = "Open tasks for each member."
+
+[[regions.main.holds.holds]]
+component = "Badge"
+text = "This week"
+
+[[regions.main.holds]]
+component = "Table"
+props = { columns = [
+    "Member",
+    "Role",
+    { text = "Open", align = "end" },
+    "Standing",
+], rows = [
+    [
+        { text = "Ada Moreno", strong = true },
+        { text = "Editor", tone = "muted" },
+        "9",
+        { text = "On time", badge = "success" },
+    ],
+    [
+        { text = "Grace Okafor", strong = true },
+        { text = "Author", tone = "muted" },
+        "11",
+        { text = "Late", badge = "destructive" },
+    ],
+    [
+        { text = "Alan Reyes", strong = true },
+        { text = "Reviewer", tone = "muted" },
+        "4",
+        { text = "On time", badge = "success" },
+    ],
+] }
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 2 }
+
+[[regions.main.holds]]
+component = "Card"
+props = { title = "Done each day" }
+
+[[regions.main.holds.holds]]
+component = "WeekBars"
+
+[[regions.main.holds]]
+component = "Card"
+props = { title = "Next up" }
+
+[[regions.main.holds.holds]]
+component = "List"
+props = { items = [
+    { says = "Send the March digest", end = { text = "Monday", tone = "muted" } },
+    { says = "Count the library", end = { text = "Wednesday", tone = "muted" } },
+], divided = true }
+
+[[regions.main]]
+component = "Words"
+props = { parts = [
+    "Figures are from ",
+    { text = "Sunday night", strong = true },
+    ". ",
+    { text = "See what is open now", href = "/open-tasks" },
+], size = "sm", tone = "muted" }

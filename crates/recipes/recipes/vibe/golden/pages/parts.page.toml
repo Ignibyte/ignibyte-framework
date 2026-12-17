@@ -1,0 +1,21 @@
+name = "Parts"
+path = "/parts"
+label = "Parts"
+access = "user"
+template = "plain"
+vibe = "sha256:f189adf161784a9c51c29e95b59cb411a4a250c3e7817273455e138bdc892181"
+
+[frame]
+about = "Say what the page is for."
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 2 }
+
+[[regions.main.holds]]
+component = "Card"
+props = { title = "One", about = "The first of them." }
+
+[[regions.main.holds]]
+component = "Card"
+props = { title = "Two", about = "The other." }

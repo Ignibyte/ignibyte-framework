@@ -25,26 +25,6 @@ Ignibyte adds the part that enforces:
 Ignibyte continues Rustal (`Ignibyte/rustal-nextgen`, closed 2026-12-05),
 which is the reference and the source of parts.
 
-> **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
-> pages come back as Laravel's templates with Tessera, a ticket at a time
-> (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `vibe` and `make:vibe`, and names the ticket that brings them back. What
-> this page says of those, of the library, the browser suite and the lanes
-> `likeness`, `app` and `browser` is how they are at the tag `react-final`.
->
-> What is back: `ignibyte make:shell` writes how a page is drawn (`src/page/`), the layout,
-> sign-in and sign-out, the account, home and error pages, all as templates, and Tessera, which
-> replaces a page's regions in place. Every page works with no script too. The component
-> library is back, one template a component in `resources/views/components/ui/`, each with its
-> props declared and every call held to them; so are `look.toml`, `ignibyte look own`, and the
-> suite's audit and visual baselines. `make:page`, `make:layout`, `make:component` and
-> `make:block` are back too: a page's spec is composed into its template. `make:crud`,
-> `make:form`, `make:list` and `make:members` are back, a module's crud too: every form, list and
-> edit works with no script, and with one a list narrows as it is typed in. An entity with
-> `nav = false` has no link of its own, for when a page of the app's lists it. And a moment is typed in the browser's time zone and posted in UTC.
-> `ignibyte new` is back as well: an app has no React, no Inertia and no package of theirs, and
-> npm only builds its stylesheet and runs its checks in a browser.
-
 ## Status
 
 Bootstrapped on 2026-12-05. This repository has its own build workflow:
@@ -53,12 +33,8 @@ Bootstrapped on 2026-12-05. This repository has its own build workflow:
 built by using it, and records what it saw. The gate is `bin/gate.sh`, and
 the guard is `.claude/hooks/guard.py`.
 
-The trial is done and the layer is under way (`docs/planning/roadmap.md`,
-Phase 2). The recipe engine and four recipes are in: `ignibyte
-make:entity`, `ignibyte make:shell`, `ignibyte make:crud` and `ignibyte
-make:page`. So are the first detectors (`ignibyte-gates`) and the
-rules a page is held to. The trial's exit review is
-`docs/planning/research/trial-exit.md`. Start a session with
+The layer is whole: recipes, gate, workflow engine, drafts. What is done and what
+is next is in `docs/planning/roadmap.md`. Start a session with
 `docs/planning/handoff.md`.
 
 ## The `ignibyte` command
@@ -77,32 +53,34 @@ ignibyte surface               # surface.jsonl: the app's routes, commands and p
 ```
 
 `make:entity` writes the spec, `entities/note.entity.toml`, and from it the
-Laravel model (`src/models/note.rs`), the create migration, the TypeScript
-type of a row (`resources/js/types/note.ts`) and a snapshot of the spec. The
+Laravel model (`src/models/note.rs`), the create migration and a snapshot of the spec. The
 spec is then the file to edit: `ignibyte regenerate` writes an alter
 migration for what changed and rewrites the generated files. It refuses a
 change that would lose data or break a table with rows: a removed field
 without `--allow-drop`, a renamed table, a counter for a field that is there, a field added as required with no
 default.
 
-`ignibyte make:shell` writes what every page stands on: sign-in and
-sign-out through Laravel's auth (`/sign-in`, `/sign-out`, `/account`), the
-signed-in user as the shared prop `auth.user`, a `user:create` command, one
-layout with named regions (`resources/js/layouts/`), and the first
-components of the library (`resources/js/components/ui/`: shadcn's button,
-input, label, card, alert and badge, and `field`, `stack` and
-`page-header`). All of it is generated, so `regenerate --check` holds the
-library as it holds a model. The recipe also needs three lines in files the
-app owns, such as the call to its routes in `src/routes/web.rs`; it puts
-each beside a line it expects to find, and the check names one that is
-gone. It does not run npm: it refuses, with the `npm install` line, while
-`package.json` lacks a package the library imports.
+`ignibyte make:shell` writes what every page stands on: how a page is drawn
+(`src/page/`), sign-in and sign-out through Laravel's auth (`/sign-in`,
+`/sign-out`, `/account`), a `user:create` command, one layout with named regions
+(`resources/views/layouts/`), the component library
+(`resources/views/components/ui/`, over [daisyUI](https://daisyui.com)'s classes),
+and the home and error pages. All of it is generated, so `regenerate --check`
+holds the library as it holds a model. The recipe also needs a few lines in files
+the app owns, such as the call to its routes in `src/routes/web.rs`; it puts each
+beside a line it expects to find, and the check names one that is gone.
 
-It also writes the home and error pages, and the rules every page under
-`resources/js/pages/` is held to (`resources/js/lint/pages.ts`, wired into
-`vite.config.ts`): a page imports only Inertia, the library, a layout, its
-crud's file and the generated types, renders no HTML element, and passes no
-`className` or `style`. A page comes from a recipe, never by hand.
+Rust draws every page, whole, from a template. In the browser
+[Tessera](https://github.com/Ignibyte/tessera), one file of 42 KB compressed that is
+served as it was released, asks for the regions a link or a form changes and puts them in
+place. With no script the same links and forms load whole pages. There is no
+JavaScript framework, no second server and no data sent to a page that it does not
+show. npm builds the stylesheet and runs the checks in a browser; a running app
+needs neither.
+
+A component is one template whose first comment says what it is for and declares
+each thing it may be given, and the gate holds every call to that. A page comes
+from a recipe, never by hand.
 
 `ignibyte surface` writes `surface.jsonl`, what the app answers: one JSON
 line for each route, each console command and each page, read from the
@@ -141,7 +119,8 @@ or an `Icon`. `group = "Sales"` beside it puts the link under that heading; a
 module's links have the module's name. Both are also options, `--icon` and
 `--group`, of `make:entity`, `make:page`, `make:list` and `make:form`. The app
 has the drawings of the icons it names and no other, and a name lucide has not is refused
-with the nearest ones it has. An icon a draft takes from `lucide-react` is kept.
+with the nearest ones it has. An icon a draft
+has, `<i data-lucide="truck">`, is kept.
 
 `ignibyte new shop --look own` starts from the same files, as the app's: the
 components, the layout and the stylesheet are yours to change, and
@@ -254,25 +233,26 @@ the agent does not own.
 
 
 A page may also begin as a draft. `ignibyte make:vibe <Name>` begins one in
-`vibe/<Name>.tsx`, or takes in a file built elsewhere with `--from`: any markup,
-any Tailwind class, sample data in the file. A draft is no part of the app and
-needs no open run. `ignibyte vibe check` names each line that cannot be rebuilt
-and what to do there, and the classes the page will not keep. `ignibyte
-make:page <Name> --vibe` then makes the page: each element becomes the library's
-component for it, by rules over the parsed file, and each component the draft
-declares is moved into `resources/js/components/app/`, as is each block of the page with
-code in it; the page's spec names them. The same draft always
-gives the same page, and the page's spec keeps the draft's SHA-256.
+`vibe/<Name>.html`, or takes in a file built elsewhere with `--from`: plain HTML,
+any markup, any Tailwind class, with sample words written out. A draft is no part
+of the app and needs no open run. `ignibyte vibe check` names each line that
+cannot be rebuilt and what to do there, and the classes the page will not keep.
+`ignibyte make:page <Name> --vibe` then writes the page's spec: each element
+becomes the library's component for it, by rules. What the library has none for,
+as a chart or an avatar, is an element with `data-component="<Name>"`, and goes
+into `resources/views/components/app/` as it was written. The same draft always
+gives the same page, and the page's spec keeps the draft's SHA-256. When the draft
+changes, run the same command again.
 
 `ignibyte vibe likeness` holds each such page to its draft. It draws both in one
-Chromium, with no server and no database, and leaves the two pictures in
-`target/likeness/`. The page is alike when it has the draft's words, headings,
-links, buttons, fields, tables and pictures, in the draft's order; when each
-stands where it stood to within 6 % of the content's width and height; and when
-no more than 10 % of what is drawn in either picture has nothing near it in the
-other. Colors are not compared: the page has the app's. `ignibyte check` runs
-it. A page that has moved on to its own data leaves its draft behind: take
-`vibe` out of its spec.
+Chromium, the page as the running app serves it on the scenarios' database, and
+leaves the two pictures in `target/likeness/`. The page is alike when it has the
+draft's words, headings, links, buttons, fields, tables and pictures, in the
+draft's order; when each stands where it stood to within 6 % of the content's
+width and height; and when no more than 10 % of what is drawn in either picture
+has nothing near it in the other. Colors are not compared: the page has the app's.
+`ignibyte check` runs it. A page that has moved on to its own data leaves its
+draft behind: take `vibe` out of its spec.
 
 Every new app has two skills for this, the same for Claude Code and for Codex.
 `vibe-page` is for whoever builds the page: write the draft, run `ignibyte vibe
@@ -284,7 +264,7 @@ with the two drafts in `crates/vibe/golden/`.
 ### A page is composed
 
 A page's spec names its template, its layout and the components in each region.
-`ignibyte regenerate` writes the React file from it, stamped with its recipe, its
+`ignibyte regenerate` writes the template from it, stamped with its recipe, its
 spec and the spec's SHA-256, and nobody edits that file:
 
 ```toml
@@ -305,8 +285,8 @@ props = { fields = { from = "fields" }, action = { from = "path" }, method = "po
 ```
 
 A prop is a string, a number, `true`, `false`, or `{ from = "…" }`, something the
-page is given; a string may hold one in braces, `"{path}/{row.id}"`. A plain page
-says in `[given]` what its handler gives it. A spec holds no code. What no
+page is given; a string may hold one in braces, `"{path}/{row.id}"`. What it may read are the
+fields of its handler's struct, and the gate refuses a name nothing gives it. A spec holds no code. What no
 component does is a component of the app's, `ignibyte make:component`, and that
 file is the one part written by hand. A region the layout has not, a component the
 app has not, and a prop the component's own file does not name are each refused,
@@ -423,8 +403,10 @@ rest.
   them.
 - `crates/gates`: `ignibyte-gates`, the detectors the gate runs. It may read
   the recipes crate; the recipes never read it. `ignibyte-gates markup <app>`
-  names an HTML tag in a Rust string, and TSX or HTML outside the frontend's
-  folders. `ignibyte-gates scaffold <app>` names a file no recipe wrote in a
+  names an HTML tag in a Rust string, HTML outside `resources/views/`, and a value
+  printed where it could be read as code. `ignibyte-gates views <app>` names a
+  template that does not compile, reads what nothing gives it, or gives a component
+  a prop it has not. `ignibyte-gates scaffold <app>` names a file no recipe wrote in a
   folder only recipes write (pages, components, layouts, cruds, specs). The
   planted cases are in `planted/` and in the pins.
 - `crates/workflow`: `rustal_wf`, the laws of a run, with no I/O. Kani proves
@@ -444,9 +426,12 @@ rest.
   roles named. An app proves nothing again: its
   `generated` check holds its copy to the template. The queries around these
   decisions are not proved; the scenarios and the browser suite hold those.
-- `crates/vibe/`: the rebuild of a draft, TSX in and TSX out, with no I/O: the
-  reader over `oxc_parser`, what each Tailwind class says, the rules for each
-  element, the components lifted out, and the verdict on a page's likeness.
+- `crates/vibe/`: the rebuild of a draft, HTML in and the components of a page's
+  spec out, with no I/O: the reader, what each Tailwind class says, the rules for
+  each element, the app's own components taken out, and the verdict on a page's
+  likeness.
+- `crates/views/`: what a template says: its pieces, the props a component
+  declares, the regions a layout marks, and lucide's icons.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

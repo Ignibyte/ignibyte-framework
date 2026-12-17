@@ -1,0 +1,6 @@
+=== Meter(says): How far along something is.
+<div class="rounded-full bg-gray-200">
+    <div class="w-1/2 rounded-full bg-lime-700 text-white"><span class="px-2">{{ says }}</span></div>
+</div>
+=== Dot(): no word of what it is for
+<figure>{{ icon("circle", size="sm") }}<img src="/favicon.ico" alt="The mark"></figure>

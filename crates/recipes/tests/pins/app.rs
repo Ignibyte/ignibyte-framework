@@ -10,11 +10,15 @@ use crate::support;
 
 /// The files the recipe edits, and those it and the workflow recipe write, which its golden
 /// holds.
-const EDITED: [&str; 15] = [
+const EDITED: [&str; 19] = [
     ".agents/skills/auth-and-authorization/SKILL.md",
     ".agents/skills/testing-laravel-rust-apps/SKILL.md",
+    ".agents/skills/vibe-intake/SKILL.md",
+    ".agents/skills/vibe-page/SKILL.md",
     ".agents/skills/writing-laravel-rust-apps/SKILL.md",
     ".claude/settings.json",
+    ".claude/skills/vibe-intake/SKILL.md",
+    ".claude/skills/vibe-page/SKILL.md",
     ".codex/hooks.json",
     ".env.example",
     ".gitignore",

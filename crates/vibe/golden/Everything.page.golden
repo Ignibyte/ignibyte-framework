@@ -1,0 +1,71 @@
+title: Everything
+about: Some("One of each part a rule takes.")
+centered: false
+width: None
+actions:
+main:
+  Row gap=Text("sm") justify=Text("end")
+    Button: Save
+    Button variant=Text("outline") size=Text("sm"): Small
+    Button variant=Text("secondary"): Second
+    Button variant=Text("destructive"): Remove
+    Button variant=Text("ghost"): Quiet
+    Button variant=Text("link"): As a link
+  Stack gap=Text("sm")
+    Heading size=Text("lg"): A large heading
+    Heading level=Number(3): A heading under it
+    Heading level=Number(4) size=Text("sm"): A small one
+    Row gap=Text("sm")
+      Icon name=Text("truck") size=Text("sm")
+      Heading level=Number(3): With an icon
+    Text size=Text("lg") align=Text("center") strong=Flag(true): A strong line in the middle.
+    Text size=Text("sm") tone=Text("destructive") align=Text("end"): A warning at the end.
+    Words parts=List([Text("Words with "), Named([("text", Text("weight")), ("strong", Flag(true))]), Text(", stress, code and "), Named([("text", Text("a quiet part")), ("tone", Text("muted"))]), Text(", from $9.00\u{a0}— “or so” R&D.")])
+    Words parts=List([Named([("text", Text("All of them")), ("href", Text("/plans")), ("strong", Flag(true))])])
+    Text: A line in a div.
+    Text inline=Flag(true): words alone
+  Alert title=Text("It failed") variant=Text("destructive") bare=Flag(true): Try it again.
+  Alert bare=Flag(true): Only a line.
+  Alert variant=Text("success"): It was sent.
+  Grid columns=Number(2) gap=Text("lg")
+    Card title=Text("Small") about=Text("$9.00 a month") level=Number(3) compact=Flag(true)
+      Words parts=List([Named([("text", Text("Choose it")), ("href", Text("/plans/small")), ("strong", Flag(true))])])
+    Card compact=Flag(true)
+      Stack gap=Text("none")
+        Row justify=Text("between")
+          Heading level=Number(3) size=Text("sm"): Large
+          Badge variant=Text("outline"): Best
+        Text tone=Text("muted"): $29.00 a month
+      Words parts=List([Named([("text", Text("Choose it")), ("href", Text("#large"))])])
+  Card
+    Text: A box with no heading.
+  List items=List([Text("One"), Text("Two"), List([Text("Three, "), Named([("text", Text("with a link")), ("href", Text("/three"))])])]) mark=Text("disc")
+  List items=List([Text("First")]) mark=Text("decimal")
+  Card
+    List items=List([Named([("says", Text("Left")), ("end", Named([("text", Text("Right")), ("href", Text("/right"))]))])])
+  Stack gap=Text("sm")
+    Row gap=Text("sm") align=Text("start")
+      Icon name=Text("circle-check")
+      Text inline=Flag(true): Paid
+    Row gap=Text("sm") align=Text("start")
+      Icon name=Text("truck")
+      Text inline=Flag(true): Sent
+  Stack
+    Field label=Text("Email") name=Text("email") type=Text("email")
+    Field label=Text("Full name") name=Text("full_name") value=Text("Ada")
+    Checkbox label=Text("Send me news") name=Text("news") checked=Flag(true)
+    Select label=Text("Plan") name=Text("plan") choices=List([Named([("value", Text("s")), ("label", Text("Small"))]), Named([("value", Text("l")), ("label", Text("Large"))])]) value=Text("l")
+    Textarea label=Text("Why") name=Text("why") rows=Number(3)
+    Field label=Text("How many") name=Text("how_many") digits=Text("whole") value=Text("3")
+    MomentInput label=Text("When") name=Text("when")
+  Table columns=List([Text("Plan"), Named([("text", Text("Price")), ("align", Text("end"))]), Text("Standing"), Text("")]) rows=List([List([Named([("text", Text("Small")), ("strong", Flag(true))]), Named([("text", Text("$9.00")), ("tone", Text("muted"))]), Named([("text", Text("Open")), ("badge", Text("success"))]), List([Named([("text", Text("See it")), ("href", Text("/plans/small"))]), Text(" or "), Named([("text", Text("wait")), ("strong", Flag(true))])])]), List([Text("Large"), Text("$29.00"), Named([("text", Text("Soon")), ("badge", Text("warning"))]), Text("")])])
+  Row gap=Text("sm")
+    Icon name=Text("circle-check") size=Text("sm")
+    Text inline=Flag(true): Paid
+  Icon name=Text("trash-2")
+  Button icon=Text("trash-2"): Delete it
+  Button variant=Text("outline") icon=Text("trash-2") hidden_text=Flag(true): Delete it
+  Button variant=Text("outline") href=Text("/plans"): Next
+  Meter says=Text("half")
+  Meter says=Text("done")
+  Dot

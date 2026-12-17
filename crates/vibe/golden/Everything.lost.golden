@@ -1,0 +1,14 @@
+6: `disabled` is not kept: the library has no such button
+12: `text-blue-600` is not kept
+19: `italic` is not kept
+22: `code` is drawn as the words around it are
+22: `em` is drawn as the words around it are
+34: `bg-green-50` is not kept
+44: `col-span-2` is not kept
+50: `#large` is no page of the app's; give the link one
+70: its items hold more than words, so it is drawn as a column and no list
+77: its `placeholder` is not kept; its label says what it is for
+114: `bg-green-100` is not kept
+120: `bg-yellow-200` is not kept
+135: the icon after its words is not kept
+138: `hr` is not kept: the library parts things by their distance

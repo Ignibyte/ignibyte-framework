@@ -6,11 +6,11 @@
 {% from "components.ui.text" import text %}
 {% set title = "Upkeep" %}
 {% block main %}
-{% if blocks.opening_hours is defined %}{{ opening_hours_block(blocks.opening_hours) }}{% endif %}
+{% if blocks.opening_hours is defined %}{% set shown = opening_hours_block(blocks.opening_hours) %}{% if shown|trim %}<div data-block="opening_hours" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% call card() %}
     {{ text("Nothing is here yet.", tone="muted") }}
 {% endcall %}
 {% endblock %}
 {% block aside %}
-{% if blocks.open_incidents is defined %}{{ open_incidents_block(blocks.open_incidents) }}{% endif %}
+{% if blocks.open_incidents is defined %}{% set shown = open_incidents_block(blocks.open_incidents) %}{% if shown|trim %}<div data-block="open_incidents" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% endblock %}

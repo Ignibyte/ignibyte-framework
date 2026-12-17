@@ -5,6 +5,6 @@
 {% set title = "Recent incidents" %}
 {% set width = "wide" %}
 {% block main %}
-{% if blocks.opening_hours is defined %}{{ opening_hours_block(blocks.opening_hours) }}{% endif %}
+{% if blocks.opening_hours is defined %}{% set shown = opening_hours_block(blocks.opening_hours) %}{% if shown|trim %}<div data-block="opening_hours" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {{ list_view(list=list, path="/recent-incidents", item="/incidents", empty="There is nothing here yet.") }}
 {% endblock %}

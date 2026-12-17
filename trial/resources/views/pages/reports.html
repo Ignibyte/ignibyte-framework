@@ -6,11 +6,11 @@
 {% from "components.ui.text" import text %}
 {% set title = "Reports" %}
 {% block main %}
-{% if blocks.notice is defined %}{{ notice_block(blocks.notice) }}{% endif %}
+{% if blocks.notice is defined %}{% set shown = notice_block(blocks.notice) %}{% if shown|trim %}<div data-block="notice" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% call card() %}
     {{ text("Nothing is here yet.", tone="muted") }}
 {% endcall %}
 {% endblock %}
 {% block aside %}
-{% if blocks.your_tasks is defined %}{{ your_tasks_block(blocks.your_tasks) }}{% endif %}
+{% if blocks.your_tasks is defined %}{% set shown = your_tasks_block(blocks.your_tasks) %}{% if shown|trim %}<div data-block="your_tasks" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% endblock %}

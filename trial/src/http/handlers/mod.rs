@@ -10,6 +10,7 @@ pub mod feedback;
 pub mod guide;
 pub mod handover;
 pub mod open_tasks;
+pub mod overview;
 pub mod reports;
 pub mod staff;
 pub mod upkeep;

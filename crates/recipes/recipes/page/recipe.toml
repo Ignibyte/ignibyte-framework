@@ -45,6 +45,11 @@ form = "option"
 help = "Who may open the page: `user`, a signed-in user, `anyone`, or roles with a `,` between; `user` if left out"
 value_name = "WHO"
 
+[[argument]]
+id = "vibe"
+form = "flag"
+help = "Make the page from its draft, `vibe/<Name>.html`: the library's components in place of its markup, and each element with `data-component` as one of the app's"
+
 [[output]]
 id = "spec"
 path = "pages/{{ file }}.page.toml"

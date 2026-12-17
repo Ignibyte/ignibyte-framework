@@ -8,5 +8,5 @@
 {{ account_card(user=user) }}
 {% endblock %}
 {% block aside %}
-{% if blocks.your_tasks is defined %}{{ your_tasks_block(blocks.your_tasks) }}{% endif %}
+{% if blocks.your_tasks is defined %}{% set shown = your_tasks_block(blocks.your_tasks) %}{% if shown|trim %}<div data-block="your_tasks" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% endblock %}

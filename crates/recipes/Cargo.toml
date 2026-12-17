@@ -22,6 +22,7 @@ path = "tests/pins/main.rs"
 [dependencies]
 clap = { workspace = true }
 # How a template is read, and the icons there are.
+ignibyte-vibe = { workspace = true }
 ignibyte-views = { workspace = true }
 minijinja = { workspace = true }
 # The laws a run keeps; `ignibyte wf` is the shell around them.

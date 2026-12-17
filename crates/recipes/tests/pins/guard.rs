@@ -124,7 +124,7 @@ fn a_write_waits_for_its_phase() -> Result<(), String> {
         // A gap is found at any moment, with a run open or not.
         ("GAPS.md", None),
         ("docs/../src/a.rs", Some(none)),
-        ("vibe/A.tsx", None),
+        ("vibe/A.html", None),
         ("vibe/../src/a.rs", Some(none)),
         ("runs/a.run.jsonl", Some("`ignibyte wf` alone writes")),
         ("../another/a.rs", None),

@@ -41,6 +41,9 @@ const SUFFIX: &str = ".html";
 /// What a file of Ignibyte's holds, and one written by hand does not.
 const MARK: &str = "@generated";
 
+/// The widest line of an app's files: `printWidth` of its `vite.config.ts`.
+const WIDTH: usize = 120;
+
 /// What kind of page it is: what its `main` region must hold.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -404,8 +407,11 @@ impl Writer<'_> {
         if let Some((_, placed)) = placed {
             let (template, name) = placed.drawn();
             let drawn = format!("{name}_block");
+            // One that draws nothing leaves nothing, so its region stays hidden.
             out.push_str(&format!(
-                "{at}{{% if blocks.{name} is defined %}}{{{{ {drawn}(blocks.{name}) }}}}{{% endif %}}\n"
+                "{at}{{% if blocks.{name} is defined %}}{{% set shown = {drawn}(blocks.{name}) %}}\
+                 {{% if shown|trim %}}<div data-block=\"{name}\" class=\"contents\">{{{{ shown }}}}\
+                 </div>{{% endif %}}{{% endif %}}\n"
             ));
             // A component may have the block's own name.
             self.imports.insert(template, format!("{name} as {drawn}"));
@@ -813,7 +819,7 @@ impl Block {
             entity::quote(&self.component)
         ));
         if !self.props.is_empty() {
-            out.push_str(&format!("props = {}\n", inline(&self.props)));
+            out.push_str(&line("props", &Value::Table(self.props.clone())));
         }
         if let Some(text) = &self.text {
             out.push_str(&format!("text = {}\n", entity::quote(text)));
@@ -844,8 +850,48 @@ pub(crate) fn from(name: &str) -> Value {
     )]))
 }
 
+/// `value` as TOML, the line of `key`: as the app's formatter lays it out, so
+/// that formatting a spec does not change it.
+pub(crate) fn line(key: &str, value: &Value) -> String {
+    let lead = format!("{key} = ");
+    format!("{lead}{}\n", laid(value, 0, lead.chars().count()))
+}
+
+/// `value` after `lead` characters of a line that is `depth` levels in: on that
+/// line when it fits, and else with each item of its arrays on a line.
+fn laid(value: &Value, depth: usize, lead: usize) -> String {
+    let flat = toml(value);
+    let indent = "    ".repeat(depth);
+    if indent.len() + lead + flat.chars().count() <= WIDTH {
+        return flat;
+    }
+    parted(value, depth)
+}
+
+/// `value` with each item of its arrays on a line of its own.
+fn parted(value: &Value, depth: usize) -> String {
+    match value {
+        Value::Array(all) => {
+            let indent = "    ".repeat(depth);
+            let mut out = "[\n".to_owned();
+            for one in all {
+                out.push_str(&format!("{indent}    {},\n", laid(one, depth + 1, 0)));
+            }
+            format!("{out}{indent}]")
+        }
+        Value::Table(table) => {
+            let held: Vec<String> = table
+                .iter()
+                .map(|(name, value)| format!("{name} = {}", parted(value, depth)))
+                .collect();
+            format!("{{ {} }}", held.join(", "))
+        }
+        _ => toml(value),
+    }
+}
+
 /// `value` as TOML on one line.
-pub(crate) fn toml(value: &Value) -> String {
+fn toml(value: &Value) -> String {
     match value {
         Value::String(text) => entity::quote(text),
         Value::Table(table) => inline(table),

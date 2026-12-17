@@ -17,6 +17,7 @@ repository = "https://github.com/Ignibyte/ignibyte_framework"
 
 [workspace.dependencies]
 ignibyte-recipes = { path = "crates/recipes" }
+ignibyte-vibe = { path = "crates/vibe" }
 ignibyte-views = { path = "crates/views" }
 rustal_wf = { path = "crates/workflow" }
 clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "string"] }

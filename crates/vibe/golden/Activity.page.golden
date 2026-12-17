@@ -1,0 +1,36 @@
+title: Activity
+about: None
+centered: false
+width: None
+actions:
+  Filter
+main:
+  Alert title=Text("Two tasks are late") variant=Text("warning") bare=Flag(true): Grace has been told about both.
+  Stack
+    Card compact=Flag(true)
+      Row align=Text("start")
+        Avatar initials=Text("AM")
+        Stack gap=Text("none") grow=Flag(true)
+          Words parts=List([Named([("text", Text("Ada Moreno")), ("strong", Flag(true))]), Text(" closed "), Named([("text", Text("Order the paper")), ("href", Text("/tasks"))])]) size=Text("sm")
+          Text size=Text("sm") tone=Text("muted"): 2 minutes ago
+        Badge variant=Text("secondary"): done
+    Card compact=Flag(true)
+      Row align=Text("start")
+        Avatar initials=Text("GO")
+        Stack gap=Text("none") grow=Flag(true)
+          Words parts=List([Named([("text", Text("Grace Okafor")), ("strong", Flag(true))]), Text(" commented on "), Named([("text", Text("Print the March issue")), ("href", Text("/tasks"))])]) size=Text("sm")
+          Text size=Text("sm") tone=Text("muted"): 1 hour ago
+        Badge variant=Text("secondary"): note
+    Card compact=Flag(true)
+      Row align=Text("start")
+        Avatar initials=Text("AR")
+        Stack gap=Text("none") grow=Flag(true)
+          Words parts=List([Named([("text", Text("Alan Reyes")), ("strong", Flag(true))]), Text(" opened "), Named([("text", Text("Fix the sign on the door")), ("href", Text("/tasks"))])]) size=Text("sm")
+          Text size=Text("sm") tone=Text("muted"): Yesterday
+        Badge variant=Text("secondary"): new
+  Stack gap=Text("sm")
+    Heading: How this list is kept
+    Text: Each line is written when somebody changes a task, and none is ever taken away. A line older than a year is moved to the archive, where it can still be read.
+    List items=List([Text("Closing a task writes one line."), Text("So does a comment, whoever writes it.")]) mark=Text("disc")
+  Row gap=Text("none") align=Text("start") justify=Text("center")
+    Button variant=Text("outline"): Show older lines

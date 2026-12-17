@@ -225,6 +225,10 @@ fn code(text: &str) -> String {
     out
 }
 
+/// The program that serves such an app to a browser, which the audit and the
+/// likeness each write beside their own.
+pub(crate) const APP: &str = include_str!("scenarios/app.ts");
+
 /// A built app with an empty, migrated database of its own, and an address to
 /// serve it at.
 #[derive(Debug)]

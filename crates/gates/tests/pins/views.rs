@@ -18,8 +18,8 @@ const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/views");
 const MARKS: usize = 25;
 
 /// The apps with pages, which only recipes wrote: the shell's alone, a page and a
-/// layout of the app's own, and blocks.
-const PAGES: [&str; 3] = [
+/// layout of the app's own, blocks, and pages made from drafts.
+const PAGES: [&str; 4] = [
     concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../recipes/recipes/shell/golden"
@@ -31,6 +31,10 @@ const PAGES: [&str; 3] = [
     concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../recipes/recipes/block/golden"
+    ),
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../recipes/recipes/vibe/golden"
     ),
 ];
 

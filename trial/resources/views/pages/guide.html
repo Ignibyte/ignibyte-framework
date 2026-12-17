@@ -12,7 +12,7 @@
 {{ button("Home", variant="ghost", size="sm", icon="arrow-left", href="/") }}
 {% endblock %}
 {% block main %}
-{% if blocks.notice is defined %}{{ notice_block(blocks.notice) }}{% endif %}
+{% if blocks.notice is defined %}{% set shown = notice_block(blocks.notice) %}{% if shown|trim %}<div data-block="notice" class="contents">{{ shown }}</div>{% endif %}{% endif %}
 {% call callout(title="First") %}
     {{ text("Ask whoever runs the app for an account. They make it from the console.") }}
 {% endcall %}

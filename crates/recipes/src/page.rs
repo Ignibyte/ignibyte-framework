@@ -9,11 +9,15 @@
 
 use std::path::Path;
 
+use ignibyte_vibe::Given;
+use ignibyte_vibe::Placed;
+use ignibyte_vibe::Rebuilt;
 use serde::{Deserialize, Serialize};
 use toml::Table;
 use toml::Value;
 
 use crate::catalog;
+use crate::catalog::Kind;
 use crate::catalog::Recipe;
 use crate::compose;
 use crate::compose::Block;
@@ -46,6 +50,8 @@ use crate::role::Access;
 use crate::rules;
 use crate::shell;
 use crate::surface::Served;
+use crate::vibe;
+use crate::vibe::Taken;
 
 /// The folder the specs are in.
 const SPECS: &str = "pages";
@@ -81,6 +87,9 @@ struct Spec {
     layout: Option<String>,
     /// Its title; the label when left out.
     title: Option<Value>,
+    /// The hash of the draft it was made from, when it was: its likeness is
+    /// held to that draft until the line is taken out.
+    vibe: Option<String>,
     /// The layout's other props.
     #[serde(default)]
     frame: Table,
@@ -193,6 +202,7 @@ impl Spec {
             }),
             layout: None,
             title: None,
+            vibe: None,
             // A table takes the room there is.
             frame: if lists {
                 Table::from_iter([("width".to_owned(), text("wide"))])
@@ -210,6 +220,34 @@ impl Spec {
             Ok(spec)
         } else {
             Err(problems)
+        }
+    }
+
+    /// The spec with what the draft whose hash is `stamp` became.
+    fn drafted(self, rebuilt: &Rebuilt, stamp: String) -> Self {
+        let text = |text: &str| Value::String(text.to_owned());
+        let mut frame = Table::new();
+        if let Some(about) = &rebuilt.about {
+            frame.insert("about".to_owned(), text(about));
+        }
+        if rebuilt.is_centered {
+            frame.insert("align".to_owned(), text("center"));
+        }
+        if let Some(width) = rebuilt.width {
+            frame.insert("width".to_owned(), text(width));
+        }
+        let regions = [("actions", &rebuilt.actions), ("main", &rebuilt.main)]
+            .into_iter()
+            .filter(|(_, all)| !all.is_empty())
+            .map(|(name, all)| (name.to_owned(), all.iter().map(placed).collect()))
+            .collect();
+        Self {
+            template: Some(Template::Plain),
+            title: (rebuilt.title != self.label).then(|| text(&rebuilt.title)),
+            vibe: Some(stamp),
+            frame,
+            regions,
+            ..self
         }
     }
 
@@ -241,7 +279,11 @@ impl Spec {
     /// What [`compose::file`] returns.
     fn composed(&self, root: &Path, at: &str, library: &Library) -> Result<Made, Error> {
         let recipe = catalog::recipe(self.recipe())?;
-        let text = engine::read(&root.join(at))?.unwrap_or_else(|| self.text());
+        let text = match engine::read(&root.join(at))? {
+            // A page made again from its draft has a new spec.
+            Some(text) if toml::from_str::<Self>(&text).is_ok_and(|held| held == *self) => text,
+            _ => self.text(),
+        };
         let label = Value::String(self.label.clone());
         let composed = Composed {
             template: self.template.unwrap_or(Template::Plain),
@@ -281,6 +323,7 @@ impl Spec {
         out.push_str(&line("template", template.as_ref()));
         out.push_str(&line("layout", self.layout.as_ref().map(word).as_ref()));
         out.push_str(&line("title", self.title.as_ref()));
+        out.push_str(&line("vibe", self.vibe.as_ref().map(word).as_ref()));
         if !self.frame.is_empty() {
             out.push_str("\n[frame]\n");
             for (key, value) in &self.frame {
@@ -369,6 +412,35 @@ impl Record for Spec {
     }
 }
 
+/// A component of a draft, as a page's spec has it.
+fn placed(from: &Placed) -> Block {
+    let props = from
+        .props
+        .iter()
+        .map(|(name, given)| (name.as_str(), value(given)))
+        .collect();
+    let block = Block::new(&from.component, props).holding(from.holds.iter().map(placed).collect());
+    Block {
+        text: from.text.clone(),
+        ..block
+    }
+}
+
+/// What a prop of a draft's component is `given`, as a spec has it.
+fn value(given: &Given) -> Value {
+    match given {
+        Given::Text(text) => Value::String(text.clone()),
+        Given::Number(number) => Value::Integer(*number),
+        Given::Flag(flag) => Value::Boolean(*flag),
+        Given::List(all) => Value::Array(all.iter().map(value).collect()),
+        Given::Named(all) => Value::Table(
+            all.iter()
+                .map(|(name, given)| (name.clone(), value(given)))
+                .collect(),
+        ),
+    }
+}
+
 /// What the page at `path` begins with, in its region `main`.
 fn begun(arguments: &Arguments<'_>, path: &str) -> Vec<Block> {
     let text = |text: &str| Value::String(text.to_owned());
@@ -407,7 +479,7 @@ fn begun(arguments: &Arguments<'_>, path: &str) -> Vec<Block> {
 /// The line giving `key` the value `value`; nothing for none.
 fn line(key: &str, value: Option<&Value>) -> String {
     value
-        .map(|value| format!("{key} = {}\n", compose::toml(value)))
+        .map(|value| compose::line(key, value))
         .unwrap_or_default()
 }
 
@@ -433,7 +505,130 @@ pub(crate) fn make(
     }
     let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
     absent(root, &spec)?;
+    let plan = joined(root, spec, all, &library::shelf(root)?)?;
+    engine::apply(root, &icons::with(root, plan)?, mode)
+}
+
+/// A page that was made from a draft, and is held to it.
+#[derive(Clone, Debug)]
+pub(crate) struct Drafted {
+    /// Its name.
+    pub(crate) name: String,
+    /// Its path.
+    pub(crate) path: String,
+    /// Who may open it.
+    pub(crate) access: Access,
+    /// The draft's SHA-256.
+    pub(crate) stamp: String,
+}
+
+/// Each page that was made from a draft and is held to it.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn drafted(root: &Path) -> Result<Vec<Drafted>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages
+        .into_iter()
+        .filter_map(|(_, spec)| {
+            Some(Drafted {
+                name: spec.name,
+                path: spec.path,
+                access: spec.access,
+                stamp: spec.vibe?,
+            })
+        })
+        .collect())
+}
+
+/// `ignibyte make:page --vibe`: the page `arguments` describe, made from its
+/// draft. A page made from an earlier one is made again: its spec keeps its
+/// path, its access and its link, and its handler and its components stay as
+/// the app has them.
+///
+/// # Errors
+///
+/// What [`make`] returns, and what [`vibe::taken`] does.
+pub(crate) fn rebuilt(
+    root: &Path,
+    arguments: &Arguments<'_>,
+    all: &[Listed<'_>],
+    mode: Mode,
+) -> Result<Vec<String>, Error> {
+    let Taken { rebuilt, stamp } = vibe::taken(root, arguments.name)?;
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let before = pages
+        .into_iter()
+        .find(|(_, spec)| spec.name == arguments.name && spec.vibe.is_some());
+    let own = library::drafted(root, &rebuilt.own, arguments.name)?;
+    let mut planned = shell::library(root)?;
+    planned.extend(own.iter().cloned());
+    let library = library::shelved(root, &planned)?;
+    let mut plan = if let Some((at, spec)) = before {
+        let remade = spec.clone().drafted(&rebuilt, stamp);
+        if remade == spec {
+            return Err(Error::Refused(format!(
+                "`{at}` is what this very draft makes; change the draft, and this makes the page \
+                 again"
+            )));
+        }
+        let mut plan = joined(root, remade, all, &library)?;
+        // The draft is what the spec is written from, this time too.
+        for planned in plan.iter_mut().filter(|planned| planned.path == at) {
+            planned.kind = Kind::Generated;
+        }
+        plan
+    } else {
+        let label = arguments
+            .label
+            .or(Some(rebuilt.title.as_str()).filter(|title| rules::is_label(title)));
+        let spec = Spec::from_arguments(&Arguments {
+            label,
+            item: None,
+            list: None,
+            form: None,
+            members: None,
+            ..*arguments
+        })
+        .map_err(Error::Specs)?
+        .drafted(&rebuilt, stamp);
+        absent(root, &spec)?;
+        record::absent(root, &format!("make:page {} --vibe", arguments.name), &own)?;
+        joined(root, spec, all, &library)?
+    };
+    let mut kept = Vec::new();
+    let parts = own
+        .iter()
+        .filter(|one| one.path.starts_with(library::VIEWS));
+    for planned in parts {
+        if engine::read(&root.join(&planned.path))?.is_some() {
+            kept.push(format!(
+                "kept {}; remove it to have it made again from the draft",
+                planned.path
+            ));
+        }
+    }
+    plan.extend(own);
+    let mut lines = engine::apply(root, &icons::with(root, plan)?, mode)?;
+    lines.extend(kept);
+    lines.extend(vibe::told(&vibe::path(arguments.name), &rebuilt.lost));
+    Ok(lines)
+}
+
+/// Everything written for the app's pages, with `spec` among them.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each page that cannot be.
+fn joined(
+    root: &Path,
+    spec: Spec,
+    all: &[Listed<'_>],
+    library: &Library,
+) -> Result<Vec<Planned>, Error> {
     let mut pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    pages.retain(|(_, other)| other.name != spec.name);
     // The new page is last, so a path two pages want is refused as its.
     pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
     let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
@@ -442,8 +637,7 @@ pub(crate) fn make(
     }
     pages.sort_by(|(left, _), (right, _)| left.cmp(right));
     let cruds = crud::current(root, all)?;
-    let plan = plan(root, &pages, all, &cruds, &library::shelf(root)?)?;
-    engine::apply(root, &icons::with(root, plan)?, mode)
+    plan(root, &pages, all, &cruds, library)
 }
 
 /// Refuses when a file of `spec`'s page is there.

@@ -347,7 +347,11 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     fs::create_dir_all(&home).map_err(Error::io(format!("make {FOLDER}")))?;
     let asking = serde_json::to_string_pretty(&asked)
         .map_err(|error| Error::Refused(format!("the pages cannot be written down: {error}")))?;
-    for (file, text) in [("audit.ts", PROGRAM), ("asked.json", asking.as_str())] {
+    for (file, text) in [
+        ("app.ts", scenarios::APP),
+        ("audit.ts", PROGRAM),
+        ("asked.json", asking.as_str()),
+    ] {
         fs::write(home.join(file), text).map_err(Error::io(format!("write {FOLDER}/{file}")))?;
     }
     let program = format!("{FOLDER}/audit.ts");

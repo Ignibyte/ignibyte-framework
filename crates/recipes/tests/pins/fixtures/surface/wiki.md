@@ -49,7 +49,7 @@
 ## Components
 
 - `AccountCard`: What the app knows of the signed-in user; fields `user: data`; in `resources/views/components/ui/account-card.html`
-- `Alert`: Something the reader must see before the rest; fields `text: text`, `title: text = ""`, `variant: default|info|success|warning|destructive = default`; in `resources/views/components/ui/alert.html`
+- `Alert`: Something the reader must see before the rest; fields `text: text`, `title: text = ""`, `variant: default|info|success|warning|destructive = default`, `bare: flag = false`; in `resources/views/components/ui/alert.html`
 - `Allowed`: What only some may use: it draws what it holds, or nothing. The server refuses the others all the same; fields `when: flag`; in `resources/views/components/ui/allowed.html`
 - `Badge`: A word or two about the thing beside it: a status, a count; fields `text: text`, `variant: default|secondary|outline|success|warning|destructive = default`; in `resources/views/components/ui/badge.html`
 - `Button`: A button, or with an `href` a link that looks like one; fields `text: text`, `variant: default|secondary|outline|ghost|link|destructive = default`, `size: xs|sm|default|lg = default`, `icon: icon = ""`, `href: text = ""`, `target: text = "main"`, `wide: flag = false`, `hidden_text: flag = false`; in `resources/views/components/ui/button.html`
@@ -76,14 +76,17 @@
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
 - `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
+- `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
 - `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`
 - `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
-- `Stack`: What stands in it in a column, evenly apart; fields `gap: none|sm|md|lg = md`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
+- `Stack`: What stands in it in a column, evenly apart; fields `gap: none|sm|md|lg = md`, `divided: flag = false`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
+- `Table`: A table of words, links and badges that the page is given whole. An entity's rows are a `list-view`; fields `columns: list`, `rows: list`; in `resources/views/components/ui/table.html`
 - `Text`: Words on a page: a paragraph, or a part of one; fields `text: text`, `size: inherit|sm|md|lg|xl|2xl = inherit`, `tone: default|muted|destructive = default`, `strong: flag = false`, `align: start|center|end = start`, `inline: flag = false`; in `resources/views/components/ui/text.html`
 - `Textarea`: A labeled box to type many lines in, with its error. It keeps what was typed when the form is refused; fields `label: text`, `name: text`, `value: text = ""`, `help: text = ""`, `rows: 3|6|12 = 6`, `optional: flag = false`; in `resources/views/components/ui/textarea.html`
 - `ThemeMenu`: Whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice; in `resources/views/components/ui/theme-menu.html`
 - `UserMenu`: Who is signed in and what they can do about it, or for a guest the way to sign in; fields `user: data`; in `resources/views/components/ui/user-menu.html`
+- `Words`: A line of words, some of them a link, a badge, or heavier than the rest; fields `parts: list`, `size: inherit|sm|md|lg|xl|2xl = inherit`, `tone: default|muted|destructive = default`, `align: start|center|end = start`, `inline: flag = false`; in `resources/views/components/ui/words.html`
 
 ## Commands
 

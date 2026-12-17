@@ -1,0 +1,12 @@
+name = "see-team-overview"
+about = "See what the team has in hand this week, on one page."
+actor = "anyone"
+uses = ["page:overview"]
+rules = []
+
+[[scenario]]
+id = "who-is-late"
+kind = "primary"
+starts = "/overview"
+steps = ["look down the members"]
+outcome = "Grace Okafor is late, and Ada Moreno is on time"

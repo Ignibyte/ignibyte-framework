@@ -1,0 +1,12 @@
+3: `<p>` is not closed
+4: `<div />` is not closed by its `/`; write `<div></div>`
+4: it is drawn by its classes alone; make it a component of the app's own: give it `data-component="<Name>"`
+5: the value of `class` has no quotes around it; write `class="big"`
+6: `&#xffffffff;` is not known here; write the character itself
+6: `&nosuch;` is not known here; write the character itself
+6: it is drawn by its classes alone; make it a component of the app's own: give it `data-component="<Name>"`
+7: `</section>` closes nothing
+8: `<p` has a `"` where a name is
+10: `<p>` is not closed
+10: it is drawn by its classes alone; make it a component of the app's own: give it `data-component="<Name>"`
+11: the tag `<p` has no end

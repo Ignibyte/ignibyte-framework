@@ -167,7 +167,7 @@ lane_tsc() {
 # The trial's page made from a draft, drawn beside the draft and held to it,
 # then the types of the programs that drew them.
 lane_likeness() {
-    cargo run --quiet --locked -p ignibyte-recipes -- vibe likeness --root trial || return 1
+    bash bin/trial.sh build && bash bin/trial.sh likeness || return 1
     (cd trial && npx --no-install tsc --noEmit -p target/likeness)
 }
 lane_lint() { (cd trial && npm run --silent check); }
@@ -234,11 +234,7 @@ if [ -f trial/package.json ]; then
     lane tsc lane_tsc
     lane lint lane_lint
     if [ "$mode" = --diff ]; then
-        if [ -d trial/vibe ]; then
-            lane likeness lane_likeness
-        else
-            skip likeness "(the trial has no draft; TICKET-069 brings it back)"
-        fi
+        lane likeness lane_likeness
         lane app lane_app
         lane scenarios lane_scenarios
         if [ -f tests/browser/package.json ]; then

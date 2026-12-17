@@ -1,0 +1,5 @@
+2: a page begins with its title: an `h1` of words alone, alone or first in its block, with at most one paragraph under it and its actions beside it
+3: a page has one `h1`, its title, and it stands first
+4: `onclick`: a page runs no script; take it out
+5: `huose` is no icon; https://lucide.dev/icons shows them all
+6: `canvas`: the library has no component for it; make it a component of the app's own: give it `data-component="<Name>"`

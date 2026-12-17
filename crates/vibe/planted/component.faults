@@ -1,0 +1,10 @@
+3: `week bars` is not a component's name: Pascal case, as `WeekBars`
+5: `Avatar` is another thing here than on line 4; what differs between the two is a prop: give the element that says it `data-prop="<name>"`, in both
+7: `Filters` makes its own `input`, which the library has
+8: `Filters` makes its own `button`, which the library has
+11: `data-component` within another; give it to one of the two
+13: `Bad` is not a prop's name, in snake case and given once
+13: `says` is not a prop's name, in snake case and given once
+14: the element of the prop `says` holds words alone
+15: `{%` begins a template's own tag; write it another way
+15: a brace in its words: a page's spec reads a value's name there; write it without one

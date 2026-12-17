@@ -1,0 +1,50 @@
+# The `vibe` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+#
+# A draft is no part of the app: it is in no build, no lint and no tree a run
+# is held to. `ignibyte make:page <Name> --vibe` rebuilds it as a page.
+
+id = "vibe"
+goal = "build"
+capability = "A draft of a page, built loosely with any markup and any class, for `ignibyte make:page --vibe` to rebuild from the library"
+command = "ignibyte make:vibe <Name>"
+about = "Begin a draft of a page in `vibe/`, or take in a page built elsewhere"
+golden = "crates/recipes/recipes/vibe/golden"
+pin = "crates/recipes/tests/pins/vibe.rs::the_vibe_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The page the draft is of, in Pascal case; the draft is `vibe/<Name>.html`"
+value_name = "Name"
+
+[[argument]]
+id = "from"
+form = "option"
+help = "An HTML file to take in as the draft; a short one to begin from if left out"
+value_name = "FILE"
+
+[[output]]
+id = "draft"
+path = "vibe/{{ name }}.html"
+template = "draft.html.tmpl"
+kind = "seam"
+note = "the draft: one HTML file, with any element and any Tailwind class"
+
+[[output]]
+id = "component"
+path = "resources/views/components/app/{{ kebab }}.html"
+template = "component.html.tmpl"
+kind = "seam"
+note = "an element of the draft with `data-component`, as a component of the app's own, its markup as it was written"
+
+[[seam]]
+place = "vibe/<Name>.html"
+edit = "everything; `ignibyte vibe check` says what cannot be rebuilt, and why"
+
+[[detector]]
+path = "crates/vibe/src/rules.rs"
+rule = "`ignibyte vibe check`: each line of a draft that no rule rebuilds is named, with what to do there"
+
+[[detector]]
+path = "crates/vibe/src/likeness.rs"
+rule = "`ignibyte vibe likeness`, the check `likeness` of `ignibyte check`: a page made from a draft has the draft's words and parts, in order, each in its place to within the tolerance"
