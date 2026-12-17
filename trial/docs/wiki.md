@@ -11,6 +11,8 @@
 ## What the product does
 
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `open-home`: See what the app is before signing in; uses `route:GET /`; in `product/capabilities/open-home.toml`
+- `open-session`: Sign in, see whose account it is, and sign out; uses `route:GET /sign-in`, `route:POST /sign-in`, `route:GET /account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
 
 ## Roles
 
@@ -55,6 +57,11 @@
 
 ## Routes
 
+- GET `/`: `app::http::handlers::welcome::show`
+- GET `/sign-in`: `app::http::handlers::auth::show`
+- POST `/sign-in`: `app::http::handlers::auth::store`
+- POST `/sign-out`: `app::http::handlers::auth::destroy`
+- GET `/account`: `app::http::handlers::account::show`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - POST `/broadcasting/auth`: `laravel::broadcast::channels::Channels`
 - GET, POST `/_workflow/resume`: `laravel::workflow::url::accept`

@@ -5,11 +5,26 @@ export const scenarios = {
     'add-user/from-the-console': {
         starts: 'no account has the email',
         steps: ['run user:create with the email and a password'],
-        outcome: 'the command says the account is made',
+        outcome: 'the person signs in with them',
     },
     'add-user/email-taken': {
         starts: 'an account has the email',
         steps: ['run user:create with the same email'],
         outcome: 'the command fails and says the email is taken',
+    },
+    'open-home/as-a-guest': {
+        starts: '/',
+        steps: ['open the home page'],
+        outcome: "the page has the app's name and a link to sign in",
+    },
+    'open-session/sign-in-and-out': {
+        starts: '/sign-in',
+        steps: ['sign in with the email and the password', 'open the account page', 'sign out'],
+        outcome: 'the account page asks for a sign-in again',
+    },
+    'open-session/wrong-password': {
+        starts: '/sign-in',
+        steps: ['sign in with a wrong password'],
+        outcome: 'the form says the credentials match no account, and no session starts',
     },
 } as const;

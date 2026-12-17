@@ -9,11 +9,9 @@ use super::finding::Finding;
 use super::finding::Rule;
 use super::literal::Strings;
 use super::tag;
+use super::template;
 use crate::error::Error;
 use crate::files;
-
-/// The folder of Laravel's views.
-const VIEWS: &str = "resources/views";
 
 /// The folders at the app's root that hold nothing the app wrote: what it
 /// serves, stores and caches, what it fetched, and the drafts of its pages.
@@ -45,7 +43,15 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
                 let message = "a TSX file";
                 findings.push(Finding::new(&path, 1, Rule::Tsx, message));
             }
-            Some("html" | "htm") if !relative.starts_with(VIEWS) => {
+            Some("html" | "htm") if files::is_view(relative) => {
+                let broken = template::judge(&files::read(&path)?);
+                findings.extend(
+                    broken
+                        .into_iter()
+                        .map(|(line, rule, message)| Finding::new(&path, line, rule, &message)),
+                );
+            }
+            Some("html" | "htm") => {
                 let message = "an HTML file outside resources/views/";
                 findings.push(Finding::new(&path, 1, Rule::Template, message));
             }
@@ -80,22 +86,28 @@ fn tree(root: &Path, folder: &Path) -> Result<Vec<PathBuf>, Error> {
     Ok(out)
 }
 
-/// `tag`, over one `.rs` file.
+/// `tag` and `safe`, over one `.rs` file.
 fn rust(path: &Path) -> Result<Vec<Finding>, Error> {
     let text = files::read(path)?;
     let stream: TokenStream = syn::parse_str(&text).map_err(|cause| Error::Parse {
         path: path.to_path_buf(),
         source: cause,
     })?;
+    let mut findings: Vec<Finding> = template::unescaped(stream.clone())
+        .into_iter()
+        .map(|(line, name)| {
+            let message = format!("`{name}` hands a template markup, unescaped");
+            Finding::new(path, line, Rule::Safe, &message)
+        })
+        .collect();
     let strings = Strings::of(stream);
     let tags = strings
         .literals
         .iter()
         .filter(|literal| tag::holds_tag(&literal.value));
-    Ok(tags
-        .map(|literal| {
-            let message = "a string literal holds an HTML tag";
-            Finding::new(path, literal.line, Rule::Tag, message)
-        })
-        .collect())
+    findings.extend(tags.map(|literal| {
+        let message = "a string literal holds an HTML tag";
+        Finding::new(path, literal.line, Rule::Tag, message)
+    }));
+    Ok(findings)
 }

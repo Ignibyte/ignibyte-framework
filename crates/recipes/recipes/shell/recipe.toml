@@ -3,12 +3,202 @@
 
 id = "shell"
 goal = "build"
-marks = ["command", "middleware"]
-capability = "What an app stands on before it has a page: the command that makes a user, and a strict content security policy on every answer"
+marks = ["command", "handler", "input", "middleware"]
+capability = "What an app stands on: pages drawn by Rust and updated in place by Tessera, sign-in and sign-out, the account, home and error pages, the command that makes a user, and a strict content security policy on every answer"
 command = "ignibyte make:shell"
-about = "Make the command that makes a user, and the strict policy on every answer"
+about = "Make what every page stands on: how it is drawn, the layout, sign-in, the error pages and the strict policy"
 golden = "crates/recipes/recipes/shell/golden"
 pin = "crates/recipes/tests/pins/shell.rs::the_shell_recipe_matches_its_golden"
+
+[[output]]
+id = "page"
+path = "src/page/mod.rs"
+template = "page.rs"
+kind = "generated"
+note = "`page`, what a handler answers with, `Page`, the trait of what a template is given, and the layouts"
+
+[[output]]
+id = "page-core"
+path = "src/page/core.rs"
+template = "page_core.rs"
+kind = "generated"
+note = "what a request of Tessera's asks of a page: pure, and proved by Kani"
+
+[[output]]
+id = "page-draw"
+path = "src/page/draw.rs"
+template = "page_draw.rs.tmpl"
+kind = "generated"
+note = "the middleware that draws a page, whole or the regions asked for, and `Shared`, what every page is given"
+
+[[output]]
+id = "page-tessera"
+path = "src/page/tessera.rs"
+template = "page_tessera.rs"
+kind = "generated"
+note = "the middleware that holds a request of Tessera's to its protocol"
+
+[[output]]
+id = "page-errors"
+path = "src/page/errors.rs"
+template = "page_errors.rs"
+kind = "generated"
+note = "the page of an error, and the answer to a write whose session is gone"
+
+[[output]]
+id = "page-module"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod page;"
+before = "pub mod routes;"
+note = "the app declares the page module"
+
+[[output]]
+id = "errors-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "        .with_errors(crate::page::errors)"
+before = ".with_middleware(|middleware, _| {"
+note = "an error is answered with a page of the app's"
+
+[[output]]
+id = "draw-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "                web.append(crate::page::draw::draw);"
+after = "middleware.web(|web| {"
+note = "it is the first of the web group's own, inside the session, so it draws what any other answers"
+
+[[output]]
+id = "view-document"
+path = "resources/views/page/document.html"
+template = "document.html"
+kind = "generated"
+note = "a page drawn whole"
+
+[[output]]
+id = "view-regions"
+path = "resources/views/page/regions.html"
+template = "regions.html"
+kind = "generated"
+note = "the regions Tessera asks for"
+
+[[output]]
+id = "view-assets"
+path = "resources/views/page/assets.html"
+template = "assets.html"
+kind = "generated"
+note = "the scripts and stylesheets of every page"
+
+[[output]]
+id = "layout"
+path = "resources/views/layouts/app.html"
+template = "app.html"
+kind = "generated"
+note = "the app's layout: its regions, each a block"
+
+[[output]]
+id = "view-sign-in"
+path = "resources/views/auth/sign-in.html"
+template = "sign-in.html"
+kind = "generated"
+note = "the sign-in page"
+
+[[output]]
+id = "view-account"
+path = "resources/views/account.html"
+template = "account.html"
+kind = "generated"
+note = "the account page"
+
+[[output]]
+id = "view-error"
+path = "resources/views/error.html"
+template = "error.html"
+kind = "generated"
+note = "the page of an error status"
+
+[[output]]
+id = "view-expired"
+path = "resources/views/errors/419.html"
+template = "expired.html"
+kind = "generated"
+note = "what a write gets when its session is gone: it stands alone, for it is drawn where no session is"
+
+[[output]]
+id = "view-welcome"
+path = "resources/views/welcome.html"
+template = "welcome.html"
+kind = "seam"
+note = "the home page"
+
+[[output]]
+id = "tessera"
+path = "public/tessera/tessera.js"
+template = "tessera.js"
+kind = "generated"
+vendored = "https://github.com/Ignibyte/tessera/releases/tag/v0.4.6"
+note = "Tessera 0.4.6, its build for a strict policy (`tessera.csp.iife.js`), as released"
+
+[[output]]
+id = "tessera-license"
+path = "public/tessera/LICENSE"
+template = "tessera.license"
+kind = "generated"
+vendored = "https://github.com/Ignibyte/tessera/releases/tag/v0.4.6"
+note = "Tessera's license"
+
+[[output]]
+id = "auth"
+path = "src/http/handlers/auth.rs"
+template = "auth.rs"
+kind = "generated"
+note = "sign-in (`show`, `store`) and sign-out (`destroy`)"
+
+[[output]]
+id = "account"
+path = "src/http/handlers/account.rs"
+template = "account.rs"
+kind = "generated"
+note = "the account page's handler, the signed-in user's home"
+
+[[output]]
+id = "welcome"
+path = "src/http/handlers/welcome.rs"
+template = "welcome.rs"
+kind = "seam"
+note = "the home page's handler, which the app's `src/routes/web.rs` names"
+
+[[output]]
+id = "handlers"
+path = "src/http/handlers/mod.rs"
+kind = "region"
+region = "handlers"
+text = "pub mod account;\npub mod auth;\n"
+note = "the shell's handler modules"
+
+[[output]]
+id = "routes"
+path = "src/routes/shell.rs"
+template = "routes.rs"
+kind = "generated"
+note = "the shell's routes: `/sign-in` for guests, `/sign-out` and `/account` behind `Authenticate`"
+
+[[output]]
+id = "routes-module"
+path = "src/routes/mod.rs"
+kind = "region"
+region = "routes"
+text = "pub mod shell;\n"
+note = "the shell's routes module"
+
+[[output]]
+id = "routes-wire"
+path = "src/routes/web.rs"
+kind = "wire"
+text = "    crate::routes::shell::routes(route);"
+before = "route.fallback("
+note = "the web routes call the shell's, before the fallback"
 
 [[output]]
 id = "csp"
@@ -34,6 +224,14 @@ after = ".with_middleware(|middleware, _| {"
 note = "the policy is global, so it also covers what the web group never sees: a CSRF refusal, a 405, a static file"
 
 [[output]]
+id = "tessera-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "            middleware.prepend(crate::page::tessera::tessera);"
+after = ".with_middleware(|middleware, _| {"
+note = "it is global, so a redirect made anywhere is told to Tessera, and inside the policy"
+
+[[output]]
 id = "user-create"
 path = "src/console/user_create.rs"
 template = "user_create.rs.tmpl"
@@ -50,7 +248,15 @@ note = "the shell's command module"
 
 [[seam]]
 place = "src/app.rs"
-edit = "the app's configuration; the recipe owns only its wire"
+edit = "the app's configuration; the recipe owns only its wires"
+
+[[seam]]
+place = "src/http/handlers/welcome.rs"
+edit = "what the home page is given"
+
+[[seam]]
+place = "resources/views/welcome.html"
+edit = "what the home page shows"
 
 [[detector]]
 path = "bin/gate.sh"

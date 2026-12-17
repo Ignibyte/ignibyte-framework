@@ -1,9 +1,18 @@
 //! The `shell` recipe: its golden, its refusals, and what `regenerate
 //! --check` names once the shell exists.
 
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use sha2::Digest as _;
+use sha2::Sha256;
+
 use crate::support;
+
+/// The SHA-256 of `tessera.csp.iife.js` in the `SHA256SUMS` of Tessera's release
+/// 0.4.6. A page has the browser hold the file to the same, so the browser suite
+/// fails when the page says another.
+const TESSERA: &str = "f7b238d7538f5a5952df25d319f119b3c40f89aa4d6ef37abf8814b575932cca";
 
 /// The golden of `make:shell` on the seed.
 fn golden() -> PathBuf {
@@ -15,6 +24,23 @@ fn the_shell_recipe_matches_its_golden() -> Result<(), String> {
     let app = support::scratch("shell-golden", &support::seed())?;
     support::done(&app, &["make:shell"])?;
     support::hold(&golden(), &app)
+}
+
+#[test]
+fn the_pinned_tessera_is_the_one_released() -> Result<(), String> {
+    let path = golden().join("public/tessera/tessera.js");
+    let script =
+        std::fs::read(&path).map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+    let mut found = String::new();
+    for byte in Sha256::digest(&script) {
+        write!(found, "{byte:02x}").map_err(|error| error.to_string())?;
+    }
+    if found == TESSERA {
+        return Ok(());
+    }
+    Err(format!(
+        "public/tessera/tessera.js has the hash {found}, and the release has {TESSERA}"
+    ))
 }
 
 #[test]
@@ -41,7 +67,7 @@ fn make_shell_refuses_a_missing_anchor() -> Result<(), String> {
         &["make:shell"],
         &[
             "`src/app.rs` has no line holding `.with_middleware(|middleware, _| {`",
-            "middleware.prepend(crate::http::middleware::content_security_policy);",
+            "`.with_errors(crate::page::errors)`",
         ],
     )
 }
@@ -103,8 +129,8 @@ fn a_wire_the_app_moved_is_left_where_it_is() -> Result<(), String> {
     support::edit(
         &app,
         "src/app.rs",
-        "            middleware.prepend(crate::http::middleware::content_security_policy);\n            middleware.web(|web| {\n                web.append(example_middleware);\n            });\n",
-        "            middleware.web(|web| {\n                web.append(example_middleware);\n            });\n            middleware.prepend(crate::http::middleware::content_security_policy);\n",
+        "            middleware.prepend(crate::http::middleware::content_security_policy);\n            middleware.web(|web| {\n                web.append(crate::page::draw::draw);\n                web.append(example_middleware);\n            });\n",
+        "            middleware.web(|web| {\n                web.append(crate::page::draw::draw);\n                web.append(example_middleware);\n            });\n            middleware.prepend(crate::http::middleware::content_security_policy);\n",
     )?;
     let moved = support::tree(&app)?;
     support::done(&app, &["regenerate"])?;

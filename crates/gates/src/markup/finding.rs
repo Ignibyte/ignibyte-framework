@@ -13,6 +13,13 @@ pub enum Rule {
     Tsx,
     /// An HTML file outside `resources/views/`.
     Template,
+    /// A value printed as markup.
+    Safe,
+    /// A value printed in a tag with no quotes around it, or that would end
+    /// them.
+    Bare,
+    /// A value printed into what the browser runs.
+    Expression,
 }
 
 impl Rule {
@@ -32,6 +39,18 @@ impl Rule {
             Self::Template => (
                 "template",
                 "a page is a template from a recipe, under resources/views/",
+            ),
+            Self::Safe => (
+                "safe",
+                "print the value as text, and write the markup in a template",
+            ),
+            Self::Bare => (
+                "bare",
+                "print it in an attribute's value, in double quotes, or JSON in single ones",
+            ),
+            Self::Expression => (
+                "expression",
+                "give it as data, data-signals='{{ value|tojson }}', and name the signal",
             ),
         }
     }

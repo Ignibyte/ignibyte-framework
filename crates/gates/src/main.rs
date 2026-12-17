@@ -1,5 +1,5 @@
-//! `ignibyte-gates <markup|scaffold|handbuilt|data> <root>…`: the markup,
-//! the scaffold, the hand-built or the data detector over each root. It
+//! `ignibyte-gates <markup|scaffold|handbuilt|data|views> <root>…`: the markup,
+//! the scaffold, the hand-built, the data or the views detector over each root. It
 //! prints each finding and exits 0 when there is none, 1 when there is one,
 //! and 2 when a root is no folder or cannot be judged, or the arguments name
 //! no detector.
@@ -12,9 +12,10 @@ use ignibyte_gates::data;
 use ignibyte_gates::handbuilt;
 use ignibyte_gates::markup;
 use ignibyte_gates::scaffold;
+use ignibyte_gates::views;
 
 /// What `--help` would say: the detectors and their roots.
-const USAGE: &str = "usage: ignibyte-gates <markup|scaffold|handbuilt|data> <root>…";
+const USAGE: &str = "usage: ignibyte-gates <markup|scaffold|handbuilt|data|views> <root>…";
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
@@ -24,6 +25,7 @@ fn main() -> ExitCode {
         "markup" => |root| Ok(printed(&markup::check(root)?)),
         "scaffold" => |root| Ok(printed(&scaffold::check(root)?)),
         "data" => |root| Ok(printed(&data::check(root)?)),
+        "views" => |root| Ok(printed(&views::check(root)?)),
         "handbuilt" => |root| Ok(printed(&handbuilt::check(root)?)),
         _ => {
             eprintln!("{USAGE}");

@@ -1,2 +1,27 @@
-<!-- The one document Laravel serves every page in: not a finding. -->
-<div id="app"></div>
+<!-- A template of the app's: each value in it that is printed where it must
+     not be is marked. -->
+<!doctype html>
+<title>{{ title }}</title>
+<div id="app" class="row {{ tone }}" data-signals='{{ given|tojson }}' data-show="$open"></div>
+{% raw %}<p title={{ shown }}>As written.</p>{% endraw %}
+<a href="/notes/{{ id }}" title='{{ "a > b" }}'>{{ name|default("safe") }}</a>
+<textarea name="body">{{ body }}</textarea>
+{% if 1 < 2 %}<p>a < b, {{ name }}</p>{% endif %}
+{{ body|safe }} {# caught: safe #}
+{% autoescape false %} {# caught: safe #}
+{% endautoescape %}
+{% filter safe %}{{ body }}{% endfilter %} {# caught: safe #}
+<a href={{ path }}>Open</a> {# caught: bare #}
+<a class=row-{{ id }}>Open</a> {# caught: bare #}
+<p {{ extra }}>One</p> {# caught: bare #}
+<h{{ level }}>Two</h2> {# caught: bare #}
+<{{ tag }}>Three</p> {# caught: bare #}
+<div data-signals="{{ given|tojson }}"></div> {# caught: expression #}
+<div data-signals='{"id": {{ id }}}'></div> {# caught: expression #}
+<button data-on:click="open = {{ id }}">Open</button> {# caught: expression #}
+<button onclick="open('{{ id }}')">Open</button> {# caught: expression #}
+<p data-text="{{ name }}"></p> {# caught: expression #}
+<div data-mount-data="{{ given|tojson }}"></div> {# caught: bare #}
+<script>let id = {{ id }};</script> {# caught: expression #}
+<style>.row { color: {{ color }} }</style> {# caught: expression #}
+<p>{{ name }}</p>

@@ -1,0 +1,3 @@
+{% extends frame %}
+{% block body %}{% if user %}{{ user.name }}{% endif %}{{ path }}{{ wide }}{% endblock %}
+{% block regions %}{% if "main" in only %}{{ self.body() }}{% endif %}{% endblock %}

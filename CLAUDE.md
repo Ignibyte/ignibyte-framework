@@ -18,6 +18,17 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this file says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
+>
+> **What is back.** `ignibyte make:shell` writes how a page is drawn, in `src/page/`
+> (TICKET-063). A handler answers with `page(Struct)`; the struct's `impl Page` names its
+> template in `resources/views/`, and its fields, with `Shared`'s, are the names that template
+> may read. The middleware `draw` draws it whole, or the regions Tessera asks for;
+> `tessera` holds the protocol; `errors` draws an error's page, and answers a write whose
+> session is gone with 419. Which regions are sent is decided in `core.rs`, which Kani proves.
+> Tessera is `public/tessera/tessera.js`, as released. `ignibyte-gates views` names a template
+> that does not compile or reads what nothing gives it, and `markup` names `|safe`, a value with
+> no quotes around it, and one printed into what the browser runs. The suite is
+> `tests/browser/functional/`.
 
 ## What this is
 

@@ -1,0 +1,9 @@
+{% extends "layouts.app" %}
+{% import "parts.ui" as ui %}
+{% set wide = true %}
+{% block title %}{{ note.title }}{% endblock %}
+{% block main %}
+{% for tag in note.tags %}{{ ui.tag(tag, loop.index) }}{% endfor %}
+{% if canEdit %}{{ old("title", note.title) }}{{ error("title") }}{% endif %}
+{% include "parts.foot" %}
+{% endblock %}

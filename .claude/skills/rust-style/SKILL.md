@@ -79,11 +79,12 @@ there: check by hand.
 - **RS-16** Never edit a file marked `// @generated`. Change its source and run
   `ignibyte regenerate`. Build a capability with its `ignibyte make:*` command and
   edit only its seams; fix a generator, never its output. [§20]
-- **RS-17** Write no HTML in Rust. A page is React in `resources/js/`, made by
-  its recipe; a mail is a view in `resources/views/`.
+- **RS-17** Write no HTML in Rust. A page is a template in
+  `resources/views/`, made by its recipe, and so is a mail.
   (ignibyte-gates: markup) [§14]
-- **RS-18** Answer a request with the framework's own types (`Page`,
-  `Redirect`, `laravel::Result`). Build no response by hand. [§14]
+- **RS-18** Answer a request with the framework's own types (`Redirect`,
+  `laravel::Result`) and a page with `page(…)` and its struct. Build no response
+  by hand, and call no `view`. (ignibyte-gates: views, for `view`) [§14]
 - **RS-19** Read and write only the module's own tables, through its models,
   and write no raw SQL. (ignibyte-gates: data) [§14]
 - **RS-20** Give an item the narrowest visibility that works: private, then

@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/shell/templates/page_core.rs
++++ b/crates/recipes/recipes/shell/templates/page_core.rs
+@@ -27,7 +27,7 @@ pub(super) fn targets(header: &str) -> impl Iterator<Item = &str> {
+ /// them among its `regions`.
+ #[must_use]
+ pub(super) fn is_partial(is_same_layout: bool, asked: &[&str], regions: &[&str]) -> bool {
+-    is_same_layout && !asked.is_empty() && asked.iter().all(|name| regions.contains(name))
++    !asked.is_empty() && asked.iter().all(|name| regions.contains(name))
+ }
+ 
+ /// Whether `region` is in such an answer: it is `asked` for, or it is one of those

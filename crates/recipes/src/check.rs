@@ -23,7 +23,7 @@ use crate::trace;
 const GATES: &str = "ignibyte-gates";
 
 /// The detectors, in order.
-const DETECTORS: [&str; 4] = ["markup", "scaffold", "handbuilt", "data"];
+const DETECTORS: [&str; 5] = ["markup", "scaffold", "handbuilt", "data", "views"];
 
 /// The checks that are a command of the app's own tools, each with what it
 /// runs. They follow the detectors, which need no build.

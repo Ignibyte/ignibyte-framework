@@ -1,30 +1,31 @@
-//! The `shell` recipe: `ignibyte make:shell` writes what an app stands on
-//! before it has a page: the command that makes a user, and the strict policy
-//! on every answer.
+//! The `shell` recipe: `ignibyte make:shell` writes what an app stands on:
+//! how a page is drawn, the layout, sign-in, the account, home and error pages,
+//! the command that makes a user, and the strict policy on every answer.
 //!
-//! Every file is the same for every app, but for the command, which takes a
-//! role in an app with roles. `ignibyte regenerate` keeps the files and the
-//! wires current once the command exists.
-// TICKET-065 brings back sign-in, the layout and the pages.
+//! Every file is the same for every app, but for those whose template ends in
+//! `.tmpl`, which say more in an app with roles. `ignibyte regenerate` keeps the
+//! files and the wires current once the command that makes a user exists.
 
 use std::path::Path;
 
 use serde::Serialize;
 
-use crate::catalog::{self, Recipe};
+use crate::catalog::{self, Output, Recipe};
 use crate::engine::{self, Mode, Planned};
 use crate::error::Error;
 use crate::outputs;
 use crate::role;
 
-/// The output whose file says the app has the shell, and which says more in an
-/// app with roles.
+/// The output whose file says the app has the shell.
 const MARK: &str = "user-create";
+
+/// What the name of a template ends in that is given whether the app has roles.
+const GIVEN: &str = ".tmpl";
 
 /// The file that lists the app's npm packages.
 const PACKAGES: &str = "package.json";
 
-/// What its template is given.
+/// What such a template is given.
 #[derive(Clone, Copy, Debug, Serialize)]
 struct Roles {
     /// Whether the app has roles.
@@ -143,9 +144,20 @@ pub(crate) fn with_roles(root: &Path) -> Result<Vec<Planned>, Error> {
         return Ok(Vec::new());
     }
     let recipe = catalog::recipe("shell")?;
-    let output = recipe.output(MARK)?;
-    let planned = outputs::rendered(&recipe, output, &[], &Roles { roles: true })?;
-    Ok(vec![planned])
+    recipe
+        .outputs
+        .iter()
+        .filter(|output| is_given(output))
+        .map(|output| outputs::rendered(&recipe, output, &[], &Roles { roles: true }))
+        .collect()
+}
+
+/// Whether `output` says more in an app with roles.
+fn is_given(output: &Output) -> bool {
+    output
+        .template
+        .as_ref()
+        .is_some_and(|name| name.ends_with(GIVEN))
 }
 
 /// Every output of `recipe`, in an app with or without `roles`.
@@ -158,7 +170,7 @@ fn plan(recipe: &Recipe, roles: Roles) -> Result<Vec<Planned>, Error> {
         .outputs
         .iter()
         .map(|output| {
-            if output.id == MARK {
+            if is_given(output) {
                 outputs::rendered(recipe, output, &[], &roles)
             } else {
                 outputs::planned(recipe, output)

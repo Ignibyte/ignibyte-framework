@@ -1,0 +1,272 @@
+//! The detector's entry: the app's templates, held to its Rust.
+
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::path::PathBuf;
+
+use minijinja::Environment;
+
+use super::finding::Finding;
+use super::finding::Rule;
+use super::given;
+use super::given::Given;
+use super::names;
+use super::names::Names;
+use crate::error::Error;
+use crate::files;
+use crate::template;
+use crate::template::Shape;
+
+/// What a template's file name ends in.
+const SUFFIX: &str = ".html";
+
+/// What opens the name of one of Laravel's own templates.
+const FRAMEWORK: &str = "laravel::";
+
+/// The names every template has from Laravel: its functions, its globals and
+/// the errors of a form, then `MiniJinja`'s own functions.
+const LARAVEL: [&str; 24] = [
+    "app_name",
+    "app_url",
+    "attributes",
+    "csp_nonce",
+    "csrf_field",
+    "csrf_token",
+    "error",
+    "errors",
+    "feature",
+    "form_errors",
+    "head",
+    "mail_logo",
+    "mail_text",
+    "old",
+    "route",
+    "session",
+    "url",
+    "vendor_asset",
+    "vite",
+    "debug",
+    "dict",
+    "namespace",
+    "range",
+    "self",
+];
+
+/// A template of the app's.
+#[derive(Debug)]
+struct Template {
+    /// Its file, relative to the root.
+    path: PathBuf,
+    /// The names it reads and does not set.
+    reads: BTreeSet<String>,
+    /// What it says of others.
+    names: Names,
+    /// Its text.
+    source: String,
+}
+
+/// The app's templates by name.
+type Templates = BTreeMap<String, Template>;
+
+/// Judges every template of the app at `root`, and of its modules, and answers
+/// the findings in path and line order. An empty answer is a pass.
+///
+/// # Errors
+///
+/// [`Error::Read`] when a file cannot be read, and [`Error::Parse`] when one of
+/// the app's `.rs` files is not Rust.
+pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
+    let all = given::all(root)?;
+    let (templates, mut findings) = templates(root)?;
+    findings.extend(all.loose.into_iter().map(|(path, line)| {
+        Finding {
+            path,
+            line,
+            rule: Rule::Loose,
+            message:
+                "`view` is called beside the pages; answer with `page`, whose struct is held to \
+                  its template"
+                    .to_owned(),
+        }
+    }));
+    let mut named = Vec::new();
+    for template in templates.values() {
+        let others = template.names.shares.iter().chain(&template.names.imports);
+        named.extend(
+            others
+                .filter(|(name, _)| is_absent(&templates, &findings, name))
+                .map(|(name, line)| absent(&template.path, *line, name)),
+        );
+        for (name, _) in &template.names.imports {
+            named.extend(macros(&templates, name));
+        }
+    }
+    for given in &all.given {
+        let taken = given.names.intersection(&all.shared);
+        named.extend(taken.filter(|_| given.is_page).map(|name| Finding {
+            path: given.path.clone(),
+            line: given.line,
+            rule: Rule::Taken,
+            message: format!(
+                "`{}` gives `{name}`, which every page is given; call it something else",
+                given.by
+            ),
+        }));
+        if is_absent(&templates, &findings, &given.view) {
+            named.push(absent(&given.path, given.line, &given.view));
+            continue;
+        }
+        let shared = given.is_page.then_some(&all.shared);
+        named.extend(ungiven(&templates, given, shared));
+    }
+    findings.extend(named);
+    findings.sort();
+    findings.dedup();
+    Ok(findings)
+}
+
+/// The app's templates and its modules', and a finding for each that does not
+/// compile.
+fn templates(root: &Path) -> Result<(Templates, Vec<Finding>), Error> {
+    let mut folders = vec![(String::new(), root.join(files::VIEWS))];
+    for module in files::modules(root)? {
+        let folder = root.join("modules").join(&module).join(files::VIEWS);
+        folders.push((format!("{module}::"), folder));
+    }
+    let (mut out, mut findings) = (Templates::new(), Vec::new());
+    for (space, folder) in folders.iter().filter(|(_, folder)| folder.is_dir()) {
+        for file in files::files(folder)? {
+            let path = file.strip_prefix(root).unwrap_or(&file).to_path_buf();
+            let inside = file.strip_prefix(folder).unwrap_or(&file).to_string_lossy();
+            let Some(stem) = inside.strip_suffix(SUFFIX) else {
+                continue;
+            };
+            let source = files::read(&file)?;
+            match read(&source) {
+                Ok(reads) => {
+                    let name = format!("{space}{}", stem.replace('/', "."));
+                    let names = names::names(&source);
+                    let template = Template {
+                        path,
+                        reads,
+                        names,
+                        source,
+                    };
+                    out.insert(name, template);
+                }
+                Err(error) => findings.push(Finding {
+                    path,
+                    line: error.line().unwrap_or(1),
+                    rule: Rule::Broken,
+                    message: format!("it does not compile: {error}"),
+                }),
+            }
+        }
+    }
+    Ok((out, findings))
+}
+
+/// The names the template `source` reads and does not set.
+fn read(source: &str) -> Result<BTreeSet<String>, minijinja::Error> {
+    let environment = Environment::new();
+    let template = environment.template_from_str(source)?;
+    Ok(template.undeclared_variables(false).into_iter().collect())
+}
+
+/// Whether the app has no template `name`, neither one that compiles nor one a
+/// finding names. Laravel's own are not looked for.
+fn is_absent(templates: &Templates, findings: &[Finding], name: &str) -> bool {
+    let file = format!("{}{SUFFIX}", name.replace('.', "/"));
+    !name.starts_with(FRAMEWORK)
+        && !templates.contains_key(name)
+        && !findings
+            .iter()
+            .any(|finding| finding.rule == Rule::Broken && finding.path.ends_with(&file))
+}
+
+/// The finding for the template `name`, which `path` names at `line`.
+fn absent(path: &Path, line: usize, name: &str) -> Finding {
+    Finding {
+        path: path.to_path_buf(),
+        line,
+        rule: Rule::Absent,
+        message: format!("it names the template `{name}`, and the app has none"),
+    }
+}
+
+/// A finding for each name the macros of the template `name` read that is no
+/// parameter of theirs.
+fn macros(templates: &Templates, name: &str) -> Vec<Finding> {
+    templates
+        .get(name)
+        .map(|template| {
+            unknown(template, &BTreeSet::new(), &|read| {
+                format!("a macro reads `{read}`, and has no such parameter")
+            })
+        })
+        .unwrap_or_default()
+}
+
+/// A finding for each template that draws `given` and reads a name neither it
+/// nor `shared` gives: its own, those it extends and those it includes.
+fn ungiven(
+    templates: &Templates,
+    given: &Given,
+    shared: Option<&BTreeSet<String>>,
+) -> Vec<Finding> {
+    let mut names = given.names.clone();
+    names.extend(shared.into_iter().flatten().cloned());
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut left = vec![given.view.clone()];
+    while let Some(name) = left.pop() {
+        let Some(template) = templates.get(&name).filter(|_| seen.insert(name.clone())) else {
+            continue;
+        };
+        out.extend(unknown(template, &names, &|read| {
+            format!(
+                "it reads `{read}`, which `{}` of {} does not give",
+                given.by,
+                given.path.display()
+            )
+        }));
+        names.extend(template.names.sets.iter().cloned());
+        left.extend(template.names.shares.iter().map(|(name, _)| name.clone()));
+    }
+    out
+}
+
+/// A finding for each name `template` reads that neither `given` nor Laravel
+/// gives, with what `says` says of it.
+fn unknown(
+    template: &Template,
+    given: &BTreeSet<String>,
+    says: &dyn Fn(&str) -> String,
+) -> Vec<Finding> {
+    template
+        .reads
+        .iter()
+        .filter(|name| !given.contains(*name) && !LARAVEL.contains(&name.as_str()))
+        .map(|name| Finding {
+            path: template.path.clone(),
+            line: line(&template.source, name),
+            rule: Rule::Ungiven,
+            message: says(name),
+        })
+        .collect()
+}
+
+/// The line of the template `source` that first reads `name`.
+fn line(source: &str, name: &str) -> usize {
+    template::pieces(source)
+        .iter()
+        .filter(|piece| matches!(piece.shape, Shape::Print | Shape::Tag))
+        .find(|piece| {
+            piece
+                .text
+                .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                .any(|word| word == name)
+        })
+        .map_or(1, |piece| piece.line)
+}

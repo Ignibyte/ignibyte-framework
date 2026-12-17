@@ -4,7 +4,7 @@ use std::process::Command;
 
 #[test]
 fn a_root_that_is_not_there_is_never_a_pass() -> Result<(), String> {
-    for detector in ["markup", "scaffold", "handbuilt", "data"] {
+    for detector in ["markup", "scaffold", "handbuilt", "data", "views"] {
         let output = Command::new(env!("CARGO_BIN_EXE_ignibyte-gates"))
             .args([detector, "planted/nowhere"])
             .current_dir(env!("CARGO_MANIFEST_DIR"))

@@ -22,9 +22,12 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
+        .with_errors(crate::page::errors)
         .with_middleware(|middleware, _| {
+            middleware.prepend(crate::page::tessera::tessera);
             middleware.prepend(crate::http::middleware::content_security_policy);
             middleware.web(|web| {
+                web.append(crate::page::draw::draw);
                 web.append(example_middleware);
             });
         })

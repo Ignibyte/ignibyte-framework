@@ -31,3 +31,10 @@ pub const CLEAN: [&str; 6] = ["Vec<u8>", "Option<String>", "1 < 2 > 0", "<{name}
 
 #[doc = "<p>An attribute doc is skipped too.</p>"]
 pub struct Documented;
+
+/// A text handed to a template as markup, in three ways.
+pub fn unescaped(body: &str) {
+    let raw = Html::raw(body); // caught: safe
+    view("show", ()).with_html("body", raw); // caught: safe
+    minijinja::Value::from_safe_string(body.to_owned()); // caught: safe
+}

@@ -1,0 +1,8 @@
+{% extends "layouts.app" %}
+{% from "parts.gone" import row %} {# caught: absent #}
+{% set wide = false %}
+{% block main %}
+{{ rows|length }} of
+{{ total }} {# caught: ungiven #}
+{% include "parts.foot" %}
+{% endblock %}

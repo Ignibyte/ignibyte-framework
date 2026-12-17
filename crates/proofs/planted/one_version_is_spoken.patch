@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/shell/templates/page_core.rs
++++ b/crates/recipes/recipes/shell/templates/page_core.rs
+@@ -9,7 +9,7 @@ pub(super) const VERSION: &str = "2";
+ /// Whether the app speaks `version`, the one a request of Tessera's names.
+ #[must_use]
+ pub(super) fn speaks(version: Option<&str>) -> bool {
+-    version == Some(VERSION)
++    version.is_none_or(|version| version == VERSION)
+ }
+ 
+ /// The targets a request of Tessera's names in `header`, each by its region: a

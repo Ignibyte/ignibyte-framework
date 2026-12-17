@@ -13,6 +13,9 @@ use crate::error::Error;
 /// The folder of an app's, and of a module's, Rust.
 const SOURCE: &str = "src";
 
+/// The folder of an app's, and of a module's, templates.
+pub const VIEWS: &str = "resources/views";
+
 /// The folder of the app's modules.
 const MODULES: &str = "modules";
 
@@ -51,6 +54,18 @@ pub fn is_source(relative: &Path) -> bool {
     first.is_some_and(|part| part == SOURCE)
         || (first.is_some_and(|part| part == MODULES)
             && parts.nth(1).is_some_and(|part| part == SOURCE))
+}
+
+/// Whether the file at `relative`, a path in the app, is under the app's
+/// `resources/views/` or a module's.
+#[must_use]
+pub fn is_view(relative: &Path) -> bool {
+    let inside = relative.strip_prefix(MODULES).map_or(relative, |path| {
+        let mut parts = path.components();
+        parts.next();
+        parts.as_path()
+    });
+    inside.starts_with(VIEWS)
 }
 
 /// Every `.rs` file under the app's `src/` and each module's, in path

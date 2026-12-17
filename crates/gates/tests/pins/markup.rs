@@ -1,6 +1,6 @@
 //! The markup detector's planted cases (CONSTITUTION §0). `planted/markup/`
 //! is an app whose violating lines are marked `caught: <rule>`, after `//`
-//! in Rust and TSX and inside `<!-- … -->` in HTML. The detector must name
+//! in Rust and TSX, and inside a comment in a template. The detector must name
 //! exactly those lines with those rules, and nothing in the files beside
 //! them.
 
@@ -56,10 +56,10 @@ fn the_planted_markup_cases_are_each_named() -> Result<(), String> {
             )
         })
         .collect();
-    if marked.len() < 12 {
+    if marked.len() < 30 {
         return Err(format!(
-            "{PLANTED} holds {} marked lines; the twelve planted cases (ten `tag`, one `tsx`, \
-             one `template`) are gone",
+            "{PLANTED} holds {} marked lines; the thirty planted cases (ten `tag`, one `tsx`, \
+             one `template`, and eighteen of what a template may not print) are gone",
             marked.len()
         ));
     }

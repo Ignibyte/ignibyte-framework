@@ -119,14 +119,16 @@ lane_drift() { cargo run --quiet --locked -p ignibyte-recipes -- regenerate --ch
 
 # The detectors over the trial: markup outside the app's views, a file
 # no recipe wrote in a folder only recipes write, a capability (a model, a
-# handler, a middleware) in a file no recipe wrote for it, and a table
-# reached from outside the module that owns it. All run, so one red does not hide another.
+# handler, a middleware) in a file no recipe wrote for it, a table
+# reached from outside the module that owns it, and a template that does not
+# compile or reads what nothing gives it. All run, so one red does not hide another.
 lane_detectors() {
     status=0
     cargo run --quiet --locked -p ignibyte-gates -- markup trial || status=1
     cargo run --quiet --locked -p ignibyte-gates -- scaffold trial || status=1
     cargo run --quiet --locked -p ignibyte-gates -- handbuilt trial || status=1
     cargo run --quiet --locked -p ignibyte-gates -- data trial || status=1
+    cargo run --quiet --locked -p ignibyte-gates -- views trial || status=1
     return "$status"
 }
 

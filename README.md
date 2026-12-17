@@ -33,6 +33,10 @@ which is the reference and the source of parts.
 > `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this page says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
+>
+> What is back: `ignibyte make:shell` writes how a page is drawn (`src/page/`), the layout,
+> sign-in and sign-out, the account, home and error pages, all as templates, and Tessera, which
+> replaces a page's regions in place. Every page works with no script too.
 
 ## Status
 

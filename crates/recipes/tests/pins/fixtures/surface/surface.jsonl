@@ -1,7 +1,7 @@
 {"kind":"surface","schema":"ignibyte.surface/1"}
-{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/mod.rs","middleware":["laravel::session::middleware::StartSession"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::welcome::show","path":"src/http/handlers/welcome.rs","middleware":["laravel::session::middleware::StartSession"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/open-tasks","handler":"app::http::handlers::open_tasks::show","path":"src/http/handlers/mod.rs","middleware":["laravel::session::middleware::StartSession","laravel::auth::middleware::Authenticate"]}
-{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/mod.rs","middleware":[]}
+{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/auth.rs","middleware":[]}
 {"kind":"route","methods":["PUT"],"uri":"/notes/{id}/edit","handler":"app::http::handlers::notes::update","path":"src/http/handlers/mod.rs","middleware":[]}
 {"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy","path":"src/http/handlers/mod.rs","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/inline","handler":"app::http::handlers::open_tasks::inner::show","path":"src/http/handlers/mod.rs","middleware":[]}
