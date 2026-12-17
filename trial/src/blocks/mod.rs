@@ -71,7 +71,7 @@ impl At {
                 .first()
                 .and_then(|pair| pair.strip_prefix(NAMED))
                 .map(str::to_owned),
-            address: Some(address).filter(|_| request.method() == "GET"),
+            address: (request.method() == "GET").then_some(address),
         }
     }
 

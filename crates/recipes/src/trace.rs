@@ -27,7 +27,7 @@ struct Thing {
     /// Its kind and its name, as a capability uses it: `page:open-tasks`,
     /// `route:GET /open-tasks`.
     id: String,
-    /// The page a route serves: telling the page tells the route.
+    /// The page or the action a route is of: telling that tells the route.
     page: Option<String>,
     /// Whether it is the app's own, which the model must tell. Laravel's
     /// routes and commands may be used and need not be.
@@ -43,7 +43,7 @@ struct Thing {
 /// the model is refused.
 pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
     let model = product::model(root)?;
-    let things: Vec<Thing> = surface::committed(root)?.iter().filter_map(thing).collect();
+    let things: Vec<Thing> = of(&surface::committed(root)?);
     let known = role::names(root)?;
     let mut faults = unbuilt(&model, &things, &known);
     faults.extend(roles(&model, &known));
@@ -74,7 +74,7 @@ pub(crate) fn things(root: &Path) -> Result<Vec<String>, Error> {
 
 /// The things of the surface at `root`; none when there is none.
 fn known(root: &Path) -> Result<Vec<Thing>, Error> {
-    Ok(surface::kept(root)?.iter().filter_map(thing).collect())
+    Ok(of(&surface::kept(root)?))
 }
 
 /// A line for each thing the app at `root` already has that its model leaves
@@ -96,6 +96,21 @@ pub(crate) fn unplanned(root: &Path, before: &Path) -> Result<Vec<String>, Error
     Ok(now)
 }
 
+/// The things of the surface `lines`. The page of an action's form is told with
+/// the action.
+fn of(lines: &[Value]) -> Vec<Thing> {
+    let mut out: Vec<Thing> = lines.iter().filter_map(thing).collect();
+    for line in lines {
+        if let (Some(page), Some(action)) = (wiki::text(line, "page"), wiki::text(line, "action")) {
+            let id = format!("page:{page}");
+            for thing in out.iter_mut().filter(|thing| thing.id == id) {
+                thing.page = Some(format!("action:{action}"));
+            }
+        }
+    }
+    out
+}
+
 /// The thing the surface's `line` is of; none for a kind no capability
 /// uses.
 fn thing(line: &Value) -> Option<Thing> {
@@ -106,7 +121,9 @@ fn thing(line: &Value) -> Option<Thing> {
     };
     Some(Thing {
         id: format!("{kind}:{name}"),
-        page: wiki::text(line, "page").map(|page| format!("page:{page}")),
+        page: wiki::text(line, "action")
+            .map(|action| format!("action:{action}"))
+            .or_else(|| wiki::text(line, "page").map(|page| format!("page:{page}"))),
         own: match kind {
             "route" => !wiki::text(line, "handler")
                 .unwrap_or_default()

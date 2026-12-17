@@ -2,10 +2,12 @@
 {% extends "layouts.app" %}
 {% from "components.ui.detail-actions" import detail_actions %}
 {% from "components.ui.detail-view" import detail_view %}
+{% from "components.ui.row-actions" import row_actions %}
 {% set title = "Parcel" %}
 {% block main %}
 {{ detail_view(row=row) }}
 {% endblock %}
 {% block actions %}
+{{ row_actions(row=row) }}
 {{ detail_actions(edit="/parcels/" ~ row.id ~ "/edit", destroy="/parcels/" ~ row.id) }}
 {% endblock %}

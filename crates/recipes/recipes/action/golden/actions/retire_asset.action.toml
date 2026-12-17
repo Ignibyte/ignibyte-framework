@@ -1,0 +1,12 @@
+name = "RetireAsset"
+about = "An asset is taken out of use for good."
+label = "Retire asset"
+on = "Asset"
+access = ["admin"]
+writes = ["Asset"]
+is_destructive = true
+
+[when]
+field = "state"
+is = ["in_use", "in_repair"]
+says = "It is retired already."

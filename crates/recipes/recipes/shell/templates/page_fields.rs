@@ -263,6 +263,25 @@ pub struct Detail {
     pub id: u64,
     /// Its values, but for those that are not for who asked.
     pub fields: Vec<Shown>,
+    /// What may be done to it, by who asked.
+    pub actions: Vec<Offer>,
+}
+
+/// An action of the app's that may be done to a row.
+#[derive(Clone, Debug, Serialize)]
+pub struct Offer {
+    /// The action, whose refusal is under its name.
+    pub name: &'static str,
+    /// What its button says.
+    pub label: &'static str,
+    /// The address of its form, or where its button is posted.
+    pub address: String,
+    /// Whether it has a form.
+    pub is_form: bool,
+    /// Whether it takes something away.
+    pub is_destructive: bool,
+    /// The key of this drawing of its button: pressed twice, it is done once.
+    pub once: String,
 }
 
 impl Detail {
@@ -276,7 +295,14 @@ impl Detail {
         Ok(Self {
             id: id(&row),
             fields: shown(fields, &row),
+            actions: Vec::new(),
         })
+    }
+
+    /// It with `actions`, which may be done to it.
+    #[must_use]
+    pub fn offering(self, actions: Vec<Offer>) -> Self {
+        Self { actions, ..self }
     }
 }
 
@@ -347,6 +373,9 @@ pub struct Form {
     pub id: Option<u64>,
     /// The row's version, which an edit posts back.
     pub version: Option<String>,
+    /// The key of this drawing of the form of an action: sent twice, it is done
+    /// once.
+    pub once: Option<String>,
     /// Whether the row changed after the form that was posted was opened.
     pub is_stale: bool,
     /// Its controls.
@@ -361,6 +390,7 @@ impl Form {
         Self {
             id: None,
             version: None,
+            once: None,
             is_stale: false,
             fields: posted
                 .map(|field| Control::of(field, field.default.to_owned(), &mut choices))
@@ -384,6 +414,7 @@ impl Form {
         Ok(Self {
             id: Some(id(&row)),
             version: Some(version),
+            once: None,
             is_stale: false,
             fields: posted
                 .map(|field| {
@@ -399,6 +430,28 @@ impl Form {
     pub fn without(mut self, hidden: &[&str]) -> Self {
         self.fields.retain(|field| !hidden.contains(&field.name));
         self
+    }
+
+    /// It opened with what `given` has for its fields.
+    #[must_use]
+    pub fn given<const N: usize>(mut self, given: [(&str, Option<String>); N]) -> Self {
+        for (name, value) in given {
+            let field = self.fields.iter_mut().find(|field| field.name == name);
+            if let Some((field, value)) = field.zip(value) {
+                field.value = value;
+            }
+        }
+        self
+    }
+
+    /// It as an action's: of the row `id`, when it is on one, with the key `once`.
+    #[must_use]
+    pub fn keyed(self, id: Option<u64>, once: String) -> Self {
+        Self {
+            id,
+            once: Some(once),
+            ..self
+        }
     }
 
     /// It again, saying that its row had changed.

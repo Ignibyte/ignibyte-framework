@@ -1,0 +1,25 @@
+# The `Asset` crud's list. It composes `resources/views/pages/assets/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Assets"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { icon = "plus", href = "/assets/create" }
+text = "New asset"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/assets"
+item = "/assets"
+empty = "There are no assets yet."

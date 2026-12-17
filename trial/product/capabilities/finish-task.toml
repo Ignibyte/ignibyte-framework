@@ -1,0 +1,19 @@
+name = "finish-task"
+about = "Finish a task and keep how it went, in one step."
+actor = "user"
+uses = ["action:FinishTask", "entity:Task", "entity:Note", "page:tasks/show"]
+rules = ["own-rows"]
+
+[[scenario]]
+id = "finish-task"
+kind = "primary"
+starts = "a user has a task to do"
+steps = ["finish it, saying how it went"]
+outcome = "the task is done, and a note says how it went"
+
+[[scenario]]
+id = "no-time"
+kind = "refusal"
+starts = "a user has a task to do"
+steps = ["finish it in less time than none"]
+outcome = "the form says why, and neither the note nor the task is written"

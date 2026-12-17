@@ -38,7 +38,7 @@ pub(crate) struct Model {
 }
 
 /// One enum a field needs.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct Enumeration {
     /// The enum's name: the model's, then the field's.
     name: String,
@@ -49,7 +49,7 @@ pub(crate) struct Enumeration {
 }
 
 /// One variant of an [`Enumeration`].
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 struct Variant {
     /// The variant.
     name: String,

@@ -15,6 +15,9 @@
 {{ line }}
 {% endfor %}
 
+{% if offers %}
+use crate::actions;
+{% endif %}
 {% if needs.checks %}
 use crate::checks;
 {% endif %}
@@ -189,7 +192,10 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
     let row = find(user, id).await?;
 {% endif %}
 
-    Detail::of(FIELDS, &{% if list.private %}seen(&row, user)?{% else %}row{% endif %})
+    {% if offers %}let detail = {% endif %}Detail::of(FIELDS, &{% if list.private %}seen(&row, user)?{% else %}row{% endif %}){% if offers %}?;
+
+    Ok(detail.offering(actions::{{ offers }}(user, &row))){% endif %}
+
 }
 
 /// An empty form for `user`.

@@ -141,7 +141,7 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
 - **Always:** `shell` (shellcheck), `guard` (the guard's pin), `secrets`
   (`gitleaks dir` on the files git could commit, then `gitleaks git` on
   the history) and `typos`.
-- **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`), `doc`
+- **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`, the trial's code too), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
   (`cargo test`), `deny`, `proofs` (with `--diff`: `bin/proofs.sh`, Kani on
   the laws and Lean on their models, then each proof's planted break refused;
@@ -354,6 +354,19 @@ directory, or on `--root <dir>`.
   is `due` and `is_parts` in `recipes/block/templates/parts.rs`, which Kani proves. `components/parts/` draws
   each in its place (held, shown, or not read, with a way to ask again) and `page/answer.html`
   the answer of parts alone; both are generated only in an app that has a part.
+- `ignibyte make:action <Name> --about [--on <Entity>] [--path] [--access] --write <Entity>…
+  [--field …]…` writes an action: one write over several entities, such as a sale. Its spec
+  (`actions/<name>.action.toml`) and its body (`src/actions/<name>.rs`, `run`) are seams; the
+  form or the button, the routes, the locks and the transaction are generated
+  (`src/actions/half/`). One `on` an entity is at `/<table>/{id}/<name>`, offered by the row's
+  page; with no field it is a button alone. One on no row is at its `path`, with no nav link. A
+  `reference` among its fields is a row the body is given, locked: for update when its entity
+  is in `writes`, else as it is. `[when]` says which rows it is for (a required enum's values) and
+  `[only.<field>]` which a reference may be set to: the page reads it to offer, and the lock to
+  refuse. `invalid!(<field> => …)` in the body writes nothing. Each drawing of a form has a key,
+  a row of `action_posts` written in the same transaction, so the same form sent twice is done
+  once and both lead to the same page. A capability tells it as `action:<Name>`, which tells its
+  routes and its page. A module has none.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
   read), `pattern` (the whole text; in the file alone), `lower`, `email` (a `string`'s: an
@@ -544,9 +557,9 @@ documents the fields, and `build.rs` embeds them.
   `ui/field-input.html` and `ui/field-value.html`. A refused form draws what was posted, and no
   control has a `maxlength`: a long paste is kept and refused.
 - A page comes from a recipe, never by hand. The scaffold detector names
-  a file no recipe wrote under `entities/`, `roles/`, `pages/`, `components/`,
+  a file no recipe wrote under `actions/`, `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `src/{checks,crud,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
+  `src/{actions,checks,crud,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
   `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   whose declared region has no block, or that sends a region it does not mark, is
@@ -610,6 +623,8 @@ documents the fields, and `build.rs` embeds them.
   as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so
   a page kind finds its own by a tag in the body.
   Its `Staff` is `make:members`, for admins.
+  Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
+  too, are its actions; the golden's are in `tests/pins/action.rs`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.

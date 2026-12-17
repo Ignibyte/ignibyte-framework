@@ -16,6 +16,7 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::action;
 use crate::block;
 use crate::compose;
 use crate::compose::Told;
@@ -87,6 +88,9 @@ struct Route {
     /// or whose form it takes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     page: Option<String>,
+    /// The action it is of, when it is one's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    action: Option<String>,
     /// The roles the recipe that wrote it holds it to; none when it is for
     /// any signed-in user, or anyone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -104,8 +108,10 @@ pub(crate) struct Served {
     pub(crate) uri: String,
     /// The handler's module and function, which end its path.
     pub(crate) handler: String,
-    /// The page's name.
-    pub(crate) page: String,
+    /// The page's name; none for the button of an action.
+    pub(crate) page: Option<String>,
+    /// The action it is of.
+    pub(crate) action: Option<String>,
     /// The roles it is for; none when any signed-in user may use it, or
     /// anyone.
     pub(crate) roles: Vec<String>,
@@ -170,6 +176,9 @@ pub(crate) struct Item {
     /// What of the app a capability uses.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) uses: Vec<String>,
+    /// The entities an action writes.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) writes: Vec<String>,
     /// Its file: an entity's is its spec.
     pub(crate) path: String,
 }
@@ -214,7 +223,8 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
                 && route.methods.iter().any(|method| method == one.method)
                 && route.handler.ends_with(&format!("::{}", one.handler))
         });
-        route.page = of.map(|one| one.page.clone());
+        route.page = of.and_then(|one| one.page.clone());
+        route.action = of.and_then(|one| one.action.clone());
         route.roles = of.map(|one| one.roles.clone()).unwrap_or_default();
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);
@@ -229,6 +239,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     things.extend(role::items(root)?);
     things.extend(library::items(root)?);
     things.extend(block::items(root)?);
+    things.extend(action::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell
@@ -271,6 +282,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
         .collect();
     out.extend(crud::served(&crud::with(root, &listed)?));
     out.extend(page::served(root)?);
+    out.extend(action::served(root)?);
     Ok(out)
 }
 

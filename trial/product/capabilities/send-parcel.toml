@@ -1,0 +1,12 @@
+name = "send-parcel"
+about = "Say that a parcel is on its way, and when it left."
+actor = "user"
+uses = ["action:SendParcel", "entity:Parcel", "page:parcels/show"]
+rules = ["own-rows"]
+
+[[scenario]]
+id = "send-parcel"
+kind = "primary"
+starts = "a user has logged a parcel"
+steps = ["send it from its page"]
+outcome = "its page says it was sent and when, and offers to send it no more"

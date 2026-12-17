@@ -431,7 +431,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
             let path = wiki::text(route, "uri").unwrap_or_default();
             let mut row = None;
             if path.contains('{') {
-                let table = page.split('/').next().unwrap_or_default();
+                let table = path.split('/').nth(1).unwrap_or_default();
                 if let Err(reason) = need(table, &specs, &routes, &mut Vec::new(), &mut asked.rows)
                 {
                     faults.push(format!(

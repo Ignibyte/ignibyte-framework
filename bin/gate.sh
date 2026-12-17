@@ -108,6 +108,11 @@ lane_fmt() {
     cargo fmt --all -- --check || return 1
     (cd trial && cargo fmt --all -- --check)
 }
+# The trial's too: what the recipes write must be clean in an app's own check.
+lane_clippy() {
+    cargo clippy --workspace --all-targets --locked -- -D warnings || return 1
+    (cd trial && cargo clippy --workspace --all-targets --locked -- -D warnings)
+}
 lane_doc() {
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 }
@@ -203,7 +208,7 @@ lane typos lane_typos
 
 if [ -f Cargo.toml ]; then
     lane fmt lane_fmt
-    lane clippy cargo clippy --workspace --all-targets --locked -- -D warnings
+    lane clippy lane_clippy
     lane doc lane_doc
     lane pins cargo test --workspace --locked
     lane deny cargo deny check

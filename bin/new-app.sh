@@ -160,6 +160,11 @@ filters = ["source"]
 sort = ["code"]
 TOML
 "$ignibyte" regenerate --at 2026_01_01_000600
+# A button for a role on a row of everybody's, and a form anyone may send, at a path of its own.
+"$ignibyte" make:action VoidCoupon --about "A coupon is worth nothing from now on." --on Coupon --access clerk \
+    --write Coupon --at 2026_01_01_000700
+"$ignibyte" make:action SuggestCategory --about "Someone says what else the shop should sell." --access anyone \
+    --write Category --path /suggest --field "what:string:40"
 "$ignibyte" make:form Arrival --field "post_code:string:10:check(PostCode)" --field "year:int:min(this_year-1)"
 cargo build --quiet
 "$ignibyte" surface
@@ -200,11 +205,11 @@ crud take-payment Payment payments
 crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
-crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff
+crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use action:VoidCoupon
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:welcome --use page:help --use page:categories \
     --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
-    --use command:month:close --use job:ChargeInvoice --use block:OpeningHours --use block:TillNotes \
+    --use command:month:close --use job:ChargeInvoice --use action:SuggestCategory --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"
 # `make:product` left what the shell wrote untold. The home page is the shop's now.
 red "a home page that is told twice" "told page:welcome: a capability uses it"

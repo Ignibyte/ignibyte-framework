@@ -21,6 +21,9 @@ field, and its buttons. One that edits a row says so when the row had changed.
 {%- if method == "put" %}
 <input type="hidden" name="_method" value="PUT">
 {%- endif %}
+{%- if form.once %}
+<input type="hidden" name="once" value="{{ form.once }}">
+{%- endif %}
 {%- if form.version %}
 <input type="hidden" name="version" value="{{ form.version }}">
 {%- endif %}

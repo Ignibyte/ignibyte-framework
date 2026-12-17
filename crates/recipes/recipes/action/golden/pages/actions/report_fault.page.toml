@@ -1,0 +1,12 @@
+# The page of the form of the action `ReportFault`. It composes
+# `resources/views/pages/actions/report-fault.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Report fault"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/report-fault"
+submit = "Report fault"

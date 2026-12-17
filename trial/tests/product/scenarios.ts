@@ -27,6 +27,16 @@ export const scenarios = {
         steps: ['run user:create with the same email'],
         outcome: 'the command fails and says the email is taken',
     },
+    'finish-task/finish-task': {
+        starts: 'a user has a task to do',
+        steps: ['finish it, saying how it went'],
+        outcome: 'the task is done, and a note says how it went',
+    },
+    'finish-task/no-time': {
+        starts: 'a user has a task to do',
+        steps: ['finish it in less time than none'],
+        outcome: 'the form says why, and neither the note nor the task is written',
+    },
     'give-feedback/send-feedback': {
         starts: '/feedback',
         steps: ['fill the form in', 'send it'],
@@ -161,6 +171,11 @@ export const scenarios = {
         starts: 'the editor has one task to do and one done',
         steps: ['open the reports'],
         outcome: 'the task to do is beside them, and the one done is not',
+    },
+    'send-parcel/send-parcel': {
+        starts: 'a user has logged a parcel',
+        steps: ['send it from its page'],
+        outcome: 'its page says it was sent and when, and offers to send it no more',
     },
     'track-tasks/add-a-task': {
         starts: '/tasks',

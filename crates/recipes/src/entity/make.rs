@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::action;
 use crate::block;
 use crate::catalog::{self, Kind, Recipe};
 use crate::crud;
@@ -270,6 +271,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
     plan.extend(block::current(root)?);
+    plan.extend(action::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);

@@ -1,0 +1,159 @@
+# The `action` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+
+id = "action"
+goal = "build"
+marks = ["handler", "input", "model"]
+beside = ["handler", "input", "model"]
+capability = "An action: one write over several entities, such as a sale, which writes the sale and the vehicle together or neither. Its spec says what it asks for, the rows it is given locked, who may run it and which rows it is for; its body is the only part that is written by hand, and may refuse. The same form sent twice is done once"
+command = "ignibyte make:action <Name> [--on <Entity>] --write <Entity>… [--field <name>:<type>…]…"
+about = "Make an action: its spec, its body, and from the spec its form or its button, its routes and the transaction its body runs in"
+golden = "crates/recipes/recipes/action/golden"
+pin = "crates/recipes/tests/pins/action.rs::the_action_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The action, a verb and a noun in Pascal case: `RecordSale`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it does"
+value_name = "TEXT"
+
+[[argument]]
+id = "on"
+form = "option"
+help = "The entity whose row it is done to, one with a crud: its button is then on the row's page, and its form at `/<table>/{id}/<action>`. With none, the action is a page of its own"
+value_name = "Entity"
+
+[[argument]]
+id = "path"
+form = "option"
+help = "The path of one that is on no row, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+value_name = "PATH"
+
+[[argument]]
+id = "label"
+form = "option"
+help = "What its button says, and the title of its form; the name in words if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "access"
+form = "option"
+help = "Who may run it: `user`, a signed-in user, `anyone` for one that is on no row, or roles with a `,` between; `user` if left out"
+value_name = "WHO"
+
+[[argument]]
+id = "write"
+form = "many"
+help = "An entity whose rows it writes, given once for each: a row of it that the action is given is locked against every other write, and a row of another entity is kept as it is"
+value_name = "Entity"
+
+[[argument]]
+id = "field"
+form = "many"
+help = "What its form asks for, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]` as `make:entity` takes one, but no `json`; a `reference` is a row the body is given. With none, one that is on a row is a button alone"
+value_name = "FIELD"
+
+[[argument]]
+id = "at"
+form = "option"
+help = "The version of the migration the first action writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
+value_name = "VERSION"
+
+[[output]]
+id = "spec"
+path = "actions/{{ file }}.action.toml"
+kind = "seam"
+note = "the action: `about`, `label`, `on` or `path`, `access`, `writes`, `[fields]`; `is_destructive`, for one that takes something away; `[when]`, the rows it is for and why no other (`field`, `is`, `says`), without which its button is there for each; and `[only.<field>]`, the same of a row a reference may be set to"
+
+[[output]]
+id = "body"
+path = "src/actions/{{ file }}.rs"
+template = "body.rs.tmpl"
+kind = "seam"
+note = "the action's body: it is given the rows, locked, and what was posted, and writes, or refuses with `invalid!`. It refuses everything until it is written"
+
+[[output]]
+id = "half"
+path = "src/actions/half/{{ file }}.rs"
+template = "action.rs.tmpl"
+kind = "generated"
+note = "the action's generated half: what its form posts, its fields, its handlers, the locks and the transaction"
+
+[[output]]
+id = "module"
+path = "src/actions/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the actions' modules and routes, and what each row's page offers"
+
+[[output]]
+id = "posts"
+path = "src/actions/posts.rs"
+template = "posts.rs"
+kind = "generated"
+note = "the record of each form that was done, so that the same one sent again is done no more. It is in the action's own transaction"
+
+[[output]]
+id = "migration"
+path = "database/migrations/{{ version }}_create_action_posts_table.rs"
+template = "migration.rs"
+kind = "once"
+note = "the table of those records, written with the first action; one is kept for a day"
+
+[[output]]
+id = "page-spec"
+path = "pages/actions/{{ file }}.page.toml"
+template = "page.toml.tmpl"
+kind = "seam"
+note = "what composes the page of its form: its title, its layout, the row it is on and `FormView`; none for a button alone"
+
+[[output]]
+id = "page"
+path = "resources/views/pages/actions/{{ kebab }}.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod actions;"
+after = "mod app;"
+note = "the app declares the generated module"
+
+[[output]]
+id = "routes-wire"
+path = "src/routes/web.rs"
+kind = "wire"
+text = "    crate::actions::routes(route);"
+before = "route.fallback("
+note = "the app's web routes call the actions', before Laravel's fallback"
+
+[[seam]]
+place = "src/actions/<file>.rs"
+edit = "`run`: what the action writes, what it refuses, and the path the visitor goes to. It writes through the models; a query in it joins the transaction. A job it dispatches waits for the commit"
+
+[[seam]]
+place = "actions/<file>.action.toml"
+edit = "what it asks for, who may run it, and the rows it is for; `ignibyte regenerate` then rewrites its form, its button and its routes, and no body"
+
+[[seam]]
+place = "pages/actions/<file>.page.toml"
+edit = "the form's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
+
+[[detector]]
+path = "crates/recipes/tests/pins/action.rs"
+rule = "an action on no entity with a crud, one for more than may read its rows, and one at another's path are each refused by name"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `actions/` or `src/actions/` that no recipe wrote is `unwritten`"
+
+[[detector]]
+path = "crates/recipes/src/trace.rs"
+rule = "the `trace` lane: an action no capability uses is `untold`"

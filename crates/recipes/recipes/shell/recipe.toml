@@ -272,6 +272,14 @@ look = true
 note = "what a row's page offers beside its heading: its edit page, and its deletion, or why that was refused"
 
 [[output]]
+id = "ui-row-actions"
+path = "resources/views/components/ui/row-actions.html"
+template = "ui-row-actions.html"
+kind = "generated"
+look = true
+note = "a button for each of the app's actions on a row, and why one was refused"
+
+[[output]]
 id = "ui-detail-view"
 path = "resources/views/components/ui/detail-view.html"
 template = "ui-detail-view.html"

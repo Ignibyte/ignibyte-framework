@@ -1,0 +1,17 @@
+# The page of the form of the action `FinishTask`. It composes
+# `resources/views/pages/actions/finish-task.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Finish task"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/tasks/{form.id}/finish-task"
+submit = "Finish task"
+cancel = "/tasks/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

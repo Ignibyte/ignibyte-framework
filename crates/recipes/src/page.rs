@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use toml::Table;
 use toml::Value;
 
+use crate::action;
 use crate::catalog;
 use crate::catalog::Kind;
 use crate::catalog::Recipe;
@@ -360,23 +361,7 @@ impl Record for Spec {
         } else if TAKEN.contains(&self.kebab().as_str()) {
             out.push(format!("`{}` is a page of the shell's", self.name));
         }
-        let segment = |text: &str| {
-            !text.is_empty()
-                && text
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-        };
-        if !self
-            .path
-            .strip_prefix('/')
-            .is_some_and(|rest| rest.split('/').all(segment))
-        {
-            out.push(format!(
-                "the path `{}` is not one a page has: `/` then segments of lower-case \
-                 letters, digits and `-`, with no parameter",
-                self.path
-            ));
-        }
+        out.extend(unaddressed(&self.path));
         if !rules::is_label(&self.label) {
             out.push(format!(
                 "the label `{}` is not one: letters, digits, spaces and `-`",
@@ -410,6 +395,54 @@ impl Record for Spec {
         }
         out
     }
+}
+
+/// Why no page is at `path`; none when one may be.
+pub(crate) fn unaddressed(path: &str) -> Option<String> {
+    let segment = |text: &str| {
+        !text.is_empty()
+            && text
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    };
+    let is_path = path
+        .strip_prefix('/')
+        .is_some_and(|rest| rest.split('/').all(segment));
+    (!is_path).then(|| {
+        format!(
+            "the path `{path}` is not one a page has: `/` then segments of lower-case letters, \
+             digits and `-`, with no parameter"
+        )
+    })
+}
+
+/// Why `path` is free for no page: the shell has it, or it is under the table of
+/// one of the entities `all`.
+fn claimed(path: &str, all: &[Listed<'_>]) -> Option<String> {
+    let first = path.split('/').nth(1).unwrap_or_default();
+    if SHELL.contains(&path) {
+        Some(format!("the path `{path}` is the shell's"))
+    } else if all.iter().any(|(_, entity)| entity.table == first) {
+        Some(format!(
+            "the path `{path}` is under `/{first}`, an entity's table and its crud's paths"
+        ))
+    } else {
+        None
+    }
+}
+
+/// Why `path` is free for no action of the app at `root`, whose entities are
+/// `all`, one line each: what [`claimed`] says, and a page that has it.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each page that is refused.
+pub(crate) fn taken(root: &Path, path: &str, all: &[Listed<'_>]) -> Result<Vec<String>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let mut out: Vec<String> = claimed(path, all).into_iter().collect();
+    let held = pages.iter().filter(|(_, spec)| spec.path == path);
+    out.extend(held.map(|(at, _)| format!("the path `{path}` is {at}'s")));
+    Ok(out)
 }
 
 /// A component of a draft, as a page's spec has it.
@@ -631,7 +664,7 @@ fn joined(
     pages.retain(|(_, other)| other.name != spec.name);
     // The new page is last, so a path two pages want is refused as its.
     pages.push((format!("{SPECS}/{}{SUFFIX}", spec.file()), spec));
-    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
+    let refused = refused(&pages, all, &Known::read(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
@@ -665,7 +698,7 @@ fn absent(root: &Path, spec: &Spec) -> Result<(), Error> {
 /// [`Error::Specs`] naming each such page.
 pub(crate) fn clear(root: &Path, all: &[Listed<'_>]) -> Result<(), Error> {
     let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
-    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
+    let refused = refused(&pages, all, &Known::read(root)?);
     if refused.is_empty() {
         Ok(())
     } else {
@@ -689,7 +722,7 @@ pub(crate) fn beside(
         return Ok(Vec::new());
     }
     let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
-    let refused = refused(&pages, all, &role::names(root)?, &part::checks(root)?);
+    let refused = refused(&pages, all, &Known::read(root)?);
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
@@ -709,7 +742,8 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
         let route = |method: &'static str, function: &str| Served {
             method,
             handler: format!("{}::{function}", spec.file()),
-            page: spec.kebab(),
+            page: Some(spec.kebab()),
+            action: None,
             roles: spec.access.roles().to_vec(),
             uri: spec.path.clone(),
         };
@@ -721,35 +755,50 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     Ok(out)
 }
 
-/// Why a page of `pages` cannot be, in an app with the entities `all`, the
-/// `roles` and the `checks`, one line each: the shell has its path, the path is
-/// under an entity's table, an earlier page has it, it is for no role of the
+/// What else the app has that a page names, or must keep clear of.
+struct Known {
+    /// Its roles.
+    roles: Vec<String>,
+    /// Its checks.
+    checks: Vec<String>,
+    /// The path of each action that is on no row, with its spec's.
+    actions: Vec<(String, String)>,
+}
+
+impl Known {
+    /// That of the app at `root`.
+    fn read(root: &Path) -> Result<Self, Error> {
+        Ok(Self {
+            roles: role::names(root)?,
+            checks: part::checks(root)?,
+            actions: action::paths(root)?,
+        })
+    }
+}
+
+/// Why a page of `pages` cannot be, in an app with the entities `all` and what
+/// is `known` of it, one line each: the shell has its path, the path is
+/// under an entity's table, an action or an earlier page has it, it is for no role of the
 /// app's, its form names a check there is none of, or its list is refused.
-fn refused(
-    pages: &[(String, Spec)],
-    all: &[Listed<'_>],
-    roles: &[String],
-    checks: &[String],
-) -> Vec<String> {
+fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<String> {
+    let Known {
+        roles,
+        checks,
+        actions,
+    } = known;
     let mut out = Vec::new();
     for (nth, (at, spec)) in pages.iter().enumerate() {
         let unknown = spec.access.problems("access", roles);
         out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
         let path = &spec.path;
-        let first = path.split('/').nth(1).unwrap_or_default();
-        if SHELL.contains(&path.as_str()) {
-            out.push(format!("{at}: the path `{path}` is the shell's"));
-        } else if all.iter().any(|(_, entity)| entity.table == first) {
-            out.push(format!(
-                "{at}: the path `{path}` is under `/{first}`, an entity's table and its \
-                 crud's paths"
-            ));
-        }
+        out.extend(claimed(path, all).map(|line| format!("{at}: {line}")));
         let earlier = pages
             .iter()
             .take(nth)
-            .find(|(_, other)| other.path == *path);
-        if let Some((other, _)) = earlier {
+            .find(|(_, other)| other.path == *path)
+            .map(|(other, _)| other);
+        let acted = actions.iter().find(|(held, _)| held == path);
+        if let Some(other) = earlier.or(acted.map(|(_, other)| other)) {
             out.push(format!("{at}: the path `{path}` is {other}'s"));
         }
         if let Some(form) = &spec.form {
@@ -838,6 +887,7 @@ fn plan(
         return Err(Error::Specs(problems));
     }
     framed.extend(shell::framed(root, library)?);
+    framed.extend(action::framed(root, library)?);
     out.extend(frame::plan(&links, &framed, library)?);
     // With the last one gone, what declared them is rewritten empty.
     let routes = catalog::recipe("page")?;

@@ -11,6 +11,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
+use crate::action;
 use crate::catalog;
 use crate::catalog::Recipe;
 use crate::compose;
@@ -150,6 +151,9 @@ struct Crud {
     undeleted: Vec<Guarded>,
     /// What keeps one from being edited.
     unedited: Vec<Guarded>,
+    /// The function that says which of the app's actions may be done to a row;
+    /// none when none is on one.
+    offers: Option<String>,
 }
 
 /// One guard of a crud's rows.
@@ -167,12 +171,12 @@ struct Guarded {
 }
 
 /// A unique index, as the form is told of it.
-#[derive(Debug, Serialize)]
-struct Unique {
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct Unique {
     /// The index's name, which the database gives with its refusal.
-    index: String,
+    pub(crate) index: String,
     /// The form's key its error is at.
-    field: String,
+    pub(crate) field: String,
     /// The error.
     message: String,
 }
@@ -197,16 +201,16 @@ pub(crate) struct Reference {
     /// The other entity's model: `Book`.
     pub(crate) model: String,
     /// The field of its rows that names one: `title`.
-    shows: String,
+    pub(crate) shows: String,
     /// The column naming a row's owner, whose rows alone are choices; none
     /// when every row is one.
     pub(crate) owner: Option<String>,
     /// Whether the form may leave it out.
-    optional: bool,
+    pub(crate) optional: bool,
     /// Whether a form posts it.
     posted: bool,
     /// The reference inside a sentence: `book`.
-    lower: String,
+    pub(crate) lower: String,
     /// What a list is sent of the row it points at, as Rust: its name alone.
     named: String,
 }
@@ -368,7 +372,8 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
                     };
                     access.roles().to_vec()
                 }),
-                page: format!("{table}/{page}"),
+                page: Some(format!("{table}/{page}")),
+                action: None,
             })
         })
         .collect()
@@ -690,9 +695,16 @@ fn half(
     with: &[Listed<'_>],
     all: &[Listed<'_>],
 ) -> Result<Cruds, Error> {
+    let acted = action::tables(root, all)?;
     let cruds: Vec<Crud> = with
         .iter()
         .filter_map(|(path, spec)| crud(path, spec, all))
+        .map(|crud| Crud {
+            offers: acted
+                .contains(&crud.table)
+                .then(|| format!("on_{}", crud.table)),
+            ..crud
+        })
         .collect();
     let mut out = Vec::new();
     let mut composed = Cruds::default();
@@ -834,6 +846,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         owner: format!("{relation}_id"),
         undeleted: guards(spec, Write::Delete),
         unedited: guards(spec, Write::Edit),
+        offers: None,
         uniques: uniques(spec, &relation),
         relation,
         uses,
@@ -925,7 +938,7 @@ fn guards(spec: &Spec, write: Write) -> Vec<Guarded> {
 
 /// What the form says for each unique index of `spec`, whose owner is the
 /// field `owner`: the error is at the first field the form posts.
-fn uniques(spec: &Spec, owner: &str) -> Vec<Unique> {
+pub(crate) fn uniques(spec: &Spec, owner: &str) -> Vec<Unique> {
     let posted = |name: &String| name != owner && spec.field(name).is_some_and(Field::is_posted);
     spec.indexes
         .iter()

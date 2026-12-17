@@ -17,6 +17,7 @@ use laravel::validation::Rule;
 use laravel::validation::invalid;
 use serde::Serialize;
 
+use crate::actions;
 use crate::checks;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
@@ -326,7 +327,9 @@ pub async fn find(user: &User, id: u64) -> laravel::Result<Parcel> {
 pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     let row = find(user, id).await?;
 
-    Detail::of(FIELDS, &row)
+    let detail = Detail::of(FIELDS, &row)?;
+
+    Ok(detail.offering(actions::on_parcels(user, &row)))
 }
 
 /// An empty form for `user`.

@@ -32,6 +32,9 @@ const TITLE: &str = "title";
 /// The prop that is what a component says, when it has one.
 const TEXT: &str = "text";
 
+/// What offers the actions on a row, and the region of the row's page it stands in.
+const ACTIONS: (&str, &str) = ("RowActions", "actions");
+
 /// The folder of the pages' templates.
 pub(crate) const PAGES: &str = "resources/views/pages";
 
@@ -134,6 +137,8 @@ pub(crate) struct Library {
     pub(crate) layouts: BTreeMap<String, Part>,
     /// The app's blocks, each with its spec's path, the lightest first.
     pub(crate) blocks: Vec<(String, block::Block)>,
+    /// The tables whose rows the app has an action on.
+    pub(crate) acted: Vec<String>,
 }
 
 impl Library {
@@ -176,6 +181,17 @@ impl Library {
         let mut held = Vec::new();
         for one in regions.values().flatten() {
             one.names(&mut held);
+        }
+        let is_acted = |route: &str| {
+            let mut acted = self.acted.iter();
+            acted.any(|table| route == format!("/{table}/{{id}}"))
+        };
+        // The app may have put it in another place of the page.
+        if route.is_some_and(is_acted) && !held.contains(&ACTIONS.0) {
+            let placed = Block::new(ACTIONS.0, vec![("row", from("row"))]);
+            out.entry(ACTIONS.1.to_owned())
+                .or_default()
+                .insert(0, placed);
         }
         for (spec, block) in &self.blocks {
             let name = block.component();

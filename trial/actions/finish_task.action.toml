@@ -1,0 +1,21 @@
+name = "FinishTask"
+about = "A task is done, and a note says how it went."
+label = "Finish task"
+on = "Task"
+access = "user"
+writes = ["Task", "Note"]
+
+[fields]
+how = { type = "text" }
+minutes = { type = "bigint" }
+parcel = { type = "reference", to = "Parcel", on_delete = "restrict", optional = true }
+
+[when]
+field = "status"
+is = ["todo", "doing"]
+says = "It is done already."
+
+[only.parcel]
+field = "state"
+is = ["sent"]
+says = "It has not been sent yet."

@@ -1,0 +1,14 @@
+# The `Asset` crud's edit form. It composes `resources/views/pages/assets/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit asset"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/assets/{form.id}/edit"
+method = "put"
+submit = "Save asset"
+cancel = "/assets/{form.id}"

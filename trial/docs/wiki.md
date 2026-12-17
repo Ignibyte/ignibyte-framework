@@ -12,6 +12,7 @@
 
 - `add-member`: Give a person an account, and say what they may do; uses `page:staff`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `finish-task`: Finish a task and keep how it went, in one step; uses `action:FinishTask`, `entity:Task`, `entity:Note`, `page:tasks/show`; in `product/capabilities/finish-task.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
 - `hand-over`: Say what the next editor must go on with; uses `page:handover`; in `product/capabilities/hand-over.toml`
 - `keep-books`: Keep a list of the books one owns; uses `entity:Book`, `page:books/index`, `page:books/create`, `page:books/show`, `page:books/edit`, `route:DELETE /books/{id}`; in `product/capabilities/keep-books.toml`
@@ -29,6 +30,7 @@
 - `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:open-tasks`; in `product/capabilities/see-open-tasks.toml`
 - `see-team-overview`: See what the team has in hand this week, on one page; uses `page:overview`; in `product/capabilities/see-team-overview.toml`
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
+- `send-parcel`: Say that a parcel is on its way, and when it left; uses `action:SendParcel`, `entity:Parcel`, `page:parcels/show`; in `product/capabilities/send-parcel.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps
@@ -53,6 +55,11 @@
 - `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
 - `Loan`: A book a user lent, and to whom; fields `borrower: string`, `book: reference to Book`, `due_at: datetime`, `returned_at: datetime`, `owner: reference to User`; in `modules/library/entities/loan.entity.toml`
 
+## Actions
+
+- `FinishTask`: A task is done, and a note says how it went; writes `Task`, `Note`; in `actions/finish_task.action.toml`
+- `SendParcel`: A parcel goes out; writes `Parcel`; in `actions/send_parcel.action.toml`
+
 ## Services
 
 - `Digest`: Finds what a user has left to do; in `src/services/digest.rs`
@@ -76,6 +83,7 @@
 ## Pages
 
 - `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
+- `actions/finish-task`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/finish-task.html`
 - `announcements/create`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/create.html`
 - `announcements/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/edit.html`
 - `announcements/index`; template `list`; regions `actions: Allowed, Button`, `main: ListView`; in `resources/views/pages/announcements/index.html`
@@ -157,6 +165,7 @@
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
 - `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
+- `RowActions`: What else may be done to a row beside its heading: a button for each of the app's actions on it, and why one was refused. Each button has a key, so pressed twice it does its action once; fields `row: data`; in `resources/views/components/ui/row-actions.html`
 - `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`
 - `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
 - `Stack`: What stands in it in a column, evenly apart; fields `gap: none|xs|sm|md|lg = md`, `divided: flag = false`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
@@ -235,6 +244,9 @@
 - GET `/tasks/{id}/edit`: `app::http::handlers::tasks::edit`; serves `tasks/edit`
 - PUT `/tasks/{id}/edit`: `app::http::handlers::tasks::update`; serves `tasks/edit`
 - DELETE `/tasks/{id}`: `app::http::handlers::tasks::destroy`
+- GET `/tasks/{id}/finish-task`: `app::actions::half::finish_task::show`; serves `actions/finish-task`
+- POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
+- POST `/parcels/{id}/send-parcel`: `app::actions::half::send_parcel::submit`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - POST `/broadcasting/auth`: `laravel::broadcast::channels::Channels`
 - GET, POST `/_workflow/resume`: `laravel::workflow::url::accept`

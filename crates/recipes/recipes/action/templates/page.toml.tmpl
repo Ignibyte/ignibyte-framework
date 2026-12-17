@@ -1,0 +1,21 @@
+# The page of the form of the action `{{ name }}`. It composes
+# `resources/views/pages/actions/{{ kebab }}.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = {{ title }}
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "{{ action }}"
+submit = {{ title }}
+{% if cancel %}
+cancel = "{{ cancel }}"
+{% endif %}
+{% if on %}
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }
+{% endif %}

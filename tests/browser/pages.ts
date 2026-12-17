@@ -277,6 +277,23 @@ export const KINDS: readonly Kind[] = [
   },
   { name: 'show-every-type', shows: 'tasks/show', open: task },
   {
+    name: 'action', shows: 'actions/finish-task',
+    open: async (page) => {
+      await task(page);
+      await page.getByRole('link', { name: 'Finish task' }).click();
+      await expect(page.getByLabel('Minutes')).toBeVisible();
+    },
+  },
+  {
+    name: 'action-refused', shows: 'actions/finish-task',
+    open: async (page) => {
+      await task(page);
+      await page.getByRole('link', { name: 'Finish task' }).click();
+      await page.getByRole('button', { name: 'Finish task' }).click();
+      await expect(page.locator('[data-error-summary]')).toBeFocused();
+    },
+  },
+  {
     name: 'edit-every-type', shows: 'tasks/edit',
     open: async (page) => {
       await task(page);

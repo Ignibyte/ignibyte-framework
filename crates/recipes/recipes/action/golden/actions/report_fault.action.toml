@@ -1,0 +1,17 @@
+name = "ReportFault"
+about = "A fault is reported, and the asset goes to repair."
+label = "Report fault"
+path = "/report-fault"
+access = ["admin", "shift-lead"]
+writes = ["Incident", "Asset"]
+
+[fields]
+asset = { type = "reference", to = "Asset", on_delete = "restrict" }
+notice = { type = "reference", to = "Notice", on_delete = "restrict", optional = true }
+what = { type = "string", max = 120 }
+urgency = { type = "enum", values = ["low", "high"], default = "low" }
+
+[only.asset]
+field = "state"
+is = ["in_use"]
+says = "It is not in use."

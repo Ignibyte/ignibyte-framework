@@ -12,6 +12,7 @@ use ignibyte_views::layout::MAIN;
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::action;
 use crate::block;
 use crate::catalog;
 use crate::catalog::Kind;
@@ -379,8 +380,14 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
     blocks.sort_by(|(_, left), (_, right)| {
         (left.weight, &left.name).cmp(&(right.weight, &right.name))
     });
+    let specs = entity::specs(root)?;
+    let entities: Vec<(&str, &entity::Spec)> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
     let mut out = Library {
         blocks,
+        acted: action::tables(root, &entities)?,
         ..Library::default()
     };
     for (path, text) in &texts {

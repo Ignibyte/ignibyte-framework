@@ -1,0 +1,11 @@
+name = "SendParcel"
+about = "A parcel goes out."
+label = "Send parcel"
+on = "Parcel"
+access = "user"
+writes = ["Parcel"]
+
+[when]
+field = "state"
+is = ["waiting"]
+says = "It has been sent already."

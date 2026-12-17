@@ -400,6 +400,29 @@ ignibyte make:entity Vehicle --field "stock:string:40:counter(L-,5)" \
 
 A refusal is said at its field, with what was typed still there.
 
+A crud writes one row. What writes more than one, such as a sale, is an action:
+
+```sh
+ignibyte make:action RecordSale --about "A vehicle is sold." --on Vehicle --access sales \
+    --write Sale --write Vehicle --field customer:reference:Customer --field "price:decimal:10,2"
+```
+
+Its button is on the vehicle's page and leads to its form; one with no `--field` is a button
+alone, and one with no `--on` is a page at a `--path`. Its spec,
+`actions/record_sale.action.toml`, says which rows it is for:
+
+```toml
+[when]
+field = "status"
+is = ["on_lot"]
+says = "It is sold already."
+```
+
+You write its body, `src/actions/record_sale.rs`, and nothing else. It is given the vehicle and
+the customer, locked, in a transaction. What it writes is written together, or not at all when
+it refuses, and a refusal is said at the field it names with what was typed still there. A form
+sent twice is done once. Until you write it, it refuses.
+
 A field is `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`. The types are
 string, text, int, bigint, decimal, bool, date, datetime, enum, reference
 and json. `--dry-run` (with `--json` for a document) prints what a command

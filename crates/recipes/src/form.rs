@@ -63,21 +63,7 @@ impl Form {
     /// The form's fields as those of an entity named `name`, whose rules
     /// for a field are a form's too.
     fn spec(&self, name: &str) -> Spec {
-        Spec {
-            name: name.to_owned(),
-            table: "forms".to_owned(),
-            about: None,
-            owner: None,
-            access: None,
-            list: None,
-            icon: None,
-            group: None,
-            nav: true,
-            example: None,
-            fields: self.fields.clone(),
-            guards: Vec::new(),
-            indexes: Vec::new(),
-        }
+        Spec::of_fields(name, self.fields.clone())
     }
 
     /// What in the form of the page `name` is refused, one line each.

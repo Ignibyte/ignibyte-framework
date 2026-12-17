@@ -7,6 +7,7 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
+use crate::action;
 use crate::app;
 use crate::audit;
 use crate::block;
@@ -527,6 +528,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)
         }
+        "make:action" => make_action(root, given, mode),
         "make:block" => make_block(root, given, mode),
         "make:layout" => library::layout(
             root,
@@ -566,6 +568,22 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             "the recipe behind `{other}` has no code"
         ))),
     }
+}
+
+/// Runs `make:action` in the app at `root`.
+fn make_action(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let arguments = action::Arguments {
+        name: given.required("name"),
+        about: given.required("about"),
+        on: given.one("on"),
+        path: given.one("path"),
+        label: given.one("label"),
+        access: given.one("access"),
+        writes: given.many("write"),
+        fields: given.many("field"),
+        at: given.one("at"),
+    };
+    action::make(root, arguments, mode)
 }
 
 /// Runs `make:block` in the app at `root`.

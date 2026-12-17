@@ -1,0 +1,13 @@
+# The `Asset` crud's create form. It composes `resources/views/pages/assets/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New asset"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/assets"
+submit = "Create asset"
+cancel = "/assets"

@@ -78,6 +78,7 @@
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
 - `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
+- `RowActions`: What else may be done to a row beside its heading: a button for each of the app's actions on it, and why one was refused. Each button has a key, so pressed twice it does its action once; fields `row: data`; in `resources/views/components/ui/row-actions.html`
 - `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`
 - `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
 - `Stack`: What stands in it in a column, evenly apart; fields `gap: none|xs|sm|md|lg = md`, `divided: flag = false`, `grow: flag = false`; in `resources/views/components/ui/stack.html`

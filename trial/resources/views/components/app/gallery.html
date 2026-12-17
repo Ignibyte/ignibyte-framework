@@ -24,6 +24,7 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% from "components.ui.table" import table %}
 {% from "components.ui.words" import words %}
 {% from "components.ui.row" import row %}
+{% from "components.ui.row-actions" import row_actions %}
 {% from "components.ui.select" import select %}
 {% from "components.ui.stack" import stack %}
 {% from "components.ui.text" import text %}
@@ -106,6 +107,9 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% call allowed(true) %}{{ detail_actions(edit="/#sample-detail-view", destroy="/") }}{% endcall %}
 {{ detail_view({"fields": [{"name": "make", "label": "Make", "look": "plain", "text": "Ford"}, {"name": "status", "label": "Status", "look": "badge", "text": "On the lot"}, {"name": "notes", "label": "Notes", "look": "long", "text": "One owner.\nA scratch on the left door."}, {"name": "sold_on", "label": "Sold on", "look": "none", "text": ""}]}) }}
 {% endcall %}
+</section>
+<section id="sample-row-actions" aria-label="row actions">
+{{ row_actions({"actions": [{"name": "send", "label": "Send it", "address": "/", "is_form": false, "is_destructive": false, "once": "1"}, {"name": "sell", "label": "Sell it", "address": "/#sample-row-actions", "is_form": true, "is_destructive": false, "once": "2"}, {"name": "scrap", "label": "Scrap it", "address": "/", "is_form": false, "is_destructive": true, "once": "3"}]}) }}
 </section>
 <section id="sample-list-view" aria-label="list view">
 {{ list_view({

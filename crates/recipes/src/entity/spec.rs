@@ -796,6 +796,26 @@ impl Spec {
         out
     }
 
+    /// `fields` as those of an entity named `name`, which is none: a form's, whose
+    /// rules for a field are an entity's too.
+    pub(crate) fn of_fields(name: &str, fields: Vec<(String, Field)>) -> Self {
+        Self {
+            name: name.to_owned(),
+            table: "forms".to_owned(),
+            about: None,
+            owner: None,
+            access: None,
+            list: None,
+            icon: None,
+            group: None,
+            nav: true,
+            example: None,
+            fields,
+            guards: Vec::new(),
+            indexes: Vec::new(),
+        }
+    }
+
     /// The spec `make:entity`'s arguments describe.
     ///
     /// # Errors

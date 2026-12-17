@@ -348,7 +348,7 @@ impl Spec {
             .flat_map(|(_, one)| &one.uses)
             .any(|thing| {
                 let is_page = thing.starts_with("page:") && thing.contains('/');
-                thing.starts_with("entity:") || is_page
+                thing.starts_with("entity:") || thing.starts_with("action:") || is_page
             })
     }
 

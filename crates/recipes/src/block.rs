@@ -468,10 +468,13 @@ fn unfit(root: &Path, path: &str, block: &Block) -> Result<Vec<String>, Error> {
     let library = library::shelf(root)?;
     let mut out = Vec::new();
     for served in surface::served(root)? {
-        if served.method != "GET" || !block.stands(&served.uri) {
+        let Some(page) = served.page.filter(|_| served.method == "GET") else {
+            continue;
+        };
+        if !block.stands(&served.uri) {
             continue;
         }
-        let file = format!("{}/{}.html", compose::PAGES, served.page);
+        let file = format!("{}/{page}.html", compose::PAGES);
         let text = engine::read(&root.join(file))?.unwrap_or_default();
         let layout = compose::Told::of(root, &text)?.and_then(|told| told.layout);
         out.extend(
