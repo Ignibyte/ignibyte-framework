@@ -8,6 +8,7 @@
 mod core;
 pub mod draw;
 mod errors;
+mod nav;
 pub mod tessera;
 
 use laravel::http::{IntoResponse, Response, StatusCode};
@@ -30,8 +31,8 @@ pub struct Layout {
 /// The app's own layout.
 pub const APP: Layout = Layout {
     name: "app",
-    regions: &["main", "header", "nav"],
-    follow: &["nav"],
+    regions: &["main", "header", "nav", "aside", "footer"],
+    follow: &["nav", "aside"],
 };
 
 /// What a page is given. Its fields are the names its template may read,

@@ -1,5 +1,6 @@
 {% extends "layouts.app" %}
-{% block title %}Welcome{% endblock %}
+{% from "components.ui.text" import text %}
+{% set title = "Welcome" %}
 {% block main %}
-<p>Built by recipes, on Laravel Rust v{{ laravel_version }}.</p>
+{{ text("Built by recipes, on Laravel Rust v" ~ laravel_version ~ ".") }}
 {% endblock %}

@@ -25,6 +25,8 @@ path = "tests/pins/main.rs"
 [dependencies]
 # The written set, which the scaffold detector holds an app's folders to.
 ignibyte-recipes = { workspace = true }
+# How a template is read.
+ignibyte-views = { workspace = true }
 # Whether a template compiles, and the names it reads.
 minijinja = { workspace = true }
 proc-macro2 = { workspace = true }

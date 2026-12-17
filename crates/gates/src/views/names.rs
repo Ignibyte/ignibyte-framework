@@ -1,9 +1,9 @@
 //! What a template names: the templates it stands in or takes in, and the names
 //! it sets for its layout.
 
-use crate::template;
-use crate::template::Piece;
-use crate::template::Shape;
+use ignibyte_views::template;
+use ignibyte_views::template::Piece;
+use ignibyte_views::template::Shape;
 
 /// The name a layout is given for what it extends, and the templates it is.
 const FRAME: (&str, [&str; 2]) = ("frame", ["page.document", "page.regions"]);
@@ -14,6 +14,8 @@ pub(super) struct Names {
     /// The templates it extends or includes, whose names it must give too, each
     /// with its line.
     pub(super) shares: Vec<(String, usize)>,
+    /// The layout it extends, when it names one.
+    pub(super) extends: Option<String>,
     /// The templates it imports macros from, each with its line.
     pub(super) imports: Vec<(String, usize)>,
     /// The names it sets, which the template it extends may read.
@@ -34,8 +36,13 @@ pub(super) fn names(source: &str) -> Names {
             text.strip_prefix(word).unwrap_or_default().trim_start()
         };
         match template::word(&text) {
-            "extends" | "include" => match quoted(rest()) {
-                Some(name) => out.shares.push((name, line)),
+            word @ ("extends" | "include") => match quoted(rest()) {
+                Some(name) => {
+                    if word == "extends" {
+                        out.extends = Some(name.clone());
+                    }
+                    out.shares.push((name, line));
+                }
                 None if rest().trim_end_matches(['-', '+', ' ']) == FRAME.0 => {
                     out.shares
                         .extend(FRAME.1.map(|name| (name.to_owned(), line)));

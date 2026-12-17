@@ -5,7 +5,7 @@
  * out. The last of them are the same with no script.
  */
 
-import { createUser, runCreate, signIn, signOut, submitSignIn, type User } from '../account';
+import { createUser, openUserMenu, runCreate, signIn, signOut, submitSignIn, type User } from '../account';
 import { checkRegions, expect, test } from '../guard';
 
 let ada: User;
@@ -32,7 +32,7 @@ test('a wrong password is refused at the email field, and starts no session', as
   // What was typed is kept, and the summary of the errors has the focus.
   await expect(email).toHaveValue(ada.email);
   await expect(page.getByRole('alert')).toBeFocused();
-  await expect(page.getByRole('alert')).toHaveText('These credentials do not match our records.');
+  await expect(page.getByRole('alert')).toContainText('These credentials do not match our records.');
   await expect(email).toHaveAccessibleDescription('These credentials do not match our records.');
   // The password field carries no error of its own.
   await expect(page.getByLabel('Password')).not.toHaveAttribute('aria-invalid');
@@ -48,7 +48,8 @@ test('a signed-in user sees their name in the header, and signs out', async ({ p
   const header = page.locator('[data-region="header"]');
   await expect(header).toContainText('Ada');
   await expect(page.locator('[data-region="main"]')).toContainText(ada.email);
-  await expect(header.getByRole('link', { name: 'Ada' })).toHaveAttribute('href', '/account');
+  await openUserMenu(page);
+  await expect(header.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
   // A signed-in user has no use for the sign-in page.
   await page.goto('/sign-in');
   await expect(page).toHaveURL(/\/account$/);
@@ -81,12 +82,12 @@ test('after signing out, Back shows nothing of the user', async ({ page }) => {
   await page.locator('[data-region="nav"]').getByRole('link', { name: 'Home' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
   await signOut(page);
-  // Back is the home page, which a guest may open, and then the account.
+  // Back is the home page, which a guest may open, and then the account, which asks for a sign-in. (Tessera
+  // leaves the address of a step back as it was.)
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(ada.name);
   await page.goBack();
-  await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(ada.name);
 });

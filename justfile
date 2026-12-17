@@ -57,4 +57,20 @@ goldens:
 # Rewrite the trial's surface and its wiki from what its binary says. Review
 # the diff.
 surface:
-    . bin/env.sh && bash bin/trial.sh binary && cargo run --quiet --locked -p ignibyte-recipes -- surface --root trial
+    . bin/env.sh && bash bin/trial.sh build && cargo run --quiet --locked -p ignibyte-recipes -- surface --root trial
+
+# Run the screenshot tests against their baselines.
+visual: _renderer
+    . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual
+
+# Rewrite the screenshot baselines that changed; the only writer of one. Look at each.
+visual-update: _renderer
+    . bin/env.sh && bash bin/trial.sh build && bash bin/trial.sh gate-db && cd tests/browser && npx --no-install playwright test --project visual --update-snapshots=changed
+
+# Rewrite the icons from `lucide-static` at the version given. Review the diff.
+icons version:
+    . bin/env.sh && folder=$(mktemp -d) && npm pack --silent --pack-destination "$folder" "lucide-static@{{ version }}" && tar -xzf "$folder"/*.tgz -C "$folder" && python3 -I bin/icons.py "$folder/package" crates/views/src/icons.txt
+
+# Refuse unless this machine draws the baselines (CONSTITUTION §7).
+_renderer:
+    @bash bin/renderer.sh

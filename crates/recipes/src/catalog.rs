@@ -124,6 +124,9 @@ pub(crate) struct Output {
     /// Where the file was taken from, when it is somebody else's: it is written
     /// byte for byte, with no header of ours.
     pub(crate) vendored: Option<String>,
+    /// Whether it is a part of the app's look, which an app may own.
+    #[serde(default)]
+    pub(crate) look: bool,
     /// What the file holds.
     pub(crate) note: String,
 }

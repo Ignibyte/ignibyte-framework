@@ -17,6 +17,7 @@ mod error;
 mod find;
 mod icons;
 mod list;
+mod look;
 mod module;
 mod outputs;
 mod part;

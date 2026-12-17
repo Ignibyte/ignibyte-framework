@@ -28,7 +28,7 @@ which is the reference and the source of parts.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `look`, `vibe` and `make:page`, `make:layout`,
+> then `ignibyte` refuses `new`, `vibe` and `make:page`, `make:layout`,
 > `make:component`, `make:block`, `make:crud`, `make:form`, `make:list`,
 > `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this page says of those, of the library, the browser suite and the lanes
@@ -36,7 +36,10 @@ which is the reference and the source of parts.
 >
 > What is back: `ignibyte make:shell` writes how a page is drawn (`src/page/`), the layout,
 > sign-in and sign-out, the account, home and error pages, all as templates, and Tessera, which
-> replaces a page's regions in place. Every page works with no script too.
+> replaces a page's regions in place. Every page works with no script too. The component
+> library is back, one template a component in `resources/views/components/ui/`, each with its
+> props declared and every call held to them; so are `look.toml`, `ignibyte look own`, and the
+> suite's audit and visual baselines.
 
 ## Status
 
@@ -132,8 +135,8 @@ An icon is named as [lucide](https://lucide.dev/icons) names it: `icon = "truck"
 in an entity's spec or a page's, for its nav link, and in the `props` of a `Button`
 or an `Icon`. `group = "Sales"` beside it puts the link under that heading; a
 module's links have the module's name. Both are also options, `--icon` and
-`--group`, of `make:entity`, `make:page`, `make:list` and `make:form`. The app's
-bundle has the icons it names and no other, and a name lucide has not is refused
+`--group`, of `make:entity`, `make:page`, `make:list` and `make:form`. The app
+has the drawings of the icons it names and no other, and a name lucide has not is refused
 with the nearest ones it has. An icon a draft takes from `lucide-react` is kept.
 
 `ignibyte new shop --look own` starts from the same files, as the app's: the

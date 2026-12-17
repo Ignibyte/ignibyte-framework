@@ -6,7 +6,7 @@ use crate::support;
 #[test]
 fn a_withdrawn_command_names_its_ticket() -> Result<(), String> {
     let app = support::scratch("withdrawn", &support::seed())?;
-    let cases: [(&[&str], &str); 12] = [
+    let cases: [(&[&str], &str); 11] = [
         (&["new", "shop", "--no-install"], "TICKET-068"),
         (&["make:page", "Plans", "--access", "user"], "TICKET-065"),
         (&["make:layout", "Focus", "--region", "main"], "TICKET-065"),
@@ -21,7 +21,6 @@ fn a_withdrawn_command_names_its_ticket() -> Result<(), String> {
         ),
         (&["make:vibe", "Overview"], "TICKET-069"),
         (&["vibe", "check"], "TICKET-069"),
-        (&["look", "own"], "TICKET-064"),
     ];
     for (command, ticket) in cases {
         support::refused(&app, command, &[ticket])?;

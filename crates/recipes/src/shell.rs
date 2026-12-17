@@ -3,7 +3,8 @@
 //! the command that makes a user, and the strict policy on every answer.
 //!
 //! Every file is the same for every app, but for those whose template ends in
-//! `.tmpl`, which say more in an app with roles. `ignibyte regenerate` keeps the
+//! `.tmpl`, which say more in an app with roles, the files of the look, which are
+//! as `look.toml` has them ([`look`]), and the icons ([`icons`]). `ignibyte regenerate` keeps the
 //! files and the wires current once the command that makes a user exists.
 
 use std::path::Path;
@@ -13,6 +14,8 @@ use serde::Serialize;
 use crate::catalog::{self, Output, Recipe};
 use crate::engine::{self, Mode, Planned};
 use crate::error::Error;
+use crate::icons;
+use crate::look::{self, Look, Whose};
 use crate::outputs;
 use crate::role;
 
@@ -45,9 +48,10 @@ impl Roles {
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] when the app has the shell already, or when a wire's
+/// [`Error::Refused`] when the app has the shell already, when its
+/// `package.json` lacks a package the stylesheet is built with, or when a wire's
 /// anchor line is missing, and what [`engine::apply`] returns.
-pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
+pub(crate) fn make(root: &Path, look: Whose, mode: Mode) -> Result<Vec<String>, Error> {
     let recipe = catalog::recipe("shell")?;
     let mark = &recipe.output(MARK)?.path;
     if engine::read(&root.join(mark))?.is_some() {
@@ -55,7 +59,9 @@ pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
             "`{mark}` exists, so the app has the shell; `ignibyte regenerate` brings it up to date"
         )));
     }
-    engine::apply(root, &plan(&recipe, Roles::of(root)?)?, mode)
+    packages(root, &recipe)?;
+    let files = plan(&recipe, &Look::plain(look), Roles::of(root)?)?;
+    engine::apply(root, &icons::with(root, files)?, mode)
 }
 
 /// What `regenerate` writes for the shell: everything `make:shell` does when
@@ -63,12 +69,14 @@ pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
 ///
 /// # Errors
 ///
-/// What [`plan`] returns.
+/// What [`look::current`] and [`plan`] return.
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     if !present(root)? {
         return Ok(Vec::new());
     }
-    plan(&catalog::recipe("shell")?, Roles::of(root)?)
+    let recipe = catalog::recipe("shell")?;
+    let look = look::current(root, &recipe)?;
+    plan(&recipe, &look, Roles::of(root)?)
 }
 
 /// The shell's console command, by its name and its file; none in an app
@@ -160,21 +168,24 @@ fn is_given(output: &Output) -> bool {
         .is_some_and(|name| name.ends_with(GIVEN))
 }
 
-/// Every output of `recipe`, in an app with or without `roles`.
+/// Every output of `recipe` as `look` has it, in an app with or without `roles`.
+/// The icons have neither a template nor a text: [`icons::with`] writes them.
 ///
 /// # Errors
 ///
-/// What [`outputs::planned`] returns.
-fn plan(recipe: &Recipe, roles: Roles) -> Result<Vec<Planned>, Error> {
+/// What [`outputs::planned`] and [`Look::settle`] return.
+fn plan(recipe: &Recipe, look: &Look, roles: Roles) -> Result<Vec<Planned>, Error> {
     recipe
         .outputs
         .iter()
+        .filter(|output| output.template.is_some() || output.text.is_some())
         .map(|output| {
-            if is_given(output) {
-                outputs::rendered(recipe, output, &[], &roles)
+            let planned = if is_given(output) {
+                outputs::rendered(recipe, output, &[], &roles)?
             } else {
-                outputs::planned(recipe, output)
-            }
+                outputs::planned(recipe, output)?
+            };
+            look.settle(recipe, &output.id, planned)
         })
         .collect()
 }

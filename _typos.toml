@@ -7,5 +7,5 @@ locale = "en-us"
 axe = "axe"
 
 [files]
-# Tessera's built file, taken as it was released.
-extend-exclude = ["**/tessera/tessera.js", "crates/recipes/recipes/shell/templates/tessera.js"]
+# Tessera's built file, and lucide's icons, taken as they were released.
+extend-exclude = ["crates/views/src/icons.txt", "**/tessera/tessera.js", "crates/recipes/recipes/shell/templates/tessera.js"]

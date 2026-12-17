@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::view::{IntoViewData as _, view};
 use serde::Serialize;
 
+use super::nav::{self, Group};
 use super::{Drawn, Layout, core};
 use crate::models::User;
 
@@ -22,6 +23,8 @@ pub struct Shared {
     user: Option<SignedIn>,
     /// The address asked for, with no query.
     path: String,
+    /// The app's links.
+    nav: Vec<Group>,
     /// What the template extends: the whole document, or its regions.
     frame: &'static str,
     /// The layout and whose page it is, which Tessera sends back.
@@ -97,6 +100,7 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     };
     let mut data = Shared {
         user,
+        nav: nav::groups(&path),
         path,
         frame,
         layout,

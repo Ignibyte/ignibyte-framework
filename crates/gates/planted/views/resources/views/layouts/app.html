@@ -1,3 +1,9 @@
+{#
+The layout.
+
+@prop wide: flag = false -- Whether the page is wide.
+@prop size: sm|lg = sm -- How large it is.
+-#}
 {% extends frame %}
-{% block body %}{% if user %}{{ user.name }}{% endif %}{{ path }}{{ wide }}{% endblock %}
+{% block body %}{% if user %}{{ user.name }}{% endif %}{{ path }}{{ wide }}{{ size|default("sm") }}{% endblock %}
 {% block regions %}{% if "main" in only %}{{ self.body() }}{% endif %}{% endblock %}

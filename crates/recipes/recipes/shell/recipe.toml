@@ -4,11 +4,214 @@
 id = "shell"
 goal = "build"
 marks = ["command", "handler", "input", "middleware"]
-capability = "What an app stands on: pages drawn by Rust and updated in place by Tessera, sign-in and sign-out, the account, home and error pages, the command that makes a user, and a strict content security policy on every answer"
+capability = "What an app stands on: pages drawn by Rust and updated in place by Tessera, a library of components and its look, sign-in and sign-out, the account, home and error pages, the command that makes a user, and a strict content security policy on every answer"
 command = "ignibyte make:shell"
-about = "Make what every page stands on: how it is drawn, the layout, sign-in, the error pages and the strict policy"
+about = "Make what every page stands on: how it is drawn, the library and its look, the layout, sign-in, the error pages and the strict policy"
 golden = "crates/recipes/recipes/shell/golden"
 pin = "crates/recipes/tests/pins/shell.rs::the_shell_recipe_matches_its_golden"
+packages = ["@tailwindcss/vite", "daisyui", "laravel-vite-plugin", "tailwindcss"]
+
+[[argument]]
+id = "look"
+form = "option"
+help = "Whose the look is: `base`, Ignibyte's, set in `look.toml`, or `own`, the app's to write; `base` if left out"
+value_name = "LOOK"
+
+[[output]]
+id = "look"
+path = "look.toml"
+template = "look.toml"
+kind = "seam"
+note = "whose the app's look is (`look`), how a page is drawn until its visitor picks (`theme`: `system`, `dark` or `light`), and a base look's colors, dark colors, radius, font and logo"
+
+[[output]]
+id = "theme"
+path = "resources/css/ignibyte.css"
+template = "ignibyte.css"
+kind = "generated"
+look = true
+note = "daisyUI's components in the look's two themes, light and dark"
+
+[[output]]
+id = "theme-wire"
+path = "resources/css/app.css"
+kind = "wire"
+text = "@import './ignibyte.css';"
+after = "@import 'tailwindcss'"
+note = "the app's stylesheet takes in the look"
+
+[[output]]
+id = "view-look"
+path = "resources/views/page/look.html"
+template = "look.html"
+kind = "generated"
+note = "the mode a page is drawn in, set before it is drawn, and what the menus and the drawer need beside the browser"
+
+[[output]]
+id = "ui-alert"
+path = "resources/views/components/ui/alert.html"
+template = "ui-alert.html"
+kind = "generated"
+look = true
+note = "something the reader must see before the rest"
+
+[[output]]
+id = "ui-badge"
+path = "resources/views/components/ui/badge.html"
+template = "ui-badge.html"
+kind = "generated"
+look = true
+note = "a word or two about the thing beside it: a status, a count"
+
+[[output]]
+id = "ui-button"
+path = "resources/views/components/ui/button.html"
+template = "ui-button.html"
+kind = "generated"
+look = true
+note = "a button, or with an `href` a link that looks like one"
+
+[[output]]
+id = "ui-card"
+path = "resources/views/components/ui/card.html"
+template = "ui-card.html"
+kind = "generated"
+look = true
+note = "a part of a page set off from the rest, with a heading of its own"
+
+[[output]]
+id = "ui-empty-state"
+path = "resources/views/components/ui/empty-state.html"
+template = "ui-empty-state.html"
+kind = "generated"
+look = true
+note = "what stands in place of things when there are none"
+
+[[output]]
+id = "ui-error-summary"
+path = "resources/views/components/ui/error-summary.html"
+template = "ui-error-summary.html"
+kind = "generated"
+look = true
+note = "what is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn"
+
+[[output]]
+id = "ui-facts"
+path = "resources/views/components/ui/facts.html"
+template = "ui-facts.html"
+kind = "generated"
+look = true
+note = "what a thing is, a name and a value to a line"
+
+[[output]]
+id = "ui-field"
+path = "resources/views/components/ui/field.html"
+template = "ui-field.html"
+kind = "generated"
+look = true
+note = "a labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password"
+
+[[output]]
+id = "ui-grid"
+path = "resources/views/components/ui/grid.html"
+template = "ui-grid.html"
+kind = "generated"
+look = true
+note = "what stands in it in columns of one width, where the screen is wide enough"
+
+[[output]]
+id = "ui-heading"
+path = "resources/views/components/ui/heading.html"
+template = "ui-heading.html"
+kind = "generated"
+look = true
+note = "the heading of a part of a page"
+
+[[output]]
+id = "ui-icon"
+path = "resources/views/components/ui/icon.html"
+template = "ui-icon.html"
+kind = "generated"
+look = true
+note = "an icon, by its name at lucide.dev. One alone needs a `label`"
+
+[[output]]
+id = "ui-list"
+path = "resources/views/components/ui/list.html"
+template = "ui-list.html"
+kind = "generated"
+look = true
+note = "lines of words, one under the other"
+
+[[output]]
+id = "ui-logo"
+path = "resources/views/components/ui/logo.html"
+template = "ui-logo.html"
+kind = "generated"
+look = true
+note = "the app's logo, or its name when it has none"
+
+[[output]]
+id = "ui-nav-list"
+path = "resources/views/components/ui/nav-list.html"
+template = "ui-nav-list.html"
+kind = "generated"
+look = true
+note = "the app's links, in their groups, with the open page's marked"
+
+[[output]]
+id = "ui-page-header"
+path = "resources/views/components/ui/page-header.html"
+template = "ui-page-header.html"
+kind = "generated"
+look = true
+note = "the page's own heading"
+
+[[output]]
+id = "ui-row"
+path = "resources/views/components/ui/row.html"
+template = "ui-row.html"
+kind = "generated"
+look = true
+note = "what stands in it on a line, which breaks where the screen is too narrow"
+
+[[output]]
+id = "ui-stack"
+path = "resources/views/components/ui/stack.html"
+template = "ui-stack.html"
+kind = "generated"
+look = true
+note = "what stands in it in a column, evenly apart"
+
+[[output]]
+id = "ui-text"
+path = "resources/views/components/ui/text.html"
+template = "ui-text.html"
+kind = "generated"
+look = true
+note = "words on a page: a paragraph, or a part of one"
+
+[[output]]
+id = "ui-theme-menu"
+path = "resources/views/components/ui/theme-menu.html"
+template = "ui-theme-menu.html"
+kind = "generated"
+look = true
+note = "whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice"
+
+[[output]]
+id = "ui-user-menu"
+path = "resources/views/components/ui/user-menu.html"
+template = "ui-user-menu.html"
+kind = "generated"
+look = true
+note = "who is signed in and what they can do about it, or for a guest the way to sign in"
+
+[[output]]
+id = "icons"
+path = "resources/views/components/ui/icons.html"
+kind = "generated"
+note = "the shapes of each icon the app names"
 
 [[output]]
 id = "page"
@@ -30,6 +233,13 @@ path = "src/page/draw.rs"
 template = "page_draw.rs.tmpl"
 kind = "generated"
 note = "the middleware that draws a page, whole or the regions asked for, and `Shared`, what every page is given"
+
+[[output]]
+id = "page-nav"
+path = "src/page/nav.rs"
+template = "page_nav.rs"
+kind = "generated"
+note = "the app's links, under their headings, with the open page's marked"
 
 [[output]]
 id = "page-tessera"
@@ -95,6 +305,7 @@ id = "layout"
 path = "resources/views/layouts/app.html"
 template = "app.html"
 kind = "generated"
+look = true
 note = "the app's layout: its regions, each a block"
 
 [[output]]

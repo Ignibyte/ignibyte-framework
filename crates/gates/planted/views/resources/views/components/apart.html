@@ -1,0 +1,6 @@
+{#
+One whose macro says something else.
+
+@prop text: text -- What it says.
+-#}
+{% macro apart(text, size="sm") %}{{ text }}{{ size }}{% endmacro %} {# caught: undeclared #}

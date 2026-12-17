@@ -137,7 +137,7 @@ lane_detectors() {
 # a command or a page added without `ignibyte surface` is named. The
 # binary is built first; it needs no database to list its routes.
 lane_surface() {
-    bash bin/trial.sh binary || return 1
+    bash bin/trial.sh build || return 1
     cargo run --quiet --locked -p ignibyte-recipes -- surface --check --root trial
 }
 
@@ -183,7 +183,7 @@ lane_lint() { (cd trial && npm run --silent check); }
 # the lane refuses any other before it builds.
 lane_browser() {
     bash bin/renderer.sh || return 1
-    bash bin/trial.sh binary || return 1
+    bash bin/trial.sh build || return 1
     bash bin/trial.sh gate-db || return 1
     (cd tests/browser && npx --no-install playwright test)
 }

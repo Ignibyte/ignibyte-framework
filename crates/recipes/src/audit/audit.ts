@@ -239,14 +239,16 @@ async function seen(page: Page, at: string) {
         layout: document.querySelector('[data-layout]')?.getAttribute('data-layout') ?? '',
         regions: [...document.querySelectorAll('[data-region]')].map((one) => one.getAttribute('data-region') ?? ''),
     }));
-    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    // A contrast the engine could not measure is a fault too: a check that did not run is not a pass.
+    const { violations, incomplete } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const faults = [...violations, ...incomplete.filter(({ id }) => id === 'color-contrast')];
     return {
         status: answer?.status() ?? 0,
         opened: found.opened ?? null,
         layout: found.layout,
         regions: found.regions,
         thrown,
-        violations: violations.flatMap(({ id, help, nodes }) =>
+        violations: faults.flatMap(({ id, help, nodes }) =>
             nodes.map((node) => {
                 const data = node.any.map((check) => check.data).find((one) => one?.fgColor !== undefined);
                 return {

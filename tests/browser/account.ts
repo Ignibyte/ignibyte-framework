@@ -46,7 +46,7 @@ export async function submitSignIn(page: Page, email: string, password: string):
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click();
 }
 
 /** Signs `user` in, and waits for their account page. */
@@ -55,8 +55,15 @@ export async function signIn(page: Page, user: User): Promise<void> {
   await expect(page).toHaveURL(/\/account$/);
 }
 
-/** Signs the user out, from the header. */
+/** Opens the menu of the signed-in user, in the header. */
+export async function openUserMenu(page: Page): Promise<void> {
+  await page.locator('[data-region="header"] [popovertarget="user-menu"]').click();
+  await expect(page.locator('#user-menu')).toBeVisible();
+}
+
+/** Signs the user out, from the menu in the header. */
 export async function signOut(page: Page): Promise<void> {
-  await page.locator('[data-region="header"]').getByRole('button', { name: 'Sign out' }).click();
+  await openUserMenu(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 }

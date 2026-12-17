@@ -1,0 +1,28 @@
+{% extends "layouts.app" %}
+{% from "components.button" import button, button as press %}
+{% from "components.card" import card %}
+{% from "components.bare" import bare %}
+{% from "components.apart" import apart %}
+{% from "components.odd" import odd %}
+{% set wide = "yes" %} {# caught: prop #}
+{% set size = "xl" %} {# caught: prop #}
+{% set tall = true %} {# caught: prop #}
+{% block main %}
+{% set own = "the page's" %}
+{{ button("Save", size="lg", level=3, icon="check", wide=true) }}
+{{ button(own ~ ", (again)", size=own, icon=own) }}
+{% call card() %}{{ press("Save", "lg") }}{% endcall %}
+{{ button("Save", tone="loud") }} {# caught: prop #}
+{{ button(size="lg") }} {# caught: prop #}
+{{ button("Save", size="xl") }} {# caught: prop #}
+{{ button("Save", level="3") }} {# caught: prop #}
+{{ button("Save", icon="floppy") }} {# caught: prop #}
+{{ button("Save", wide="yes") }} {# caught: prop #}
+{{ button("a", "sm", 2, "", true, 6) }} {# caught: prop #}
+{{ card() }} {# caught: prop #}
+{% call press("Save") %}{% endcall %} {# caught: prop #}
+{% call card() %}
+{{ press() }} {# caught: prop #}
+{% endcall %}
+{{ bare() }}{{ apart("a") }}{{ odd("a") }}
+{% endblock %}

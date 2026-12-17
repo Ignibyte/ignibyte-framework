@@ -58,11 +58,11 @@ test('a link of the same layout replaces its region and leaves the rest', async 
 test('the nav says which page is open after a visit, and after Back', async ({ page }) => {
   await signIn(page, ada);
   const current = page.locator('[data-region="nav"] [aria-current="page"]');
-  await expect(current).toHaveText('Account');
+  await expect(current, 'the account is in no nav').toHaveCount(0);
   await page.locator('[data-region="nav"]').getByRole('link', { name: 'Home' }).click();
   await expect(current).toHaveText('Home');
   await page.goBack();
-  await expect(current).toHaveText('Account');
+  await expect(current).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
 });
 
@@ -71,10 +71,15 @@ test('a sign-in and a sign-out draw the whole page again', async ({ page }) => {
   await mark(page);
   await page.getByLabel('Email').fill(ada.email);
   await page.getByLabel('Password').fill(ada.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.locator('[data-region="header"]')).toContainText('Ada');
   await expect(page.locator('[data-region="header"]')).not.toHaveAttribute('data-mark');
+  // The page that was drawn in place is as good as one that was loaded: a link of it replaces a region.
+  await mark(page);
+  await page.locator('[data-region="nav"]').getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+  await expect(page.locator('[data-region="header"]')).toHaveAttribute('data-mark', 'kept');
   await signOut(page);
   await expect(page.locator('[data-region="header"]')).not.toContainText('Ada');
 });

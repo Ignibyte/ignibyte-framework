@@ -1,0 +1,10 @@
+{#
+A button.
+
+@prop text: text -- What it says.
+@prop size: sm|lg = sm -- How large it is.
+@prop level: 2|3 = 2 -- Its level.
+@prop icon: icon = "" -- Its icon.
+@prop wide: flag = false -- Whether it is wide.
+-#}
+{% macro button(text, size="sm", level=2, icon="", wide=false) %}{{ text }}{{ size }}{{ level }}{{ icon }}{{ wide }}{% endmacro %}

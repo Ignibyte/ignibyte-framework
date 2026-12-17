@@ -7,13 +7,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::fmt::Write as _;
 
+use ignibyte_views::icons;
 use serde::Deserialize;
 
 use crate::entity::guard::Guard;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
-use crate::icons;
 use crate::list::List;
 use crate::role::Access;
 use crate::rules;

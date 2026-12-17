@@ -102,6 +102,7 @@ name = "ignibyte-gates"
 version = "0.1.0"
 dependencies = [
  "ignibyte-recipes",
+ "ignibyte-views",
  "minijinja",
  "proc-macro2",
  "serde_json",
@@ -117,6 +118,7 @@ name = "ignibyte-recipes"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "ignibyte-views",
  "minijinja",
  "rustal_wf",
  "serde",
@@ -124,6 +126,10 @@ dependencies = [
  "sha2",
  "toml",
 ]
+
+[[package]]
+name = "ignibyte-views"
+version = "0.1.0"
 
 [[package]]
 name = "indexmap"

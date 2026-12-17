@@ -13,7 +13,7 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `look`, `vibe` and `make:page`, `make:layout`,
+> then `ignibyte` refuses `new`, `vibe` and `make:page`, `make:layout`,
 > `make:component`, `make:block`, `make:crud`, `make:form`, `make:list`,
 > `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this file says of those, of the library, the browser suite and the lanes
@@ -29,6 +29,19 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > that does not compile or reads what nothing gives it, and `markup` names `|safe`, a value with
 > no quotes around it, and one printed into what the browser runs. The suite is
 > `tests/browser/functional/`.
+>
+> The library and the look are back too (TICKET-064). A component is one file,
+> `resources/views/components/ui/<name>.html`: a comment that says what it is for and declares
+> each prop (`@prop tone: neutral|info = neutral -- …`, and `@slot`, `@icons`), then one macro of
+> the file's name. `crates/views` reads both, and the `views` detector refuses a call with a prop
+> the component has not, without one it requires, or with a value of another type. The look is
+> daisyUI's classes (MIT) in two themes of ours, `resources/css/ignibyte.css`; `look.toml` sets
+> them, and `ignibyte look own` hands the files over. Vite builds the stylesheet alone
+> (`npm run build`). An icon is drawn by `ui/icons.html`, generated with those the app names;
+> `just icons <version>` makes the list again from `lucide-static`. The suite has its projects
+> `audit` and `visual` back: a page kind is in `tests/browser/pages.ts`, and a component's sample
+> is a `section id="sample-…"` of the trial's home page. A contrast the audit cannot measure is
+> a fault, so no words stand on an image. An answer to Tessera carries no nonce (`csp.rs`).
 
 ## What this is
 

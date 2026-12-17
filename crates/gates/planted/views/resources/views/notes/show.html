@@ -3,7 +3,7 @@
 {% set wide = true %}
 {% block title %}{{ note.title }}{% endblock %}
 {% block main %}
-{% for tag in note.tags %}{{ ui.tag(tag, loop.index) }}{% endfor %}
+{% for tag in note.tags %}{{ ui.ui(tag, loop.index) }}{% endfor %}
 {% if canEdit %}{{ old("title", note.title) }}{{ error("title") }}{% endif %}
 {% include "parts.foot" %}
 {% endblock %}

@@ -5,8 +5,10 @@
 //! no recipe wrote in a folder only recipes write, and [`handbuilt`] a
 //! capability in a file no recipe wrote for it, [`data`] a table
 //! reached from outside the module that owns it, and [`views`] a template that
-//! does not compile or reads what nothing gives it. A detector reports; it
-//! never writes. [`template`] is how the two that read templates read them. The `ignibyte-gates` binary runs one over a root.
+//! does not compile, reads what nothing gives it, or gives a component what it does
+//! not take. A detector reports; it
+//! never writes. The two that read templates read them through `ignibyte-views`. The
+//! `ignibyte-gates` binary runs one over a root.
 //!
 //! Each keeps its planted violations in the tree (CONSTITUTION §0):
 //! `planted/markup/` for the first, for the second the module recipe's
@@ -21,7 +23,6 @@ pub mod files;
 pub mod handbuilt;
 pub mod markup;
 pub mod scaffold;
-pub mod template;
 pub mod views;
 
 pub use self::error::Error;

@@ -1,4 +1,10 @@
-{% macro tag(name, place) %}
+{#
+A tag.
+
+@prop name: text -- What it says.
+@prop place: text -- Where it is.
+-#}
+{% macro ui(name, place) %}
 {{ name }} {{ place }}
 {{ tone }} {# caught: ungiven #}
 {% endmacro %}

@@ -54,6 +54,22 @@ fn make_shell_refuses_a_second_run() -> Result<(), String> {
 }
 
 #[test]
+fn make_shell_refuses_a_missing_package() -> Result<(), String> {
+    let app = support::scratch("shell-package", &support::seed())?;
+    support::edit(
+        &app,
+        "package.json",
+        "        \"daisyui\": \"5.8.3\",\n",
+        "",
+    )?;
+    support::refused(
+        &app,
+        &["make:shell"],
+        &["`package.json` lacks `daisyui`", "npm install daisyui"],
+    )
+}
+
+#[test]
 fn make_shell_refuses_a_missing_anchor() -> Result<(), String> {
     let app = support::scratch("shell-anchor", &support::seed())?;
     support::edit(

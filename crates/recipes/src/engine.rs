@@ -376,6 +376,29 @@ pub(crate) fn read(path: &Path) -> Result<Option<String>, Error> {
     }
 }
 
+/// Every file under the folder `dir`, by its path from it with `/` between, in
+/// order; none when the folder does not exist.
+///
+/// # Errors
+///
+/// [`Error::Io`] when a folder cannot be listed.
+pub(crate) fn within(dir: &Path) -> Result<Vec<String>, Error> {
+    let mut out = Vec::new();
+    let mut left = vec![String::new()];
+    while let Some(inside) = left.pop() {
+        for name in stems(&dir.join(&inside), "")? {
+            let path = format!("{inside}{name}");
+            if dir.join(&path).is_dir() {
+                left.push(format!("{path}/"));
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
 /// The file stems in the folder `dir` of the files ending in `suffix`, in
 /// name order; none when the folder does not exist.
 ///

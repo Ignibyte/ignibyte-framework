@@ -7,6 +7,7 @@ mod catalog;
 mod dry_run;
 mod golden;
 mod guard;
+mod look;
 mod module;
 mod part;
 mod product;

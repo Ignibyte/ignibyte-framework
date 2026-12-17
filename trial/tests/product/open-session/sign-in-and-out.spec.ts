@@ -34,6 +34,7 @@ scenario('open-session/sign-in-and-out', {
         [
             'sign out',
             async ({ page }) => {
+                await page.getByRole('button', { name: ada.name }).click();
                 await page.getByRole('button', { name: 'Sign out' }).click();
                 await expect(page).toHaveURL(/\/sign-in$/);
             },

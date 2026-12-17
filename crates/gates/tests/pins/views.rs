@@ -14,6 +14,9 @@ use crate::support::Case;
 /// The planted app.
 const PLANTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted/views");
 
+/// How many lines of it are marked.
+const MARKS: usize = 25;
+
 /// An app with the shell, which only recipes wrote.
 const SHELL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -29,11 +32,11 @@ fn the_planted_views_cases_are_each_named() -> Result<(), String> {
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.rule.name().to_owned()))
         .collect();
-    if marked.len() == 9 && marked == found {
+    if marked.len() == MARKS && marked == found {
         return Ok(());
     }
     Err(format!(
-        "the views detector and the nine marks in {PLANTED} disagree: marked {marked:#?}; \
+        "the views detector and the {MARKS} marks in {PLANTED} disagree: marked {marked:#?}; \
          named {found:#?}"
     ))
 }

@@ -14,6 +14,8 @@ use crate::engine::Mode;
 use crate::entity::{self, Drops, Shared};
 use crate::error::Error;
 use crate::find;
+use crate::look;
+use crate::look::Whose;
 use crate::module;
 use crate::part;
 use crate::product;
@@ -27,7 +29,7 @@ use crate::trace;
 use crate::workflow;
 
 /// The commands that wrote React, each with the ticket that brings it back.
-const WITHDRAWN: [(&str, &str); 12] = [
+const WITHDRAWN: [(&str, &str); 11] = [
     ("new", "TICKET-068"),
     ("make:page", "TICKET-065"),
     ("make:layout", "TICKET-065"),
@@ -39,7 +41,6 @@ const WITHDRAWN: [(&str, &str); 12] = [
     ("make:members", "TICKET-067"),
     ("make:vibe", "TICKET-069"),
     ("vibe", "TICKET-069"),
-    ("look", "TICKET-064"),
 ];
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
@@ -115,9 +116,25 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("audit").about(
             "Open each page of the app's surface in a browser, light and dark, and hold it to WCAG 2.1 A and AA and to its layout's regions, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
+        .subcommand(look_command())
         .subcommand(workflow_command())
         .subcommand(find_command())
         .subcommand(regenerate_command()))
+}
+
+/// `ignibyte look`.
+fn look_command() -> Command {
+    Command::new("look")
+        .about("Whose the app's look is, which `look.toml` says")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("own")
+                .about(
+                    "Make the look the app's own: its components, layout and stylesheet \
+                     are yours to change, and no command writes over them again",
+                )
+                .args(dry_run()),
+        )
 }
 
 /// The subcommand `name`, which takes whatever it is given and is refused.
@@ -398,6 +415,14 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root),
         "audit" => audit::run(&root),
+        // `own` is the one thing the subcommand takes.
+        "look" => look::own(
+            &root,
+            given
+                .0
+                .subcommand()
+                .map_or(Mode::Write, |(_, own)| Given(own).mode()),
+        ),
         "regenerate" => {
             let drops = if given.flag("allow-drop") {
                 Drops::Allowed
@@ -458,7 +483,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             mode,
         ),
         "make:module" => make_module(root, given, mode),
-        "make:shell" => shell::make(root, mode),
+        "make:shell" => shell::make(root, Whose::parse(given.one("look"))?, mode),
         "make:role" => role::make(
             root,
             given.required("name"),

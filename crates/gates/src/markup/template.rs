@@ -1,14 +1,14 @@
 //! What a template may not do with a value (`safe`, `bare`, `expression`).
 
+use ignibyte_views::template;
+use ignibyte_views::template::Place;
+use ignibyte_views::template::Print;
+use ignibyte_views::template::Quote;
+use ignibyte_views::template::Shape;
 use proc_macro2::TokenStream;
 use proc_macro2::TokenTree;
 
 use super::finding::Rule;
-use crate::template;
-use crate::template::Place;
-use crate::template::Print;
-use crate::template::Quote;
-use crate::template::Shape;
 
 /// The attribute that gives a component its data, and takes a whole value
 /// encoded as JSON.

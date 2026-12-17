@@ -5,6 +5,11 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::path::PathBuf;
 
+use ignibyte_views::call;
+use ignibyte_views::component;
+use ignibyte_views::component::Declaration;
+use ignibyte_views::template;
+use ignibyte_views::template::Shape;
 use minijinja::Environment;
 
 use super::finding::Finding;
@@ -15,8 +20,6 @@ use super::names;
 use super::names::Names;
 use crate::error::Error;
 use crate::files;
-use crate::template;
-use crate::template::Shape;
 
 /// What a template's file name ends in.
 const SUFFIX: &str = ".html";
@@ -101,6 +104,8 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         for (name, _) in &template.names.imports {
             named.extend(macros(&templates, name));
         }
+        named.extend(wrong_calls(&templates, template));
+        named.extend(wrong_sets(&templates, template));
     }
     for given in &all.given {
         let taken = given.names.intersection(&all.shared);
@@ -195,17 +200,82 @@ fn absent(path: &Path, line: usize, name: &str) -> Finding {
     }
 }
 
-/// A finding for each name the macros of the template `name` read that is no
-/// parameter of theirs.
+/// A finding for each name the component `name` reads that is no parameter of
+/// its macro, and for each way it does not say what it may be given.
 fn macros(templates: &Templates, name: &str) -> Vec<Finding> {
-    templates
-        .get(name)
-        .map(|template| {
-            unknown(template, &BTreeSet::new(), &|read| {
-                format!("a macro reads `{read}`, and has no such parameter")
+    let Some(template) = templates.get(name) else {
+        return Vec::new();
+    };
+    let mut out = unknown(template, &BTreeSet::new(), &|read| {
+        format!("a macro reads `{read}`, and has no such parameter")
+    });
+    let file = name.rsplit('.').next().unwrap_or(name);
+    let mistakes = component::mistakes(file, &template.source);
+    out.extend(mistakes.into_iter().map(|(line, message)| Finding {
+        path: template.path.clone(),
+        line,
+        rule: Rule::Undeclared,
+        message,
+    }));
+    out
+}
+
+/// What the template `name` says it may be given; none when it says nothing, or
+/// not so that it is understood.
+fn declared(templates: &Templates, name: &str) -> Option<Declaration> {
+    component::declaration(&templates.get(name)?.source)
+        .ok()
+        .flatten()
+}
+
+/// A finding for each component `template` draws that is given what it does not
+/// take.
+fn wrong_calls(templates: &Templates, template: &Template) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for call in call::calls(&template.source) {
+        let Some(declared) = declared(templates, &call.template) else {
+            continue;
+        };
+        let mistakes = call::mistakes(&call, &declared);
+        out.extend(mistakes.into_iter().map(|message| Finding {
+            path: template.path.clone(),
+            line: call.line,
+            rule: Rule::Prop,
+            message,
+        }));
+    }
+    out
+}
+
+/// A finding for each name `template` sets that its layout does not take, or not
+/// so.
+fn wrong_sets(templates: &Templates, template: &Template) -> Vec<Finding> {
+    let layout = template
+        .names
+        .extends
+        .as_deref()
+        .and_then(|name| declared(templates, name));
+    let Some(layout) = layout else {
+        return Vec::new();
+    };
+    call::sets(&template.source)
+        .into_iter()
+        .filter_map(|(name, value, line)| {
+            let message = match layout.prop(&name) {
+                Some(prop) => call::refused(prop, &value)?,
+                None => format!(
+                    "`{name}` is set for the layout, which takes no such thing; what is the \
+                     page's own is set in its block"
+                ),
+            };
+            Some(Finding {
+                path: template.path.clone(),
+                line,
+                rule: Rule::Prop,
+                message,
             })
         })
-        .unwrap_or_default()
+        .collect()
 }
 
 /// A finding for each template that draws `given` and reads a name neither it
@@ -224,6 +294,15 @@ fn ungiven(
         let Some(template) = templates.get(&name).filter(|_| seen.insert(name.clone())) else {
             continue;
         };
+        // What a layout can do without is no page's to give.
+        let optional = declared(templates, &name).map(|declared| declared.props);
+        names.extend(
+            optional
+                .into_iter()
+                .flatten()
+                .filter(|prop| prop.default.is_some())
+                .map(|prop| prop.name),
+        );
         out.extend(unknown(template, &names, &|read| {
             format!(
                 "it reads `{read}`, which `{}` of {} does not give",

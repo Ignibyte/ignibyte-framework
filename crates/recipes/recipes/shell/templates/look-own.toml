@@ -1,0 +1,10 @@
+# The app's look. It is the app's own: the components in
+# `resources/views/components/ui/`, the layout and the stylesheet are yours to
+# change, and no command writes over them. The recipes' pages still
+# stand on them: keep each component, its props and the layout's regions, and
+# `ignibyte check` says what is missing.
+look = "own"
+
+# How a page is drawn until its visitor picks: `system`, as their system is,
+# `dark` or `light`.
+# theme = "dark"

@@ -16,6 +16,11 @@ pub enum Rule {
     Taken,
     /// A view is drawn with values nothing holds to its template.
     Loose,
+    /// A component does not say what it may be given, or says it wrongly.
+    Undeclared,
+    /// A component or a layout is given what it does not take, or not what it
+    /// needs.
+    Prop,
 }
 
 impl Rule {
@@ -28,6 +33,8 @@ impl Rule {
             Self::Ungiven => "ungiven",
             Self::Taken => "taken",
             Self::Loose => "loose",
+            Self::Undeclared => "undeclared",
+            Self::Prop => "prop",
         }
     }
 }

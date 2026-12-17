@@ -8,11 +8,17 @@ use laravel::view;
 /// scripts and stylesheets `vite(...)` emits carry it, and nothing else runs.
 /// No `'unsafe-inline'` and no `'unsafe-eval'` (Ignibyte's browser guard
 /// fails a page that allows either), and nothing from another origin.
+///
+/// What Tessera is answered with is put into a page that is open, where no script
+/// of it runs, so its tags carry no nonce: they read as the open page's do, whose
+/// nonces the browser hides, and Tessera keeps the page's own.
 #[middleware]
 pub async fn content_security_policy(request: Request, next: Next) -> Response {
     let nonce = laravel::str::random(32);
 
-    view::use_csp_nonce(&nonce);
+    if request.header("tessera-request").is_none() {
+        view::use_csp_nonce(&nonce);
+    }
 
     let response = next.run(request).await;
 
