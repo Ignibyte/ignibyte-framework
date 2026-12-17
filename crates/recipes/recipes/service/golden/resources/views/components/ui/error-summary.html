@@ -2,14 +2,20 @@
 {#
 What is wrong with a form that was refused, above its fields, each a link to its
 field. It has the focus as the page is drawn.
+
+@prop fields: list = [] -- The form's fields, each with its `name`, whose order it keeps.
 -#}
-{% macro error_summary() -%}
+{% macro error_summary(fields=[]) -%}
 {% if errors -%}
+{% set order = fields|map(attribute="name")|list -%}
 <div data-error-summary role="alert" tabindex="-1" autofocus class="alert alert-error alert-soft block text-base-content">
-<p class="font-semibold">There is a problem</p>
+<p class="font-semibold">{% if errors|length == 1 %}There is a problem{% else %}There are {{ errors|length }} problems{% endif %}</p>
 <ul class="mt-1 list-disc pl-5">
-{%- for field, messages in errors|items %}
-<li><a href="#field-{{ field }}" class="underline underline-offset-4">{{ messages|first }}</a></li>
+{%- for name in order if error(name) %}
+<li><a href="#field-{{ name }}" class="underline underline-offset-4">{{ error(name) }}</a></li>
+{%- endfor %}
+{%- for name, messages in errors|items if name not in order %}
+<li><a href="#field-{{ name }}" class="underline underline-offset-4">{{ messages|first }}</a></li>
 {%- endfor %}
 </ul>
 </div>

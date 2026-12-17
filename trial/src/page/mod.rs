@@ -8,7 +8,9 @@
 mod core;
 pub mod draw;
 mod errors;
+pub mod fields;
 mod layouts;
+pub mod list;
 mod nav;
 pub mod tessera;
 

@@ -1,0 +1,130 @@
+//! The `{{ name }}` crud's handlers. This file is the {% if module %}module{% else %}app{% endif %}'s: `ignibyte
+//! make:crud` wrote it once and never rewrites it. What it calls in
+//! `crate::crud::{{ file }}` is generated from `{{ spec }}`.
+
+{% if not module %}
+use laravel::auth::Authenticated;
+{% endif %}
+use laravel::http::StatusCode;
+use laravel::prelude::*;
+use serde::Serialize;
+
+use crate::crud::{{ file }}::{self, Create, Edit, {% if shared %}May, {% endif %}Saved, Search};
+{% if not module %}
+use crate::models::User;
+{% endif %}
+use crate::page::fields::{Detail, Form};
+use crate::page::list::List;
+use crate::page::{Drawn, Page, page};
+{% if module %}
+use crate::provider::Owner;
+{% endif %}
+
+/// What the list's page is given. Each field is a name its spec may read.
+#[derive(Serialize)]
+struct IndexPage {
+    list: List,
+{% if shared %}
+    may: May,
+{% endif %}
+}
+
+impl Page for IndexPage {
+    const VIEW: &'static str = "pages.{{ table }}.index";
+}
+
+/// What a row's page is given.
+#[derive(Serialize)]
+struct ShowPage {
+    row: Detail,
+{% if shared %}
+    may: May,
+{% endif %}
+}
+
+impl Page for ShowPage {
+    const VIEW: &'static str = "pages.{{ table }}.show";
+}
+
+/// What the page of a new row is given.
+#[derive(Serialize)]
+struct CreatePage {
+    form: Form,
+}
+
+impl Page for CreatePage {
+    const VIEW: &'static str = "pages.{{ table }}.create";
+}
+
+/// What the page that edits a row is given.
+#[derive(Serialize)]
+struct EditPage {
+    form: Form,
+}
+
+impl Page for EditPage {
+    const VIEW: &'static str = "pages.{{ table }}.edit";
+}
+
+/// The list of the {% if not shared %}user's {% endif %}rows.
+pub async fn index(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Query(search): Query<Search>) -> laravel::Result<Drawn> {
+    Ok(page(IndexPage {
+        list: {{ file }}::index(&user, search).await?,
+{% if shared %}
+        may: {{ file }}::may(&user),
+{% endif %}
+    }))
+}
+
+/// One row.
+pub async fn show(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Params(id): Params<u64>) -> laravel::Result<Drawn> {
+    Ok(page(ShowPage {
+        row: {{ file }}::show(&user, id).await?,
+{% if shared %}
+        may: {{ file }}::may(&user),
+{% endif %}
+    }))
+}
+
+/// The form for a new row.
+pub async fn create(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}) -> laravel::Result<Drawn> {
+    Ok(page(CreatePage {
+        form: {{ file }}::blank(&user).await?,
+    }))
+}
+
+/// Creates a row, and goes to its page.
+pub async fn store(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Valid(input): Valid<Create>) -> laravel::Result<Redirect> {
+    let row = {{ file }}::store(&user, input).await?;
+
+    Ok(Redirect::to({{ file }}::path(&row)))
+}
+
+/// The form for a row{% if not shared %} the user has{% endif %}.
+pub async fn edit(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Params(id): Params<u64>) -> laravel::Result<Drawn> {
+    Ok(page(EditPage {
+        form: {{ file }}::edit(&user, id).await?,
+    }))
+}
+
+/// Saves an edit, and goes to the row's page. When the row changed after
+/// the form was opened, nothing is saved: the form is shown again with the
+/// row as it is now, and the answer's status is 409.
+pub async fn update(
+    user: {% if module %}Owner{% else %}Authenticated<User>{% endif %},
+    Params(id): Params<u64>,
+    Valid(input): Valid<Edit>,
+) -> laravel::Result<Response> {
+    Ok(match {{ file }}::save(&user, id, input).await? {
+        Saved::Written(row) => Redirect::to({{ file }}::path(&row)).into_response(),
+        Saved::Stale(form) => page(EditPage { form }).with_status(StatusCode::CONFLICT).into_response(),
+    })
+}
+
+/// Deletes a row, and goes to the list. A row others refer to is kept, and
+/// its page is shown again with the reason.
+pub async fn destroy(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Params(id): Params<u64>) -> laravel::Result<Redirect> {
+    {{ file }}::delete(&user, id).await?;
+
+    Ok(Redirect::to("/{{ table }}"))
+}

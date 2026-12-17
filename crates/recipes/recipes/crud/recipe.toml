@@ -1,0 +1,151 @@
+# The `crud` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "crud"
+goal = "build"
+marks = ["handler", "input", "middleware"]
+beside = ["middleware"]
+capability = "An entity's crud for its owner: list with search and pages, show, create, edit with a version check, and delete; the handlers and the specs of the four pages are the app's, and the inputs, the queries, what its pages show and their templates are generated from the entity's spec. The spec's `[list]` says what the list searches, filters, sorts and sums"
+command = "ignibyte make:crud <Entity>"
+about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, the queries and what its pages show; the spec's `[list]` says what to search, filter, sort and sum, and its `[[guard]]` which rows are never deleted or edited"
+golden = "crates/recipes/recipes/crud/golden"
+pin = "crates/recipes/tests/pins/crud.rs::the_crud_recipe_matches_its_golden"
+
+[[argument]]
+id = "entity"
+help = "The entity, by its name; it has an `owner`, and the app has the shell"
+value_name = "Entity"
+
+[[output]]
+id = "queries"
+path = "src/crud/{{ file }}.rs"
+template = "entity.rs.tmpl"
+kind = "generated"
+note = "the crud's generated half in Rust: the `Create` and `Edit` inputs with Laravel's validation rules, its fields as the pages show them, and the queries, each for one user. Its presence says the entity has a crud"
+
+[[output]]
+id = "core"
+path = "src/crud/core.rs"
+template = "core.rs"
+kind = "generated"
+note = "the decisions every crud makes, with no I/O and no import: who may see a row, which ids can be one, and whether an edit may be written. Proved in `crates/proofs`"
+
+[[output]]
+id = "database"
+path = "src/crud/database.rs"
+template = "database.rs"
+kind = "generated"
+note = "what every crud reads of Laravel's own types: a row's version, and why the database refused a write"
+
+[[output]]
+id = "module"
+path = "src/crud/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the cruds' modules, their routes (seven an entity, behind `Authenticate`)"
+
+[[output]]
+id = "handlers"
+path = "src/http/handlers/{{ table }}.rs"
+template = "handlers.rs.tmpl"
+kind = "seam"
+note = "the seven handlers, which draw the pages and answer a stale edit with 409"
+
+[[output]]
+id = "handlers-module"
+path = "src/http/handlers/mod.rs"
+kind = "region"
+region = "crud"
+note = "the cruds' handler modules, between the markers"
+
+[[output]]
+id = "index-spec"
+path = "pages/{{ table }}/index.page.toml"
+template = "index.page.toml.tmpl"
+kind = "seam"
+note = "what composes the list page: the layout, a link to the create page, and `ListView`"
+
+[[output]]
+id = "index-page"
+path = "resources/views/pages/{{ table }}/index.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "show-spec"
+path = "pages/{{ table }}/show.page.toml"
+template = "show.page.toml.tmpl"
+kind = "seam"
+note = "what composes one row's page: the layout, `DetailActions` and `DetailView`"
+
+[[output]]
+id = "show-page"
+path = "resources/views/pages/{{ table }}/show.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "create-spec"
+path = "pages/{{ table }}/create.page.toml"
+template = "create.page.toml.tmpl"
+kind = "seam"
+note = "what composes the create page: the layout and `FormView`"
+
+[[output]]
+id = "create-page"
+path = "resources/views/pages/{{ table }}/create.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "edit-spec"
+path = "pages/{{ table }}/edit.page.toml"
+template = "edit.page.toml.tmpl"
+kind = "seam"
+note = "what composes the edit page: the layout and `FormView`, with the row's version"
+
+[[output]]
+id = "edit-page"
+path = "resources/views/pages/{{ table }}/edit.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod crud;"
+after = "mod console;"
+note = "the app declares the generated module"
+
+[[output]]
+id = "routes-wire"
+path = "src/routes/web.rs"
+kind = "wire"
+text = "    crate::crud::routes(route);"
+before = "route.fallback("
+note = "the app's web routes call the cruds', before Laravel's fallback"
+
+[[seam]]
+place = "src/http/handlers/<table>.rs"
+edit = "what a handler does around the generated query: a redirect's target, a flash, another field of a page"
+
+[[seam]]
+place = "pages/<table>/<page>.page.toml"
+edit = "a page's title, its layout, and the components in each region with their props; `ignibyte regenerate` then rewrites the page"
+
+[[seam]]
+place = "entities/<file>.entity.toml"
+edit = "a field added, changed or removed; `ignibyte regenerate` then rewrites the inputs and what the pages show, and no handler and no page's spec"
+
+[[detector]]
+path = "crates/recipes/tests/pins/crud.rs"
+rule = "a generated crud file that differs from its spec is named by `ignibyte regenerate --check`, and a seam is left alone"
+
+[[detector]]
+path = "bin/gate.sh"
+rule = "the `drift` lane runs `ignibyte regenerate --check` on the trial, and the `views` detector holds each page to its handler's struct"
+
+[[detector]]
+path = "crates/gates/src/scaffold/"
+rule = "the `detectors` lane: a seam page that holds an `@generated` line is `marked`, and a page beside the crud's four that no recipe wrote is `unwritten`"

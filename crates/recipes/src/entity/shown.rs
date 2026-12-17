@@ -3,8 +3,10 @@
 //! column's, and a field whose spec says none of it is called by its name and
 //! shown as it is.
 
+use crate::entity::spec;
 use crate::entity::spec::Field;
 use crate::entity::spec::Type;
+use crate::rules;
 
 /// The longest label, which is one line of a table's header.
 const LONGEST: usize = 60;
@@ -17,6 +19,48 @@ fn is_said(text: &str) -> bool {
 }
 
 impl Field {
+    /// What the field `name` is called.
+    pub(crate) fn called(&self, name: &str) -> String {
+        self.label.clone().unwrap_or_else(|| rules::sentence(name))
+    }
+
+    /// What it holds, as a page's `Kind`: the Rust of the generated field. A
+    /// reference is drawn by the field `shows` of the row at `relation`.
+    pub(crate) fn kind(&self, relation: &str, shows: &str) -> String {
+        match self.ty {
+            Type::String | Type::Json => "Kind::Text".to_owned(),
+            Type::Text => "Kind::Long".to_owned(),
+            Type::Int | Type::Bigint => format!("Kind::Whole({})", self.counts()),
+            Type::Decimal => format!("Kind::Decimal({})", self.counts()),
+            Type::Bool => "Kind::Flag".to_owned(),
+            Type::Date => "Kind::Day".to_owned(),
+            Type::Datetime => "Kind::Moment".to_owned(),
+            Type::Reference => format!(
+                "Kind::Row {{ relation: {}, shows: {} }}",
+                spec::quote(relation),
+                spec::quote(shows)
+            ),
+            Type::Enum => {
+                let values = self.values.iter().flatten().map(|value| {
+                    let label = self.labels.as_ref().and_then(|labels| labels.get(value));
+                    let label = label.cloned().unwrap_or_else(|| rules::sentence(value));
+                    format!("({}, {})", spec::quote(value), spec::quote(&label))
+                });
+                let values: Vec<String> = values.collect();
+                format!("Kind::Choice(&[{}])", values.join(", "))
+            }
+        }
+    }
+
+    /// What a number of it counts, as a page's `Unit`.
+    fn counts(&self) -> String {
+        match (&self.currency, &self.unit) {
+            (Some(code), _) => format!("Unit::Money({})", spec::quote(code)),
+            (None, Some(unit)) => format!("Unit::Of({})", spec::quote(unit)),
+            (None, None) => "Unit::Plain".to_owned(),
+        }
+    }
+
     /// Why it cannot be called or shown so, each to follow ``field `<name>` ``.
     pub(crate) fn shown_problems(&self) -> Vec<String> {
         let mut out = Vec::new();

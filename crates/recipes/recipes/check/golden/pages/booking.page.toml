@@ -1,0 +1,13 @@
+name = "Booking"
+path = "/booking"
+label = "Booking"
+access = "user"
+template = "form"
+
+[[regions.main]]
+component = "FormView"
+props = { form = { from = "form" }, action = "/booking", submit = "Send", cancel = "/" }
+
+[form.fields]
+barcode = { type = "string", max = 17, check = "CheckDigit" }
+year = { type = "int", min = "this_year" }

@@ -69,7 +69,6 @@ fn the_block_recipe_matches_its_golden() -> Result<(), String> {
     // The role's golden may be a moment behind, as `just goldens` writes this
     // one first.
     support::done(&app, &["regenerate"])?;
-    support::done(&app, &["make:page", "Upkeep", "--access", "admin"])?;
     support::done(&app, OPEN)?;
     support::done(&app, HOURS)?;
     support::done(&app, &["regenerate", "--check"])?;

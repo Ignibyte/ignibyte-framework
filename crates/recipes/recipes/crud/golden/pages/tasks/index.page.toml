@@ -1,0 +1,21 @@
+# The `Task` crud's list. It composes `resources/views/pages/tasks/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Tasks"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Button"
+props = { icon = "plus", href = "/tasks/create" }
+text = "New task"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/tasks"
+item = "/tasks"
+empty = "You have no tasks yet."

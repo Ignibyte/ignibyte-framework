@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::entity::diff::Change;
 use crate::entity::rule::Counter;
-use crate::entity::spec::{Field, Index, OnDelete, Spec, Type};
+use crate::entity::spec::{Field, Index, MAX_IDENTIFIER, OnDelete, Spec, Type};
 use crate::rules;
 
 /// The table of each model a reference may point at, by the model's name.
@@ -410,4 +410,20 @@ fn index_statement(spec: &Spec, index: &Index, prefix: &str) -> String {
         .collect();
     let method = if index.unique { "unique" } else { "index" };
     format!("table.{prefix}{method}({columns:?})")
+}
+
+/// The name Laravel gives the unique `index` of `spec`, as PostgreSQL keeps
+/// it: cut to its longest identifier.
+pub(crate) fn unique_name(spec: &Spec, index: &Index) -> String {
+    let columns: Vec<String> = index
+        .fields
+        .iter()
+        .map(|name| {
+            spec.field(name)
+                .map_or_else(|| name.clone(), |field| field.column(name))
+        })
+        .collect();
+    let mut name = format!("{}_{}_unique", spec.table, columns.join("_"));
+    name.truncate(MAX_IDENTIFIER);
+    name
 }

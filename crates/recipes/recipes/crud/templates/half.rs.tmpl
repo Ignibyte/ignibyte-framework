@@ -1,0 +1,172 @@
+{% set hidden = list.private | map(attribute="name") | list %}
+{% if list.private %}
+/// Who may see each field that not everyone who reads the rows may.
+const PRIVATE: &[(&str, &[Role])] = &[
+{% for field in list.private %}
+    ("{{ field.name }}", {{ field.roles }}),
+{% endfor %}
+];
+
+{% endif %}
+/// What the list is made of.
+const SHAPE: Shape = Shape {
+    columns: &[{% for field in list.columns %}field::{{ field.constant }}, {% endfor %}],
+    filters: &[{% for field in list.filters %}field::{{ field.constant }}, {% endfor %}],
+    sorts: &[{% for name in list.sorts %}"{{ name }}", {% endfor %}],
+    totals: &[{% if list.counted %}Field::new("count", "Count", Kind::Whole(Unit::Plain)), {% endif %}{% for sum in list.sums %}field::{{ sum.constant }}, {% endfor %}],
+};
+
+/// The rows on one page of the list.
+pub const PER_PAGE: u64 = {{ list.per_page }};
+
+/// What the list is asked for, from the query string. A value that cannot be
+/// read is as none.
+#[laravel::query]
+pub struct {{ asked }} {
+    pub search: Option<String>,
+{% for filter in list.filters %}
+{% for part in filter.parts %}
+    pub {{ part.name }}: Option<{{ part.rust }}>,
+{% endfor %}
+{% endfor %}
+{% if list.sorts %}
+    pub sort: Option<String>,
+    pub order: Option<String>,
+{% endif %}
+}
+
+/// What each filter is set to.{% if list.private %} One by a field the user may not see is not sent.{% endif %}
+
+#[derive(Serialize)]
+struct Filters {
+{% for filter in list.filters %}
+{% for part in filter.parts %}
+{% if filter.name in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    {{ part.name }}: Option<Option<{{ part.rust }}>>,
+{% else %}
+    {{ part.name }}: Option<{{ part.rust }}>,
+{% endif %}
+{% endfor %}
+{% endfor %}
+}
+
+/// What the filters with no values of their own may be set to: the values the
+/// {% if list.owned %}user's {% endif %}rows have, or the rows they refer to, each with its name.
+#[derive(Serialize)]
+struct Offered {
+{% for filter in list.filters %}
+{% if filter.worded %}
+    {{ filter.name }}: Vec<String>,
+{% elif filter.chosen %}
+    {{ filter.name }}: Vec<(u64, String)>,
+{% endif %}
+{% endfor %}
+}
+
+/// What the rows are ordered by.
+#[derive(Serialize)]
+struct SortedBy {
+    /// The column.
+    by: &'static str,
+    /// Whether the largest is first.
+    descending: bool,
+}
+
+/// What is said of every row that matches, on whichever page it is.
+#[derive(Serialize)]
+struct Totals {
+{% if list.counted %}
+    /// How many there are.
+    count: u64,
+{% endif %}
+{% for sum in list.sums %}
+    /// The sum of each one's `{{ sum.name }}`; none when none has one.
+{% if sum.name in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    {{ sum.name }}: Option<Option<{{ sum.summed }}>>,
+{% else %}
+    {{ sum.name }}: Option<{{ sum.summed }}>,
+{% endif %}
+{% endfor %}
+}
+
+/// What the list is drawn from.
+#[derive(Serialize)]
+struct Found {
+    /// One page of the rows.
+    rows: Paginator<Row>,
+    /// What the list was searched for; none when no field can be searched.
+    search: Option<String>,
+    /// What it was narrowed by.
+    filters: Filters,
+    /// What it may be narrowed to.
+    options: Offered,
+    /// What it is ordered by.
+    order: SortedBy,
+    /// What is said of every row that matches.
+    totals: Totals,
+}
+
+/// One row of the list: its id and its columns. A field that is no column
+/// is not sent.
+#[derive(Serialize)]
+struct Row {
+    id: u64,
+{% for field in list.columns %}
+{% if field.name in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    {{ field.name }}: Option<{{ field.held }}>,
+{% else %}
+    {{ field.name }}: {{ field.held }},
+{% endif %}
+{% endfor %}
+{% for reference in list.related %}
+    /// The name of the row `{{ reference.column }}` points at.
+{% if reference.relation in hidden %}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    {{ reference.relation }}: Option<Value>,
+{% else %}
+    {{ reference.relation }}: Value,
+{% endif %}
+{% endfor %}
+}
+
+{% if list.hides %}
+impl Row {
+    /// What `user` may see of `row`.
+    fn of(row: {{ list.model }}, user: &User) -> Self {
+        Self {
+            id: row.id,
+{% for field in list.columns %}
+{% if field.name in hidden %}
+            {{ field.name }}: roles::sees(PRIVATE, user, "{{ field.name }}").then_some(row.{{ field.name }}),
+{% else %}
+            {{ field.name }}: row.{{ field.name }},
+{% endif %}
+{% endfor %}
+{% for reference in list.related %}
+{% if reference.relation in hidden %}
+            {{ reference.relation }}: roles::sees(PRIVATE, user, "{{ reference.relation }}").then(|| {{ reference.named }}),
+{% else %}
+            {{ reference.relation }}: {{ reference.named }},
+{% endif %}
+{% endfor %}
+        }
+    }
+}
+{% else %}
+impl From<{{ list.model }}> for Row {
+    fn from(row: {{ list.model }}) -> Self {
+        Self {
+            id: row.id,
+{% for field in list.columns %}
+            {{ field.name }}: row.{{ field.name }},
+{% endfor %}
+{% for reference in list.related %}
+            {{ reference.relation }}: {{ reference.named }},
+{% endfor %}
+        }
+    }
+}
+{% endif %}

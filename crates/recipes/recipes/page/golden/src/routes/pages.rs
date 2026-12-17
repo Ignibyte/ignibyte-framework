@@ -7,7 +7,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{about_us, reports};
 
-/// Every page's route: a page anyone may open, then each for a signed-in
+/// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
 /// user.
 pub fn routes(route: &mut Router) {
     route.get("/about-us", about_us::show);

@@ -4,9 +4,13 @@ Every component of the library, as a page draws it.
 This file is the app's: `ignibyte make:component` wrote it once.
 -#}
 {% from "components.ui.alert" import alert %}
+{% from "components.ui.allowed" import allowed %}
 {% from "components.ui.badge" import badge %}
 {% from "components.ui.button" import button %}
 {% from "components.ui.card" import card %}
+{% from "components.ui.checkbox" import checkbox %}
+{% from "components.ui.detail-actions" import detail_actions %}
+{% from "components.ui.detail-view" import detail_view %}
 {% from "components.ui.empty-state" import empty_state %}
 {% from "components.ui.facts" import facts %}
 {% from "components.ui.field" import field %}
@@ -14,10 +18,14 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% from "components.ui.heading" import heading %}
 {% from "components.ui.icon" import icon %}
 {% from "components.ui.list" import list %}
+{% from "components.ui.list-view" import list_view %}
+{% from "components.ui.moment-input" import moment_input %}
 {% from "components.ui.nav-list" import nav_list %}
 {% from "components.ui.row" import row %}
+{% from "components.ui.select" import select %}
 {% from "components.ui.stack" import stack %}
 {% from "components.ui.text" import text %}
+{% from "components.ui.textarea" import textarea %}
 {% macro gallery() -%}
 <section id="sample-button" aria-label="button">
 {% call stack() %}
@@ -81,6 +89,31 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {{ field("Name", "sample_name", value="Grace Hopper", help="As it is on the license.") }}
 {{ field("Phone", "sample_phone", type="tel", optional=true) }}
 {% endcall %}
+</section>
+<section id="sample-controls" aria-label="controls">
+{% call grid(columns=2) %}
+{{ select("Status", "sample_status", [{"value": "lot", "label": "On the lot"}, {"value": "sold", "label": "Sold"}], value="lot") }}
+{{ moment_input("Arrives at", "sample_arrives_at", value="2027-01-15T15:30:00Z", optional=true) }}
+{{ textarea("Notes", "sample_notes", value="One owner.\nA scratch on the left door.", rows=3, help="Nobody but the team reads them.", optional=true) }}
+{{ checkbox("It has its service book", "sample_book", checked=true, help="The one the maker gave it.") }}
+{% endcall %}
+</section>
+<section id="sample-detail-view" aria-label="detail view">
+{% call stack() %}
+{% call allowed(true) %}{{ detail_actions(edit="/#sample-detail-view", destroy="/") }}{% endcall %}
+{{ detail_view({"fields": [{"name": "make", "label": "Make", "look": "plain", "text": "Ford"}, {"name": "status", "label": "Status", "look": "badge", "text": "On the lot"}, {"name": "notes", "label": "Notes", "look": "long", "text": "One owner.\nA scratch on the left door."}, {"name": "sold_on", "label": "Sold on", "look": "none", "text": ""}]}) }}
+{% endcall %}
+</section>
+<section id="sample-list-view" aria-label="list view">
+{{ list_view({
+"search": "ford",
+"kept": [],
+"filters": [{"name": "status", "label": "Status", "kind": "choice", "values": ["lot"], "choices": [{"value": "lot", "label": "On the lot"}]}, {"name": "price", "label": "Price", "kind": "number", "values": ["9000", ""]}, {"name": "bought", "label": "Bought", "kind": "day", "values": ["2027-01-01", "2027-01-31"]}],
+"columns": [{"label": "Model", "href": "#model", "order": "ascending"}, {"label": "Price", "href": "#price", "order": "none"}, {"label": "Arrives at"}],
+"rows": [{"id": 1, "cells": [{"look": "plain", "text": "F-150"}, {"look": "plain", "text": "$18,400.00"}, {"look": "moment", "text": "2027-01-15 15:30 UTC", "moment": "2027-01-15T15:30:00Z"}]}, {"id": 2, "cells": [{"look": "plain", "text": "Transit"}, {"look": "plain", "text": "$9,900.00"}, {"look": "none", "text": ""}]}],
+"totals": [{"label": "Total price", "look": "plain", "text": "$66,300.00"}],
+"pages": {"current": 2, "last": 3, "total": 5, "previous": "/#previous", "next": "/#next"}
+}, path="/", item="/#", empty="") }}
 </section>
 <section id="sample-nav-list" aria-label="nav list">
 <nav aria-label="Sample" class="max-w-64 rounded-box bg-base-200 p-3">

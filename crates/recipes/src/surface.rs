@@ -19,6 +19,7 @@ use serde_json::Value;
 use crate::block;
 use crate::compose;
 use crate::compose::Told;
+use crate::crud;
 use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
@@ -263,6 +264,12 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
 /// [`Error::Specs`] naming each spec that is refused, and [`Error::Io`].
 pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     let mut out = shell::served(root)?;
+    let specs = entity::specs(root)?;
+    let listed: Vec<crud::Listed<'_>> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
+    out.extend(crud::served(&crud::with(root, &listed)?));
     out.extend(page::served(root)?);
     Ok(out)
 }

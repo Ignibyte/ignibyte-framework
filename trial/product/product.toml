@@ -15,45 +15,13 @@ use = "entity:Sample"
 reason = "one field of every type, for the recipes' golden; nothing shows it"
 
 [[untold]]
-use = "entity:Announcement"
-reason = "its pages are made anew, as templates, in TICKET-066"
-
-[[untold]]
-use = "entity:Note"
-reason = "its pages are made anew, as templates, in TICKET-066"
-
-[[untold]]
-use = "entity:Parcel"
-reason = "its pages are made anew, as templates, in TICKET-066"
-
-[[untold]]
-use = "entity:Task"
-reason = "its pages are made anew, as templates, in TICKET-066"
-
-[[untold]]
 use = "entity:Book"
-reason = "its pages are made anew, as templates, in TICKET-066"
+reason = "its pages are made anew, as templates, in TICKET-067"
 
 [[untold]]
 use = "entity:Loan"
-reason = "its pages are made anew, as templates, in TICKET-066"
-
-[[untold]]
-use = "command:digests:send"
-reason = "its scenarios begin with a task, whose form comes in TICKET-066"
-
-[[untold]]
-use = "job:SendDigest"
-reason = "the command digests:send queues it"
+reason = "its pages are made anew, as templates, in TICKET-067"
 
 [[untold]]
 use = "page:error"
 reason = "what a visitor sees when a page is missing or fails"
-
-[[untold]]
-use = "block:YourTasks"
-reason = "its scenarios begin with a task, whose form comes in TICKET-066"
-
-[[untold]]
-use = "role:editor"
-reason = "the pages it may open come in TICKET-066 and TICKET-067"

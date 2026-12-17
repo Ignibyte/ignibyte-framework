@@ -19,7 +19,7 @@ const FOCUS: Layout = Layout {
 /// The layout the page whose template is `view` stands in, as its spec says.
 pub(super) fn of(view: &str) -> Layout {
     match view {
-        "pages.guide" => FOCUS,
+        "pages.feedback" | "pages.guide" => FOCUS,
         _ => APP,
     }
 }

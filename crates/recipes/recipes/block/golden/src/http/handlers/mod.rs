@@ -5,6 +5,12 @@ pub mod account;
 pub mod auth;
 // @generated:end
 
+// @generated:begin ignibyte crud
+pub mod incidents;
+pub mod notices;
+// @generated:end
+
 // @generated:begin ignibyte pages
+pub mod handover;
 pub mod upkeep;
 // @generated:end

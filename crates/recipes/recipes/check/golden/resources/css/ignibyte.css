@@ -96,8 +96,14 @@
 .alert,
 .badge,
 .btn,
-.menu li > * {
+.menu li > *,
+.select {
     background-image: none;
+}
+
+/* A table's headings, as dark as the audit asks. */
+.table :where(thead) {
+    color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
 }
 
 @layer components {

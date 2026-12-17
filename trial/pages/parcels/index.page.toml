@@ -1,0 +1,21 @@
+# The `Parcel` crud's list. It composes `resources/views/pages/parcels/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Parcels"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Button"
+props = { icon = "plus", href = "/parcels/create" }
+text = "New parcel"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/parcels"
+item = "/parcels"
+empty = "You have no parcels yet."

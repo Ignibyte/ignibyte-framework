@@ -11,11 +11,26 @@
 ## What the product does
 
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
+- `hand-over`: Say what the next editor must go on with; uses `page:handover`; in `product/capabilities/hand-over.toml`
+- `keep-notes`: Write a note down, find it again, change it and throw it away; uses `entity:Note`, `page:notes/index`, `page:notes/create`, `page:notes/show`, `page:notes/edit`, `route:DELETE /notes/{id}`; in `product/capabilities/keep-notes.toml`
+- `log-parcel`: Keep a book of the parcels somebody sends; uses `entity:Parcel`, `route:DELETE /parcels/{id}`, `page:parcels/index`, `page:parcels/create`, `page:parcels/show`, `page:parcels/edit`; in `product/capabilities/log-parcel.toml`
 - `look-after-app`: Open the page for whoever looks after the app; uses `page:upkeep`; in `product/capabilities/look-after-app.toml`
+- `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
 - `open-home`: See what the app is before signing in; uses `page:welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:sign-in`, `page:account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
+- `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
+- `remove-announcement`: Take down what no longer holds; uses `route:DELETE /announcements/{id}`; in `product/capabilities/remove-announcement.toml`
+- `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
+- `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
+
+## The rules it keeps
+
+- `own-rows`: A user sees and changes only their own rows; in `product/rules/own-rows.toml`
+- `stale-edits`: An edit never overwrites a change its author has not seen; in `product/rules/stale-edits.toml`
+- `writers-are-named`: Only an editor or an admin changes an announcement; in `product/rules/writers-are-named.toml`
 
 ## Roles
 
@@ -55,10 +70,28 @@
 ## Pages
 
 - `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
+- `announcements/create`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/create.html`
+- `announcements/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/edit.html`
+- `announcements/index`; template `list`; regions `actions: Allowed, Button`, `main: ListView`; in `resources/views/pages/announcements/index.html`
+- `announcements/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/announcements/show.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
+- `feedback`; template `form`; layout `Focus`; regions `aside: Callout, Text`, `header: Button`, `main: FormView`; in `resources/views/pages/feedback.html`
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
+- `handover`; template `form`; regions `main: FormView`; in `resources/views/pages/handover.html`
+- `notes/create`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/create.html`
+- `notes/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/edit.html`
+- `notes/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/notes/index.html`
+- `notes/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/notes/show.html`
+- `parcels/create`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/create.html`
+- `parcels/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/edit.html`
+- `parcels/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/parcels/index.html`
+- `parcels/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/parcels/show.html`
 - `reports`; template `plain`; regions `main: Card, Text`; in `resources/views/pages/reports.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
+- `tasks/create`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/create.html`
+- `tasks/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/edit.html`
+- `tasks/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/tasks/index.html`
+- `tasks/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/tasks/show.html`
 - `upkeep`; template `plain`; regions `main: Card, Text`; in `resources/views/pages/upkeep.html`
 - `welcome`; template `plain`; regions `actions: Button`, `aside: Card, Text`, `main: Text, Gallery`; in `resources/views/pages/welcome.html`
 
@@ -76,26 +109,40 @@
 
 - `AccountCard`: What the app knows of the signed-in user; fields `user: data`; in `resources/views/components/ui/account-card.html`
 - `Alert`: Something the reader must see before the rest; fields `text: text`, `title: text = ""`, `variant: default|info|success|warning|destructive = default`; in `resources/views/components/ui/alert.html`
+- `Allowed`: What only some may use: it draws what it holds, or nothing. The server refuses the others all the same; fields `when: flag`; in `resources/views/components/ui/allowed.html`
 - `Badge`: A word or two about the thing beside it: a status, a count; fields `text: text`, `variant: default|secondary|outline|success|warning|destructive = default`; in `resources/views/components/ui/badge.html`
 - `Button`: A button, or with an `href` a link that looks like one; fields `text: text`, `variant: default|secondary|outline|ghost|link|destructive = default`, `size: xs|sm|default|lg = default`, `icon: icon = ""`, `href: text = ""`, `target: text = "main"`, `wide: flag = false`, `hidden_text: flag = false`; in `resources/views/components/ui/button.html`
 - `Callout`: Words set apart from the rest, for what must not be missed; fields `title: text = ""`; in `resources/views/components/app/callout.html`
 - `Card`: A part of a page set off from the rest, with a heading of its own; fields `title: text = ""`, `about: text = ""`, `level: 2|3|4 = 2`, `compact: flag = false`; in `resources/views/components/ui/card.html`
+- `Checkbox`: A box to tick, with its label after it. An unticked one is not posted, and is read as no; fields `label: text`, `name: text`, `checked: flag = false`, `help: text = ""`; in `resources/views/components/ui/checkbox.html`
+- `DetailActions`: What a row's page offers beside its heading: its edit page, and its deletion, or why that was refused; fields `edit: text`, `destroy: text`, `may_edit: flag = true`, `may_delete: flag = true`; in `resources/views/components/ui/detail-actions.html`
+- `DetailView`: A row's values, each under what it is called; fields `row: data`; in `resources/views/components/ui/detail-view.html`
 - `EmptyState`: What stands in place of things when there are none; fields `title: text`, `text: text = ""`, `icon: icon = ""`; in `resources/views/components/ui/empty-state.html`
-- `ErrorSummary`: What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn; in `resources/views/components/ui/error-summary.html`
+- `ErrorSummary`: What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn; fields `fields: list = []`; in `resources/views/components/ui/error-summary.html`
 - `Facts`: What a thing is, a name and a value to a line; fields `items: list`; in `resources/views/components/ui/facts.html`
-- `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `optional: flag = false`; in `resources/views/components/ui/field.html`
+- `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url|date = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `digits: no|whole|decimal = no`, `optional: flag = false`; in `resources/views/components/ui/field.html`
+- `FieldFrame`: A control with its label over it, or beside it, and under it what helps and what is wrong; fields `label: text`, `name: text`, `help: text = ""`, `optional: flag = false`, `beside: flag = false`; in `resources/views/components/ui/field-frame.html`
+- `FieldInput`: The control of one field of a form, as `src/page/fields.rs` makes it; fields `field: data`; in `resources/views/components/ui/field-input.html`
+- `FieldValue`: One field's value, as `src/page/fields.rs` shows it; fields `value: data`; in `resources/views/components/ui/field-value.html`
+- `FormView`: A form, an entity's or a page's own: what is wrong with it, a control for each field, and its buttons. One that edits a row says so when the row had changed; fields `form: data`, `action: text`, `submit: text`, `method: post|put = post`, `cancel: text = ""`; in `resources/views/components/ui/form-view.html`
 - `Gallery`: Every component of the library, as a page draws it; in `resources/views/components/app/gallery.html`
 - `Grid`: What stands in it in columns of one width, where the screen is wide enough; fields `columns: 2|3|4`, `gap: none|sm|md|lg = md`; in `resources/views/components/ui/grid.html`
 - `Heading`: The heading of a part of a page; fields `text: text`, `level: 2|3|4 = 2`, `size: sm|md|lg = md`; in `resources/views/components/ui/heading.html`
 - `Icon`: An icon, by its name at lucide.dev. One alone needs a `label`; fields `name: icon`, `size: sm|md|lg = md`, `label: text = ""`; in `resources/views/components/ui/icon.html`
 - `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
+- `ListFilters`: What a list is searched for and narrowed by; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
+- `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
+- `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
 - `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
+- `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
+- `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`
 - `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
 - `Stack`: What stands in it in a column, evenly apart; fields `gap: none|sm|md|lg = md`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
 - `Text`: Words on a page: a paragraph, or a part of one; fields `text: text`, `size: inherit|sm|md|lg|xl|2xl = inherit`, `tone: default|muted|destructive = default`, `strong: flag = false`, `align: start|center|end = start`, `inline: flag = false`; in `resources/views/components/ui/text.html`
+- `Textarea`: A labeled box to type many lines in, with its error. It keeps what was typed when the form is refused; fields `label: text`, `name: text`, `value: text = ""`, `help: text = ""`, `rows: 3|6|12 = 6`, `optional: flag = false`; in `resources/views/components/ui/textarea.html`
 - `ThemeMenu`: Whether the app is drawn light, dark, or as the visitor's system is. It is there for a browser that runs scripts, which keeps the choice; in `resources/views/components/ui/theme-menu.html`
 - `UserMenu`: Who is signed in and what they can do about it, or for a guest the way to sign in; fields `user: data`; in `resources/views/components/ui/user-menu.html`
 
@@ -112,9 +159,41 @@
 - POST `/sign-in`: `app::http::handlers::auth::store`; serves `sign-in`
 - POST `/sign-out`: `app::http::handlers::auth::destroy`
 - GET `/account`: `app::http::handlers::account::show`; serves `account`
+- GET `/feedback`: `app::http::handlers::feedback::show`; serves `feedback`
+- POST `/feedback`: `app::http::handlers::feedback::submit`; serves `feedback`
 - GET `/guide`: `app::http::handlers::guide::show`; serves `guide`
+- GET `/handover`: `app::http::handlers::handover::show`; serves `handover`
+- POST `/handover`: `app::http::handlers::handover::submit`; serves `handover`
 - GET `/reports`: `app::http::handlers::reports::show`; serves `reports`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `upkeep`
+- GET `/announcements`: `app::http::handlers::announcements::index`; serves `announcements/index`
+- GET `/announcements/{id}`: `app::http::handlers::announcements::show`; serves `announcements/show`
+- GET `/announcements/create`: `app::http::handlers::announcements::create`; serves `announcements/create`
+- POST `/announcements`: `app::http::handlers::announcements::store`; serves `announcements/create`
+- GET `/announcements/{id}/edit`: `app::http::handlers::announcements::edit`; serves `announcements/edit`
+- PUT `/announcements/{id}/edit`: `app::http::handlers::announcements::update`; serves `announcements/edit`
+- DELETE `/announcements/{id}`: `app::http::handlers::announcements::destroy`
+- GET `/notes`: `app::http::handlers::notes::index`; serves `notes/index`
+- GET `/notes/create`: `app::http::handlers::notes::create`; serves `notes/create`
+- POST `/notes`: `app::http::handlers::notes::store`; serves `notes/create`
+- GET `/notes/{id}`: `app::http::handlers::notes::show`; serves `notes/show`
+- GET `/notes/{id}/edit`: `app::http::handlers::notes::edit`; serves `notes/edit`
+- PUT `/notes/{id}/edit`: `app::http::handlers::notes::update`; serves `notes/edit`
+- DELETE `/notes/{id}`: `app::http::handlers::notes::destroy`
+- GET `/parcels`: `app::http::handlers::parcels::index`; serves `parcels/index`
+- GET `/parcels/create`: `app::http::handlers::parcels::create`; serves `parcels/create`
+- POST `/parcels`: `app::http::handlers::parcels::store`; serves `parcels/create`
+- GET `/parcels/{id}`: `app::http::handlers::parcels::show`; serves `parcels/show`
+- GET `/parcels/{id}/edit`: `app::http::handlers::parcels::edit`; serves `parcels/edit`
+- PUT `/parcels/{id}/edit`: `app::http::handlers::parcels::update`; serves `parcels/edit`
+- DELETE `/parcels/{id}`: `app::http::handlers::parcels::destroy`
+- GET `/tasks`: `app::http::handlers::tasks::index`; serves `tasks/index`
+- GET `/tasks/create`: `app::http::handlers::tasks::create`; serves `tasks/create`
+- POST `/tasks`: `app::http::handlers::tasks::store`; serves `tasks/create`
+- GET `/tasks/{id}`: `app::http::handlers::tasks::show`; serves `tasks/show`
+- GET `/tasks/{id}/edit`: `app::http::handlers::tasks::edit`; serves `tasks/edit`
+- PUT `/tasks/{id}/edit`: `app::http::handlers::tasks::update`; serves `tasks/edit`
+- DELETE `/tasks/{id}`: `app::http::handlers::tasks::destroy`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - POST `/broadcasting/auth`: `laravel::broadcast::channels::Channels`
 - GET, POST `/_workflow/resume`: `laravel::workflow::url::accept`

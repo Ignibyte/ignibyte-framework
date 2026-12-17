@@ -1,0 +1,14 @@
+# The `Announcement` crud's edit form. It composes `resources/views/pages/announcements/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit announcement"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/announcements/{form.id}/edit"
+method = "put"
+submit = "Save announcement"
+cancel = "/announcements/{form.id}"

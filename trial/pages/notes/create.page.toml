@@ -1,0 +1,13 @@
+# The `Note` crud's create form. It composes `resources/views/pages/notes/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New note"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/notes"
+submit = "Create note"
+cancel = "/notes"

@@ -10,6 +10,9 @@ use serde::Serialize;
 use crate::catalog::Recipe;
 use crate::error::Error;
 
+/// What the name of a template ends in that is given values.
+const GIVEN: &str = ".tmpl";
+
 /// Renders `recipe`'s template `name` with `context`. A name the context
 /// lacks is an error, never an empty string.
 ///
@@ -36,6 +39,13 @@ pub(crate) fn template(
     environment
         .add_template(name, text)
         .map_err(|error| fault(&error))?;
+    // It may include another of its recipe's.
+    let others = recipe.templates.iter().filter(|(other, _)| *other != name);
+    for (other, text) in others.filter(|(other, _)| other.ends_with(GIVEN)) {
+        environment
+            .add_template(other, text)
+            .map_err(|error| fault(&error))?;
+    }
     let template = environment
         .get_template(name)
         .map_err(|error| fault(&error))?;

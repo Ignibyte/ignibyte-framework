@@ -1,0 +1,13 @@
+# The `Announcement` crud's create form. It composes `resources/views/pages/announcements/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New announcement"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/announcements"
+submit = "Create announcement"
+cancel = "/announcements"

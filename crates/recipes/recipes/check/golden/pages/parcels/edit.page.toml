@@ -1,0 +1,14 @@
+# The `Parcel` crud's edit form. It composes `resources/views/pages/parcels/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit parcel"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/parcels/{form.id}/edit"
+method = "put"
+submit = "Save parcel"
+cancel = "/parcels/{form.id}"

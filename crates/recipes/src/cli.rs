@@ -11,10 +11,12 @@ use crate::audit;
 use crate::block;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
+use crate::crud;
 use crate::engine::Mode;
 use crate::entity::{self, Drops, Shared};
 use crate::error::Error;
 use crate::find;
+use crate::form;
 use crate::library;
 use crate::look;
 use crate::look::Whose;
@@ -32,10 +34,8 @@ use crate::trace;
 use crate::workflow;
 
 /// The commands that wrote React, each with the ticket that brings it back.
-const WITHDRAWN: [(&str, &str); 7] = [
+const WITHDRAWN: [(&str, &str); 5] = [
     ("new", "TICKET-068"),
-    ("make:crud", "TICKET-066"),
-    ("make:form", "TICKET-066"),
     ("make:list", "TICKET-067"),
     ("make:members", "TICKET-067"),
     ("make:vibe", "TICKET-069"),
@@ -501,18 +501,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)
         }
-        "make:block" => {
-            let arguments = block::Arguments {
-                name: given.required("name"),
-                about: given.required("about"),
-                region: given.required("region"),
-                pages: given.many("on"),
-                except: given.many("except"),
-                access: given.one("access"),
-                weight: given.one("weight"),
-            };
-            block::make(root, arguments, mode)
-        }
+        "make:block" => make_block(root, given, mode),
         "make:layout" => library::layout(
             root,
             given.required("name"),
@@ -523,17 +512,8 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         "make:component" => {
             library::component(root, given.required("name"), given.required("about"), mode)
         }
-        "make:page" => {
-            let arguments = page::Arguments {
-                name: given.required("name"),
-                path: given.one("path"),
-                label: given.one("label"),
-                icon: given.one("icon"),
-                group: given.one("group"),
-                access: given.one("access"),
-            };
-            page::make(root, &arguments, mode)
-        }
+        "make:crud" => crud::make(root, given.required("entity"), mode),
+        "make:page" | "make:form" => make_page(root, name, given, mode),
         "make:entity" => {
             let (fields, indexes, uniques) = (
                 given.many("field"),
@@ -558,6 +538,42 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             "the recipe behind `{other}` has no code"
         ))),
     }
+}
+
+/// Runs `make:block` in the app at `root`.
+fn make_block(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let arguments = block::Arguments {
+        name: given.required("name"),
+        about: given.required("about"),
+        region: given.required("region"),
+        pages: given.many("on"),
+        except: given.many("except"),
+        access: given.one("access"),
+        weight: given.one("weight"),
+    };
+    block::make(root, arguments, mode)
+}
+
+/// Runs `name`, which is `make:page` or `make:form`, in the app at `root`.
+fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let specs = entity::specs(root)?;
+    let all: Vec<crud::Listed<'_>> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
+    let arguments = page::Arguments {
+        name: given.required("name"),
+        path: given.one("path"),
+        label: given.one("label"),
+        icon: given.one("icon"),
+        group: given.one("group"),
+        access: given.one("access"),
+        form: (name == "make:form")
+            .then(|| form::Form::from_lines(&given.many("field")))
+            .transpose()
+            .map_err(Error::Specs)?,
+    };
+    page::make(root, &arguments, &all, mode)
 }
 
 /// Who `make:entity` says may do what with shared rows; none when it says

@@ -224,6 +224,118 @@ look = true
 note = "what the app knows of the signed-in user"
 
 [[output]]
+id = "ui-allowed"
+path = "resources/views/components/ui/allowed.html"
+template = "ui-allowed.html"
+kind = "generated"
+look = true
+note = "what only some may use: it draws what it holds, or nothing"
+
+[[output]]
+id = "ui-checkbox"
+path = "resources/views/components/ui/checkbox.html"
+template = "ui-checkbox.html"
+kind = "generated"
+look = true
+note = "a box to tick, with its label after it"
+
+[[output]]
+id = "ui-detail-actions"
+path = "resources/views/components/ui/detail-actions.html"
+template = "ui-detail-actions.html"
+kind = "generated"
+look = true
+note = "what a row's page offers beside its heading: its edit page, and its deletion, or why that was refused"
+
+[[output]]
+id = "ui-detail-view"
+path = "resources/views/components/ui/detail-view.html"
+template = "ui-detail-view.html"
+kind = "generated"
+look = true
+note = "a row's values, each under what it is called"
+
+[[output]]
+id = "ui-field-frame"
+path = "resources/views/components/ui/field-frame.html"
+template = "ui-field-frame.html"
+kind = "generated"
+look = true
+note = "a control with its label, what helps and what is wrong"
+
+[[output]]
+id = "ui-field-input"
+path = "resources/views/components/ui/field-input.html"
+template = "ui-field-input.html"
+kind = "generated"
+look = true
+note = "the control of one field of a form, by what it holds"
+
+[[output]]
+id = "ui-field-value"
+path = "resources/views/components/ui/field-value.html"
+template = "ui-field-value.html"
+kind = "generated"
+look = true
+note = "one field's value, by what it holds"
+
+[[output]]
+id = "ui-form-view"
+path = "resources/views/components/ui/form-view.html"
+template = "ui-form-view.html"
+kind = "generated"
+look = true
+note = "a form, an entity's or a page's own: what is wrong with it, a control for each field, and its buttons"
+
+[[output]]
+id = "ui-list-filters"
+path = "resources/views/components/ui/list-filters.html"
+template = "ui-list-filters.html"
+kind = "generated"
+look = true
+note = "what a list is searched for and narrowed by"
+
+[[output]]
+id = "ui-list-view"
+path = "resources/views/components/ui/list-view.html"
+template = "ui-list-view.html"
+kind = "generated"
+look = true
+note = "a list of rows: its filters, a table, what is added up, and its pages"
+
+[[output]]
+id = "ui-moment-input"
+path = "resources/views/components/ui/moment-input.html"
+template = "ui-moment-input.html"
+kind = "generated"
+look = true
+note = "a labeled moment, typed in the browser's time zone and posted in UTC"
+
+[[output]]
+id = "ui-pager"
+path = "resources/views/components/ui/pager.html"
+template = "ui-pager.html"
+kind = "generated"
+look = true
+note = "the ways to a list's other pages"
+
+[[output]]
+id = "ui-select"
+path = "resources/views/components/ui/select.html"
+template = "ui-select.html"
+kind = "generated"
+look = true
+note = "a labeled choice of one of a few"
+
+[[output]]
+id = "ui-textarea"
+path = "resources/views/components/ui/textarea.html"
+template = "ui-textarea.html"
+kind = "generated"
+look = true
+note = "a labeled box to type many lines in"
+
+[[output]]
 id = "icons"
 path = "resources/views/components/ui/icons.html"
 kind = "generated"
@@ -263,6 +375,20 @@ path = "src/page/layouts.rs"
 template = "page_layouts.rs.tmpl"
 kind = "generated"
 note = "each layout a page stands in, with its regions, and which page stands in which"
+
+[[output]]
+id = "page-fields"
+path = "src/page/fields.rs"
+template = "page_fields.rs"
+kind = "generated"
+note = "what a page says of a field: its value as a person reads it, and the control it is typed in"
+
+[[output]]
+id = "page-list"
+path = "src/page/list.rs"
+template = "page_list.rs"
+kind = "generated"
+note = "a list as its page has it: its filters, its columns with their order, its rows and its pages"
 
 [[output]]
 id = "page-tessera"
@@ -389,6 +515,13 @@ path = "resources/views/errors/419.html"
 template = "expired.html"
 kind = "generated"
 note = "what a write gets when its session is gone: it stands alone, for it is drawn where no session is"
+
+[[output]]
+id = "moments"
+path = "public/ignibyte/moments.js"
+template = "moments.js"
+kind = "generated"
+note = "the elements `local-time` and `local-input`: a moment in the browser's own time zone"
 
 [[output]]
 id = "tessera"

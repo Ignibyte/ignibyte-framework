@@ -1,0 +1,19 @@
+# The `{{ name }}` crud's page of one row. It composes `resources/views/pages/{{ table }}/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "{{ one }}"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/{{ table }}/{row.id}/edit"
+destroy = "/{{ table }}/{row.id}"
+{% if shared %}
+may_edit = { from = "may.write" }
+may_delete = { from = "may.delete" }
+{% endif %}
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

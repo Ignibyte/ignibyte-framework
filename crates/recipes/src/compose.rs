@@ -45,6 +45,12 @@ const MARK: &str = "@generated";
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Template {
+    /// Rows, in a `ListView`.
+    List,
+    /// One row, in a `DetailView`.
+    Detail,
+    /// A form, in a `FormView`.
+    Form,
     /// Anything.
     Plain,
 }
@@ -53,7 +59,20 @@ impl Template {
     /// Its name in a spec.
     pub(crate) const fn name(self) -> &'static str {
         match self {
+            Self::List => "list",
+            Self::Detail => "detail",
+            Self::Form => "form",
             Self::Plain => "plain",
+        }
+    }
+
+    /// The component its `main` region must hold.
+    const fn holds(self) -> Option<&'static str> {
+        match self {
+            Self::List => Some("ListView"),
+            Self::Detail => Some("DetailView"),
+            Self::Form => Some("FormView"),
+            Self::Plain => None,
         }
     }
 }
@@ -77,6 +96,8 @@ pub(crate) struct Block {
 /// The composition of a page, as its spec gives it.
 #[derive(Clone, Debug)]
 pub(crate) struct Composed<'spec> {
+    /// What kind of page it is.
+    pub(crate) template: Template,
     /// The layout's name; the app's when left out.
     pub(crate) layout: Option<&'spec str>,
     /// The page's title.
@@ -233,6 +254,7 @@ pub(crate) fn page(
         faults: Vec::new(),
     };
     writer.regions(page.regions, wanted, &layout.declared);
+    writer.faults.extend(unheld(page));
     let sets = writer.frame(page, wanted, &layout.declared);
     let mut body = String::new();
     for region in &layout.declared.regions {
@@ -277,6 +299,24 @@ pub(crate) fn page(
          {{% extends \"{}\" %}}\n{imports}{sets}{body}",
         layout.template
     ))
+}
+
+/// Why the `main` region of `page` is not what its template holds; none when it
+/// is, or is empty, which is another fault.
+fn unheld(page: &Composed<'_>) -> Option<String> {
+    let wanted = page.template.holds()?;
+    let main = page.regions.get(MAIN).filter(|main| !main.is_empty())?;
+    let mut held = Vec::new();
+    for one in main {
+        one.names(&mut held);
+    }
+    (!held.contains(&wanted)).then(|| {
+        format!(
+            "region `{MAIN}`: the template `{}` holds a `{wanted}`, and it has none; a page of any \
+             components is `plain`",
+            page.template.name()
+        )
+    })
 }
 
 /// The writing of one page.
@@ -550,8 +590,7 @@ fn quoted(text: &str) -> String {
 #[serde(deny_unknown_fields)]
 struct Fixed {
     /// What kind of page it is.
-    #[serde(rename = "template")]
-    _template: Template,
+    template: Template,
     /// The layout's name.
     layout: Option<String>,
     /// The page's title.
@@ -602,6 +641,7 @@ pub(crate) fn fixed(
     let fixed: Fixed = toml::from_str(&text)
         .map_err(|error| Error::Specs(vec![format!("{}: {}", spec.path, error.message())]))?;
     let composed = Composed {
+        template: fixed.template,
         layout: fixed.layout.as_deref(),
         title: &fixed.title,
         frame: &fixed.frame,
@@ -794,6 +834,14 @@ pub(crate) fn written(regions: &Regions) -> String {
         }
     }
     out
+}
+
+/// The value the page is given as `name`.
+pub(crate) fn from(name: &str) -> Value {
+    Value::Table(Table::from_iter([(
+        "from".to_owned(),
+        Value::String(name.to_owned()),
+    )]))
 }
 
 /// `value` as TOML on one line.

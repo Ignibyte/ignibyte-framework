@@ -1,0 +1,14 @@
+# The `Note` crud's edit form. It composes `resources/views/pages/notes/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit note"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/notes/{form.id}/edit"
+method = "put"
+submit = "Save note"
+cancel = "/notes/{form.id}"

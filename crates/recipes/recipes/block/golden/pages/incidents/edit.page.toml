@@ -1,0 +1,14 @@
+# The `Incident` crud's edit form. It composes `resources/views/pages/incidents/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit incident"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/incidents/{form.id}/edit"
+method = "put"
+submit = "Save incident"
+cancel = "/incidents/{form.id}"

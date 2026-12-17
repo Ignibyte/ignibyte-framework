@@ -1,0 +1,25 @@
+# The `Incident` crud's list. It composes `resources/views/pages/incidents/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Incidents"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { icon = "plus", href = "/incidents/create" }
+text = "New incident"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/incidents"
+item = "/incidents"
+empty = "There are no incidents yet."

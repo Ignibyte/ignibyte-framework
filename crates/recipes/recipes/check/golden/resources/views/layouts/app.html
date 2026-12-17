@@ -45,7 +45,7 @@ the page, and what stands beside it. On a phone the sidebar is a drawer.
 <main data-region="main" data-view="{{ view }}" id="main" tabindex="-1" class="flex w-full min-w-0 flex-1 flex-col gap-6 px-4 py-8 outline-none lg:px-6 {{ {"narrow": "max-w-lg", "normal": "max-w-3xl", "wide": "max-w-5xl", "full": "max-w-none"}[width|default("normal")] }}">
     {% set actions %}{% block actions %}{% endblock %}{% endset -%}
     {% call page_header(title, about=about|default(""), align=align|default("start")) %}
-    {%- if actions|trim %}<div class="flex flex-wrap items-center gap-2">{{ actions }}</div>{% endif %}
+    {%- if actions|trim %}<div data-slot="actions" class="flex flex-wrap items-center gap-2">{{ actions }}</div>{% endif %}
     {%- endcall %}
     {% block main %}{% endblock %}
 </main>

@@ -65,7 +65,7 @@ fn a_finding_names_the_command_that_makes_the_capability() -> Result<(), String>
         "elsewhere src/models/order.rs:5: a `model` in a file no recipe wrote for one; \
          `ignibyte make:entity` makes one",
         "elsewhere src/http/handlers/hand.rs:4: a `handler` in a file no recipe wrote for one; \
-         `ignibyte make:page` makes one",
+         `ignibyte make:crud` or `ignibyte make:page` makes one",
         "elsewhere src/jobs.rs:5: a `job` in a file no recipe wrote for one; `ignibyte \
          make:job` makes one",
         "elsewhere src/services/stripe.rs:7: a `service` in a file no recipe wrote for one; \

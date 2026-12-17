@@ -14,11 +14,14 @@ use crate::http::handlers::{ {{ handlers }} };
 use crate::roles::{Role, only};
 {% endif %}
 
-/// Every page's route: a page anyone may open, then each for a signed-in
+/// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
 /// user{% if only %} or for those of some roles{% endif %}.
 pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 {% for page in open %}
     route.get("{{ page.path }}", {{ page.file }}::show);
+{% if page.form %}
+    route.post("{{ page.path }}", {{ page.file }}::submit);
+{% endif %}
 {% endfor %}
 {% if signed %}
     route.middleware(Authenticate).group(|route| {
@@ -27,6 +30,9 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
         route.middleware(only({{ page.named }})).group(|route| {
 {% endif %}
         route.get("{{ page.path }}", {{ page.file }}::show);
+{% if page.form %}
+        route.post("{{ page.path }}", {{ page.file }}::submit);
+{% endif %}
 {% if page.named %}
         });
 {% endif %}

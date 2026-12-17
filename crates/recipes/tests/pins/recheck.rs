@@ -41,7 +41,7 @@ fn task(app: &Path, given: &[&str]) -> Result<(), String> {
 fn an_entity_is_refused_a_name_or_a_table_that_is_taken() -> Result<(), String> {
     let app = shell("recheck-names")?;
     let cases: [(&str, &str, &str); 5] = [
-        ("User", "people", "`src/models/user.rs` exists"),
+        ("User", "people", "`User` is a name the generated files use"),
         (
             "Decimal",
             "sums",

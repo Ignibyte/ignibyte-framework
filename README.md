@@ -28,8 +28,7 @@ which is the reference and the source of parts.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `vibe`, `make:crud`, `make:form`, `make:list`,
-> `make:members` and `make:vibe`, each with the ticket that brings it back. What
+> then `ignibyte` refuses `new`, `vibe`, `make:list`, `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this page says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
 >
@@ -39,7 +38,9 @@ which is the reference and the source of parts.
 > library is back, one template a component in `resources/views/components/ui/`, each with its
 > props declared and every call held to them; so are `look.toml`, `ignibyte look own`, and the
 > suite's audit and visual baselines. `make:page`, `make:layout`, `make:component` and
-> `make:block` are back too: a page's spec is composed into its template.
+> `make:block` are back too: a page's spec is composed into its template. `make:crud` (but
+> not yet for a module's entity) and `make:form` are back: every form, list and edit works
+> with no script, and a moment is typed in the browser's time zone and posted in UTC.
 
 ## Status
 
@@ -318,7 +319,7 @@ else. Where it stands is in code, and nothing of it in a database.
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may
 open it, and what it is composed of) and a handler, both the app's, written once.
-The React page, the route and the nav link are generated from the specs
+The template, the route and the nav link are generated from the specs
 (`src/routes/pages.rs`): edit a spec, then `ignibyte regenerate`.
 `--path` and `--label` set the path and the label; they default to the
 name in kebab case and in words.
@@ -332,10 +333,9 @@ and delete for the user who owns each row, in two halves.
   (`ListView`, `DetailView`, `FormView`).
 - **The generated half**, rewritten by `regenerate`: in
   `src/crud/<name>.rs` the `Create` and `Edit` inputs with Laravel's
-  validation rules, the props each page is given and the queries; in
-  `resources/js/crud/<name>.ts` the field list the pages render and the
-  props' TypeScript types. Add a field to the spec and the form, the list
-  and the types carry it with no handler or page edited.
+  validation rules, the fields as the pages show them, and the queries.
+  Add a field to the spec and the form, the list and the row's page carry
+  it with no handler or page edited.
 
 What it holds:
 
@@ -344,7 +344,8 @@ What it holds:
   since, nothing is written: the answer is 409 and the form opens again
   with the row as it is.
 - A failed validation shows each error at its field and in a summary of
-  links above the form.
+  links above the form, with what was typed. A text that is too long is kept
+  whole and refused, not cut.
 - A value its column cannot hold is refused by a rule, before the
   database: a `string` past its length, an `int` past 32 bits, a `decimal`
   past its precision, and a `bigint` past 2^53 - 1, since a row reaches

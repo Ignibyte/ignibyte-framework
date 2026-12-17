@@ -1,0 +1,27 @@
+# The `{{ name }}` crud's list. It composes `resources/views/pages/{{ table }}/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "{{ heading }}"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+{% if shared %}
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+{% endif %}
+component = "Button"
+props = { icon = "plus", href = "/{{ table }}/create" }
+text = "New {{ lower }}"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/{{ table }}"
+item = "/{{ table }}"
+empty = "{% if shared %}There are{% else %}You have{% endif %} no {{ lower_list }} yet."

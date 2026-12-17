@@ -1,0 +1,14 @@
+# The `{{ name }}` crud's edit form. It composes `resources/views/pages/{{ table }}/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit {{ lower }}"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/{{ table }}/{form.id}/edit"
+method = "put"
+submit = "Save {{ lower }}"
+cancel = "/{{ table }}/{form.id}"

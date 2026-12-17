@@ -8,8 +8,10 @@
  * email) is in its `masked`.
  */
 
+import { randomBytes } from 'node:crypto';
+
 import { createUser, signIn, submitSignIn } from './account';
-import { expect, gotoExpecting, type Locator, type Page } from './guard';
+import { expect, expectAnswer, gotoExpecting, type Locator, type Page } from './guard';
 
 /** One kind of page. */
 export interface Kind {
@@ -25,6 +27,87 @@ export interface Kind {
 
 /** The modes a page is drawn in. */
 export const SCHEMES = ['light', 'dark'] as const;
+
+/** Signs a new user in. */
+async function signedIn(page: Page): Promise<void> {
+  await signIn(page, createUser('Vera'));
+}
+
+/** Creates the one note a kind shows, and lands on its page. */
+async function note(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/notes/create');
+  await page.getByLabel('Title').fill('Groceries');
+  await page.getByLabel('Body').fill('Milk, eggs\nand bread');
+  await page.getByRole('button', { name: 'Create note' }).click();
+  await expect(page).toHaveURL(/\/notes\/\d+$/);
+}
+
+/** Creates the one task a kind shows, a value in every field, and lands on its page. */
+async function task(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill('Ship it');
+  await page.getByLabel('Details').fill('Before the\nweekend');
+  await page.getByLabel('Priority').fill('2');
+  await page.getByLabel('Estimate').fill('90');
+  await page.getByLabel('Budget').fill('12.50');
+  await page.getByLabel('Done').check();
+  await page.getByLabel('Due').fill('2027-01-15');
+  await page.getByLabel('Status').selectOption('doing');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+}
+
+/**
+ * Posts the one announcement a kind shows, as an admin, and lands on its page.
+ * Its rows are everybody's, so a list finds it by the tag in its body.
+ */
+async function announcement(page: Page, body = 'Bring\nboots'): Promise<void> {
+  await signIn(page, createUser('Vera', 'admin'));
+  await page.goto('/announcements/create');
+  await page.getByLabel('Title').fill('The yard floods');
+  await page.getByLabel('Body').fill(body);
+  await page.getByLabel('Urgent').check();
+  await page.getByRole('button', { name: 'Create announcement' }).click();
+  await expect(page).toHaveURL(/\/announcements\/\d+$/);
+}
+
+/** Opens `path`, a list of the announcements, with the one posted for it alone. */
+async function announced(page: Page, path: string, reader?: string): Promise<void> {
+  const tag = randomBytes(6).toString('hex');
+  await announcement(page, tag);
+  if (reader !== undefined) {
+    await page.context().clearCookies();
+    await signIn(page, createUser(reader));
+  }
+  await page.goto(`${path}?search=${tag}`);
+  await expect(page.getByText('The yard floods')).toBeVisible();
+}
+
+/** The search's input, which holds the tag. */
+const searched = (page: Page) => [page.getByRole('searchbox')];
+
+/**
+ * Logs a parcel, and lands on its page. The database numbers it after every
+ * parcel of the run, so `numbered` then writes a fixed number in its place.
+ */
+async function parcel(page: Page): Promise<void> {
+  await signedIn(page);
+  await page.goto('/parcels/create');
+  await page.getByLabel('Barcode').fill('1236');
+  await page.getByLabel('Email').fill('Ada@Example.com');
+  await page.getByLabel('Year').fill('2020');
+  await page.getByLabel('Weight').fill('1.5');
+  await page.getByRole('button', { name: 'Create parcel' }).click();
+  await expect(page).toHaveURL(/\/parcels\/\d+$/);
+}
+
+/** Writes the first number of each counter over the one the page shows. */
+async function numbered(page: Page): Promise<void> {
+  await page.getByText(/^P-\d{5,}$/).evaluate((one) => void (one.textContent = 'P-00001'));
+  await page.getByText(/^1\d{3}$/).filter({ hasNotText: '1236' }).evaluate((one) => void (one.textContent = '1000'));
+}
 
 export const KINDS: readonly Kind[] = [
   { name: 'home', shows: 'welcome', open: async (page) => void (await page.goto('/')) },
@@ -72,4 +155,183 @@ export const KINDS: readonly Kind[] = [
     },
   },
   { name: 'layout-of-its-own', shows: 'guide', open: async (page) => void (await page.goto('/guide')) },
+  {
+    name: 'page-with-block', shows: 'reports',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'editor'));
+      for (const title of ['Order salt', 'Call the plumber']) {
+        await page.goto('/tasks/create');
+        await page.getByLabel('Title').fill(title);
+        await page.getByRole('button', { name: 'Create task' }).click();
+        await expect(page).toHaveURL(/\/tasks\/\d+$/);
+      }
+      await page.goto('/reports');
+      await expect(page.locator('[data-region="aside"] ul')).toBeVisible();
+    },
+  },
+  {
+    name: 'list-empty', shows: 'notes/index',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/notes');
+      await expect(page.locator('[data-region="main"]').getByText('You have no')).toBeVisible();
+    },
+  },
+  {
+    name: 'list', shows: 'notes/index',
+    open: async (page) => {
+      await note(page);
+      await page.goto('/notes');
+      await expect(page.getByRole('link', { name: 'Groceries' })).toBeVisible();
+    },
+  },
+  {
+    name: 'create', shows: 'notes/create',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/notes/create');
+      await expect(page.getByLabel('Title')).toBeVisible();
+    },
+  },
+  {
+    name: 'create-refused', shows: 'notes/create',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/notes/create');
+      await page.getByRole('button', { name: 'Create note' }).click();
+      await expect(page.locator('[data-error-summary]')).toBeFocused();
+    },
+  },
+  { name: 'show', shows: 'notes/show', open: note },
+  {
+    name: 'edit', shows: 'notes/edit',
+    open: async (page) => {
+      await note(page);
+      await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('Groceries');
+    },
+  },
+  {
+    name: 'edit-stale', shows: 'notes/edit',
+    open: async (page) => {
+      await note(page);
+      const edit = `${new URL(page.url()).pathname}/edit`;
+      const second = await page.context().newPage();
+      for (const one of [page, second]) await one.goto(edit);
+      await second.getByRole('button', { name: 'Save note' }).click();
+      await expect(second).toHaveURL(/\/notes\/\d+$/);
+      await second.close();
+      expectAnswer(edit, 409);
+      await page.getByRole('button', { name: 'Save note' }).click();
+      await expect(page.locator('[data-slot="stale"]')).toBeFocused();
+    },
+  },
+  {
+    name: 'list-every-type', shows: 'tasks/index',
+    open: async (page) => {
+      await task(page);
+      await page.goto('/tasks');
+      await expect(page.getByRole('link', { name: 'Ship it' })).toBeVisible();
+    },
+  },
+  { name: 'show-every-type', shows: 'tasks/show', open: task },
+  {
+    name: 'edit-every-type', shows: 'tasks/edit',
+    open: async (page) => {
+      await task(page);
+      await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('Ship it');
+    },
+  },
+  {
+    name: 'create-every-type', shows: 'tasks/create',
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/tasks/create');
+      await expect(page.getByLabel('Status')).toHaveValue('todo');
+    },
+  },
+  {
+    name: 'form', shows: 'feedback',
+    open: async (page) => {
+      await page.goto('/feedback');
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
+  {
+    name: 'form-refused', shows: 'feedback',
+    open: async (page) => {
+      await page.goto('/feedback');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.locator('[data-error-summary]')).toBeVisible();
+    },
+  },
+  {
+    name: 'list-numbered', shows: 'parcels/index',
+    open: async (page) => {
+      await parcel(page);
+      await page.goto('/parcels');
+      await numbered(page);
+    },
+  },
+  {
+    name: 'show-numbered', shows: 'parcels/show',
+    open: async (page) => {
+      await parcel(page);
+      await numbered(page);
+    },
+  },
+  {
+    name: 'create-ruled', shows: 'parcels/create',
+    // Each rule of a field, refused in its own words, with what was typed.
+    open: async (page) => {
+      await signedIn(page);
+      await page.goto('/parcels/create');
+      await page.getByLabel('Barcode').fill('1235');
+      await page.getByLabel('Year').fill('1899');
+      await page.getByLabel('Weight').fill('0');
+      await page.getByRole('button', { name: 'Create parcel' }).click();
+      await expect(page.locator('[data-error-summary]')).toBeVisible();
+    },
+  },
+  {
+    name: 'edit-ruled', shows: 'parcels/edit',
+    open: async (page) => {
+      await parcel(page);
+      await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Barcode')).toHaveValue('1236');
+    },
+  },
+  { name: 'list-shared', shows: 'announcements/index', open: (page) => announced(page, '/announcements'), masked: searched },
+  // As a user with no role: nothing offers to add one.
+  {
+    name: 'list-shared-reader', shows: 'announcements/index',
+    open: (page) => announced(page, '/announcements', 'Hugo'),
+    masked: searched,
+  },
+  { name: 'show-shared', shows: 'announcements/show', open: (page) => announcement(page) },
+  {
+    name: 'create-shared', shows: 'announcements/create',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/announcements/create');
+      await expect(page.getByLabel('Title')).toBeVisible();
+    },
+  },
+  {
+    name: 'edit-shared', shows: 'announcements/edit',
+    open: async (page) => {
+      await announcement(page);
+      await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Title')).toHaveValue('The yard floods');
+    },
+  },
+  {
+    name: 'form-for-a-role', shows: 'handover',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'editor'));
+      await page.goto('/handover');
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
 ];

@@ -1,0 +1,15 @@
+# The `Note` crud's page of one row. It composes `resources/views/pages/notes/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Note"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/notes/{row.id}/edit"
+destroy = "/notes/{row.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

@@ -1,0 +1,25 @@
+# The `Announcement` crud's list. It composes `resources/views/pages/announcements/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Announcements"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { icon = "plus", href = "/announcements/create" }
+text = "New announcement"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/announcements"
+item = "/announcements"
+empty = "There are no announcements yet."

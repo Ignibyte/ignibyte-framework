@@ -1,0 +1,17 @@
+# The `Parcel` crud's page of one row. It composes `resources/views/pages/parcels/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Parcel"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/parcels/{row.id}/edit"
+destroy = "/parcels/{row.id}"
+may_edit = { from = "may.write" }
+may_delete = { from = "may.delete" }
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

@@ -13,8 +13,7 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > **The branch `views`.** React and Inertia are taken out (TICKET-062), and the
 > pages come back as Laravel's templates with Tessera, a ticket at a time
 > (TICKET-063 to 070, `docs/planning/intake/INTAKE-pages-drawn-by-rust.md`). Until
-> then `ignibyte` refuses `new`, `vibe`, `make:crud`, `make:form`, `make:list`,
-> `make:members` and `make:vibe`, each with the ticket that brings it back. What
+> then `ignibyte` refuses `new`, `vibe`, `make:list`, `make:members` and `make:vibe`, each with the ticket that brings it back. What
 > this file says of those, of the library, the browser suite and the lanes
 > `likeness`, `app` and `browser` is how they are at the tag `react-final`.
 >
@@ -53,6 +52,17 @@ Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
 > once the handler has answered with a page; one that cannot be read is logged and left out.
 > A page is named as its template is (`reports`), in the surface, in the product model
 > (`page:reports`) and in `main`'s `data-view`, which the audit reads.
+>
+> Cruds and forms are back (TICKET-066), a module's crud not yet (067). What a page says of a
+> field is made in Rust: the generated `FIELDS` of `src/crud/<name>.rs` or `src/forms/<name>.rs`,
+> read by the shell's `src/page/fields.rs` (`Form`, `Detail`) and `src/page/list.rs` (`List`). A
+> new kind of field is a `Kind` there, with its case in `ui/field-input.html` and
+> `ui/field-value.html`. The handler's structs hold `form`, `row` or `list`, and are the app's. A
+> refused form draws what was posted, and no control has a `maxlength`: a long paste is kept and
+> refused. A stale edit answers 409 with the form as the row is now. `public/ignibyte/moments.js`
+> has the elements `local-time` and `local-input`, which turn a UTC moment into the browser's
+> zone; with no script it is UTC and says so. The markup detector allows no attribute printed by
+> a macro, so each control writes out its own.
 
 ## What this is
 

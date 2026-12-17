@@ -1,0 +1,17 @@
+# The `Announcement` crud's page of one row. It composes `resources/views/pages/announcements/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Announcement"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/announcements/{row.id}/edit"
+destroy = "/announcements/{row.id}"
+may_edit = { from = "may.write" }
+may_delete = { from = "may.delete" }
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

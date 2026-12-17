@@ -1,16 +1,39 @@
-//! The `[list]` table of an entity's spec: what its list shows, and how it is
-//! searched, narrowed, ordered and added up.
-// TICKET-067 draws the list, and refuses what it cannot.
+//! Lists: the `[list]` table of an entity's spec, which says what its crud's
+//! list shows, and how it is searched, narrowed, ordered and added up. What the
+//! templates are given of one is a [`Half`].
+// TICKET-067 brings `ignibyte make:list` back, whose page's spec has the same table.
 
 use serde::Deserialize;
+use serde::Serialize;
 
+use crate::crud;
+use crate::crud::Input;
+use crate::crud::Listed;
+use crate::crud::Private;
+use crate::crud::Reference;
 use crate::entity;
+use crate::entity::Field;
+use crate::entity::Spec;
+use crate::entity::Type;
+use crate::role::Access;
 
 /// The rows on one page when the spec does not say.
 const PER_PAGE: u32 = 20;
 
+/// The most rows one page may have.
+const MOST: u32 = 100;
+
 /// The order when the spec does not say: the newest first.
 const NEWEST: &str = "created_at:desc";
+
+/// The names in a list's query string that no filter may have.
+const ASKED: [&str; 4] = ["search", "page", "sort", "order"];
+
+/// The total that is the number of rows.
+const COUNT: &str = "count";
+
+/// What a total that adds a field up starts with.
+const SUM: &str = "sum:";
 
 /// The `[list]` table of a page's spec, or of an entity's for its crud.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -67,7 +90,374 @@ impl Default for List {
     }
 }
 
+/// What a generated list is made of, for a page's and for a crud's.
+#[derive(Debug, Serialize)]
+pub(crate) struct Half {
+    /// The entity's model: `Task`.
+    model: String,
+    /// The column naming a row's owner, whose rows alone are listed; none
+    /// when every row is.
+    owned: Option<String>,
+    /// The condition a search adds; none when there is nothing to search.
+    searched: Option<String>,
+    /// The columns.
+    columns: Vec<Input>,
+    /// The references among the columns, which a row is sent the names of.
+    related: Vec<Reference>,
+    /// The fields of them, and of what it is narrowed by and adds up, that
+    /// not everyone who opens its page may see.
+    pub(crate) private: Vec<Private>,
+    /// Whether one of them is in a row.
+    hides: bool,
+    /// The fields it may be narrowed by.
+    filters: Vec<Filter>,
+    /// The columns it may be ordered by.
+    sorts: Vec<String>,
+    /// What is added up.
+    sums: Vec<Sum>,
+    /// Whether the number of rows is said.
+    counted: bool,
+    /// The column the rows are ordered by.
+    by: String,
+    /// Whether the largest is first.
+    descending: bool,
+    /// The rows on one page.
+    per_page: u32,
+}
+
+/// One field a list may be narrowed by.
+#[derive(Debug, Serialize)]
+struct Filter {
+    /// The field.
+    #[serde(flatten)]
+    input: Input,
+    /// What the query string holds for it: its value, or the two ends of a
+    /// range.
+    parts: Vec<Part>,
+    /// Whether its choices are the values the rows have.
+    worded: bool,
+    /// The other entity's rows its choices are; none for no reference.
+    chosen: Option<Reference>,
+}
+
+/// One value of the query string a list is narrowed by.
+#[derive(Debug, Serialize)]
+struct Part {
+    /// Its name there: `price_from`.
+    name: String,
+    /// Its type.
+    rust: String,
+    /// What is kept of the one given, to follow its name: what the database
+    /// would refuse is dropped.
+    kept: &'static str,
+    /// How a column is held to it.
+    held: &'static str,
+    /// The value, as that takes it.
+    value: &'static str,
+}
+
+/// One field that is added up.
+#[derive(Debug, Serialize)]
+struct Sum {
+    /// The field.
+    #[serde(flatten)]
+    input: Input,
+    /// The type its sum has.
+    summed: &'static str,
+}
+
+/// How a visitor may narrow a list by a field of a type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Narrowing {
+    /// To one value.
+    Value,
+    /// From one to another.
+    Range,
+}
+
+/// How a list is narrowed by a field of type `ty`; none when it is not.
+const fn narrowing(ty: Type) -> Option<Narrowing> {
+    match ty {
+        Type::Enum | Type::Bool | Type::String | Type::Reference => Some(Narrowing::Value),
+        Type::Int | Type::Bigint | Type::Decimal | Type::Date => Some(Narrowing::Range),
+        Type::Text | Type::Datetime | Type::Json => None,
+    }
+}
+
+/// The type of a sum over a field of type `ty`, which the database widens;
+/// none for what is not added up.
+const fn summed(ty: Type) -> Option<&'static str> {
+    match ty {
+        Type::Int => Some("i64"),
+        Type::Bigint | Type::Decimal => Some("Decimal"),
+        _ => None,
+    }
+}
+
+/// Whether the rows can be ordered by a field of type `ty`.
+const fn is_ordered(ty: Type) -> bool {
+    !matches!(ty, Type::Text | Type::Json | Type::Reference)
+}
+
+/// What the query string holds for a filter by the field `name` of `spec`,
+/// which is `field`.
+fn parts(spec: &Spec, name: &str, field: &Field) -> Vec<Part> {
+    let column = field.column(name);
+    let part = |name: String, held, (rust, kept, value): (String, _, _)| Part {
+        name,
+        rust,
+        kept,
+        held,
+        value,
+    };
+    let read = || {
+        let plain = |rust: &str| (rust.to_owned(), "", "*value");
+        match field.ty {
+            Type::String => (
+                "String".to_owned(),
+                ".filter(|value| !value.contains('\\0'))",
+                "value.clone()",
+            ),
+            Type::Decimal => ("Decimal".to_owned(), "", "value.clone()"),
+            Type::Reference => (
+                "u64".to_owned(),
+                ".filter(|id| i64::try_from(*id).is_ok())",
+                "*value",
+            ),
+            Type::Enum => plain(&entity::enum_name(spec, name)),
+            Type::Int => plain("i32"),
+            Type::Bigint => plain("i64"),
+            Type::Date => plain("Date"),
+            _ => plain("bool"),
+        }
+    };
+    if narrowing(field.ty) == Some(Narrowing::Range) {
+        vec![
+            part(format!("{column}_from"), "ge", read()),
+            part(format!("{column}_to"), "le", read()),
+        ]
+    } else {
+        vec![part(column, "eq", read())]
+    }
+}
+
+/// The names `spec`'s fields have that are columns when a list names none.
+fn shown(spec: &Spec) -> Vec<String> {
+    let shown = spec.fields.iter().filter(|(name, field)| {
+        spec.owner.as_ref() != Some(name) && !matches!(field.ty, Type::Text | Type::Json)
+    });
+    let mut shown: Vec<String> = shown.map(|(name, _)| name.clone()).collect();
+    // A list needs a column: an entity whose fields are all long text shows
+    // its first.
+    if shown.is_empty() {
+        let first = spec
+            .fields
+            .iter()
+            .find(|(name, _)| spec.owner.as_ref() != Some(name));
+        shown.extend(first.map(|(name, _)| name.clone()));
+    }
+    shown
+}
+
 impl List {
+    /// The field the rows are ordered by, and whether the largest is first;
+    /// none when `order` is not its form.
+    fn ordered(&self) -> Option<(&str, bool)> {
+        match self.order.split_once(':') {
+            None => Some((&self.order, false)),
+            Some((field, "asc")) => Some((field, false)),
+            Some((field, "desc")) => Some((field, true)),
+            Some(_) => None,
+        }
+    }
+
+    /// What in the `[list]` of the entity `spec` is refused, one line each.
+    pub(crate) fn own_problems(&self, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.entity.is_some() {
+            out.push("its `[list]` names an `entity`, which is itself: take it out".to_owned());
+        }
+        out.extend(self.refused(spec, all, spec.readers()));
+        out
+    }
+
+    /// The fields of `spec` this list has a use for that not all of `audience`
+    /// may see.
+    fn private(&self, spec: &Spec, audience: &Access) -> Vec<Private> {
+        let sums = self.totals.iter().filter_map(|one| one.strip_prefix(SUM));
+        let columns = if self.columns.is_empty() {
+            shown(spec)
+        } else {
+            self.columns.clone()
+        };
+        let mut named: Vec<String> = columns
+            .iter()
+            .chain(&self.filters)
+            .map(String::as_str)
+            .chain(sums)
+            .flat_map(|name| {
+                let column = spec.field(name).map(|field| field.column(name));
+                column.into_iter().chain([name.to_owned()])
+            })
+            .collect();
+        named.dedup();
+        let mut out = crud::private(spec, audience);
+        out.retain(|one| named.contains(&one.name));
+        out
+    }
+
+    /// What is refused of a list of `spec`'s rows, which `audience` opens,
+    /// wherever it is.
+    fn refused(&self, spec: &Spec, all: &[Listed<'_>], audience: &Access) -> Vec<String> {
+        let mut out = Vec::new();
+        // The rows are everyone's, and what each refers to is sent with it.
+        if spec.owner.is_none() {
+            for name in self.columns.iter().chain(&self.filters) {
+                let reference = spec
+                    .field(name)
+                    .and_then(|field| crud::reference(name, field, all))
+                    .filter(|reference| reference.owner.is_some());
+                out.extend(reference.map(|reference| {
+                    format!(
+                        "the column or filter `{name}` is a `{}`, whose rows are their owners', and \
+                         the rows of `{}` are listed for everyone",
+                        reference.model, spec.name
+                    )
+                }));
+            }
+        }
+        out.extend(self.misfits(spec, all));
+        let private = crud::private(spec, audience);
+        let is_private = |name: &str| private.iter().any(|one| one.name == name);
+        for name in self.search.iter().flatten().filter(|name| is_private(name)) {
+            out.push(format!(
+                "the searched field `{name}` is for some roles alone, and what a search finds would \
+                 tell the others of it"
+            ));
+        }
+        if let Some((name, _)) = self.ordered().filter(|(name, _)| is_private(name)) {
+            out.push(format!(
+                "the rows are in the order of `{name}`, which is for some roles alone: their places \
+                 would tell the others of it"
+            ));
+        }
+        let mut asked: Vec<String> = ASKED.map(str::to_owned).to_vec();
+        for name in &self.filters {
+            let Some(field) = spec.field(name) else {
+                continue;
+            };
+            for part in parts(spec, name, field) {
+                if asked.contains(&part.name) {
+                    out.push(format!(
+                        "the filter `{name}` is `{}` in the address, which the list has already",
+                        part.name
+                    ));
+                }
+                asked.push(part.name);
+            }
+        }
+        let sortable = |name: &str| {
+            matches!(name, "created_at" | "updated_at")
+                || spec.field(name).is_some_and(|field| is_ordered(field.ty))
+        };
+        if !self.ordered().is_some_and(|(name, _)| sortable(name)) {
+            out.push(format!(
+                "the order `{}` is not one: `<field>` or `<field>:desc`, of `created_at`, \
+                 `updated_at` or a field that is no `text`, `json` or `reference`",
+                self.order
+            ));
+        }
+        if !(1..=MOST).contains(&self.per_page) {
+            out.push(format!(
+                "`per_page` is {}, and a page has 1 to {MOST} rows",
+                self.per_page
+            ));
+        }
+        out
+    }
+
+    /// A line for each field the list names that is none of `spec`'s, is named
+    /// twice in one part, or does not fit that part.
+    fn misfits(&self, spec: &Spec, all: &[Listed<'_>]) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut judge =
+            |part: &str, names: &[String], refused: &dyn Fn(&str, &Field) -> Option<String>| {
+                for (nth, name) in names.iter().enumerate() {
+                    let problem = match spec.field(name) {
+                        None => Some(format!("is no field of `{}`", spec.name)),
+                        Some(_) if names.iter().take(nth).any(|earlier| earlier == name) => {
+                            Some("is given twice".to_owned())
+                        }
+                        Some(field) => refused(name, field),
+                    };
+                    out.extend(problem.map(|problem| format!("the {part} `{name}` {problem}")));
+                }
+            };
+        let nameless = |name: &str, field: &Field| {
+            (field.ty == Type::Reference && crud::reference(name, field, all).is_none()).then(
+                || {
+                    "is a `reference` to a model that is no entity, or that has no required \
+                 `string` field to name a row by"
+                        .to_owned()
+                },
+            )
+        };
+        judge("column", &self.columns, &|name, field| match field.ty {
+            Type::Json => Some("is a `json`, which a column cannot show".to_owned()),
+            _ => nameless(name, field),
+        });
+        judge(
+            "searched field",
+            self.search.as_deref().unwrap_or_default(),
+            &|_, field| {
+                (!matches!(field.ty, Type::String | Type::Text)).then(|| {
+                    format!(
+                        "is a `{}`; a search reads a `string` or a `text`",
+                        field.ty.name()
+                    )
+                })
+            },
+        );
+        judge("filter", &self.filters, &|name, field| {
+            if narrowing(field.ty).is_some() {
+                return nameless(name, field);
+            }
+            Some(format!(
+                "is a `{}`; a filter is an `enum`, a `bool`, a `string`, a `reference`, a number or \
+                 a `date`",
+                field.ty.name()
+            ))
+        });
+        let columns = if self.columns.is_empty() {
+            shown(spec)
+        } else {
+            self.columns.clone()
+        };
+        judge("sort", &self.sort, &|name, field| {
+            if !is_ordered(field.ty) {
+                Some(format!("is a `{}`, which has no order", field.ty.name()))
+            } else if columns.iter().any(|column| column == name) {
+                None
+            } else {
+                Some("is no column, and a visitor sorts by a column's header".to_owned())
+            }
+        });
+        let totals = self.totals.iter().filter(|total| *total != COUNT);
+        let sums: Vec<String> = totals
+            .map(|total| total.strip_prefix(SUM).unwrap_or(total).to_owned())
+            .collect();
+        judge("total", &sums, &|name, field| {
+            if !self.totals.contains(&format!("{SUM}{name}")) {
+                Some(format!("is no total: `{COUNT}`, or `{SUM}<field>`"))
+            } else if summed(field.ty).is_none() {
+                Some(format!("is a `{}`, which is not added up", field.ty.name()))
+            } else {
+                None
+            }
+        });
+        out
+    }
+
     /// The text of the table, which a spec names `table`, as a command writes
     /// it.
     pub(crate) fn text(&self, table: &str) -> String {
@@ -98,6 +488,122 @@ impl List {
             entity::quote(&self.order),
             self.per_page
         ));
+        out
+    }
+
+    /// What the templates are given of the list of `spec`'s rows, whose page is
+    /// for `audience`; none when a field it names is none of them.
+    pub(crate) fn half(&self, spec: &Spec, all: &[Listed<'_>], audience: &Access) -> Option<Half> {
+        let hidden = crud::private(spec, audience);
+        let (by, descending) = self.ordered()?;
+        let columns = if self.columns.is_empty() {
+            shown(spec)
+        } else {
+            self.columns.clone()
+        };
+        let mut related = Vec::new();
+        let mut inputs = Vec::new();
+        for name in &columns {
+            let field = spec.field(name)?;
+            let reference = crud::reference(name, field, all);
+            inputs.push(crud::input(spec, name, field, reference.as_ref()));
+            related.extend(reference);
+        }
+        let mut filters = Vec::new();
+        for name in &self.filters {
+            let field = spec.field(name)?;
+            let chosen = crud::reference(name, field, all);
+            filters.push(Filter {
+                input: crud::input(spec, name, field, chosen.as_ref()),
+                parts: parts(spec, name, field),
+                worded: field.ty == Type::String,
+                chosen,
+            });
+        }
+        let mut sums = Vec::new();
+        for name in self.totals.iter().filter_map(|one| one.strip_prefix(SUM)) {
+            let field = spec.field(name)?;
+            sums.push(Sum {
+                input: crud::input(spec, name, field, None),
+                summed: summed(field.ty)?,
+            });
+        }
+        let text = |field: &Field| matches!(field.ty, Type::String | Type::Text);
+        let searched: Vec<String> = match &self.search {
+            Some(search) => search.clone(),
+            None => spec
+                .fields
+                .iter()
+                .filter(|(name, field)| text(field) && !hidden.iter().any(|one| one.name == *name))
+                .map(|(name, _)| name.clone())
+                .collect(),
+        };
+        let searched: Vec<String> = searched
+            .iter()
+            .map(|name| format!("{}::{name}.contains(&term)", spec.name))
+            .collect();
+        let hides = inputs
+            .iter()
+            .any(|input| hidden.iter().any(|one| one.name == input.name));
+        Some(Half {
+            model: spec.name.clone(),
+            owned: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
+            searched: (!searched.is_empty()).then(|| searched.join(" | ")),
+            hides,
+            columns: inputs,
+            related,
+            private: self.private(spec, audience),
+            filters,
+            sorts: self.sort.clone(),
+            sums,
+            counted: self.totals.iter().any(|total| total == COUNT),
+            by: by.to_owned(),
+            descending,
+            per_page: self.per_page,
+        })
+    }
+}
+
+impl Half {
+    /// The names of its columns, in its order.
+    pub(crate) fn columns(&self) -> impl Iterator<Item = &str> {
+        self.columns.iter().map(|column| column.name.as_str())
+    }
+
+    /// The `use` lines of other crates that what it adds to its columns needs.
+    pub(crate) fn uses(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !self.related.is_empty() {
+            out.push(crud::JSON.to_owned());
+        }
+        let parts = self.filters.iter().flat_map(|filter| &filter.parts);
+        let types = parts
+            .map(|part| part.rust.as_str())
+            .chain(self.sums.iter().map(|sum| sum.summed));
+        for rust in types {
+            match rust {
+                "Decimal" => out.extend(crud::used(Type::Decimal).map(str::to_owned)),
+                "Date" => out.extend(crud::used(Type::Date).map(str::to_owned)),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// The models it names beside the entity's own.
+    pub(crate) fn models(&self) -> Vec<String> {
+        let chosen = self
+            .filters
+            .iter()
+            .filter_map(|filter| filter.chosen.as_ref());
+        let mut out: Vec<String> = chosen.map(|reference| reference.model.clone()).collect();
+        for filter in &self.filters {
+            let parts = filter
+                .parts
+                .iter()
+                .filter(|_| filter.input.ty == Type::Enum.name());
+            out.extend(parts.map(|part| part.rust.clone()));
+        }
         out
     }
 }

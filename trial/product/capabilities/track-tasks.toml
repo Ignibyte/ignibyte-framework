@@ -1,0 +1,26 @@
+name = "track-tasks"
+about = "Note what there is to do, by when and how much it matters."
+actor = "user"
+uses = [
+    "entity:Task",
+    "page:tasks/index",
+    "page:tasks/create",
+    "page:tasks/show",
+    "page:tasks/edit",
+    "route:DELETE /tasks/{id}",
+]
+rules = ["own-rows"]
+
+[[scenario]]
+id = "add-a-task"
+kind = "primary"
+starts = "/tasks"
+steps = ["add a task with a title and a due date", "mark it done"]
+outcome = "the task's page says it is done"
+
+[[scenario]]
+id = "no-title"
+kind = "refusal"
+starts = "/tasks/create"
+steps = ["save the form with no title"]
+outcome = "the form says the title is missing, and no task is added"

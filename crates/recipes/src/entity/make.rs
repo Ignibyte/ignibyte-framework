@@ -11,6 +11,7 @@ use std::path::Path;
 
 use crate::block;
 use crate::catalog::{self, Kind, Recipe};
+use crate::crud;
 use crate::engine::{self, Mode, Planned};
 use crate::entity::diff;
 use crate::entity::diff::Drops;
@@ -130,7 +131,9 @@ pub(crate) fn make(
 fn fresh(root: &Path, recipe: &Recipe, spec: &Spec) -> Result<(), Error> {
     let name = &spec.name;
     let mut taken = rules::is_prelude(name) || rules::is_field_type(name);
-    taken = taken || recipe.names().any(|own| own == name);
+    for id in ["entity", "crud"] {
+        taken = taken || catalog::recipe(id)?.names().any(|own| own == name);
+    }
     if taken {
         return Err(Error::Specs(vec![format!(
             "`{name}` is a name the generated files use; give the entity another"
@@ -248,7 +251,13 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(emptied(root, recipe, entities)?);
     plan.extend(role::current(root)?);
     plan.extend(shell::current(root)?);
-    plan.extend(page::current(root)?);
+    let listed: Vec<crud::Listed<'_>> = entities
+        .iter()
+        .map(|entity| (entity.path.as_str(), &entity.spec))
+        .collect();
+    let cruds = crud::current(root, &listed)?;
+    plan.extend(page::beside(root, &cruds)?);
+    plan.extend(cruds.plan);
     plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
     plan.extend(block::current(root)?);

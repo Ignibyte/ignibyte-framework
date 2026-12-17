@@ -1,0 +1,29 @@
+name = "Feedback"
+path = "/feedback"
+label = "Feedback"
+access = "anyone"
+template = "form"
+layout = "Focus"
+
+[[regions.header]]
+component = "Button"
+props = { variant = "ghost", size = "sm", icon = "arrow-left", href = "/" }
+text = "Home"
+
+[[regions.aside]]
+component = "Callout"
+
+[[regions.aside.holds]]
+component = "Text"
+text = "Someone reads every message."
+
+[[regions.main]]
+component = "FormView"
+props = { form = { from = "form" }, action = "/feedback", submit = "Send", cancel = "/" }
+
+[form.fields]
+topic = { type = "enum", values = ["question", "fault", "idea"], default = "question" }
+message = { type = "text" }
+email = { type = "string", max = 120, optional = true }
+seen_at = { type = "datetime", optional = true }
+reply = { type = "bool", default = false }

@@ -17,7 +17,9 @@ const VIEWS = join(trial, 'resources', 'views');
 const DRAWN = ['pages', 'layouts', join('components', 'app'), join('components', 'blocks')];
 
 /** The text of every template in `folder`. */
-const texts = (folder: string) => readdirSync(join(VIEWS, folder)).map((file) => readFileSync(join(VIEWS, folder, file), 'utf8'));
+const texts = (folder: string) => readdirSync(join(VIEWS, folder), { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.html'))
+  .map((file) => readFileSync(join(VIEWS, folder, file), 'utf8'));
 
 /** The library's components that `text` imports. */
 const imported = (text: string) => [...text.matchAll(/"components\.ui\.([a-z-]+)"/g)].map(([, name]) => name!);

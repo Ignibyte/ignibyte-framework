@@ -1,0 +1,19 @@
+name = "mail-digest"
+about = "Mail each user what they have left to do."
+actor = "system"
+uses = ["command:digests:send", "job:SendDigest"]
+rules = []
+
+[[scenario]]
+id = "an-open-task"
+kind = "primary"
+starts = "a user has an open task"
+steps = ["run digests:send", "let the queue's worker run"]
+outcome = "the user has one mail that names the task"
+
+[[scenario]]
+id = "nothing-left"
+kind = "edge"
+starts = "a user's only task is done"
+steps = ["run digests:send", "let the queue's worker run"]
+outcome = "the user has no mail"

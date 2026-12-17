@@ -1,0 +1,13 @@
+# The `Parcel` crud's create form. It composes `resources/views/pages/parcels/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New parcel"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/parcels"
+submit = "Create parcel"
+cancel = "/parcels"

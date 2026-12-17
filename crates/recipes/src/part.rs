@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::catalog::{self, Kind, Output, Recipe};
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
+use crate::entity::Field;
 use crate::error::Error;
 use crate::outputs;
 use crate::record::{self, Record};
@@ -389,4 +390,31 @@ fn stood(recipe: &Recipe, output: &Output, part: &Part) -> Result<Planned, Error
         text: render::path(recipe, &planned.text, &[("file", &file)])?,
         ..planned
     })
+}
+
+/// The names of the app's checks, which a field's spec may name.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn checks(root: &Path) -> Result<Vec<String>, Error> {
+    let all = parts(root, "check")?;
+    Ok(all.into_iter().map(|(_, part)| part.name).collect())
+}
+
+/// A line for each of `fields` that names a check that is none of the app's
+/// `checks`.
+pub(crate) fn unchecked(fields: &[(String, Field)], checks: &[String]) -> Vec<String> {
+    let named = fields
+        .iter()
+        .filter_map(|(name, field)| Some((name, field.check.as_ref()?)));
+    named
+        .filter(|(_, check)| !checks.contains(check))
+        .map(|(name, check)| {
+            format!(
+                "field `{name}` names the check `{check}`, and the app has none of that name; \
+                 `ignibyte make:check {check} --about …` makes it"
+            )
+        })
+        .collect()
 }

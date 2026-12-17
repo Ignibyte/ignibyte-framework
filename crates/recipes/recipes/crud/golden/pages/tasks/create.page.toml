@@ -1,0 +1,13 @@
+# The `Task` crud's create form. It composes `resources/views/pages/tasks/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New task"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/tasks"
+submit = "Create task"
+cancel = "/tasks"

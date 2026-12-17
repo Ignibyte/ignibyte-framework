@@ -1,0 +1,25 @@
+# The `Notice` crud's list. It composes `resources/views/pages/notices/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Notices"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { icon = "plus", href = "/notices/create" }
+text = "New notice"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/notices"
+item = "/notices"
+empty = "There are no notices yet."

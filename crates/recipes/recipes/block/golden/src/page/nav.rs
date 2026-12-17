@@ -10,6 +10,8 @@ use crate::roles::{self, Role};
 enum Who {
     /// Anyone, signed in or not.
     Anyone,
+    /// A signed-in user.
+    User,
     /// A user of one of these roles.
     Of(&'static [Role]),
 }
@@ -19,6 +21,7 @@ impl Who {
     fn has(self, user: Option<&User>) -> bool {
         match self {
             Self::Anyone => true,
+            Self::User => user.is_some(),
             Self::Of(named) => user.is_some_and(|user| roles::may(named, user)),
         }
     }
@@ -44,6 +47,27 @@ const ITEMS: &[Item] = &[
         icon: "house",
         group: "",
         who: Who::Anyone,
+    },
+    Item {
+        label: "Incidents",
+        href: "/incidents",
+        icon: "",
+        group: "",
+        who: Who::Of(&[Role::Admin, Role::ShiftLead]),
+    },
+    Item {
+        label: "Notices",
+        href: "/notices",
+        icon: "",
+        group: "",
+        who: Who::User,
+    },
+    Item {
+        label: "Handover",
+        href: "/handover",
+        icon: "",
+        group: "",
+        who: Who::Of(&[Role::ShiftLead]),
     },
     Item {
         label: "Upkeep",
