@@ -67,7 +67,7 @@ value_name = "N"
 [[argument]]
 id = "path"
 form = "option"
-help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out. A path under an entity's table is that entity's crud's"
 value_name = "PATH"
 
 [[argument]]

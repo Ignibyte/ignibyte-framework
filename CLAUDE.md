@@ -247,8 +247,9 @@ directory, or on `--root <dir>`.
   its `recipe.toml` are generated in the first, with `look.toml`'s colors (`[colors]`,
   `[dark]`), radius, font and `[logo]`, and seams in the second. `ignibyte look own` hands them over, and there
   is no way back by command. `theme` (`system`, `dark`, `light`) is the mode before a
-  visitor picks, in either look: `page/look.html` alone has it, and puts the mode in force on
-  the document (`data-theme`), where the menu reads it. A new library component gets `look = true`. No command
+  visitor picks, in either look: `dark` or `light` is written on the
+  document (`data-theme`) as it is drawn, so it holds with no script; `page/look.html` then puts the
+  visitor's own pick there, where the menu reads it. A new library component gets `look = true`. No command
   writes over a look file with no `@generated` line.
 - `ignibyte make:role <name> --about <text>` writes a role, `roles/<name>.role.toml`
   (a seam). `src/roles/` is generated from them all: `Role`, the middleware `only`
@@ -409,7 +410,8 @@ directory, or on `--root <dir>`.
   step in both. The rest of `tests/product/` is generated: `app.ts` has
   `createUser` (with a role), `signIn`, `signOut` and `run` (a command of the app's), and
   `guard.ts` `expectAnswer` for an error answer a step asks for. `shared.ts` is the app's
-  (a seam): what more than one scenario does is a function there. No line of
+  (a seam): what more than one scenario does is a function there, and an outcome may `expect` in one
+  (`crates/recipes/src/proof.rs`). No line of
   a scenario is over 90 characters.
 - `ignibyte scenarios` builds the app, empties and migrates the database
   `SCENARIO_DATABASE_URL` names (the environment's or `.env`'s; refused when
@@ -432,7 +434,7 @@ directory, or on `--root <dir>`.
   SHA-256 of the record in its first line. A `[[requirement]]` of the spec's
   own is held by a check of `ignibyte check`, `check:<name>`. A spec for a capability answers
   seven questions (`crates/recipes/src/questions.rs`: who sees it, who changes it, which
-  fields are private, and so on), each `by` the `request` or `assumed` (`--answer`,
+  fields are private, and so on), or the first two alone when nothing it uses has rows, each `by` the `request` or `assumed` (`--answer`,
   `--assume`, or in its file). The plan is held until all are answered, and `ignibyte wf`
   shows what was assumed. A run sets `state =
   "done"` when it completes: the record then stays as it was, and the
@@ -447,7 +449,9 @@ directory, or on `--root <dir>`.
   line of `runs/<name>.run.jsonl`, chained by hash.
 - `ignibyte make:workflow` writes `.claude/settings.json` and
   `.codex/hooks.json`, and the skills `vibe-page` and `vibe-intake` in
-  `.claude/skills/` and `.agents/skills/`, all generated; `ignibyte new` runs it, and the trial
+  `.claude/skills/` and `.agents/skills/`, all generated, and the region `agents` of the
+  app's `AGENTS.md` (between two comments, `@generated:begin ignibyte agents`), whose text is
+  `recipes/workflow/templates/agents.md`; `ignibyte new` runs it, and the trial
   has none. Each hook calls `ignibyte wf guard`, which answers 0 or 2: only
   exit 2 refuses a call in either client. What a path is to a run, and the
   phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).

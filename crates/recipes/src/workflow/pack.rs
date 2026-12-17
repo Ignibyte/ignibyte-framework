@@ -20,7 +20,8 @@ const MARK: &str = "ignibyte wf guard";
 /// [`engine::apply`] returns.
 pub(crate) fn make(root: &Path, mode: Mode) -> Result<Vec<String>, Error> {
     let plan = plan()?;
-    for planned in &plan {
+    // A region is put into a file the app has.
+    for planned in plan.iter().filter(|one| one.region.is_none()) {
         if engine::read(&root.join(&planned.path))?.is_some() {
             return Err(Error::Refused(format!(
                 "`{}` exists, which `make:workflow` would write; move what it holds to the \

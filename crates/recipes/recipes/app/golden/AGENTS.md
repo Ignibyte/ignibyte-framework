@@ -2,6 +2,7 @@
 
 This is a Laravel for Rust application. Its pages are Laravel's templates, drawn on the server, with Tailwind and daisyUI.
 
+<!-- @generated:begin ignibyte agents -->
 ## Building with Ignibyte
 
 This app grows through `ignibyte`, and this section comes before the rest of this file and before every skill: they say how Laravel Rust works, and `ignibyte` says how this app is built.
@@ -13,14 +14,16 @@ This app grows through `ignibyte`, and this section comes before the rest of thi
 - A field is seen by everyone who may read its row, unless its entity's spec says `read = ["<role>"]`: then the server sends it to those roles alone, in lists, pages, forms, filters, orders and totals. Say it only where the answer about private fields does.
 - A row that must never be deleted, or edited, for what it is, such as a sold vehicle, is kept by a `[[guard]]` of its entity's spec: `on = ["delete"]`, `field`, `is` and `says`. The database is asked in the statement that writes.
 - What stands on many pages, such as who is online, is a block: `ignibyte make:block`, with the pages, the region and the roles in its spec. Never put it into each page. One that is slow to read loads after its page, `--load after` with a `--height`, and one that changes while it is looked at is read again, `--refresh 30s`.
+- Commit a completed run on the branch it began on, in one commit with its record. Make no branch of your own unless you are asked for one.
 - The hooks refuse a write the phase does not allow, and a commit no completed run made. The reason names the way on. Do not look for a way round.
 - A file that measures the app, such as `package.json`, `Cargo.toml` or this one, changes only in a run whose spec names it: `--ruler <path>`.
 - Build a capability with its command, never by hand: `ignibyte --help` lists them. Then edit only the files the command calls a `seam`. Where no recipe makes what you need, or one is wrong, say so in `GAPS.md`, which may be written at any time.
 - Pages are templates, `resources/views/`, drawn on the server, and every one works with no script. A page's template is composed from its spec: the spec names the components of each region, and a component's props are in the comment at the top of its file. A handler answers with `page(Struct)`, and the fields of its struct are the names the template may read. Tessera, `public/tessera/tessera.js`, replaces the regions of a page that a link or a form changes; write no script of your own for it.
 - A page may begin as a draft, `vibe/<Name>.html`, written in any markup, which needs no run. The skills `vibe-page` and `vibe-intake` say how one is written and how it becomes a page.
-- Never edit a file headed `@generated`. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
+- Never edit a file whose first lines say that `ignibyte` generated it. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
 - After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.
 - Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it. It ends with `ignibyte audit`, which opens every page light and dark and is red for what breaks WCAG 2.1 A or AA; no setting turns a rule off, so mend the component it names.
+<!-- @generated:end -->
 
 ## Project Layout
 

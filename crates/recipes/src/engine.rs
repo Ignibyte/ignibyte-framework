@@ -12,12 +12,27 @@ use serde::Serialize;
 use crate::catalog::Kind;
 use crate::error::Error;
 
-/// The line that opens the lines a recipe owns in a [`Kind::Region`] file,
+/// What opens the lines a recipe owns in a [`Kind::Region`] file, in a comment,
 /// before the region's name.
-const REGION_BEGIN: &str = "// @generated:begin ignibyte ";
+const REGION_BEGIN: &str = "@generated:begin ignibyte ";
 
-/// The line that closes them.
-const REGION_END: &str = "// @generated:end";
+/// What closes them.
+const REGION_END: &str = "@generated:end";
+
+/// What begins and ends a comment of a line in the file at `path`.
+fn comment(path: &str) -> (&'static str, &'static str) {
+    if Path::new(path).extension().is_some_and(|kind| kind == "md") {
+        ("<!-- ", " -->")
+    } else {
+        ("// ", "")
+    }
+}
+
+/// The line, with its end, that opens the region `name` of the file at `path`.
+fn opening(path: &str, name: &str) -> String {
+    let (begin, end) = comment(path);
+    format!("{begin}{REGION_BEGIN}{name}{end}\n")
+}
 
 /// What a command does with its plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,7 +59,7 @@ pub(crate) struct Planned {
     /// The whole file; for a [`Kind::Region`], the lines between the
     /// markers; for a [`Kind::Wire`], the line.
     pub(crate) text: String,
-    /// A region's name, after `// @generated:begin ignibyte `.
+    /// A region's name, after `@generated:begin ignibyte `.
     pub(crate) region: Option<String>,
     /// Where a wire's line goes when the file lacks it.
     pub(crate) anchor: Option<Anchor>,
@@ -321,8 +336,10 @@ fn sorted(lines: &[&str], anchor: usize, name: &str) -> usize {
 /// follows may be the app's.
 fn region(planned: &Planned, current: &str) -> Result<String, String> {
     let name = planned.region.as_deref().unwrap_or_default();
-    let begin = format!("{REGION_BEGIN}{name}\n");
-    let block = format!("{begin}{}{REGION_END}\n", planned.text);
+    let begin = opening(&planned.path, name);
+    let (opens, closes) = comment(&planned.path);
+    let last = format!("{opens}{REGION_END}{closes}");
+    let block = format!("{begin}{}{last}\n", planned.text);
     let Some(start) = current.find(&begin) else {
         let gap = match current {
             "" => "",
@@ -335,11 +352,11 @@ fn region(planned: &Planned, current: &str) -> Result<String, String> {
     let (before, rest) = current.split_at(start);
     let held = rest.strip_prefix(&begin).unwrap_or(rest);
     let (_, after) = held
-        .split_once(REGION_END)
+        .split_once(&last)
         .filter(|(own, _)| !own.contains(REGION_BEGIN))
         .ok_or_else(|| {
             format!(
-                "`{}` has the line `{}` and no `{REGION_END}` after it; put that line back where \
+                "`{}` has the line `{}` and no `{last}` after it; put that line back where \
                  the recipe's lines end",
                 planned.path,
                 begin.trim_end()
@@ -358,7 +375,7 @@ fn region(planned: &Planned, current: &str) -> Result<String, String> {
 pub(crate) fn holds(root: &Path, planned: &Planned) -> Result<bool, Error> {
     let text = read(&root.join(&planned.path))?;
     Ok(match &planned.region {
-        Some(name) => text.is_some_and(|text| text.contains(&format!("{REGION_BEGIN}{name}\n"))),
+        Some(name) => text.is_some_and(|text| text.contains(&opening(&planned.path, name))),
         None => planned.kind == Kind::Generated && text.is_some(),
     })
 }

@@ -27,6 +27,17 @@ const QUESTIONS: [(&str, &str); 7] = [
     ("amount", "How much of it will there be?"),
 ];
 
+/// Those put to every change. The others are of rows, and a change with none has
+/// no answer to them.
+const ALWAYS: [&str; 2] = ["see", "change"];
+
+/// The questions put to a change, which `has_rows` or has none.
+fn asked(has_rows: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
+    QUESTIONS
+        .into_iter()
+        .filter(move |(name, _)| has_rows || ALWAYS.contains(name))
+}
+
 /// Where an answer comes from.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -130,10 +141,10 @@ impl Answers {
         out
     }
 
-    /// Each question that has no answer: its name, and what it asks.
-    pub(crate) fn missing(&self) -> Vec<(&'static str, &'static str)> {
-        QUESTIONS
-            .into_iter()
+    /// Each question that has no answer, of those put to a change that `has_rows`
+    /// or has none: its name, and what it asks.
+    pub(crate) fn missing(&self, has_rows: bool) -> Vec<(&'static str, &'static str)> {
+        asked(has_rows)
             .filter(|(name, _)| self.0.get(*name).is_none_or(|one| one.says.is_empty()))
             .collect()
     }
@@ -162,11 +173,13 @@ impl Answers {
             .collect()
     }
 
-    /// Every question with its answer, as the spec's file has them. One with
-    /// no answer has an empty one to fill.
-    pub(crate) fn text(&self) -> String {
+    /// Every question put to a change that `has_rows` or has none, with its
+    /// answer, as the spec's file has them. One with no answer has an empty one to
+    /// fill, and one that was answered and need not be is kept.
+    pub(crate) fn text(&self, has_rows: bool) -> String {
         let mut out = String::new();
-        for (name, question) in QUESTIONS {
+        let told = |name: &str| has_rows || ALWAYS.contains(&name) || self.0.contains_key(name);
+        for (name, question) in QUESTIONS.into_iter().filter(|(name, _)| told(name)) {
             let (says, by) = self
                 .0
                 .get(name)

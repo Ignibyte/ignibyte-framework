@@ -6,7 +6,7 @@ goal = "build"
 marks = ["command"]
 capability = "A console command: a function the app's binary runs by its name, with typed arguments and the app's services"
 command = "ignibyte make:command <Name>"
-about = "Make a console command"
+about = "Make a console command, such as one that fills the app with rows to try it with, a seed"
 golden = "crates/recipes/recipes/service/golden"
 pin = "crates/recipes/tests/pins/part.rs::the_five_part_recipes_match_their_golden"
 

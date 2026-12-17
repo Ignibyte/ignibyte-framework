@@ -88,6 +88,13 @@ fn the_first_mode_is_the_apps_to_say() -> Result<(), String> {
     if dark != plain.replace("const first = 'system';", "const first = 'dark';") || dark == plain {
         return Err(format!("the page is not dark at first:\n{dark}"));
     }
+    // With no script the server's word stands.
+    for path in ["page/document.html", "errors/419.html"] {
+        let text = read(&format!("resources/views/{path}"))?;
+        if !text.contains("<html lang=\"en\" data-theme=\"dark\">") {
+            return Err(format!("{path} does not say that it is dark:\n{text}"));
+        }
+    }
     // Handing the look over changes nothing a visitor sees.
     support::done(&app, &["look", "own"])?;
     support::done(&app, &["regenerate", "--check"])?;

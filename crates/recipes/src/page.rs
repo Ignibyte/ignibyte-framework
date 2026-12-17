@@ -786,6 +786,7 @@ fn plan(
     let mut shown = Vec::new();
     let mut framed = cruds.framed.clone();
     let mut links = cruds.links.clone();
+    let mut problems = Vec::new();
     for (at, spec) in pages {
         let recipe = catalog::recipe(spec.recipe())?;
         let page = Page {
@@ -807,7 +808,15 @@ fn plan(
             anchor: None,
         });
         out.extend(halves(&recipe, spec, &page, all)?);
-        let made = spec.composed(root, at, library)?;
+        let made = match spec.composed(root, at, library) {
+            Ok(made) => made,
+            // Each refused page is named, not the first alone.
+            Err(Error::Specs(reasons)) => {
+                problems.extend(reasons);
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
         out.push(made.planned);
         framed.extend(made.layout.map(|layout| Framed {
             view: page.view.clone(),
@@ -824,6 +833,9 @@ fn plan(
             });
         }
         shown.push(page);
+    }
+    if !problems.is_empty() {
+        return Err(Error::Specs(problems));
     }
     framed.extend(shell::framed(root, library)?);
     out.extend(frame::plan(&links, &framed, library)?);

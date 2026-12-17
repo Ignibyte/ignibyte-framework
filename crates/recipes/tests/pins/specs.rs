@@ -120,6 +120,42 @@ fn a_spec_is_refused_what_the_app_does_not_have() -> Result<(), String> {
 }
 
 #[test]
+fn a_change_with_no_rows_is_asked_nothing_of_them() -> Result<(), String> {
+    let app = support::scratch("spec-rowless", &product::golden())?;
+    let make = |name: &str, capability: &str| {
+        support::done(
+            &app,
+            &[
+                "make:spec",
+                name,
+                "--intent",
+                "x",
+                "--capability",
+                capability,
+            ],
+        )?;
+        text(&app, &format!("specs/{name}.spec.toml"))
+    };
+    let of_rows = make("of-rows", "finish-task")?;
+    if !of_rows.contains("[answers.delete]") {
+        return Err(format!(
+            "a change of rows must be asked who deletes them:\n{of_rows}"
+        ));
+    }
+    // `send-digest` uses a command and a job.
+    let rowless = make("rowless", "send-digest")?;
+    let asked: Vec<&str> = rowless
+        .lines()
+        .filter(|line| line.starts_with("[answers."))
+        .collect();
+    if asked == ["[answers.see]", "[answers.change]"] {
+        Ok(())
+    } else {
+        Err(format!("a change with no rows was asked {asked:?}"))
+    }
+}
+
+#[test]
 fn a_requirement_is_held_by_a_check() -> Result<(), String> {
     let app = support::scratch("spec-requirement", &golden())?;
     let held = text(&app, SPEC)?;

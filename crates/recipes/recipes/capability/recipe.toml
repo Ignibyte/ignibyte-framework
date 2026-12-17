@@ -47,19 +47,19 @@ value_name = "ID"
 [[argument]]
 id = "starts"
 form = "option"
-help = "Where the primary scenario starts: a path, or a state of the app"
+help = "Where the primary scenario starts: a path, or a state of the app, in at most 90 characters"
 value_name = "TEXT"
 
 [[argument]]
 id = "step"
 form = "many"
-help = "What is done in it, one line each, in order"
+help = "What is done in it, one line each of at most 90 characters, in order"
 value_name = "TEXT"
 
 [[argument]]
 id = "outcome"
 form = "option"
-help = "What is then true"
+help = "What is then true, in at most 90 characters"
 value_name = "TEXT"
 
 [[output]]

@@ -33,6 +33,7 @@ mod outputs;
 mod page;
 mod part;
 mod product;
+mod proof;
 mod questions;
 mod record;
 mod render;

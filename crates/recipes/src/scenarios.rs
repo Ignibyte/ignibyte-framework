@@ -15,6 +15,7 @@ use crate::error::Error;
 use crate::outputs;
 use crate::product;
 use crate::product::Capability;
+use crate::proof;
 use crate::render;
 use crate::rules;
 use crate::surface;
@@ -26,6 +27,9 @@ pub(crate) const LINE: usize = 90;
 
 /// The folder of the specs and their runner.
 const FOLDER: &str = "tests/product";
+
+/// The file in it of what more than one of them does.
+const SHARED: &str = "shared.ts";
 
 /// The variable, or the line of `.env`, naming the scenarios' database.
 const DATABASE: &str = "SCENARIO_DATABASE_URL";
@@ -142,6 +146,8 @@ pub(crate) fn unproved(
 ) -> Result<Vec<String>, Error> {
     let recipe = catalog::recipe("capability")?;
     let output = recipe.output("scenario")?;
+    let shared = engine::read(&root.join(FOLDER).join(SHARED))?.unwrap_or_default();
+    let shared = proof::code(&shared);
     let mut out = Vec::new();
     for (_, capability) in capabilities {
         for one in &capability.scenarios {
@@ -153,71 +159,12 @@ pub(crate) fn unproved(
             let id = format!("{}/{}", capability.name, one.id);
             let reason = match engine::read(&root.join(&path))? {
                 None => Some("it is missing; `ignibyte regenerate` writes it".to_owned()),
-                Some(text) => lacks(&code(&text), &id),
+                Some(text) => proof::lacks(&proof::code(&text), &shared, &id),
             };
             out.extend(reason.map(|reason| format!("unproved {path}: {reason}")));
         }
     }
     Ok(out)
-}
-
-/// What a spec whose code is `code` lacks as the proof of the scenario `id`;
-/// none when it lacks nothing that can be read.
-fn lacks(code: &str, id: &str) -> Option<String> {
-    let outcome = code.rsplit_once("outcome:[").map(|(_, after)| after);
-    if !code.contains(&format!("scenario('{id}',")) {
-        Some(format!("it does not call `scenario('{id}', …)`"))
-    } else if code.contains(",unwritten") {
-        Some("a step is not written; say what it does in place of `unwritten`".to_owned())
-    } else if code.contains("=>{}") {
-        Some("a step does nothing".to_owned())
-    } else if !outcome.is_some_and(|after| after.contains("expect(")) {
-        Some("its outcome expects nothing; check it with `expect`".to_owned())
-    } else {
-        None
-    }
-}
-
-/// `text`, TypeScript, without its comments and the white space outside its
-/// strings.
-fn code(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text.chars().peekable();
-    // The mark that closes the string being read.
-    let mut within: Option<char> = None;
-    while let Some(c) = rest.next() {
-        match within {
-            Some(mark) => {
-                out.push(c);
-                if c == '\\' {
-                    out.extend(rest.next());
-                } else if c == mark {
-                    within = None;
-                }
-            }
-            None if c == '/' && rest.peek() == Some(&'/') => {
-                while rest.next_if(|c| *c != '\n').is_some() {}
-            }
-            None if c == '/' && rest.peek() == Some(&'*') => {
-                let mut last = ' ';
-                for c in rest.by_ref().skip(1) {
-                    if last == '*' && c == '/' {
-                        break;
-                    }
-                    last = c;
-                }
-            }
-            None => {
-                if matches!(c, '\'' | '"' | '`') {
-                    within = Some(c);
-                }
-                if !c.is_whitespace() {
-                    out.push(c);
-                }
-            }
-        }
-    }
-    out
 }
 
 /// The program that serves such an app to a browser, which the audit and the

@@ -7,13 +7,13 @@ marks = ["handler", "input", "middleware"]
 beside = ["middleware"]
 capability = "An entity's crud for its owner: list with search and pages, show, create, edit with a version check, and delete; the handlers and the specs of the four pages are the app's, and the inputs, the queries, what its pages show and their templates are generated from the entity's spec. The spec's `[list]` says what the list searches, filters, sorts and sums"
 command = "ignibyte make:crud <Entity>"
-about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, the queries and what its pages show; the spec's `[list]` says what to search, filter, sort and sum, and its `[[guard]]` which rows are never deleted or edited"
+about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, the queries and what its pages show; the spec's `[list]` says what to search, filter, sort and sum, and its `[[guard]]` which rows are never deleted or edited. Its list has a link in the nav, but for `nav = false` in the entity's spec, as when a page of `make:list` shows the rows already"
 golden = "crates/recipes/recipes/crud/golden"
 pin = "crates/recipes/tests/pins/crud.rs::the_crud_recipe_matches_its_golden"
 
 [[argument]]
 id = "entity"
-help = "The entity, by its name; it has an `owner`, and the app has the shell"
+help = "The entity, by its name; it has an `owner` or an `[access]`, and the app has the shell"
 value_name = "Entity"
 
 [[output]]

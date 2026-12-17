@@ -33,6 +33,12 @@ const SCRIPT: &str = "view-look";
 /// The line of it that says the mode before a visitor picks one.
 const FIRST: &str = "        const first = 'system';";
 
+/// The shell's outputs that are a whole document.
+const DOCUMENTS: [&str; 2] = ["view-document", "view-expired"];
+
+/// What opens one.
+const OPENS: &str = "<html lang=\"en\"";
+
 /// The line of the stylesheet that opens what a dark page has instead.
 const DARK: &str = "    name: 'dark';";
 
@@ -108,6 +114,17 @@ impl Theme {
     /// The page's script `text`, with this as the first mode.
     fn begun(self, text: &str) -> String {
         text.replacen(FIRST, &FIRST.replace("system", self.name()), 1)
+    }
+
+    /// The document `text`, drawn in this mode where no script runs. The system's
+    /// is the stylesheet's own.
+    fn stands(self, text: &str) -> String {
+        match self {
+            Self::System => text.to_owned(),
+            Self::Dark | Self::Light => {
+                text.replacen(OPENS, &format!("{OPENS} data-theme=\"{}\"", self.name()), 1)
+            }
+        }
     }
 }
 
@@ -328,6 +345,7 @@ impl Look {
     ) -> Result<Planned, Error> {
         let text = match (self.whose, id) {
             (_, SCRIPT) => self.theme.begun(&planned.text),
+            (_, _) if DOCUMENTS.contains(&id) => self.theme.stands(&planned.text),
             (Whose::Own, _) if id == OUTPUTS.0 => {
                 let text = recipe.template(OWN).ok_or_else(|| {
                     Error::Recipe(format!("recipes/shell/templates/{OWN}: it does not exist"))

@@ -292,7 +292,7 @@ impl Spec {
     }
 
     /// The file's text.
-    fn text(&self) -> String {
+    fn text(&self, has_rows: bool) -> String {
         let mut out = format!(
             "name = {}\nstate = \"open\"\nintent = {}\n{}{}{}",
             entity::quote(&self.name),
@@ -304,7 +304,7 @@ impl Spec {
         // Written when empty too: a key put after the tables below is one of theirs.
         out.push_str(&entity::array("rulers", &self.rulers));
         if self.is_asked() {
-            out.push_str(&self.answers.text());
+            out.push_str(&self.answers.text(has_rows));
         }
         for one in &self.requirements {
             out.push_str(&format!(
@@ -338,13 +338,27 @@ impl Spec {
         !self.capabilities.is_empty()
     }
 
+    /// Whether the change is of rows: a capability it is for uses an entity, or a
+    /// page of an entity's table.
+    fn has_rows(&self, model: &Model) -> bool {
+        model
+            .capabilities
+            .iter()
+            .filter(|(_, one)| self.capabilities.contains(&one.name))
+            .flat_map(|(_, one)| &one.uses)
+            .any(|thing| {
+                let is_page = thing.starts_with("page:") && thing.contains('/');
+                thing.starts_with("entity:") || is_page
+            })
+    }
+
     /// Each question put to it that has no answer, a line each.
-    fn unanswered(&self) -> Vec<String> {
+    fn unanswered(&self, model: &Model) -> Vec<String> {
         if !self.is_asked() {
             return Vec::new();
         }
         self.answers
-            .missing()
+            .missing(self.has_rows(model))
             .into_iter()
             .map(|(name, question)| format!("`[answers.{name}]`: {question}"))
             .collect()
@@ -494,7 +508,10 @@ pub(crate) fn measures(root: &Path, name: &str, path: &str) -> Result<bool, Erro
 ///
 /// [`Error::Specs`] when a spec is refused.
 pub(crate) fn unanswered(root: &Path, name: &str) -> Result<Vec<String>, Error> {
-    Ok(named(root, name)?.map_or_else(Vec::new, |spec| spec.unanswered()))
+    let Some(spec) = named(root, name)? else {
+        return Ok(Vec::new());
+    };
+    Ok(spec.unanswered(&product::model(root)?))
 }
 
 /// What the spec `name` assumes and nobody said, a line each.
@@ -648,10 +665,11 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
     if !problems.is_empty() {
         return Err(Error::Specs(problems));
     }
-    let plan = planned(&spec, &product::model(root)?)?;
+    let model = product::model(root)?;
+    let plan = planned(&spec, &model)?;
     record::absent(root, &format!("make:spec {}", spec.name), &plan)?;
     let mut lines = engine::apply(root, &plan, mode)?;
-    let open = spec.unanswered();
+    let open = spec.unanswered(&model);
     if mode == Mode::Write && !open.is_empty() {
         lines.push(format!(
             "the plan waits for an answer to each of these; {ANSWERING}:"
@@ -709,7 +727,7 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     }
 }
 
-/// The two files of `spec`: itself, and its record without a text.
+/// The two files of `spec`, itself and its record, without their texts.
 fn places(spec: &Spec) -> Result<(Planned, Planned), Error> {
     let recipe = catalog::recipe("spec")?;
     let file = |id: &str, text: String| {
@@ -723,12 +741,16 @@ fn places(spec: &Spec) -> Result<(Planned, Planned), Error> {
             anchor: None,
         })
     };
-    Ok((file("spec", spec.text())?, file("record", String::new())?))
+    Ok((file("spec", String::new())?, file("record", String::new())?))
 }
 
 /// The files of `spec`, its record as `model` makes it.
 fn planned(spec: &Spec, model: &Model) -> Result<Vec<Planned>, Error> {
     let (seam, record) = places(spec)?;
     let text = spec.record(&seam.path, model)?;
-    Ok(vec![seam, Planned { text, ..record }])
+    let spec = spec.text(spec.has_rows(model));
+    Ok(vec![
+        Planned { text: spec, ..seam },
+        Planned { text, ..record },
+    ])
 }

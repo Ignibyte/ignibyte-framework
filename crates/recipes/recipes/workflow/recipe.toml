@@ -89,6 +89,14 @@ template = "vibe-intake.md"
 kind = "generated"
 note = "Codex's skill: how a draft becomes a page"
 
+[[output]]
+id = "agents"
+path = "AGENTS.md"
+template = "agents.md"
+kind = "region"
+region = "agents"
+note = "what both clients read of how an app is built with `ignibyte`, between the markers; the rest of the file is the app's"
+
 [[seam]]
 place = "none"
 edit = "nothing: each client has a file for a person's own settings"

@@ -103,6 +103,39 @@ fn a_role_and_the_capabilities_it_does_are_held_to_each_other() -> Result<(), St
 }
 
 #[test]
+fn an_outcome_may_expect_in_a_function_it_calls() -> Result<(), String> {
+    const SPEC: &str = "tests/product/finish-task/from-the-list.spec.ts";
+    const EXPECTS: &str = "expect(page.getByText('Call home')).toHaveCount(0)";
+    const SHARED: &str = "tests/product/shared.ts";
+    let app = told("trace-shared")?;
+    support::edit(&app, SPEC, EXPECTS, "gone(page, { name: 'Call home' })")?;
+    let shared = fs::read_to_string(app.join(SHARED)).map_err(|error| error.to_string())?;
+    let with = |added: &str| {
+        fs::write(app.join(SHARED), format!("{shared}\n{added}\n"))
+            .map_err(|error| error.to_string())
+    };
+    // One that expects, by another it calls, which has a brace in a string.
+    with(
+        "export async function gone(page: Page, { name }: { name: string }): Promise<void> {\n    \
+         await none(page, name);\n}\n\nasync function none(page: Page, name: string) {\n    const \
+         odd = '}';\n    await expect(page.getByText(name + odd)).toHaveCount(0);\n}",
+    )?;
+    support::done(&app, &["trace"])?;
+    with(
+        "export const gone = async (page: Page, { name }: { name: string }): Promise<void> => \
+         expect(page.getByText(name)).toHaveCount(0);",
+    )?;
+    support::done(&app, &["trace"])?;
+    // One that does not, beside one that does.
+    with(
+        "export async function gone(page: Page, { name }: { name: string }): Promise<void> {\n    \
+         await page.getByText(name).click();\n}\n\nexport async function here(page: Page) {\n    \
+         await expect(page).toHaveURL('/');\n}",
+    )?;
+    support::refused(&app, &["trace"], &["its outcome expects nothing"])
+}
+
+#[test]
 fn a_spec_that_proves_nothing_is_named() -> Result<(), String> {
     let spec = "tests/product/finish-task/from-the-list.spec.ts";
     // The text replaced, what replaces it, and the reason.
