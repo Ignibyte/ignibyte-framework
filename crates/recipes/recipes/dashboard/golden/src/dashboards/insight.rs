@@ -10,7 +10,7 @@ use laravel::db;
 use laravel::db::col;
 use laravel::numeric::Decimal;
 
-use crate::dashboards::shown::{self, Asked, Grouped, Monthly, Panels, Shown};
+use crate::dashboards::shown::{self, Asked, Grouped, Monthly, Panels, Range, Shown, Single};
 use crate::models::{Incident, Notice};
 
 /// Its panels, as the spec says them.
@@ -65,6 +65,30 @@ mod panel {
         adds_up: false,
         good: Good::Neither,
     };
+
+    pub(super) const CHOSEN: Panel = Panel {
+        name: "chosen",
+        label: "Chosen",
+        look: Look::Number,
+        unit: Unit::Plain,
+        places: 0,
+        last: 8,
+        group: "Month",
+        adds_up: true,
+        good: Good::Neither,
+    };
+
+    pub(super) const CHOSEN_COST: Panel = Panel {
+        name: "chosen_cost",
+        label: "Chosen cost",
+        look: Look::Columns,
+        unit: Unit::Plain,
+        places: 2,
+        last: 12,
+        group: "Month",
+        adds_up: true,
+        good: Good::Neither,
+    };
 }
 
 /// The names of them all.
@@ -73,6 +97,8 @@ const NAMES: &[&str] = &[
     panel::BY_NOTICE.name,
     panel::COST.name,
     panel::BY_TITLE.name,
+    panel::CHOSEN.name,
+    panel::CHOSEN_COST.name,
 ];
 
 /// The panels `asked` for, each read by its own query. All of them
@@ -82,7 +108,8 @@ const NAMES: &[&str] = &[
 ///
 /// When the database cannot be read.
 pub async fn read(asked: Asked) -> laravel::Result<Panels> {
-    let mut panels = Panels::of(asked, None, NAMES);
+    let range = asked.range;
+    let mut panels = Panels::of(asked, None, NAMES, true);
     db::transaction(async |tx| {
         shown::still(tx).await?;
         if panels.has(panel::INCIDENTS.name) {
@@ -96,6 +123,12 @@ pub async fn read(asked: Asked) -> laravel::Result<Panels> {
         }
         if panels.has(panel::BY_TITLE.name) {
             panels.put(by_title().await?);
+        }
+        if panels.has(panel::CHOSEN.name) {
+            panels.put(chosen(&range).await?);
+        }
+        if panels.has(panel::CHOSEN_COST.name) {
+            panels.put(chosen_cost(&range).await?);
         }
         Ok::<_, laravel::Error>(())
     })
@@ -173,4 +206,36 @@ async fn by_title() -> laravel::Result<Shown> {
     let called = |part: String| part;
     let rows = rows.into_iter().map(|row| (row.part.map(called), row.amount)).collect();
     Ok(panel::BY_TITLE.groups(rows))
+}
+
+/// How many rows of `Incident` there are, whose `created_at` is in the range the reader chooses.
+async fn chosen(range: &Range) -> laravel::Result<Shown> {
+    let (since, until) = range.moments()?;
+    let rows = Incident::query()
+        .filter(Incident::created_at.ge(since))
+        .filter(Incident::created_at.lt(until))
+        .select_column(Incident::id)
+        .select([col("*").count().alias("amount")])
+        .first::<Single<i64>>()
+        .await?;
+    Ok(panel::CHOSEN.number(rows.and_then(|row| row.amount)))
+}
+
+/// What `cost` of the rows of `Incident` adds up to, each month by `created_at` of the range the reader chooses.
+async fn chosen_cost(range: &Range) -> laravel::Result<Shown> {
+    let (now, months) = range.months();
+    let (since, until) = range.moments()?;
+    let rows: Vec<_> = Incident::query()
+        .filter(Incident::created_at.ge(since))
+        .filter(Incident::created_at.lt(until))
+        .select_column(Incident::id)
+        .select((
+            col("created_at").year().alias("year"),
+            col("created_at").month().alias("month"),
+            col("cost").sum().alias("amount"),
+        ))
+        .group_by([col("created_at").year(), col("created_at").month()])
+        .get::<Monthly<Decimal>>()
+        .await?;
+    Ok(panel::CHOSEN_COST.over(months).months(rows, now))
 }

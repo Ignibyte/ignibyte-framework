@@ -1,5 +1,5 @@
-//! What Kani proves of which month a dashboard counts a row in, and of the panel
-//! that is asked for alone.
+//! What Kani proves of which month a dashboard counts a row in, of the months a
+//! range covers, and of the panel that is asked for alone.
 
 #[path = "../../recipes/recipes/dashboard/templates/core.rs"]
 pub mod core;
@@ -42,6 +42,28 @@ fn a_row_is_counted_in_its_own_month() {
         ),
         None => assert!(!is_shown, "a row of a month that is shown was not counted"),
     }
+}
+
+/// A range covers each of its months, both ends counted, when they are no more than a
+/// chart shows; more, it covers that many, the last of them; and never none.
+#[kani::proof]
+fn a_range_covers_its_months() {
+    let (first, last): (i32, i32) = (kani::any(), kani::any());
+    let (earliest, latest) = (
+        core::number(*YEARS.start(), 1),
+        core::number(*YEARS.end(), 12),
+    );
+    kani::assume((earliest..=latest).contains(&first) && (earliest..=latest).contains(&last));
+    let span = core::span(first, last, MOST);
+    let months = last - first + 1;
+    let expected = if months < 1 {
+        1
+    } else if months > MOST {
+        MOST
+    } else {
+        months
+    };
+    assert!(span == expected, "a range covers another number of months");
 }
 
 /// What is answered alone is one of the page's own panels, named after the `/` of what

@@ -35,6 +35,9 @@ const MONTHS: [&str; 12] = [
     "December",
 ];
 
+/// The most months a chart shows.
+const MOST_MONTHS: i32 = 24;
+
 /// The letters of a month under an axis.
 const SHORT: usize = 3;
 
@@ -98,6 +101,71 @@ pub struct Panel {
     pub good: Good,
 }
 
+/// The days a reader chose to count the rows of, both ends included: this month
+/// when they chose none, or what they chose is not a range of two days.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Range {
+    /// The first day.
+    from: Date,
+    /// The last day.
+    to: Date,
+}
+
+impl Range {
+    /// The range a query string `query` asks for, by its `from` and `to`.
+    #[must_use]
+    pub fn of(query: &str) -> Self {
+        let day = |name: &str| {
+            query
+                .split('&')
+                .filter_map(|pair| pair.split_once('='))
+                .find(|(key, _)| *key == name)
+                .and_then(|(_, value)| value.parse::<Date>().ok())
+        };
+        match (day("from"), day("to")) {
+            (Some(from), Some(to)) if from <= to => Self { from, to },
+            _ => Self::month(today()),
+        }
+    }
+
+    /// The month of the day `day`, from its first day to its last.
+    fn month(day: Date) -> Self {
+        Self {
+            from: day.first_of_month(),
+            to: day.last_of_month(),
+        }
+    }
+
+    /// The days from which and before which a row is in it.
+    ///
+    /// # Errors
+    ///
+    /// When the day after its last is past the last a date may be.
+    pub fn days(&self) -> laravel::Result<(Date, Date)> {
+        Ok((self.from, self.to.tomorrow()?))
+    }
+
+    /// The same as moments, in UTC.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such moment.
+    pub fn moments(&self) -> laravel::Result<(Timestamp, Timestamp)> {
+        let (since, until) = self.days()?;
+        let moment = |day: Date| -> laravel::Result<Timestamp> { Ok(day.in_tz("UTC")?.timestamp()) };
+        Ok((moment(since)?, moment(until)?))
+    }
+
+    /// Its last month, and how many months it covers, at most as many as a chart
+    /// shows.
+    #[must_use]
+    pub fn months(&self) -> (i32, i32) {
+        let number = |day: Date| core::number(i32::from(day.year()), i32::from(day.month()));
+        let last = number(self.to);
+        (last, core::span(number(self.from), last, MOST_MONTHS))
+    }
+}
+
 /// What is asked of a dashboard: every panel, or one by itself.
 #[derive(Clone, Debug)]
 pub struct Asked {
@@ -107,6 +175,8 @@ pub struct Asked {
     whose: String,
     /// The address, which a panel is asked for at again.
     address: String,
+    /// The days its panels over a range count.
+    pub range: Range,
 }
 
 impl Asked {
@@ -130,6 +200,7 @@ impl Asked {
                 .unwrap_or_default()
                 .to_owned(),
             address,
+            range: Range::of(request.uri().query().unwrap_or_default()),
         }
     }
 }
@@ -142,6 +213,10 @@ pub struct Panels {
     alone: Option<String>,
     /// The name of that panel.
     only: Option<&'static str>,
+    /// The days its panels over a range count, which its form shows; none when
+    /// it has no such panel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    range: Option<Range>,
     /// The address they are read again at.
     #[serde(skip)]
     address: String,
@@ -157,9 +232,10 @@ pub struct Panels {
 impl Panels {
     /// None yet, of those called `names`, as `asked` for by the `user` whose rows
     /// they count; none for rows that are everyone's. One panel is answered alone
-    /// to whoever's page asks for it.
+    /// to whoever's page asks for it. When some are `ranged`, the page's form is
+    /// given the range.
     #[must_use]
-    pub fn of(asked: Asked, user: Option<u64>, names: &[&'static str]) -> Self {
+    pub fn of(asked: Asked, user: Option<u64>, names: &[&'static str], ranged: bool) -> Self {
         let is_theirs = user.is_none_or(|id| asked.whose == id.to_string());
         let only = asked
             .target
@@ -169,6 +245,7 @@ impl Panels {
         Self {
             alone: asked.target.filter(|_| only.is_some()),
             only,
+            range: ranged.then_some(asked.range),
             address: asked.address,
             shown: BTreeMap::new(),
             live: Vec::new(),
@@ -355,6 +432,12 @@ pub struct Part {
 }
 
 impl Panel {
+    /// The same panel, showing `months` months: those a range covers.
+    #[must_use]
+    pub const fn over(self, months: i32) -> Self {
+        Self { last: months, ..self }
+    }
+
     /// `value`, as this panel writes a number.
     fn said(&self, value: &Decimal) -> String {
         self.unit.said(&value.with_scale(self.places).to_string())

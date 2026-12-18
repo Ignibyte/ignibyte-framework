@@ -9,8 +9,12 @@ template = "plain"
 width = "wide"
 
 [[regions.main]]
+component = "RangeForm"
+props = { range = { from = "panels.range" } }
+
+[[regions.main]]
 component = "Grid"
-props = { columns = 2 }
+props = { columns = 3 }
 
 [[regions.main.holds]]
 component = "Panel"
@@ -19,6 +23,10 @@ props = { panel = { from = "panels.open" } }
 [[regions.main.holds]]
 component = "Panel"
 props = { panel = { from = "panels.waiting" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.added" } }
 
 [[regions.main]]
 component = "Grid"
@@ -68,3 +76,9 @@ name = "weight"
 entity = "Parcel"
 show = "sum:weight"
 by = "handover"
+
+[[panels]]
+name = "added"
+entity = "Task"
+show = "count"
+during = "range:created_at"

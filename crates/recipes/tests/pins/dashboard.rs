@@ -11,7 +11,8 @@ fn golden() -> PathBuf {
 }
 
 /// A dashboard of the incidents: how many this month, by the notice they are
-/// about, what they cost each month, and the average cost by title.
+/// about, what they cost each month, the average cost by title, and how many and
+/// what they cost each month of the range the reader chooses.
 const DASHBOARD: &[&str] = &[
     "make:dashboard",
     "Insight",
@@ -27,6 +28,10 @@ const DASHBOARD: &[&str] = &[
     "cost sum:cost of Incident by month:created_at as columns last 6",
     "--panel",
     "by_title average:cost of Incident by title last 5",
+    "--panel",
+    "chosen count of Incident during range:created_at",
+    "--panel",
+    "chosen_cost sum:cost of Incident by month:created_at during range:created_at",
 ];
 
 #[test]
@@ -52,7 +57,7 @@ fn other(access: &'static str, panel: &'static str) -> Vec<&'static str> {
 #[test]
 fn a_panel_that_cannot_be_read_or_tells_too_much_is_refused() -> Result<(), String> {
     let app = support::scratch("dashboard-refused", &golden())?;
-    let refusals: [(&str, &str, &str); 9] = [
+    let refusals: [(&str, &str, &str); 13] = [
         (
             "shift-lead",
             "cost sum:cost of Incident",
@@ -89,6 +94,26 @@ fn a_panel_that_cannot_be_read_or_tells_too_much_is_refused() -> Result<(), Stri
             "admin",
             "all count of Incident good up",
             "it has a `good`, which is said of a number beside last month's",
+        ),
+        (
+            "admin",
+            "all count of Incident during range:title",
+            "`title` is no date",
+        ),
+        (
+            "admin",
+            "all count of Incident by month:updated_at during range:created_at",
+            "its months are of the range's date",
+        ),
+        (
+            "admin",
+            "all count of Incident by month:created_at during range:created_at last 6",
+            "its range says its months",
+        ),
+        (
+            "admin",
+            "all days:created_at of Incident during range:created_at",
+            "it shows `days`, which is one number",
         ),
     ];
     for (access, panel, wanted) in refusals {

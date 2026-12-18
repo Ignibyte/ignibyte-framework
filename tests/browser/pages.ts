@@ -51,7 +51,10 @@ function monthsAgo(back: number): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1)).toISOString().slice(0, 10);
 }
 
-/** Signs a new user in, who adds a task with a budget for three of the last twelve months, and opens the dashboard. */
+/**
+ * Signs a new user in, who adds a task with a budget for three of the last twelve months, and opens the dashboard
+ * over a range of days fixed long before, which no row is in and no month changes.
+ */
 async function dashboard(page: Page): Promise<void> {
   await signedIn(page);
   for (const [title, budget, back] of [['Order salt', '40', 0], ['Mend the gate', '100', 2], ['Paint', '65', 7]] as const) {
@@ -63,7 +66,7 @@ async function dashboard(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Create task' }).click();
     await expect(page).toHaveURL(/\/tasks\/\d+$/);
   }
-  await page.goto('/dashboard');
+  await page.goto('/dashboard?from=2026-01-01&to=2026-01-31');
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
 }
 

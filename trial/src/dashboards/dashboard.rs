@@ -8,7 +8,7 @@ use laravel::db;
 use laravel::db::col;
 use laravel::numeric::Decimal;
 
-use crate::dashboards::shown::{self, Asked, Grouped, Monthly, Panels, Shown, Since, Span};
+use crate::dashboards::shown::{self, Asked, Grouped, Monthly, Panels, Range, Shown, Since, Single, Span};
 use crate::models::{Parcel, Task, TaskStatus, User};
 
 /// Its panels, as the spec says them.
@@ -75,6 +75,18 @@ mod panel {
         adds_up: true,
         good: Good::Neither,
     };
+
+    pub(super) const ADDED: Panel = Panel {
+        name: "added",
+        label: "Added",
+        look: Look::Number,
+        unit: Unit::Plain,
+        places: 0,
+        last: 8,
+        group: "Month",
+        adds_up: true,
+        good: Good::Neither,
+    };
 }
 
 /// The names of them all.
@@ -84,6 +96,7 @@ const NAMES: &[&str] = &[
     panel::WAITING.name,
     panel::BY_STATUS.name,
     panel::WEIGHT.name,
+    panel::ADDED.name,
 ];
 
 /// The panels `asked` for, of `user`'s rows, each read by its own query. All of them
@@ -93,7 +106,8 @@ const NAMES: &[&str] = &[
 ///
 /// When the database cannot be read.
 pub async fn read(user: &User, asked: Asked) -> laravel::Result<Panels> {
-    let mut panels = Panels::of(asked, Some(user.id), NAMES);
+    let range = asked.range;
+    let mut panels = Panels::of(asked, Some(user.id), NAMES, true);
     db::transaction(async |tx| {
         shown::still(tx).await?;
         if panels.has(panel::OPEN.name) {
@@ -110,6 +124,9 @@ pub async fn read(user: &User, asked: Asked) -> laravel::Result<Panels> {
         }
         if panels.has(panel::WEIGHT.name) {
             panels.put(weight(user).await?);
+        }
+        if panels.has(panel::ADDED.name) {
+            panels.put(added(user, &range).await?);
         }
         Ok::<_, laravel::Error>(())
     })
@@ -216,4 +233,18 @@ async fn weight(user: &User) -> laravel::Result<Shown> {
     };
     let rows = rows.into_iter().map(|row| (row.part.map(called), row.amount)).collect();
     Ok(panel::WEIGHT.groups(rows))
+}
+
+/// How many rows of `Task` there are, whose `created_at` is in the range the reader chooses.
+async fn added(user: &User, range: &Range) -> laravel::Result<Shown> {
+    let (since, until) = range.moments()?;
+    let rows = Task::query()
+        .filter(Task::owner_id.eq(user.id))
+        .filter(Task::created_at.ge(since))
+        .filter(Task::created_at.lt(until))
+        .select_column(Task::id)
+        .select([col("*").count().alias("amount")])
+        .first::<Single<i64>>()
+        .await?;
+    Ok(panel::ADDED.number(rows.and_then(|row| row.amount)))
 }

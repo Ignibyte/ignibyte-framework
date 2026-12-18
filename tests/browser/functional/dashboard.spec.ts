@@ -1,7 +1,8 @@
 /**
  * A dashboard: each panel reads its own query, a chart has every month of its
  * span with a zero for one with no row, and one panel is read again by itself,
- * or with scripts off the page is opened again.
+ * or with scripts off the page is opened again. A panel over a range counts the
+ * days the reader chose, this month until they choose.
  */
 
 import { createUser, signIn } from '../account';
@@ -80,6 +81,31 @@ test('a panel read again is read by itself, and the rest of the page stays', asy
   await expect(panel(page, 'Open').locator('p').first()).toHaveText('3');
 });
 
+/** The last day of the month `back` months before this one, as a date input takes it. */
+function monthEnd(back: number): string {
+  const first = new Date(`${monthsAgo(back - 1)}T00:00:00Z`);
+  return new Date(first.getTime() - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Chooses the days from `from` to `to` in the page's range form. */
+async function choose(page: Page, from: string, to: string): Promise<void> {
+  await page.getByLabel('From').fill(from);
+  await page.getByLabel('To').fill(to);
+  await page.getByRole('button', { name: 'Show' }).click();
+  await expect(page).toHaveURL(`/dashboard?from=${from}&to=${to}`);
+}
+
+test('a panel over a range counts the days chosen, this month at first', async ({ page }) => {
+  await withTasks(page);
+  await page.goto('/dashboard');
+  await expect(page.getByLabel('From')).toHaveValue(monthsAgo(0));
+  await expect(page.getByLabel('To')).toHaveValue(monthEnd(0));
+  await expect(panel(page, 'Added').locator('p').first()).toHaveText('3');
+  await choose(page, monthsAgo(2), monthEnd(1));
+  await expect(panel(page, 'Added').locator('p').first()).toHaveText('0');
+  await expect(page.getByLabel('From')).toHaveValue(monthsAgo(2));
+});
+
 /** Adds a task in another tab, so the dashboard open in `page` is behind. */
 async function addTaskElsewhere(page: Page): Promise<void> {
   const other = await page.context().newPage();
@@ -97,6 +123,15 @@ test.describe('with scripts off', () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
     await expect(panel(page, 'Budget')).toBeVisible();
+  });
+
+  test('a range is chosen by opening the page again', async ({ page }) => {
+    await withTasks(page);
+    await page.goto('/dashboard');
+    await choose(page, monthsAgo(2), monthEnd(1));
+    await expect(panel(page, 'Added').locator('p').first()).toHaveText('0');
+    await choose(page, monthsAgo(1), monthEnd(0));
+    await expect(panel(page, 'Added').locator('p').first()).toHaveText('3');
   });
 });
 

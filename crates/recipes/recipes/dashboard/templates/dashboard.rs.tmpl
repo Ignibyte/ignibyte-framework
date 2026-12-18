@@ -47,12 +47,15 @@ const NAMES: &[&str] = &[{% for panel in panels %}panel::{{ panel.constant }}.na
 ///
 /// When the database cannot be read.
 pub async fn read({% if owned %}user: &User, {% endif %}asked: Asked) -> laravel::Result<Panels> {
-    let mut panels = Panels::of(asked, {% if owned %}Some(user.id){% else %}None{% endif %}, NAMES);
+{% if ranged %}
+    let range = asked.range;
+{% endif %}
+    let mut panels = Panels::of(asked, {% if owned %}Some(user.id){% else %}None{% endif %}, NAMES, {{ 'true' if ranged else 'false' }});
     db::transaction(async |tx| {
         shown::still(tx).await?;
 {% for panel in panels %}
         if panels.has(panel::{{ panel.constant }}.name) {
-            panels.put({{ panel.name }}({% if panel.owned %}user{% endif %}).await?);
+            panels.put({{ panel.name }}({% if panel.owned %}user{% endif %}{% if panel.owned and panel.ranged %}, {% endif %}{% if panel.ranged %}&range{% endif %}).await?);
         }
 {% endfor %}
         Ok::<_, laravel::Error>(())
@@ -68,10 +71,15 @@ pub async fn read({% if owned %}user: &User, {% endif %}asked: Asked) -> laravel
 {% for panel in panels %}
 
 /// {{ panel.about }}
-async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}) -> laravel::Result<Shown> {
-{% if panel.by_month %}
+async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}{% if panel.owned and panel.ranged %}, {% endif %}{% if panel.ranged %}range: &Range{% endif %}) -> laravel::Result<Shown> {
+{% if panel.by_month and panel.ranged %}
+    let (now, months) = range.months();
+    let (since, until) = range.{{ panel.between }}()?;
+{% elif panel.by_month %}
     let now = shown::now();
     let (since, until) = shown::{{ panel.between }}(now, panel::{{ panel.constant }}.last)?;
+{% elif panel.ranged %}
+    let (since, until) = range.{{ panel.between }}()?;
 {% endif %}
     let rows{% if panel.read != 'Single' %}: Vec<_>{% endif %} = {{ panel.model }}::query()
 {% if panel.owned %}
@@ -80,9 +88,9 @@ async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}) -> laravel
 {% if panel.only %}
         .filter({{ panel.only }})
 {% endif %}
-{% if panel.by_month %}
-        .filter({{ panel.model }}::{{ panel.by_month }}.ge(since))
-        .filter({{ panel.model }}::{{ panel.by_month }}.lt(until))
+{% if panel.by_month or panel.ranged %}
+        .filter({{ panel.model }}::{{ panel.by_month or panel.ranged }}.ge(since))
+        .filter({{ panel.model }}::{{ panel.by_month or panel.ranged }}.lt(until))
 {% endif %}
 {% for name in panel.present %}
         .filter({{ panel.model }}::{{ name }}.is_not_null())
@@ -97,7 +105,7 @@ async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}) -> laravel
         .group_by([col("{{ panel.by_month }}").year(), col("{{ panel.by_month }}").month()])
         .get::<Monthly<{{ panel.rust }}>>()
         .await?;
-    Ok(panel::{{ panel.constant }}.months(rows, now))
+    Ok(panel::{{ panel.constant }}{% if panel.ranged %}.over(months){% endif %}.months(rows, now))
 {% elif panel.read == 'Span' %}
         .select((
             {{ panel.since }}.alias("since"),

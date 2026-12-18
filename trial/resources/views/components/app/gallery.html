@@ -39,6 +39,7 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% from "components.ui.row" import row %}
 {% from "components.ui.member-actions" import member_actions %}
 {% from "components.ui.messages" import messages %}
+{% from "components.ui.range-form" import range_form %}
 {% from "components.ui.row-actions" import row_actions %}
 {% from "components.ui.select" import select %}
 {% from "components.ui.stack" import stack %}
@@ -132,6 +133,9 @@ This file is the app's: `ignibyte make:component` wrote it once.
 </section>
 <section id="sample-messages" aria-label="messages">
 {{ messages({"tone": "done", "text": "Grace is turned off."}) }}
+</section>
+<section id="sample-range-form" aria-label="range form">
+{{ range_form({"from": "2026-12-01", "to": "2026-12-31"}) }}
 </section>
 <section id="sample-row-actions" aria-label="row actions">
 {{ row_actions({"actions": [{"name": "send", "label": "Send it", "address": "/", "is_form": false, "is_destructive": false, "once": "1"}, {"name": "sell", "label": "Sell it", "address": "/#sample-row-actions", "is_form": true, "is_destructive": false, "once": "2"}, {"name": "scrap", "label": "Scrap it", "address": "/", "is_form": false, "is_destructive": true, "once": "3"}]}) }}

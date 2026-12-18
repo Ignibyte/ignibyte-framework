@@ -47,6 +47,12 @@ const MOST_GROUPS: i32 = 20;
 /// What a `by` or a `during` of months starts with.
 const MONTH: &str = "month:";
 
+/// What a `during` of the range the reader chooses starts with.
+const RANGE: &str = "range:";
+
+/// The component of the form that chooses the range.
+const RANGE_FORM: &str = "RangeForm";
+
 /// What an argument for a panel looks like.
 const FORM: &str = "`<name> <show> of <Entity>`, then pairs of `by`, `during`, `as`, `only`, \
                     `last` and `good` with what each is, and `live` last for one that is read again \
@@ -91,8 +97,8 @@ pub(crate) struct Panel {
     show: String,
     /// What it groups them by: `month:<date>`, or a field.
     by: Option<String>,
-    /// The date that puts a row in this month, for a number beside last month's:
-    /// `month:<date>`.
+    /// The date that puts a row in this month, for a number beside last month's,
+    /// `month:<date>`; or in the range of days the reader chooses, `range:<date>`.
     during: Option<String>,
     /// How it is drawn: a number, or with a `by` columns for months and bars for
     /// a field.
@@ -160,6 +166,8 @@ pub(crate) struct View<'page> {
     owned: bool,
     /// Whether one of them is live.
     live: bool,
+    /// Whether one of them counts the range the reader chooses.
+    ranged: bool,
     /// The `use` lines of the standard library.
     std: Vec<String>,
     /// The `use` lines of other crates.
@@ -203,6 +211,9 @@ struct Shown {
     only: Option<String>,
     /// The date its months are of.
     by_month: Option<String>,
+    /// The date that puts a row in the range the reader chooses; none when it
+    /// counts no range.
+    ranged: Option<String>,
     /// What gives the two ends of them: `days` or `moments`.
     between: &'static str,
     /// The columns that must have a value.
@@ -313,6 +324,19 @@ impl Panel {
         by.strip_prefix(MONTH)
     }
 
+    /// The date that puts a row in the range the reader chooses, when it counts
+    /// one.
+    fn range(&self) -> Option<&str> {
+        self.during.as_deref()?.strip_prefix(RANGE)
+    }
+
+    /// Whether it is a number beside last month's.
+    fn is_beside(&self) -> bool {
+        self.during
+            .as_deref()
+            .is_some_and(|during| during.starts_with(MONTH))
+    }
+
     /// The field it groups its rows by; none when that is a month or nothing.
     fn group(&self) -> Option<&str> {
         self.by.as_deref().filter(|by| !by.starts_with(MONTH))
@@ -339,6 +363,7 @@ impl Panel {
         shown
             .into_iter()
             .chain(self.month())
+            .chain(self.range())
             .chain(self.group())
             .chain(self.kept().map(|(field, _)| field))
             .collect()
@@ -367,17 +392,26 @@ impl Panel {
                 self.show
             ));
         }
-        if self.by.is_some() && self.during.is_some() {
+        if self.by.is_some() && self.is_beside() {
             out.push(
-                "it has a `by` and a `during`: a chart, or a number beside last month's".to_owned(),
+                "it has a `by` and a `during` of months: a chart, or a number beside last month's"
+                    .to_owned(),
             );
         }
-        if self
-            .during
-            .as_deref()
-            .is_some_and(|during| !during.starts_with(MONTH))
+        if self.during.is_some() && !self.is_beside() && self.range().is_none() {
+            out.push("its `during` is not `month:<date>` or `range:<date>`".to_owned());
+        }
+        let by_month = self.by.as_deref().and_then(|by| by.strip_prefix(MONTH));
+        if let (Some(month), Some(range)) = (by_month, self.range())
+            && month != range
         {
-            out.push("its `during` is not `month:<date>`".to_owned());
+            out.push(format!(
+                "it is by `month:{month}` over a range of `{range}`: its months are of the range's \
+                 date"
+            ));
+        }
+        if self.range().is_some() && by_month.is_some() && self.last.is_some() {
+            out.push("it has a `last`, and its range says its months: take it out".to_owned());
         }
         if self.only.is_some() && self.kept().is_none() {
             out.push("its `only` is not `<field>:<value>,<value>`".to_owned());
@@ -412,9 +446,10 @@ impl Panel {
             }
             _ => {}
         }
-        if self.good.is_some() && self.during.is_none() {
+        if self.good.is_some() && !self.is_beside() {
             out.push(
-                "it has a `good`, which is said of a number beside last month's: give it a `during`"
+                "it has a `good`, which is said of a number beside last month's: give it a \
+                 `during month:<date>`"
                     .to_owned(),
             );
         }
@@ -475,9 +510,12 @@ impl Panel {
             }
             _ => {}
         }
+        let dates = self.month().into_iter().chain(self.range());
+        let mut dates: Vec<&str> = dates.filter(|field| !is_date(field)).collect();
+        dates.dedup();
         out.extend(
-            self.month()
-                .filter(|field| !is_date(field))
+            dates
+                .into_iter()
                 .map(|field| format!("`{field}` is no date of `{name}`'s")),
         );
         if let Some(by) = self.group() {
@@ -524,7 +562,7 @@ impl Panel {
         };
         let group = self.group().and_then(|by| Some((by, of(by)?)));
         let reference = group.and_then(|(by, field)| crud::reference(by, field, all));
-        let months = if self.during.is_some() { 2 } else { MONTHS };
+        let months = if self.is_beside() { 2 } else { MONTHS };
         let last = self.last.unwrap_or(if self.month().is_some() {
             months
         } else {
@@ -563,11 +601,15 @@ impl Panel {
             model: spec.name.clone(),
             owned: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
             only,
-            between: match by_month.and_then(|name| type_of(spec, name)) {
+            between: match by_month
+                .or(self.range())
+                .and_then(|name| type_of(spec, name))
+            {
                 Some(Type::Datetime) => "moments",
                 _ => "days",
             },
             by_month: by_month.map(str::to_owned),
+            ranged: self.range().map(str::to_owned),
             // A row with no day it began on took no days.
             present: match show {
                 Show::Days(since, _) if of(since).is_some_and(|field| field.optional) => {
@@ -615,13 +657,22 @@ impl Panel {
             .kept()
             .map(|(field, values)| format!(" whose `{field}` is `{}`", values.join("` or `")))
             .unwrap_or_default();
-        let by = match (self.month(), self.group()) {
-            (Some(date), _) if self.during.is_some() => {
+        let by = match (self.month(), self.group(), self.range()) {
+            (Some(date), _, Some(_)) => {
+                format!(", each month by `{date}` of the range the reader chooses")
+            }
+            (None, group, Some(date)) => {
+                let by = group
+                    .map(|field| format!(" by `{field}`,"))
+                    .unwrap_or_default();
+                format!(",{by} whose `{date}` is in the range the reader chooses")
+            }
+            (Some(date), _, None) if self.is_beside() => {
                 format!(", this month by `{date}`, beside last month")
             }
-            (Some(date), _) => format!(", each month by `{date}`"),
-            (None, Some(field)) => format!(", by `{field}`"),
-            (None, None) => String::new(),
+            (Some(date), _, None) => format!(", each month by `{date}`"),
+            (None, Some(field), None) => format!(", by `{field}`"),
+            (None, None, None) => String::new(),
         };
         format!("{what}{only}{by}.")
     }
@@ -838,12 +889,17 @@ pub(crate) fn problems(
     out
 }
 
-/// What a page begins with: its numbers side by side, then its charts.
+/// What a page begins with: the form of its range when a panel counts one, its
+/// numbers side by side, then its charts.
 pub(crate) fn begun(panels: &[Panel]) -> Vec<Block> {
     let (numbers, charts): (Vec<&Panel>, Vec<&Panel>) = panels
         .iter()
         .partition(|panel| panel.look() == Look::Number);
     let mut out = Vec::new();
+    if panels.iter().any(|panel| panel.range().is_some()) {
+        let from = compose::from(&format!("{PANELS}range"));
+        out.push(Block::new(RANGE_FORM, vec![("range", from)]));
+    }
     for (all, most) in [(numbers, 4), (charts, 2)] {
         let columns = all.len().min(most);
         let drawn: Vec<Block> = all
@@ -908,12 +964,16 @@ pub(crate) fn view<'page>(
     }
     let owned = shown.iter().any(|one| one.owned.is_some());
     let live = shown.iter().any(|one| one.live);
+    let ranged = shown.iter().any(|one| one.ranged.is_some());
     if owned {
         models.push("User".to_owned());
     }
     models.sort();
     models.dedup();
     let mut names: Vec<&str> = vec!["Asked", "Panels", "Shown"];
+    if ranged {
+        names.push("Range");
+    }
     names.extend(shown.iter().map(|one| one.read));
     if shown
         .iter()
@@ -941,6 +1001,7 @@ pub(crate) fn view<'page>(
         panels: shown,
         owned,
         live,
+        ranged,
         std,
         uses,
         shown: names.join(", "),

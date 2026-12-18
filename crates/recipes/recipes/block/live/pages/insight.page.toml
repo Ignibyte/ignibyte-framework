@@ -9,8 +9,20 @@ template = "plain"
 width = "wide"
 
 [[regions.main]]
+component = "RangeForm"
+props = { range = { from = "panels.range" } }
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 2 }
+
+[[regions.main.holds]]
 component = "Panel"
 props = { panel = { from = "panels.incidents" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.chosen" } }
 
 [[regions.main]]
 component = "Grid"
@@ -27,6 +39,10 @@ props = { panel = { from = "panels.cost" } }
 [[regions.main.holds]]
 component = "Panel"
 props = { panel = { from = "panels.by_title" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.chosen_cost" } }
 
 [[panels]]
 name = "incidents"
@@ -55,3 +71,16 @@ entity = "Incident"
 show = "average:cost"
 by = "title"
 last = 5
+
+[[panels]]
+name = "chosen"
+entity = "Incident"
+show = "count"
+during = "range:created_at"
+
+[[panels]]
+name = "chosen_cost"
+entity = "Incident"
+show = "sum:cost"
+by = "month:created_at"
+during = "range:created_at"

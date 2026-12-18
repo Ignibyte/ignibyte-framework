@@ -423,6 +423,17 @@ number and its chart always agree, and each has a link that reads it again by it
 says in one sentence what it shows, and has its numbers in a table too. Who may open the page
 must be able to read the rows it counts, and to see every field it adds up.
 
+A panel may count the days the reader chooses instead:
+
+```sh
+    --panel "sold_then count of Sale during range:sold_on" \
+    --panel "revenue_then sum:price of Sale by month:sold_on during range:sold_on"
+```
+
+The page then begins with a form of two dates, this month until someone picks others, and
+the range is in the address, so a link shows the same numbers. A chart over a range has a
+column for each of its months, up to 24.
+
 An entity's rows may be a feed for another system, as JSON, as XML, or both:
 
 ```sh

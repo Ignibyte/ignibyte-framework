@@ -38,7 +38,7 @@ const NAMES: &[&str] = &[panel::INCIDENTS.name];
 ///
 /// When the database cannot be read.
 pub async fn read(asked: Asked) -> laravel::Result<Panels> {
-    let mut panels = Panels::of(asked, None, NAMES);
+    let mut panels = Panels::of(asked, None, NAMES, false);
     db::transaction(async |tx| {
         shown::still(tx).await?;
         if panels.has(panel::INCIDENTS.name) {

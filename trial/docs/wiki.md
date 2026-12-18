@@ -107,7 +107,7 @@
 - `books/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/books/edit.html`
 - `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
 - `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
-- `dashboard`; template `plain`; regions `main: Grid, Panel`; in `resources/views/pages/dashboard.html`
+- `dashboard`; template `plain`; regions `main: RangeForm, Grid, Panel`; in `resources/views/pages/dashboard.html`
 - `error-print`; template `plain`; layout `Print`; regions `main: Text`; in `resources/views/pages/error-print.html`
 - `error-public`; template `plain`; layout `Public`; regions `main: Text, Button`; in `resources/views/pages/error-public.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
@@ -202,6 +202,7 @@
 - `Panel`: One thing a dashboard counts: a number, or a chart of its months or its groups with its title, its axes, a sentence that says what it shows, and the same as a table; fields `panel: data`, `region: text = "main"`; in `resources/views/components/ui/panel.html`
 - `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
 - `Progress`: How far along something is; fields `label: text`, `value: number`, `max: number = 100`, `tone: default|success|warning|destructive = default`; in `resources/views/components/ui/progress.html`
+- `RangeForm`: The days a dashboard's panels over a range count, which the reader chooses: this month until they choose. It asks again when its button is pressed, with or without a script; fields `range: data`; in `resources/views/components/ui/range-form.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
 - `RowActions`: What else may be done to a row beside its heading: a button for each of the app's actions on it, and why one was refused. Each button has a key, so pressed twice it does its action once; fields `row: data`; in `resources/views/components/ui/row-actions.html`
 - `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`

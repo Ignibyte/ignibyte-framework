@@ -373,7 +373,12 @@ directory, or on `--root <dir>`.
   today or to the other date. `by` is `month:<date>` (the last `last` months, 12 unless said,
   each month with no row a zero) or a field (an enum, a bool, a string or a reference: the
   largest groups first, and the rest as one where they add up). A number with `during
-  month:<date>` is this month's, beside last month's. `src/dashboards/` is generated:
+  month:<date>` is this month's, beside last month's. One with `during range:<date>` counts the
+  rows whose date is in the days the reader chooses (a number, the groups of a field, or with `by
+  month:<the same date>` each month of them, 24 at most): `ui/range-form.html`, put first in
+  `main`, asks with `from` and `to`, this month until they choose or when what they sent is not
+  a range. `Range` in `shown.rs` reads it; `core::span`, the months it covers, is proved by
+  Kani. `src/dashboards/` is generated:
   `<page>.rs` holds the queries, which read the panels in one transaction, `REPEATABLE READ,
   READ ONLY`, so no two disagree; `shown.rs` what a panel says; `core.rs` the months and which
   panel is asked for alone, which Kani proves. A panel's refresh link asks Tessera for

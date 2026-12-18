@@ -48,6 +48,14 @@ kind = "generated"
 note = "the mode a page is drawn in, set before it is drawn, and what the menus and the drawer need beside the browser"
 
 [[output]]
+id = "ui-range-form"
+path = "resources/views/components/ui/range-form.html"
+template = "ui-range-form.html"
+kind = "generated"
+look = true
+note = "the days a dashboard's panels over a range count"
+
+[[output]]
 id = "ui-messages"
 path = "resources/views/components/ui/messages.html"
 template = "ui-messages.html"
