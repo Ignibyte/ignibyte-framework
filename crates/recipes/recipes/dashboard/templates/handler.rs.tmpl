@@ -1,0 +1,33 @@
+//! The `{{ name }}` page's handler. This file is the app's: `ignibyte
+//! make:dashboard` wrote it once and never rewrites it. The page's route is
+//! generated from `{{ spec }}`.
+
+{% if owned %}
+use laravel::auth::Authenticated;
+{% endif %}
+use laravel::prelude::*;
+use serde::Serialize;
+
+use crate::dashboards::shown::{Asked, Panels};
+use crate::dashboards::{{ file }};
+{% if owned %}
+use crate::models::User;
+{% endif %}
+use crate::page::{Drawn, Page, page};
+
+/// What the page is given. Each field is a name its spec may read.
+#[derive(Serialize)]
+struct {{ name }}Page {
+    panels: Panels,
+}
+
+impl Page for {{ name }}Page {
+    const VIEW: &'static str = "{{ view }}";
+}
+
+/// The page, with its panels, or the one that is asked for alone.
+pub async fn show({% if owned %}user: Authenticated<User>, {% endif %}request: Request) -> laravel::Result<Drawn> {
+    Ok(page({{ name }}Page {
+        panels: {{ file }}::read({% if owned %}&user, {% endif %}Asked::of(&request)).await?,
+    }))
+}

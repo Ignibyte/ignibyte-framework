@@ -1,0 +1,135 @@
+# The `dashboard` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "dashboard"
+goal = "build"
+marks = ["handler"]
+beside = ["handler"]
+capability = "A page of panels, each a number or a chart over one entity's rows: how many, what a field adds up to, its average, or the days between two dates, by month or by a field. Every panel of an answer is read at one moment, and one may be read again by itself"
+command = "ignibyte make:dashboard <Name> --panel <panel>…"
+about = "Make a dashboard: its spec, with a `[[panels]]` for each `--panel`, its handler, and from the spec its template and the query of each panel"
+golden = "crates/recipes/recipes/dashboard/golden"
+pin = "crates/recipes/tests/pins/dashboard.rs::the_dashboard_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The page, in Pascal case, as `Dashboard`: in kebab case its template, and in snake case its handler module"
+value_name = "Name"
+
+[[argument]]
+id = "panel"
+form = "many"
+help = "A panel: `<name> <show> of <Entity>`, where `show` is `count`, `sum:<field>`, `average:<field>`, `days:<date>` or `days:<date>..<date>`; then `by month:<date>` or `by <field>`, `during month:<date>`, `as number|columns|line|bars`, `only <field>:<value>,<value>`, `last <n>` and `good up|down`"
+value_name = "PANEL"
+
+[[argument]]
+id = "access"
+form = "option"
+help = "Who may open the page: `user`, `anyone`, or roles with a `,` between; `user` if left out"
+value_name = "WHO"
+
+[[argument]]
+id = "path"
+form = "option"
+help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+value_name = "PATH"
+
+[[argument]]
+id = "label"
+form = "option"
+help = "The page's title and its nav link's text; the name in words if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "icon"
+form = "option"
+help = "The icon of its entry in the nav, by its name in lucide's set: `chart-column`"
+value_name = "ICON"
+
+[[argument]]
+id = "group"
+form = "option"
+help = "The group of the nav that entry stands in; none if left out"
+value_name = "TEXT"
+
+[[output]]
+id = "spec"
+path = "pages/{{ file }}.page.toml"
+kind = "seam"
+note = "the page's spec, with a `[[panels]]` for each panel: `name`, `label`, `entity`, `show`, `by`, `during`, `as`, `only`, `last` and `good`; and its regions, where a `Panel` draws each"
+
+[[output]]
+id = "handler"
+path = "src/http/handlers/{{ file }}.rs"
+template = "handler.rs.tmpl"
+kind = "seam"
+note = "the page's handler, `show`, which reads the panels that are asked for"
+
+[[output]]
+id = "page"
+path = "resources/views/pages/{{ kebab }}.html"
+kind = "generated"
+note = "the page's template, composed as its spec says"
+
+[[output]]
+id = "half"
+path = "src/dashboards/{{ file }}.rs"
+template = "dashboard.rs.tmpl"
+kind = "generated"
+note = "the generated half: each panel as its spec says it, its query, and `read`, which reads those asked for in one transaction that sees the rows as they were when it began"
+
+[[output]]
+id = "module"
+path = "src/dashboards/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the modules of the dashboards, and what they share"
+
+[[output]]
+id = "core"
+path = "src/dashboards/core.rs"
+template = "core.rs"
+kind = "generated"
+note = "the pure core: which of a chart's months a row is in, and which panel is asked for alone. Kani proves it"
+
+[[output]]
+id = "shown"
+path = "src/dashboards/shown.rs"
+template = "shown.rs"
+kind = "generated"
+note = "what a panel says of what was counted: its number, its months or its groups with their share of the axis, and its sentence"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod dashboards;"
+before = "pub mod models;"
+note = "the app declares the generated module"
+
+[[seam]]
+place = "pages/<file>.page.toml"
+edit = "a `[[panels]]`: what it counts, how and of which rows; `ignibyte regenerate` then rewrites its query, and no handler. Each panel is drawn by a `Panel` in a region, `props = { panel = { from = \"panels.<name>\" } }`"
+
+[[seam]]
+place = "src/http/handlers/<file>.rs"
+edit = "`show`: what else the page is given beside its panels"
+
+[[seam]]
+place = "pages/<file>.page.toml, its regions"
+edit = "the page's title, its layout, and where each panel stands; `ignibyte regenerate` then rewrites the page"
+
+[[detector]]
+path = "crates/recipes/tests/pins/dashboard.rs"
+rule = "a panel that tells of rows or a field who opens the page may not see, or that counts what is not there, is refused, and a generated half that differs from its spec is named by `ignibyte regenerate --check`"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `src/dashboards/` that no recipe wrote is `unwritten`"
+
+[[output]]
+id = "answer"
+path = "resources/views/page/panel.html"
+template = "answer.html"
+kind = "generated"
+note = "the answer of one panel asked for by itself"

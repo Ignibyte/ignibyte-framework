@@ -336,6 +336,14 @@ look = true
 note = "the shape of what is still on its way"
 
 [[output]]
+id = "ui-panel"
+path = "resources/views/components/ui/panel.html"
+template = "ui-panel.html"
+kind = "generated"
+look = true
+note = "one thing a dashboard counts: a number, or a chart of its months or its groups with its title, its axes, a sentence and the same as a table"
+
+[[output]]
 id = "ui-stat"
 path = "resources/views/components/ui/stat.html"
 template = "ui-stat.html"

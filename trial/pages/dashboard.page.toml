@@ -1,0 +1,69 @@
+name = "Dashboard"
+path = "/dashboard"
+label = "Dashboard"
+icon = "chart-column"
+access = "user"
+template = "plain"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 2 }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.open" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.waiting" } }
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 2 }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.budget" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.by_status" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.weight" } }
+
+[[panels]]
+name = "open"
+entity = "Task"
+show = "count"
+during = "month:created_at"
+good = "up"
+
+[[panels]]
+name = "budget"
+entity = "Task"
+show = "sum:budget"
+by = "month:due"
+as = "line"
+
+[[panels]]
+name = "waiting"
+entity = "Task"
+show = "days:created_at"
+only = "status:todo,doing"
+
+[[panels]]
+name = "by_status"
+entity = "Task"
+show = "count"
+by = "status"
+
+[[panels]]
+name = "weight"
+entity = "Parcel"
+show = "sum:weight"
+by = "handover"

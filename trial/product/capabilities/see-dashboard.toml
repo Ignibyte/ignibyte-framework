@@ -1,0 +1,12 @@
+name = "see-dashboard"
+about = "See how the work stands, in numbers and charts."
+actor = "user"
+uses = ["page:dashboard"]
+rules = []
+
+[[scenario]]
+id = "counted"
+kind = "primary"
+starts = "the user has tasks due this month and two months back"
+steps = ["open the dashboard"]
+outcome = "each month of the budget has its sum, and a month with no task has none"

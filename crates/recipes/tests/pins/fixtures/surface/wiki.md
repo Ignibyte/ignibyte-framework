@@ -81,6 +81,7 @@
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
 - `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
+- `Panel`: One thing a dashboard counts: a number, or a chart of its months or its groups with its title, its axes, a sentence that says what it shows, and the same as a table; fields `panel: data`, `region: text = "main"`; in `resources/views/components/ui/panel.html`
 - `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
 - `Progress`: How far along something is; fields `label: text`, `value: number`, `max: number = 100`, `tone: default|success|warning|destructive = default`; in `resources/views/components/ui/progress.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`

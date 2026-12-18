@@ -6,6 +6,7 @@ pub mod auth;
 // @generated:end
 
 // @generated:begin ignibyte pages
+pub mod dashboard;
 pub mod feedback;
 pub mod guide;
 pub mod handover;

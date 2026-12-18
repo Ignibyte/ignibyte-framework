@@ -9,6 +9,7 @@ mod block;
 mod catalog;
 mod compose;
 mod crud;
+mod dashboard;
 mod dry_run;
 mod form;
 mod golden;

@@ -157,6 +157,11 @@ export const scenarios = {
         steps: ['open it as an admin and delete it'],
         outcome: 'the list no longer has it',
     },
+    'see-dashboard/counted': {
+        starts: 'the user has tasks due this month and two months back',
+        steps: ['open the dashboard'],
+        outcome: 'each month of the budget has its sum, and a month with no task has none',
+    },
     'see-open-tasks/narrow-to-what-is-left': {
         starts: 'the user has one task to do and one done',
         steps: ['open the list of tasks', 'choose the status to do'],

@@ -131,6 +131,16 @@ rm look.toml.bak
 "$ignibyte" make:page Till --access clerk
 # The page that lists the users and adds one.
 "$ignibyte" make:members Staff --access clerk
+# A dashboard for the clerk: the coupons, which are everybody's, by the category
+# they name and what they cost each month, a field the clerk alone sees; the
+# invoices, which are each user's own, by whether they are paid; and the days
+# since a reminder was made.
+"$ignibyte" make:dashboard Takings --access clerk \
+    --panel "coupons count of Coupon during month:created_at good up" \
+    --panel "by_source count of Coupon by source" \
+    --panel "cost sum:cost of Coupon by month:created_at as line last 6" \
+    --panel "paid sum:total of Invoice by paid" \
+    --panel "age days:created_at of Reminder"
 # Fields with rules: a counter of each kind, a year that moves at one end, a
 # field the app sets, and a check, which refuses until it is written.
 "$ignibyte" make:check PostCode --about "A post code of the country."
@@ -205,7 +215,7 @@ crud take-payment Payment payments
 crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
-crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use action:VoidCoupon
+crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:takings --use action:VoidCoupon
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:welcome --use page:help --use page:categories \
     --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \

@@ -25,6 +25,9 @@ const REGIONS: &str = "page.regions";
 /// The template of the blocks Tessera asked for alone.
 const ANSWER: &str = "page.answer";
 
+/// The template of a dashboard's panel asked for alone.
+const PANEL: &str = "page.panel";
+
 /// The folder of the pages' templates.
 const PAGES: &str = "pages.";
 
@@ -97,6 +100,14 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
 
     let signed_in = auth.user().await?;
     let is_signed_in = signed_in.is_some();
+    // A dashboard's handler read the one panel that was asked for by itself.
+    let alone = given
+        .get("panels")
+        .filter(|panels| panels.get("alone").is_some_and(|alone| !alone.is_null()));
+    if let Some(panels) = alone.cloned() {
+        let html = view(PANEL, data! { panels }).render()?.into_string();
+        return Ok(answered(response, html, PARTIAL, is_signed_in));
+    }
     let whose = signed_in
         .as_ref()
         .map_or_else(|| "guest".to_owned(), |user| user.id.to_string());

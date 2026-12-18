@@ -6,7 +6,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    feedback, guide, handover, open_tasks, overview, reports, staff, upkeep, urgent_announcements,
+    dashboard, feedback, guide, handover, open_tasks, overview, reports, staff, upkeep, urgent_announcements,
 };
 use crate::roles::{Role, only};
 
@@ -18,6 +18,7 @@ pub fn routes(route: &mut Router) {
     route.get("/guide", guide::show);
     route.get("/overview", overview::show);
     route.middleware(Authenticate).group(|route| {
+        route.get("/dashboard", dashboard::show);
         route.middleware(only(&[Role::Editor])).group(|route| {
             route.get("/handover", handover::show);
             route.post("/handover", handover::submit);

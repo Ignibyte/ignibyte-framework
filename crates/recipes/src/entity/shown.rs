@@ -59,7 +59,7 @@ impl Field {
     }
 
     /// What a number of it counts, as a page's `Unit`.
-    fn counts(&self) -> String {
+    pub(crate) fn counts(&self) -> String {
         match (&self.currency, &self.unit) {
             (Some(code), _) => format!("Unit::Money({})", spec::quote(code)),
             (None, Some(unit)) => format!("Unit::Of({})", spec::quote(unit)),

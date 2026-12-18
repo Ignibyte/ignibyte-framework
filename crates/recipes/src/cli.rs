@@ -14,6 +14,7 @@ use crate::block;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
+use crate::dashboard::Panel;
 use crate::engine::Mode;
 use crate::entity::{self, Drops, Shared, Spec};
 use crate::error::Error;
@@ -541,7 +542,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             library::component(root, given.required("name"), given.required("about"), mode)
         }
         "make:crud" => crud::make(root, given.required("entity"), mode),
-        "make:page" | "make:list" | "make:form" | "make:members" => {
+        "make:page" | "make:list" | "make:form" | "make:members" | "make:dashboard" => {
             make_page(root, name, given, mode)
         }
         "make:entity" => {
@@ -603,8 +604,8 @@ fn make_block(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>,
     block::make(root, arguments, mode)
 }
 
-/// Runs `make:page`, `make:list`, `make:form` or `make:members`, whichever
-/// `name` is.
+/// Runs `make:page`, `make:list`, `make:form`, `make:members` or `make:dashboard`,
+/// whichever `name` is.
 fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
     let specs = entity::specs(root)?;
     let all = listed(&specs);
@@ -635,6 +636,16 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
             .map_err(Error::Specs)?,
         item,
         members: (name == "make:members").then(members::begun),
+        panels: if name == "make:dashboard" {
+            let panels: Result<Vec<Panel>, String> = given
+                .many("panel")
+                .iter()
+                .map(|line| Panel::from_line(line))
+                .collect();
+            panels.map_err(|line| Error::Specs(vec![line]))?
+        } else {
+            Vec::new()
+        },
         form: (name == "make:form")
             .then(|| form::Form::from_lines(&given.many("field")))
             .transpose()

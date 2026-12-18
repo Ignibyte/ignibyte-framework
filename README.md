@@ -377,6 +377,23 @@ form adds one with a name, an email, a password and a role. The person signs in 
 is for named roles alone. What else is done when someone is added, as a mail to them, is
 written in its handler.
 
+A dashboard is a page of panels, each a number or a chart over one entity's rows:
+
+```sh
+ignibyte make:dashboard Overview --icon chart-column \
+    --panel "sold count of Sale during month:sold_on good up" \
+    --panel "revenue sum:price of Sale by month:sold_on" \
+    --panel "on_lot days:arrived_on of Vehicle only status:in_stock" \
+    --panel "by_make count of Vehicle by make"
+```
+
+`sold` is this month's sales beside last month's, `revenue` a column for each of the last
+twelve months (a month with no sale is a zero), `on_lot` the average days a car in stock has
+waited, and `by_make` a bar for each make. Every panel of a page is read at one moment, so a
+number and its chart always agree, and each has a link that reads it again by itself. A chart
+says in one sentence what it shows, and has its numbers in a table too. Who may open the page
+must be able to read the rows it counts, and to see every field it adds up.
+
 A field may say what its values are to be, and who sets it:
 
 ```sh

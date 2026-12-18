@@ -27,6 +27,7 @@
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
 - `remove-announcement`: Take down what no longer holds; uses `route:DELETE /announcements/{id}`; in `product/capabilities/remove-announcement.toml`
+- `see-dashboard`: See how the work stands, in numbers and charts; uses `page:dashboard`; in `product/capabilities/see-dashboard.toml`
 - `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:open-tasks`; in `product/capabilities/see-open-tasks.toml`
 - `see-team-overview`: See what the team has in hand this week, on one page; uses `page:overview`; in `product/capabilities/see-team-overview.toml`
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
@@ -92,6 +93,7 @@
 - `books/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/books/edit.html`
 - `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
 - `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
+- `dashboard`; template `plain`; regions `main: Grid, Panel`; in `resources/views/pages/dashboard.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
 - `feedback`; template `form`; layout `Focus`; regions `aside: Callout, Text`, `header: Button`, `main: FormView`; in `resources/views/pages/feedback.html`
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
@@ -168,6 +170,7 @@
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
 - `PageHeader`: The page's own heading; fields `title: text`, `about: text = ""`, `align: start|center = start`; in `resources/views/components/ui/page-header.html`
 - `Pager`: The ways to a list's other pages; nothing when it has one; fields `pages: data`; in `resources/views/components/ui/pager.html`
+- `Panel`: One thing a dashboard counts: a number, or a chart of its months or its groups with its title, its axes, a sentence that says what it shows, and the same as a table; fields `panel: data`, `region: text = "main"`; in `resources/views/components/ui/panel.html`
 - `Phrase`: What is said on a line: words, or a part that is more than words, or a list of both; fields `says: data`; in `resources/views/components/ui/phrase.html`
 - `Progress`: How far along something is; fields `label: text`, `value: number`, `max: number = 100`, `tone: default|success|warning|destructive = default`; in `resources/views/components/ui/progress.html`
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
@@ -220,6 +223,7 @@
 - POST `/feedback`: `app::http::handlers::feedback::submit`; serves `feedback`
 - GET `/guide`: `app::http::handlers::guide::show`; serves `guide`
 - GET `/overview`: `app::http::handlers::overview::show`; serves `overview`
+- GET `/dashboard`: `app::http::handlers::dashboard::show`; serves `dashboard`
 - GET `/handover`: `app::http::handlers::handover::show`; serves `handover`
 - POST `/handover`: `app::http::handlers::handover::submit`; serves `handover`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `open-tasks`

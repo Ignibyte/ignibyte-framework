@@ -91,6 +91,13 @@ const ITEMS: &[Item] = &[
         who: Who::User,
     },
     Item {
+        label: "Dashboard",
+        href: "/dashboard",
+        icon: "chart-column",
+        group: "",
+        who: Who::User,
+    },
+    Item {
         label: "Handover",
         href: "/handover",
         icon: "",

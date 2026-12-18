@@ -43,6 +43,28 @@ async function note(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/notes\/\d+$/);
 }
 
+/** The first day of the month `back` months before this one, in UTC, as a date input takes it. */
+function monthsAgo(back: number): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1)).toISOString().slice(0, 10);
+}
+
+/** Signs a new user in, who adds a task with a budget for three of the last twelve months, and opens the dashboard. */
+async function dashboard(page: Page): Promise<void> {
+  await signedIn(page);
+  for (const [title, budget, back] of [['Order salt', '40', 0], ['Mend the gate', '100', 2], ['Paint', '65', 7]] as const) {
+    await page.goto('/tasks/create');
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('Budget').fill(budget);
+    await page.getByLabel('Due').fill(monthsAgo(back));
+    if (back > 0) await page.getByLabel('Status').selectOption('done');
+    await page.getByRole('button', { name: 'Create task' }).click();
+    await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  }
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+}
+
 /** Creates the one task a kind shows, a value in every field, and lands on its page. */
 async function task(page: Page): Promise<void> {
   await signedIn(page);
@@ -203,6 +225,12 @@ export const KINDS: readonly Kind[] = [
     },
   },
   // Made from a draft, `trial/vibe/Overview.html`.
+  {
+    name: 'dashboard', shows: 'dashboard',
+    open: dashboard,
+    // What a chart says of its months moves with the clock.
+    masked: (page) => [page.locator('[data-says], [data-axis="months"]')],
+  },
   {
     name: 'page-from-draft', shows: 'overview',
     open: async (page) => {

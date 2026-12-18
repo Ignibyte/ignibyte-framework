@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/dashboard/templates/core.rs
++++ b/crates/recipes/recipes/dashboard/templates/core.rs
+@@ -29,7 +29,7 @@
+ #[must_use]
+ pub(super) fn place(number: i32, now: i32, count: i32) -> Option<usize> {
+     let place = number - first(now, count);
+-    if place < count {
++    if place <= count {
+         usize::try_from(place).ok()
+     } else {
+         None

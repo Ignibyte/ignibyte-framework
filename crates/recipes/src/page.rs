@@ -31,6 +31,8 @@ use crate::compose::Template;
 use crate::crud;
 use crate::crud::Cruds;
 use crate::crud::Listed;
+use crate::dashboard;
+use crate::dashboard::Panel;
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
 use crate::error::Error;
@@ -62,6 +64,9 @@ const SUFFIX: &str = ".page.toml";
 
 /// The paths the shell's own routes have.
 const SHELL: [&str; 3] = ["/sign-in", "/sign-out", "/account"];
+
+/// The outputs of a recipe of pages that its pages share, beside its module.
+const SHARED: [&str; 3] = ["core", "shown", "answer"];
 
 /// The templates of the shell's own pages, which no other page may have.
 const TAKEN: [&str; 4] = ["account", "error", "sign-in", "welcome"];
@@ -103,6 +108,9 @@ struct Spec {
     form: Option<Form>,
     /// The list of the app's users, when `make:members` made it.
     members: Option<List>,
+    /// What it counts, when `make:dashboard` made it.
+    #[serde(default)]
+    panels: Vec<Panel>,
 }
 
 /// What `make:page` was given.
@@ -128,6 +136,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) form: Option<Form>,
     /// The users of `make:members`.
     pub(crate) members: Option<List>,
+    /// The panels of `make:dashboard`.
+    pub(crate) panels: Vec<Panel>,
 }
 
 /// What the templates are given for one page.
@@ -204,8 +214,8 @@ impl Spec {
             layout: None,
             title: None,
             vibe: None,
-            // A table takes the room there is.
-            frame: if lists {
+            // A table takes the room there is, and so do panels.
+            frame: if lists || !arguments.panels.is_empty() {
                 Table::from_iter([("width".to_owned(), text("wide"))])
             } else {
                 Table::new()
@@ -215,6 +225,7 @@ impl Spec {
             list: arguments.list.clone(),
             form: arguments.form.clone(),
             members: arguments.members.clone(),
+            panels: arguments.panels.clone(),
         };
         let problems = spec.problems();
         if problems.is_empty() {
@@ -258,6 +269,7 @@ impl Spec {
             (Some(_), _, _) => "list",
             (None, Some(_), _) => "form",
             (None, None, Some(_)) => "members",
+            (None, None, None) if !self.panels.is_empty() => "dashboard",
             (None, None, None) => "page",
         }
     }
@@ -335,6 +347,7 @@ impl Spec {
         out.extend(self.list.as_ref().map(|list| list.text("list")));
         out.extend(self.form.as_ref().map(Form::text));
         out.extend(self.members.as_ref().map(|list| list.text("members")));
+        out.push_str(&dashboard::text(&self.panels));
         out
     }
 }
@@ -383,13 +396,19 @@ impl Record for Spec {
             self.list.is_some(),
             self.form.is_some(),
             self.members.is_some(),
+            !self.panels.is_empty(),
         ];
         if tables.iter().filter(|has| **has).count() > 1 {
             out.push(
-                "it has more than one of `[list]`, `[form]` and `[members]`; a page has one"
+                "it has more than one of `[list]`, `[form]`, `[members]` and `[[panels]]`; a page \
+                 has one"
                     .to_owned(),
             );
         }
+        out.extend(dashboard::own_problems(
+            &self.panels,
+            self.regions.values().flatten(),
+        ));
         if let Some(form) = &self.form {
             out.extend(form.problems(&self.name));
         }
@@ -496,6 +515,8 @@ fn begun(arguments: &Arguments<'_>, path: &str) -> Vec<Block> {
         vec![list()]
     } else if arguments.form.is_some() {
         vec![form("Send", Some("/"))]
+    } else if !arguments.panels.is_empty() {
+        dashboard::begun(&arguments.panels)
     } else if arguments.members.is_some() {
         vec![
             list(),
@@ -622,6 +643,7 @@ pub(crate) fn rebuilt(
             list: None,
             form: None,
             members: None,
+            panels: Vec::new(),
             ..*arguments
         })
         .map_err(Error::Specs)?
@@ -813,6 +835,7 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<S
         if let Some(list) = &spec.members {
             lists.extend(members::problems(list, &spec.access));
         }
+        lists.extend(dashboard::problems(&spec.panels, &spec.access, all, roles));
         out.extend(lists.into_iter().map(|line| format!("{at}: {line}")));
     }
     out
@@ -918,6 +941,8 @@ fn halves(
         .and_then(|list| members::view(list, page))
     {
         written(recipe, &["handler", "half"], page, &view)
+    } else if let Some(view) = dashboard::view(&spec.panels, page, all) {
+        written(recipe, &["handler", "half"], page, &view)
     } else {
         written(recipe, &["handler"], page, page)
     }
@@ -941,7 +966,7 @@ fn written(
 /// forms and the members, each where there is one or was.
 fn modules(root: &Path, pages: &[(String, Spec)]) -> Result<Vec<Planned>, Error> {
     let mut out = Vec::new();
-    for id in ["list", "form", "members"] {
+    for id in ["list", "form", "members", "dashboard"] {
         let recipe = catalog::recipe(id)?;
         let module = recipe.output("module")?;
         let files: Vec<String> = pages
@@ -956,6 +981,13 @@ fn modules(root: &Path, pages: &[(String, Spec)]) -> Result<Vec<Planned>, Error>
         let halves = Halves { files: &files };
         out.push(outputs::rendered(&recipe, module, &[], &halves)?);
         out.push(outputs::planned(&recipe, recipe.output("module-wire")?)?);
+        for shared in recipe
+            .outputs
+            .iter()
+            .filter(|output| SHARED.contains(&output.id.as_str()))
+        {
+            out.push(outputs::planned(&recipe, shared)?);
+        }
     }
     Ok(out)
 }

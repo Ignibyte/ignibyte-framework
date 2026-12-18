@@ -328,6 +328,23 @@ directory, or on `--root <dir>`.
   `crates/recipes/src/members.rs`. `src/members/` is
   generated, and the roles it offers are `make:role`'s. A
   field of type `password` is the library's; no entity and no `make:form` has one.
+- `ignibyte make:dashboard <Name> --panel "<name> <show> of <Entity> [by …] [during …] [as …]
+  [only …] [last <n>] [good up|down]"…` writes a page of panels, each a `[[panels]]` of its
+  spec and a `Panel` in a region (`props = { panel = { from = "panels.<name>" } }`). `show` is
+  `count`, `sum:<field>`, `average:<field>`, or `days:<date>[..<date>]`, the average days to
+  today or to the other date. `by` is `month:<date>` (the last `last` months, 12 unless said,
+  each month with no row a zero) or a field (an enum, a bool, a string or a reference: the
+  largest groups first, and the rest as one where they add up). A number with `during
+  month:<date>` is this month's, beside last month's. `src/dashboards/` is generated:
+  `<page>.rs` holds the queries, which read the panels in one transaction, `REPEATABLE READ,
+  READ ONLY`, so no two disagree; `shown.rs` what a panel says; `core.rs` the months and which
+  panel is asked for alone, which Kani proves. A panel's refresh link asks Tessera for
+  `main/<name>`: the handler, a seam, reads that panel alone, and `draw` answers with
+  `page/panel.html`; with no script the link opens the page again. `ui/panel.html` draws a
+  number, columns, a line or bars with no script and no style: SVG sized by attributes, one
+  series, a sentence of what it shows, and the numbers in a table under `details`. A panel is
+  refused that counts a module's rows, another's rows for `anyone`, rows its page's readers
+  may not read, or a field some of them may not see.
 - An entity's own `[list]`, in its spec with no `entity`, is its crud's list: the same
   table, and no column changes with it. Both are `crates/recipes/src/list.rs`
   (`List`, what a spec says; `Half`, what a template is given) and the two
@@ -563,7 +580,7 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `actions/`, `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `src/{actions,checks,crud,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
+  `src/{actions,checks,crud,dashboards,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
   `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   whose declared region has no block, or that sends a region it does not mark, is
@@ -627,6 +644,8 @@ documents the fields, and `build.rs` embeds them.
   as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so
   a page kind finds its own by a tag in the body.
   Its `Staff` is `make:members`, for admins.
+  Its `Dashboard` is `make:dashboard`, over its tasks and parcels; the golden's is over
+  `Incident`, for admins (`tests/pins/dashboard.rs`).
   Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
   too, are its actions; the golden's are in `tests/pins/action.rs`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and

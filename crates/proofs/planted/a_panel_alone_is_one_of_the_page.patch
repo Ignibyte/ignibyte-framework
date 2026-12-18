@@ -1,0 +1,9 @@
+--- a/crates/recipes/recipes/dashboard/templates/core.rs
++++ b/crates/recipes/recipes/dashboard/templates/core.rs
+@@ -37,5 +37,5 @@
+ #[must_use]
+ pub(super) fn alone<'names>(asked: &str, names: &[&'names str]) -> Option<&'names str> {
+     let (_, asked) = asked.split_once('/')?;
+-    names.iter().copied().find(|name| *name == asked)
++    names.iter().copied().find(|name| asked.starts_with(*name))
+ }

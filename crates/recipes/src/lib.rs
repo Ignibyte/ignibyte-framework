@@ -16,6 +16,7 @@ mod check;
 mod cli;
 mod compose;
 mod crud;
+mod dashboard;
 mod engine;
 mod entity;
 mod error;

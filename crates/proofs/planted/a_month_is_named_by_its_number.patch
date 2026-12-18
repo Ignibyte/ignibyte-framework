@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/dashboard/templates/core.rs
++++ b/crates/recipes/recipes/dashboard/templates/core.rs
+@@ -15,7 +15,7 @@
+ /// The year of the month that `number` is, and which of its months it is.
+ #[must_use]
+ pub(super) const fn named(number: i32) -> (i32, i32) {
+-    (number.div_euclid(YEAR), number.rem_euclid(YEAR) + 1)
++    (number.div_euclid(YEAR), number.rem_euclid(YEAR))
+ }
+ 
+ /// The first of the `count` months that end with the month `now`.

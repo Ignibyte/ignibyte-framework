@@ -111,7 +111,8 @@ pub enum Unit {
 
 impl Unit {
     /// `number` in groups of thousands, with what it counts.
-    fn said(self, number: &str) -> String {
+    #[must_use]
+    pub fn said(self, number: &str) -> String {
         match self {
             Self::Plain => number.to_owned(),
             Self::Of(unit) => format!("{} {unit}", grouped(number)),

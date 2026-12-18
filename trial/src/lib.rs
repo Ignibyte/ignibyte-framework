@@ -5,6 +5,7 @@ pub mod checks;
 pub mod config;
 mod console;
 pub mod crud;
+pub mod dashboards;
 pub mod events;
 pub mod forms;
 pub mod http;

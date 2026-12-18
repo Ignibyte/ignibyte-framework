@@ -9,6 +9,8 @@ pub mod blocks;
 #[cfg(kani)]
 pub mod crud;
 #[cfg(kani)]
+pub mod dashboards;
+#[cfg(kani)]
 pub mod page;
 #[cfg(kani)]
 pub mod roles;

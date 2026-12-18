@@ -17,9 +17,9 @@ test('a guest who asks for a page for users is sent to sign in, and then to the 
 });
 
 for (const { role, links, upkeep } of [
-  { role: undefined, links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Books', 'Loans', 'Open tasks', 'Reports'], upkeep: 403 },
-  { role: 'editor', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Handover', 'Urgent announcements', 'Books', 'Loans', 'Open tasks', 'Reports'], upkeep: 403 },
-  { role: 'admin', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Upkeep', 'Urgent announcements', 'Books', 'Loans', 'Open tasks', 'Reports', 'Staff'], upkeep: 200 },
+  { role: undefined, links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Dashboard', 'Books', 'Loans', 'Open tasks', 'Reports'], upkeep: 403 },
+  { role: 'editor', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Dashboard', 'Handover', 'Urgent announcements', 'Books', 'Loans', 'Open tasks', 'Reports'], upkeep: 403 },
+  { role: 'admin', links: ['Home', 'Announcements', 'Notes', 'Parcels', 'Tasks', 'Dashboard', 'Upkeep', 'Urgent announcements', 'Books', 'Loans', 'Open tasks', 'Reports', 'Staff'], upkeep: 200 },
 ]) {
   test(`the nav of ${role ?? 'a user with no role'} leads where they may go and nowhere else`, async ({ page }) => {
     await signIn(page, createUser('Ada', role));
