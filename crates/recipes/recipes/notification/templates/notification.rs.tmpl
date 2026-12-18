@@ -1,8 +1,13 @@
 //! The `{{ name }}` notification. This file is the app's: `ignibyte make:notification` wrote it once.
 
+{% if mail %}
 use laravel::mail::Mailable;
+{% endif %}
 use laravel::notification;
 
+{% if app %}
+use crate::inbox::{Inbox, Notice};
+{% endif %}
 use crate::models::User;
 
 /// {{ about }}
@@ -10,12 +15,24 @@ pub struct {{ name }} {}
 
 #[notification]
 impl {{ name }} {
+{% if mail %}
     fn mail(&self, user: &User) -> impl Mailable {
         {{ name }}Mail {
             name: user.name.clone(),
         }
     }
+{% endif %}
+{% if mail and app %}
+
+{% endif %}
+{% if app %}
+    #[via(Inbox)]
+    fn app(&self, _user: &User) -> Notice {
+        Notice::new("{{ subject }}")
+    }
+{% endif %}
 }
+{% if mail %}
 
 /// The mail, whose fields its view reads.
 #[derive(Mailable)]
@@ -23,3 +40,4 @@ impl {{ name }} {
 pub struct {{ name }}Mail {
     pub name: String,
 }
+{% endif %}

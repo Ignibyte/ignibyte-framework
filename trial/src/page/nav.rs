@@ -139,6 +139,13 @@ const ITEMS: &[Item] = &[
         group: "",
         who: Who::Of(&[Role::Editor, Role::Admin]),
     },
+    Item {
+        label: "Inbox",
+        href: "/inbox",
+        icon: "inbox",
+        group: "",
+        who: Who::User,
+    },
 ];
 
 /// The links under one heading.

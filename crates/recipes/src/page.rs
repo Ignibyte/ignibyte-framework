@@ -41,6 +41,7 @@ use crate::frame;
 use crate::frame::Framed;
 use crate::frame::Link;
 use crate::icons;
+use crate::inbox;
 use crate::library;
 use crate::list::List;
 use crate::members;
@@ -1018,6 +1019,8 @@ fn plan(
     }
     framed.extend(shell::framed(root, library)?);
     framed.extend(action::framed(root, library)?);
+    framed.extend(inbox::framed(root, library)?);
+    links.extend(inbox::link(root)?);
     out.extend(frame::plan(&links, &framed, library)?);
     // With the last one gone, what declared them is rewritten empty.
     let routes = catalog::recipe("page")?;

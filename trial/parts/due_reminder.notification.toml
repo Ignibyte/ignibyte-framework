@@ -1,0 +1,3 @@
+name = "DueReminder"
+about = "The tasks a user has due by a day, not yet done."
+via = "mail,app"

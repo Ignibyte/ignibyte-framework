@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>Tasks due</h1>
+    <p>Hello {{ name }}, these tasks are due by {{ day }} and not yet done:</p>
+    <ul>
+        {% for title in titles %}<li>{{ title }}</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

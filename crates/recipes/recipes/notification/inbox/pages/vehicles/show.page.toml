@@ -1,0 +1,17 @@
+# The `Vehicle` crud's page of one row. It composes `resources/views/pages/vehicles/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Vehicle"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/vehicles/{row.id}/edit"
+destroy = "/vehicles/{row.id}"
+may_edit = { from = "may.write" }
+may_delete = { from = "may.delete" }
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

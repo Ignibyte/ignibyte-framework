@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/job/templates/when.rs
++++ b/crates/recipes/recipes/job/templates/when.rs
+@@ -24,7 +24,7 @@
+         if self.period == 0 || minute < self.offset {
+             return None;
+         }
+-        Some(minute - (minute - self.offset) % self.period)
++        Some(minute - (minute - self.offset) % self.period / 2)
+     }
+ 
+     /// The first moment it is due after `minute`; none past what a `u32` holds.

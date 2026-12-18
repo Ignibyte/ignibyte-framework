@@ -29,6 +29,7 @@ mod regenerate;
 mod role;
 mod row;
 mod rule;
+mod schedule;
 mod shell;
 mod specs;
 mod support;

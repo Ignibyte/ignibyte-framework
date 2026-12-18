@@ -102,7 +102,8 @@ fi
 "$ignibyte" make:service Stock --about "Counts what is left."
 "$ignibyte" make:command CloseMonth --command month:close --about "Closes the month."
 "$ignibyte" make:job ChargeInvoice --about "Charges one invoice."
-"$ignibyte" make:notification InvoicePaid --about "An invoice was paid."
+"$ignibyte" make:job CloseTill --about "Closes the day's till." --schedule "daily at 23:30" --at 2026_01_01_000030
+"$ignibyte" make:notification InvoicePaid --about "An invoice was paid." --via mail,app --at 2026_01_01_000040
 "$ignibyte" make:middleware Served --on all --about "Marks every answer."
 "$ignibyte" make:middleware Timed --about "Times every page."
 "$ignibyte" make:module Billing
@@ -240,6 +241,7 @@ crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff -
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:welcome --use page:help --use page:categories --use page:deal \
     --use feed:Offers --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
+    --use job:CloseTill --use command:jobs:run --use page:inbox/index --use "route:POST /inbox/{id}" \
     --use command:month:close --use job:ChargeInvoice --use action:SuggestCategory --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"
 # `make:product` left what the shell wrote untold. The home page is the shop's now.

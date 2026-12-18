@@ -16,3 +16,5 @@ pub mod feeds;
 pub mod page;
 #[cfg(kani)]
 pub mod roles;
+#[cfg(kani)]
+pub mod schedules;

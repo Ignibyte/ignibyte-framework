@@ -28,3 +28,12 @@ export async function finish(page: Page, minutes: string): Promise<void> {
     await page.getByLabel('Minutes').fill(minutes);
     await page.getByRole('button', { name: 'Finish task' }).click();
 }
+
+/** Adds a task of the signed-in user's, due on `due`, and lands on its page. */
+export async function addDueTask(page: Page, title: string, due: string): Promise<void> {
+    await page.goto('/tasks/create');
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('Due').fill(due);
+    await page.getByRole('button', { name: 'Create task' }).click();
+    await expect(page).toHaveURL(/\/tasks\/\d+$/);
+}

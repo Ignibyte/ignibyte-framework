@@ -2,6 +2,7 @@
 
 //! The app's notifications, and where a user receives them.
 
+pub mod due_reminder;
 pub mod task_digest;
 
 use laravel::mail::Address;
@@ -9,6 +10,7 @@ use laravel::notification::ReceivesMail;
 
 use crate::models::User;
 
+pub use due_reminder::DueReminder;
 pub use task_digest::TaskDigest;
 
 impl ReceivesMail for User {

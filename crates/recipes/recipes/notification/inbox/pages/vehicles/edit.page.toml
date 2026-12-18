@@ -1,0 +1,14 @@
+# The `Vehicle` crud's edit form. It composes `resources/views/pages/vehicles/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit vehicle"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/vehicles/{form.id}/edit"
+method = "put"
+submit = "Save vehicle"
+cancel = "/vehicles/{form.id}"

@@ -3,8 +3,9 @@
 
 id = "job"
 goal = "build"
-marks = ["job"]
-capability = "A queued job: work the app hands to `queue:work` with its fields, to run later and away from a request"
+marks = ["job", "model", "command", "schedule"]
+beside = ["model", "command", "schedule"]
+capability = "A queued job: work the app hands to `queue:work` with its fields, to run later and away from a request; on a schedule, queued by the clock once for each moment it is due, or by hand with `jobs:run`"
 command = "ignibyte make:job <Name>"
 about = "Make a queued job"
 golden = "crates/recipes/recipes/service/golden"
@@ -21,11 +22,23 @@ form = "option"
 help = "One line saying what it is for, which every part has"
 value_name = "TEXT"
 
+[[argument]]
+id = "schedule"
+form = "option"
+help = "When the clock queues it, in UTC: `every <n> minutes`, `hourly at <mm>`, `daily at <hh:mm>` or `weekly on <day> at <hh:mm>`; never if left out"
+value_name = "WHEN"
+
+[[argument]]
+id = "at"
+form = "option"
+help = "The version of the migration the first job on a schedule writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
+value_name = "VERSION"
+
 [[output]]
 id = "spec"
 path = "parts/{{ file }}.job.toml"
 kind = "seam"
-note = "the job's spec: its `name`, and `about`, what it is for"
+note = "the job's spec: its `name`, `about`, what it is for, and `schedule`, when the clock queues it"
 
 [[output]]
 id = "file"
@@ -40,6 +53,34 @@ path = "src/jobs/mod.rs"
 template = "mod.rs.tmpl"
 kind = "generated"
 note = "the app's jobs, declared and named"
+
+[[output]]
+id = "when"
+path = "src/jobs/when.rs"
+template = "when.rs"
+kind = "generated"
+note = "when a schedule is due: the last moment at or before a given one, and the next; pure, and proved by Kani"
+
+[[output]]
+id = "runs"
+path = "src/jobs/runs.rs"
+template = "runs.rs"
+kind = "generated"
+note = "the runs of the jobs on a schedule, a row for each job and moment it was queued for; the second claim of one is refused by the index"
+
+[[output]]
+id = "schedule"
+path = "src/jobs/schedule.rs"
+template = "schedule.rs.tmpl"
+kind = "generated"
+note = "when the scheduler queues each job on a schedule, and `jobs:run <job> [--for <moment>]`, which queues one by hand; either once for a moment"
+
+[[output]]
+id = "migration"
+path = "database/migrations/{{ version }}_create_job_runs_table.rs"
+template = "migration.rs"
+kind = "once"
+note = "the table of the runs, written with the first job on a schedule"
 
 [[output]]
 id = "module-wire"

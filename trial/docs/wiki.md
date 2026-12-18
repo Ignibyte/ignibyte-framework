@@ -25,9 +25,11 @@
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:sign-in`, `page:account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
 - `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`, `page:urgent-announcements`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
+- `read-inbox`: Read what the app kept for you, and open it where it leads; uses `page:inbox/index`, `route:POST /inbox/{id}`; in `product/capabilities/read-inbox.toml`
 - `read-notice`: Read an announcement without signing in; uses `page:notice`; in `product/capabilities/read-notice.toml`
 - `read-noticeboard`: Read the announcements as data, for a board by the door; uses `feed:Notices`; in `product/capabilities/read-noticeboard.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
+- `remind-due-tasks`: Remind each user, each morning, of their tasks due by that day; uses `job:SendReminders`, `command:jobs:run`; in `product/capabilities/remind-due-tasks.toml`
 - `remove-announcement`: Take down what no longer holds; uses `route:DELETE /announcements/{id}`; in `product/capabilities/remove-announcement.toml`
 - `see-dashboard`: See how the work stands, in numbers and charts; uses `page:dashboard`; in `product/capabilities/see-dashboard.toml`
 - `see-open-tasks`: See the tasks by when they are due, and narrow them to what is left; uses `page:open-tasks`; in `product/capabilities/see-open-tasks.toml`
@@ -78,9 +80,11 @@
 ## Jobs
 
 - `SendDigest`: Sends one user their digest; in `src/jobs/send_digest.rs`
+- `SendReminders`: Reminds each user of their tasks due by the day it runs for; in `src/jobs/send_reminders.rs`
 
 ## Notifications
 
+- `DueReminder`: The tasks a user has due by a day, not yet done; in `src/notifications/due_reminder.rs`
 - `TaskDigest`: What a user has left to do; in `src/notifications/task_digest.rs`
 
 ## Middleware
@@ -106,6 +110,7 @@
 - `feedback`; template `form`; layout `Focus`; regions `aside: Callout, Text`, `header: Button`, `main: FormView`; in `resources/views/pages/feedback.html`
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
 - `handover`; template `form`; regions `main: FormView`; in `resources/views/pages/handover.html`
+- `inbox/index`; template `plain`; regions `main: InboxList`; in `resources/views/pages/inbox/index.html`
 - `loans/create`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/create.html`
 - `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
 - `loans/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/loans/index.html`
@@ -174,6 +179,7 @@
 - `Grid`: What stands in it in columns of one width, where the screen is wide enough; fields `columns: 2|3|4`, `gap: none|sm|md|lg = md`; in `resources/views/components/ui/grid.html`
 - `Heading`: The heading of a part of a page; fields `text: text`, `level: 2|3|4 = 2`, `size: sm|md|lg = md`; in `resources/views/components/ui/heading.html`
 - `Icon`: An icon, by its name at lucide.dev. One alone needs a `label`; fields `name: icon`, `size: sm|md|lg = md`, `label: text = ""`; in `resources/views/components/ui/icon.html`
+- `InboxList`: The notices the app kept for the signed-in user, the newest first: what each says, when it came, whether it is read, and a button that opens it, which reads it; fields `items: data`; in `resources/views/components/ui/inbox-list.html`
 - `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
 - `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
@@ -209,7 +215,7 @@
 
 - `digests:send`: Queue a digest for each user with an open task, and no more than one a day; in `src/console/send_digests.rs`
 - `user:create`: Create a user. The password is the first line of standard input; in `src/console/user_create.rs`
-- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `event:list`, `feature:purge`, `help`, `inspire`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
+- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `event:list`, `feature:purge`, `help`, `inspire`, `jobs:run`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
 
 ## Routes
 
@@ -285,6 +291,8 @@
 - GET `/tasks/{id}/finish-task`: `app::actions::half::finish_task::show`; serves `actions/finish-task`
 - POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
 - POST `/parcels/{id}/send-parcel`: `app::actions::half::send_parcel::submit`
+- GET `/inbox`: `app::inbox::index`; serves `inbox/index`
+- POST `/inbox/{id}`: `app::inbox::open`; serves `inbox/index`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - GET `/api/v1/notices`: `app::feeds::notices::json`
 - GET `/api/v1/notices/{id}`: `app::feeds::notices::row`

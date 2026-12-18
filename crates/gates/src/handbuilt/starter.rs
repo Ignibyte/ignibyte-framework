@@ -4,8 +4,9 @@
 //! with the pin.
 
 /// A starter file, a mark it holds, and how many.
-const HOLDS: [(&str, &str, usize); 7] = [
+const HOLDS: [(&str, &str, usize); 8] = [
     ("src/console/inspire.rs", "command", 1),
+    ("src/console/mod.rs", "schedule", 1),
     ("src/events/mod.rs", "event", 1),
     ("src/http/handlers/welcome.rs", "handler", 1),
     ("src/http/middleware/mod.rs", "middleware", 1),

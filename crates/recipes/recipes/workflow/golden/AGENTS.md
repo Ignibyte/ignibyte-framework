@@ -15,6 +15,7 @@ This app grows through `ignibyte`, and this section comes before the rest of thi
 - A page about one row names it in its path: `ignibyte make:page Car --path '/cars/{vehicle:slug}'`. What anyone may see of a row, signed in or not, is the `[public]` of its entity's spec; such a page stands in the layout `Public`, and one to print in `Print`. Never write the query of a row's page yourself.
 - A file a row keeps, such as a vehicle's photos, is a field of its entity: `--field "photos:files:jpg,png:largest(8mb):most(12)"`. Its crud's row page adds, shows and removes them; never store or serve a file in code of your own.
 - Rows another system reads, such as the cars for sale as JSON or XML, are a feed: `ignibyte make:feed`, over an entity's `[public]`. Never write a handler of your own that answers JSON or XML.
+- What runs by the clock is a job with `--schedule`; it is given the moment it runs for, and `jobs:run` runs it by hand for another. Never write a `#[schedule::tasks]` of your own. A notice a user reads in the app is a notification `--via app` (or `mail,app`), kept in their inbox.
 - Commit a completed run on the branch it began on, in one commit with its record. Make no branch of your own unless you are asked for one.
 - The hooks refuse a write the phase does not allow, and a commit no completed run made. The reason names the way on. Do not look for a way round.
 - A file that measures the app, such as `package.json`, `Cargo.toml` or this one, changes only in a run whose spec names it: `--ruler <path>`.

@@ -8,7 +8,7 @@ use proc_macro2::TokenStream;
 use proc_macro2::TokenTree;
 
 /// An attribute's last path segment, and the capability it marks.
-const ATTRIBUTES: [(&str, &str); 16] = [
+const ATTRIBUTES: [(&str, &str); 17] = [
     ("bind", "service"),
     ("command", "command"),
     ("event", "event"),
@@ -24,6 +24,7 @@ const ATTRIBUTES: [(&str, &str); 16] = [
     ("query", "input"),
     ("seeder", "seeder"),
     ("singleton", "service"),
+    ("tasks", "schedule"),
     ("workflow", "workflow"),
 ];
 

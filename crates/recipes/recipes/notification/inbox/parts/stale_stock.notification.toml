@@ -1,0 +1,3 @@
+name = "StaleStock"
+about = "A vehicle that has not sold in a month."
+via = "mail,app"

@@ -1,0 +1,3 @@
+name = "SendReminders"
+about = "Reminds each user of their tasks due by the day it runs for."
+schedule = "daily at 07:00"

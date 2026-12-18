@@ -8,10 +8,12 @@
  * email) is in its `masked`.
  */
 
-import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { randomBytes, randomInt } from 'node:crypto';
 
 import { createUser, signIn, submitSignIn } from './account';
 import { expect, expectAnswer, gotoExpecting, type Locator, type Page } from './guard';
+import { binary, environment, trial } from './trial';
 
 /** One kind of page. */
 export interface Kind {
@@ -181,6 +183,30 @@ async function taskDue(page: Page, title: string, due: string, status: string): 
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
 }
 
+/** Runs the trial's command `args`, and fails with what it said when it fails. */
+function command(args: string[]): string {
+  const run = spawnSync(binary, args, { cwd: trial, env: { ...process.env, ...environment() }, encoding: 'utf8' });
+  if (run.status !== 0) {
+    throw new Error(`${args.join(' ')} exited ${run.status}: ${run.stdout}${run.stderr}`);
+  }
+  return run.stdout;
+}
+
+/**
+ * Signs a new user in with a task long overdue, has the reminders run for a day
+ * no other run took (a run is queued once for a day), and opens the inbox, which
+ * holds the one notice.
+ */
+async function reminded(page: Page): Promise<void> {
+  await signedIn(page);
+  await taskDue(page, 'Renew the lease', '1999-12-31', 'todo');
+  const day = new Date(Date.UTC(2000, 0, 1) + randomInt(0, 7300) * 86_400_000);
+  command(['jobs:run', 'send_reminders', '--for', day.toISOString().replace(/\.\d+Z$/, 'Z')]);
+  command(['queue:work', '--stop-when-empty']);
+  await page.goto('/inbox');
+  await expect(page.locator('[data-slot="inbox-list"] li')).toHaveCount(1);
+}
+
 export const KINDS: readonly Kind[] = [
   { name: 'home', shows: 'welcome', open: async (page) => void (await page.goto('/')) },
   { name: 'not-found', shows: 'error', open: async (page) => void (await gotoExpecting(page, '/no-such-page', 404)) },
@@ -321,6 +347,12 @@ export const KINDS: readonly Kind[] = [
     },
   },
   { name: 'show-every-type', shows: 'tasks/show', open: task },
+  {
+    name: 'inbox', shows: 'inbox/index', open: reminded,
+    // The day it was run for, and when the notice came, are new each run.
+    masked: (page) => [page.locator('[data-slot="inbox-list"] li > div:first-child')],
+  },
+  { name: 'inbox-empty', shows: 'inbox/index', open: async (page) => { await signedIn(page); await page.goto('/inbox'); } },
   {
     name: 'show-with-files', shows: 'tasks/show',
     open: async (page) => {

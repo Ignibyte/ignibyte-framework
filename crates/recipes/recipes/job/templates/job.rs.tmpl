@@ -1,10 +1,16 @@
 //! The `{{ name }}` job. This file is the app's: `ignibyte make:job` wrote it once.
 
 use laravel::queue::{Queueable, job};
+{% if schedule %}use laravel::time::Timestamp;
+{% endif %}
 
 /// {{ about }}
 #[derive(Queueable)]
-pub struct {{ name }} {}
+{% if schedule %}pub struct {{ name }} {
+    /// The moment it runs for, which its schedule was due at: {{ schedule }}.
+    pub moment: Timestamp,
+}{% else %}pub struct {{ name }} {}{% endif %}
+
 
 #[job(name = "{{ file }}")]
 impl {{ name }} {

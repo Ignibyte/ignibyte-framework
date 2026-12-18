@@ -80,6 +80,14 @@ look = true
 note = "a part of a page set off from the rest, with a heading of its own"
 
 [[output]]
+id = "ui-inbox-list"
+path = "resources/views/components/ui/inbox-list.html"
+template = "ui-inbox-list.html"
+kind = "generated"
+look = true
+note = "the notices kept for the signed-in user, the newest first, each with a button that opens it"
+
+[[output]]
 id = "ui-empty-state"
 path = "resources/views/components/ui/empty-state.html"
 template = "ui-empty-state.html"

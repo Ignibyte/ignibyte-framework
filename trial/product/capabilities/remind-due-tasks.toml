@@ -1,0 +1,12 @@
+name = "remind-due-tasks"
+about = "Remind each user, each morning, of their tasks due by that day."
+actor = "system"
+uses = ["job:SendReminders", "command:jobs:run"]
+rules = []
+
+[[scenario]]
+id = "once-a-day"
+kind = "primary"
+starts = "Ana has a task due on the first of December, and one due after it"
+steps = ["run the reminders for the first of December", "run them again for that day", "work the queue"]
+outcome = "Ana has one notice, of the task due by then; the second run queued nothing"

@@ -492,6 +492,22 @@ the customer, locked, in a transaction. What it writes is written together, or n
 it refuses, and a refusal is said at the field it names with what was typed still there. A form
 sent twice is done once. Until you write it, it refuses.
 
+What runs by the clock is a job with a schedule, in UTC:
+
+```sh
+ignibyte make:job SendReminders --about "Reminds each user of their tasks due that day." \
+    --schedule "daily at 07:00"
+ignibyte make:notification DueReminder --about "Tasks due by a day." --via mail,app
+```
+
+The job is given the moment it runs for, and judges by it, so `jobs:run send_reminders --for
+2026-12-01T07:30:00Z` is the first of December's run, done by hand. A job is queued once for a
+moment, however many times it is asked. `schedule:list` says when each runs next.
+
+A notification `via` `app` is kept in the inbox, `/inbox`, which its user alone reads; opening
+one reads it and goes where it leads. Queued, a mail that fails is tried again, kept with its
+reason in `queue:failed`, and sent again with `queue:retry`.
+
 A field is `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`. The types are
 string, text, int, bigint, decimal, bool, date, datetime, enum, reference
 and json. `--dry-run` (with `--json` for a document) prints what a command

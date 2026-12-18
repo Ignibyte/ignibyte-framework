@@ -71,6 +71,8 @@
 {"kind":"route","methods":["GET","HEAD"],"uri":"/tasks/{id}/finish-task","handler":"app::actions::half::finish_task::show","path":"src/actions/half/finish_task.rs","page":"actions/finish-task","action":"FinishTask","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
 {"kind":"route","methods":["POST"],"uri":"/tasks/{id}/finish-task","handler":"app::actions::half::finish_task::submit","path":"src/actions/half/finish_task.rs","page":"actions/finish-task","action":"FinishTask","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate","app::crud::task::there"]}
 {"kind":"route","methods":["POST"],"uri":"/parcels/{id}/send-parcel","handler":"app::actions::half::send_parcel::submit","path":"src/actions/half/send_parcel.rs","action":"SendParcel","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate","app::crud::parcel::there"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/inbox","handler":"app::inbox::index","path":"src/inbox/mod.rs","page":"inbox/index","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["POST"],"uri":"/inbox/{id}","handler":"app::inbox::open","path":"src/inbox/mod.rs","page":"inbox/index","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/api/version","handler":"app::routes::api::routes::{{closure}}","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/api/v1/notices","handler":"app::feeds::notices::json","path":"src/feeds/notices.rs","feed":"Notices","middleware":["laravel::http::middleware::throttle::Throttle"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/api/v1/notices/{id}","handler":"app::feeds::notices::row","path":"src/feeds/notices.rs","feed":"Notices","middleware":["laravel::http::middleware::throttle::Throttle"]}
@@ -87,6 +89,7 @@
 {"kind":"command","name":"feature:purge","about":"Delete stored feature values"}
 {"kind":"command","name":"help","about":"Display help for a command"}
 {"kind":"command","name":"inspire","about":"Display an inspiring quote..."}
+{"kind":"command","name":"jobs:run","about":"Queue a job on a schedule by hand, for the moment it was last due at `--for`, or now. A moment it was queued for already is said, and queued no more"}
 {"kind":"command","name":"key:generate","about":"Generate an application key"}
 {"kind":"command","name":"list","about":"List the available commands"}
 {"kind":"command","name":"make:migration","about":"Create a migration"}
@@ -137,6 +140,7 @@
 {"kind":"page","name":"feedback","path":"resources/views/pages/feedback.html","recipe":"form","template":"form","layout":"Focus","regions":["aside: Callout, Text","header: Button","main: FormView"]}
 {"kind":"page","name":"guide","path":"resources/views/pages/guide.html","recipe":"page","template":"plain","layout":"Focus","regions":["header: Button","main: Callout, Text, Card, List"]}
 {"kind":"page","name":"handover","path":"resources/views/pages/handover.html","recipe":"form","template":"form","regions":["main: FormView"]}
+{"kind":"page","name":"inbox/index","path":"resources/views/pages/inbox/index.html","recipe":"notification","template":"plain","regions":["main: InboxList"]}
 {"kind":"page","name":"loans/create","path":"resources/views/pages/loans/create.html","recipe":"crud","template":"form","regions":["main: FormView"]}
 {"kind":"page","name":"loans/edit","path":"resources/views/pages/loans/edit.html","recipe":"crud","template":"form","regions":["main: FormView"]}
 {"kind":"page","name":"loans/index","path":"resources/views/pages/loans/index.html","recipe":"crud","template":"list","regions":["actions: Button","main: ListView"]}
@@ -174,6 +178,8 @@
 {"kind":"service","name":"Digest","about":"Finds what a user has left to do.","path":"src/services/digest.rs"}
 {"kind":"check","name":"CheckDigit","about":"The last digit is the last one of the sum of the others.","path":"src/checks/check_digit.rs"}
 {"kind":"job","name":"SendDigest","about":"Sends one user their digest.","path":"src/jobs/send_digest.rs"}
+{"kind":"job","name":"SendReminders","about":"Reminds each user of their tasks due by the day it runs for.","schedule":"daily at 07:00","path":"src/jobs/send_reminders.rs"}
+{"kind":"notification","name":"DueReminder","about":"The tasks a user has due by a day, not yet done.","path":"src/notifications/due_reminder.rs"}
 {"kind":"notification","name":"TaskDigest","about":"What a user has left to do.","path":"src/notifications/task_digest.rs"}
 {"kind":"middleware","name":"ServerTiming","about":"Says how long the app took to answer.","path":"src/http/middleware/server_timing.rs"}
 {"kind":"role","name":"admin","about":"Answers for the team, and may do everything.","path":"roles/admin.role.toml"}
@@ -204,6 +210,7 @@
 {"kind":"component","name":"Grid","about":"What stands in it in columns of one width, where the screen is wide enough.","fields":["columns: 2|3|4","gap: none|sm|md|lg = md"],"path":"resources/views/components/ui/grid.html"}
 {"kind":"component","name":"Heading","about":"The heading of a part of a page.","fields":["text: text","level: 2|3|4 = 2","size: sm|md|lg = md"],"path":"resources/views/components/ui/heading.html"}
 {"kind":"component","name":"Icon","about":"An icon, by its name at lucide.dev. One alone needs a `label`.","fields":["name: icon","size: sm|md|lg = md","label: text = \"\""],"path":"resources/views/components/ui/icon.html"}
+{"kind":"component","name":"InboxList","about":"The notices the app kept for the signed-in user, the newest first: what each says, when it came, whether it is read, and a button that opens it, which reads it.","fields":["items: data"],"path":"resources/views/components/ui/inbox-list.html"}
 {"kind":"component","name":"List","about":"Lines of words, one under the other.","fields":["items: list","mark: none|disc|decimal = none","divided: flag = false"],"path":"resources/views/components/ui/list.html"}
 {"kind":"component","name":"ListFilters","about":"What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed.","fields":["list: data","path: text"],"path":"resources/views/components/ui/list-filters.html"}
 {"kind":"component","name":"ListView","about":"A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages.","fields":["list: data","path: text","empty: text","item: text = \"\""],"path":"resources/views/components/ui/list-view.html"}
@@ -258,9 +265,11 @@
 {"kind":"capability","name":"open-session","about":"Sign in, see whose account it is, and sign out.","uses":["page:sign-in","page:account","route:POST /sign-out"],"path":"product/capabilities/open-session.toml"}
 {"kind":"capability","name":"post-announcement","about":"Tell everyone on the team what they must know.","uses":["entity:Announcement","page:announcements/index","page:announcements/create","page:announcements/show","page:announcements/edit","page:urgent-announcements"],"path":"product/capabilities/post-announcement.toml"}
 {"kind":"capability","name":"read-guide","about":"See how the app works, and what is said of it today.","uses":["page:guide","block:Notice"],"path":"product/capabilities/read-guide.toml"}
+{"kind":"capability","name":"read-inbox","about":"Read what the app kept for you, and open it where it leads.","uses":["page:inbox/index","route:POST /inbox/{id}"],"path":"product/capabilities/read-inbox.toml"}
 {"kind":"capability","name":"read-notice","about":"Read an announcement without signing in.","uses":["page:notice"],"path":"product/capabilities/read-notice.toml"}
 {"kind":"capability","name":"read-noticeboard","about":"Read the announcements as data, for a board by the door.","uses":["feed:Notices"],"path":"product/capabilities/read-noticeboard.toml"}
 {"kind":"capability","name":"read-reports","about":"Open the reports.","uses":["page:reports"],"path":"product/capabilities/read-reports.toml"}
+{"kind":"capability","name":"remind-due-tasks","about":"Remind each user, each morning, of their tasks due by that day.","uses":["job:SendReminders","command:jobs:run"],"path":"product/capabilities/remind-due-tasks.toml"}
 {"kind":"capability","name":"remove-announcement","about":"Take down what no longer holds.","uses":["route:DELETE /announcements/{id}"],"path":"product/capabilities/remove-announcement.toml"}
 {"kind":"capability","name":"see-dashboard","about":"See how the work stands, in numbers and charts.","uses":["page:dashboard"],"path":"product/capabilities/see-dashboard.toml"}
 {"kind":"capability","name":"see-open-tasks","about":"See the tasks by when they are due, and narrow them to what is left.","uses":["page:open-tasks"],"path":"product/capabilities/see-open-tasks.toml"}

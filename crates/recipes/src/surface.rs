@@ -25,6 +25,7 @@ use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
 use crate::feed;
+use crate::inbox;
 use crate::library;
 use crate::module;
 use crate::page;
@@ -190,6 +191,10 @@ pub(crate) struct Item {
     /// The entities an action writes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) writes: Vec<String>,
+    /// When a job is queued by the clock, in UTC; its next time is the app's
+    /// `schedule:list`, as a committed file holds no clock.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) schedule: Option<String>,
     /// Its file: an entity's is its spec.
     pub(crate) path: String,
 }
@@ -298,6 +303,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     out.extend(page::served(root)?);
     out.extend(action::served(root)?);
     out.extend(feed::served(root)?);
+    out.extend(inbox::served(root)?);
     Ok(out)
 }
 

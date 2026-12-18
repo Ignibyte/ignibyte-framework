@@ -11,12 +11,16 @@ use serde::{Deserialize, Serialize};
 use crate::catalog::{self, Kind, Output, Recipe};
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
+use crate::entity::Drops;
 use crate::entity::Field;
 use crate::error::Error;
+use crate::inbox;
+use crate::library;
 use crate::outputs;
 use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
+use crate::schedule;
 use crate::surface::{self, Item};
 
 /// The folder of the specs.
@@ -31,6 +35,13 @@ const KINDS: [&str; 6] = [
     "notification",
     "middleware",
 ];
+
+/// The outputs of the `job` recipe that only an app with a job on a schedule
+/// has.
+const SCHEDULED: [&str; 3] = ["when", "runs", "schedule"];
+
+/// The channels a notification may name in `via`.
+const CHANNELS: [&str; 2] = ["mail", "app"];
 
 /// What a middleware may stand around: the ids of its recipe's two wires.
 const PLACES: [&str; 2] = ["web", "all"];
@@ -48,6 +59,11 @@ struct Part {
     command: Option<String>,
     /// What a middleware stands around.
     on: Option<String>,
+    /// When a job is queued by the clock, in words: `daily at 07:00`.
+    schedule: Option<String>,
+    /// How a notification reaches its user: `mail`, `app` or `mail,app`; mail
+    /// when none.
+    via: Option<String>,
 }
 
 /// What `ignibyte make:<kind>` is given.
@@ -61,6 +77,13 @@ pub(crate) struct Arguments<'given> {
     pub(crate) command: Option<&'given str>,
     /// What a middleware stands around; the web routes when none is given.
     pub(crate) on: Option<&'given str>,
+    /// When a job is queued by the clock.
+    pub(crate) schedule: Option<&'given str>,
+    /// How a notification reaches its user.
+    pub(crate) via: Option<&'given str>,
+    /// The version of the migration the first job on a schedule, or the first
+    /// notification kept in the app, writes.
+    pub(crate) at: Option<&'given str>,
 }
 
 /// What the templates of one part are given.
@@ -78,6 +101,18 @@ struct View<'part> {
     about: &'part str,
     /// The name a command is run by.
     command: &'part str,
+    /// A job's schedule in words, or nothing.
+    schedule: &'part str,
+    /// Minutes between two moments the schedule is due.
+    period: u32,
+    /// Minutes after the epoch of a moment it is due.
+    offset: u32,
+    /// Laravel's cron line for it.
+    cron: String,
+    /// Whether a notification is mailed.
+    mail: bool,
+    /// Whether a notification is kept in the app.
+    app: bool,
 }
 
 /// What the template that declares every part of a kind is given.
@@ -85,6 +120,8 @@ struct View<'part> {
 struct Listing<'part> {
     /// The parts, in their files' order.
     parts: Vec<View<'part>>,
+    /// The jobs on a schedule among them.
+    scheduled: Vec<View<'part>>,
 }
 
 impl Record for Part {
@@ -125,7 +162,37 @@ impl Part {
             (Some(_), _) => out.push(format!("a {kind} has no `on`")),
             (None, _) => {}
         }
+        match (self.schedule.as_deref(), kind) {
+            (Some(words), "job") => out.extend(schedule::read(words).err()),
+            (Some(_), _) => out.push(format!("a {kind} has no `schedule`; a job has")),
+            (None, _) => {}
+        }
+        match (self.via.as_deref(), kind) {
+            (Some(via), "notification") => {
+                let named: Vec<&str> = via.split(',').map(str::trim).collect();
+                let mut sorted = named.clone();
+                sorted.sort_unstable();
+                sorted.dedup();
+                if named.is_empty()
+                    || sorted.len() != named.len()
+                    || named.iter().any(|one| !CHANNELS.contains(one))
+                {
+                    out.push(format!(
+                        "`via = \"{via}\"` names no channels; they are `mail`, `app` or `mail,app`"
+                    ));
+                }
+            }
+            (Some(_), _) => out.push(format!("a {kind} has no `via`; a notification has")),
+            (None, _) => {}
+        }
         out
+    }
+
+    /// Whether this notification goes by `channel`; by mail when it names none.
+    fn goes(&self, channel: &str) -> bool {
+        self.via.as_deref().map_or(channel == "mail", |via| {
+            via.split(',').any(|one| one.trim() == channel)
+        })
     }
 
     /// The spec's text.
@@ -135,7 +202,13 @@ impl Part {
             entity::quote(&self.name),
             entity::quote(&self.about)
         );
-        for (key, value) in [("command", &self.command), ("on", &self.on)] {
+        let keys = [
+            ("command", &self.command),
+            ("on", &self.on),
+            ("schedule", &self.schedule),
+            ("via", &self.via),
+        ];
+        for (key, value) in keys {
             if let Some(value) = value {
                 out.push_str(&format!("{key} = {}\n", entity::quote(value)));
             }
@@ -146,7 +219,15 @@ impl Part {
     /// What the templates are given.
     fn view(&self) -> View<'_> {
         let file = rules::snake(&self.name);
+        let words = self.schedule.as_deref().unwrap_or_default();
+        let when = schedule::read(words).ok();
         View {
+            schedule: words,
+            period: when.as_ref().map_or(0, |when| when.period),
+            offset: when.as_ref().map_or(0, |when| when.offset),
+            cron: when.map(|when| when.cron).unwrap_or_default(),
+            mail: self.goes("mail"),
+            app: self.goes("app"),
             name: &self.name,
             kebab: file.replace('_', "-"),
             subject: rules::sentence(&file),
@@ -185,6 +266,8 @@ pub(crate) fn make(
         about: given.about.to_owned(),
         command: given.command.map(str::to_owned),
         on: place,
+        schedule: given.schedule.map(str::to_owned),
+        via: given.via.map(str::to_owned),
     };
     let recipe = catalog::recipe(kind)?;
     let mut problems = part.problems();
@@ -210,9 +293,33 @@ pub(crate) fn make(
         &format!("make:{kind} {}", given.name),
         &plan(&recipe, &new)?,
     )?;
+    let had = all.iter().any(|(_, part)| part.schedule.is_some());
+    let kept = all.iter().any(|(_, part)| part.goes("app"));
+    let keeps = new.iter().any(|(_, part)| part.goes("app"));
     all.extend(new);
     all.sort_by(|(left, _), (right, _)| left.cmp(right));
-    engine::apply(root, &plan(&recipe, &all)?, mode)
+    let mut plan = plan(&recipe, &all)?;
+    if keeps {
+        plan.extend(inbox::plan(root, &recipe, &library::shelf(root)?)?);
+    }
+    let first = match kind {
+        "job" if given.schedule.is_some() && !had => Some("migration"),
+        "notification" if keeps && !kept => Some("inbox-migration"),
+        _ => None,
+    };
+    if let Some(first) = first {
+        let migration = recipe.output(first)?;
+        let version = entity::version(root, given.at)?;
+        let mut first = outputs::planned(&recipe, migration)?;
+        first.path = render::path(&recipe, &migration.path, &[("version", &version)])?;
+        plan.push(first);
+    }
+    let mut out = engine::apply(root, &plan, mode)?;
+    // The inbox's link is the nav's, which the pages write.
+    if keeps && !kept && mode == Mode::Write {
+        out.extend(entity::regenerate(root, Drops::Refused, None, mode)?);
+    }
+    Ok(out)
 }
 
 /// What `regenerate` writes for the app's parts.
@@ -225,7 +332,10 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     for kind in KINDS {
         let all = parts(root, kind)?;
         let recipe = catalog::recipe(kind)?;
-        let planned = plan(&recipe, &all)?;
+        let mut planned = plan(&recipe, &all)?;
+        if kind == "notification" && all.iter().any(|(_, part)| part.goes("app")) {
+            planned.extend(inbox::plan(root, &recipe, &library::shelf(root)?)?);
+        }
         // With the last part of a kind gone, what declared them is rewritten
         // empty, and an app that never had one is left alone.
         let mut had = !all.is_empty();
@@ -313,6 +423,7 @@ pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
                     path: render::path(&recipe, &recipe.output("file")?.path, &[("file", &file)])?,
                     name: part.command.unwrap_or(part.name),
                     about: Some(part.about),
+                    schedule: part.schedule,
                     ..Item::default()
                 },
             ));
@@ -343,7 +454,12 @@ fn parts(root: &Path, kind: &str) -> Result<Vec<(String, Part)>, Error> {
 /// place in the app, and what declares them all.
 fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error> {
     let mut out = Vec::new();
+    let is_scheduled = parts.iter().any(|(_, part)| part.schedule.is_some());
     for output in &recipe.outputs {
+        let is_inbox = output.id.starts_with(inbox::OUTPUTS);
+        if is_inbox || (!is_scheduled && SCHEDULED.contains(&output.id.as_str())) {
+            continue;
+        }
         match output.kind {
             Kind::Seam if output.template.is_none() => {
                 out.extend(parts.iter().map(|(path, part)| Planned {
@@ -356,7 +472,11 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
                 }));
             }
             Kind::Seam => {
-                for (_, part) in parts {
+                // A notification kept in the app alone has no mail's view.
+                let mailed = parts
+                    .iter()
+                    .filter(|(_, part)| output.id != "view" || part.goes("mail"));
+                for (_, part) in mailed {
                     let view = part.view();
                     let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
                     out.push(outputs::rendered(recipe, output, &names, &view)?);
@@ -370,9 +490,17 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
                 }
             }
             Kind::Wire => out.push(outputs::planned(recipe, output)?),
-            Kind::Generated | Kind::Region | Kind::Once => {
+            // The migration is written once, by `make`, with its version.
+            Kind::Once => {}
+            Kind::Generated | Kind::Region => {
+                let scheduled = parts
+                    .iter()
+                    .filter(|(_, part)| part.schedule.is_some())
+                    .map(|(_, part)| part.view())
+                    .collect();
                 let parts = parts.iter().map(|(_, part)| part.view()).collect();
-                let mut planned = outputs::rendered(recipe, output, &[], &Listing { parts })?;
+                let listing = Listing { parts, scheduled };
+                let mut planned = outputs::rendered(recipe, output, &[], &listing)?;
                 planned.region.clone_from(&output.region);
                 out.push(planned);
             }
@@ -390,6 +518,18 @@ fn stood(recipe: &Recipe, output: &Output, part: &Part) -> Result<Planned, Error
         text: render::path(recipe, &planned.text, &[("file", &file)])?,
         ..planned
     })
+}
+
+/// Whether a notification of the app is kept in the app, so that it has an
+/// inbox.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn kept(root: &Path) -> Result<bool, Error> {
+    Ok(parts(root, "notification")?
+        .iter()
+        .any(|(_, part)| part.goes("app")))
 }
 
 /// The names of the app's checks, which a field's spec may name.

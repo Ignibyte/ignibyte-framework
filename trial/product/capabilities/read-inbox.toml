@@ -1,0 +1,12 @@
+name = "read-inbox"
+about = "Read what the app kept for you, and open it where it leads."
+actor = "user"
+uses = ["page:inbox/index", "route:POST /inbox/{id}"]
+rules = []
+
+[[scenario]]
+id = "own-notices"
+kind = "primary"
+starts = "Ana has a reminder in her inbox, and Bo has none"
+steps = ["Bo opens Ana's reminder by its address", "Ana opens her inbox", "Ana opens the reminder"]
+outcome = "Bo is refused; Ana's reminder is listed unread, and opening it reads it"

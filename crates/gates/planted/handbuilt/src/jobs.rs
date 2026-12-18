@@ -24,6 +24,11 @@ pub struct Filter {
 #[cfg_attr(feature = "queue", derive(Clone), job)] // caught: elsewhere
 pub struct Later;
 
+#[schedule::tasks] // caught: elsewhere
+fn by_hand(schedule: &mut Schedule) {
+    schedule.command("inspire").hourly();
+}
+
 pub struct Billing;
 
 impl laravel::ServiceProvider for Billing { // caught: elsewhere

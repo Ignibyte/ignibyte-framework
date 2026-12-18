@@ -526,6 +526,9 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 about: given.required("about"),
                 command: given.one("command"),
                 on: given.one("on"),
+                schedule: given.one("schedule"),
+                via: given.one("via"),
+                at: given.one("at"),
             };
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)

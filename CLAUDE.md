@@ -467,6 +467,26 @@ directory, or on `--root <dir>`.
   `User` by mail, with its view in `resources/views/mail/`. None is made in
   a module yet, and no recipe makes an event, a listener, a policy, a
   seeder or a workflow.
+- A job may have a `schedule` (`make:job … --schedule "daily at 07:00"`), in UTC:
+  `every <n> minutes` (n divides 60), `hourly at <mm>`, `daily at <hh:mm>` or `weekly on
+  <day> at <hh:mm>` (`crates/recipes/src/schedule.rs`). Its seam then has `pub moment:
+  Timestamp`, the moment it runs for, which its body judges by. `src/jobs/schedule.rs`,
+  generated, is the scheduler's task for each, and `jobs:run <job> [--for <moment>]`, which
+  queues one by hand for the moment it was last due then. Either claims the job and the
+  moment in `job_runs` (`src/jobs/runs.rs`) before it queues, and a unique index refuses a
+  second claim, so a job is queued once for a moment. `src/jobs/when.rs` counts the
+  moments, and Kani proves it (`crates/proofs/src/schedules.rs`) over every period a
+  schedule may have. The surface lists a job's schedule; its next time is the app's
+  `schedule:list`, as a committed file holds no clock.
+- A notification's `via` is `mail`, `app` or `mail,app` (`--via`). `app` keeps a notice,
+  `Notice::new(title).leading_to(path)`, in the inbox, which the first such notification
+  writes: `src/inbox/mod.rs` (the channel `app`, the model `InboxItem`, the routes),
+  `pages/inbox/index.page.toml` (a seam), its migration, and the nav's link. `/inbox` lists
+  a user's own, the newest first, with `ui/inbox-list.html`; a post to `/inbox/{id}` reads
+  one and goes where it leads, a path of the app, and another user's is 404. Code queues a
+  notification (`notification::to(&user).queue(…)`): each channel's delivery is then a job of
+  Laravel's, tried three times (10 s, then a minute), then in `failed_jobs` with its error,
+  and sent again by `queue:retry`.
 - `ignibyte make:product --promise --audience [--never]…`, `ignibyte
   make:capability <verb-noun> --about --use <kind>:<name>… [--actor
   anyone|user|system|<role>] [--rule <name>]… [--scenario <id>] --starts --step…
@@ -707,6 +727,8 @@ documents the fields, and `build.rs` embeds them.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.
+  Its `SendReminders`, daily at 07:00, queues `DueReminder`, mailed and kept in the inbox,
+  for each user with tasks due by the day it runs for.
 - The nav is `src/page/nav.rs`, generated: the app's cruds' lists, the modules', and the
   app's own pages for a signed-in user. A link has
   the `icon` and the `group` of its spec; `ui/nav-list.html` draws those with no

@@ -29,6 +29,7 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% from "components.ui.grid" import grid %}
 {% from "components.ui.heading" import heading %}
 {% from "components.ui.icon" import icon %}
+{% from "components.ui.inbox-list" import inbox_list %}
 {% from "components.ui.list" import list %}
 {% from "components.ui.list-view" import list_view %}
 {% from "components.ui.moment-input" import moment_input %}
@@ -99,6 +100,9 @@ This file is the app's: `ignibyte make:component` wrote it once.
 </section>
 <section id="sample-empty-state" aria-label="empty state">
 {{ empty_state("No vehicles", text="Add the first, and it stands here.", icon="truck") }}
+</section>
+<section id="sample-inbox-list" aria-label="inbox list">
+{{ inbox_list([{"title": "2 tasks due by 2026-12-01", "moment": "2026-12-01T07:00:12Z", "when": "2026-12-01 07:00 UTC", "read": false, "address": "/#inbox"}, {"title": "1 task due by 2026-11-30", "moment": "2026-11-30T07:00:09Z", "when": "2026-11-30 07:00 UTC", "read": true, "address": "/#inbox"}]) }}
 </section>
 <section id="sample-field" aria-label="field">
 {% call stack() %}

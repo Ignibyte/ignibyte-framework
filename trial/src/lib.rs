@@ -10,6 +10,7 @@ pub mod events;
 pub mod feeds;
 pub mod forms;
 pub mod http;
+pub mod inbox;
 pub mod jobs;
 pub mod listeners;
 pub mod lists;

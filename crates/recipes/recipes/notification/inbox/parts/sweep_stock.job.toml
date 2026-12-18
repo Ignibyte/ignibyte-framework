@@ -1,0 +1,3 @@
+name = "SweepStock"
+about = "Tells each Monday which vehicles have not sold in a month."
+schedule = "weekly on Monday at 08:30"

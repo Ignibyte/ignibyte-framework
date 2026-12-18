@@ -147,6 +147,11 @@ export const scenarios = {
         steps: ['follow the link that says how it works'],
         outcome: 'the page says what to do first, and what everybody should know',
     },
+    'read-inbox/own-notices': {
+        starts: 'Ana has a reminder in her inbox, and Bo has none',
+        steps: ["Bo opens Ana's reminder by its address", 'Ana opens her inbox', 'Ana opens the reminder'],
+        outcome: "Bo is refused; Ana's reminder is listed unread, and opening it reads it",
+    },
     'read-notice/public-part': {
         starts: 'an admin has posted an announcement with a cost',
         steps: ['open its notice'],
@@ -161,6 +166,11 @@ export const scenarios = {
         starts: 'the user is signed in',
         steps: ['follow the link in the nav'],
         outcome: 'the page is titled Reports',
+    },
+    'remind-due-tasks/once-a-day': {
+        starts: 'Ana has a task due on the first of December, and one due after it',
+        steps: ['run the reminders for the first of December', 'run them again for that day', 'work the queue'],
+        outcome: 'Ana has one notice, of the task due by then; the second run queued nothing',
     },
     'remove-announcement/an-old-one': {
         starts: 'an editor has posted an announcement',

@@ -3,7 +3,10 @@
 //! The app's jobs.
 
 {% for part in parts %}pub mod {{ part.file }};
-{% endfor %}
+{% endfor %}{% if scheduled %}pub mod runs;
+pub mod schedule;
+pub mod when;
+{% endif %}
 
 {% for part in parts %}pub use {{ part.file }}::{{ part.name }};
 {% endfor %}
