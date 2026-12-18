@@ -211,10 +211,12 @@ red() {
         *) printf '%s\n' "new-app: the trace did not say: $2" "$output" >&2; exit 1 ;;
     esac
 }
-# A block on every page but one, those made later too, and one for a role beside a crud's rows.
+# A block on every page but one, those made later too, and one for a role beside a crud's rows,
+# drawn again as a coupon is written.
 "$ignibyte" make:block OpeningHours --about "When the shop is open." --region main --on '*' --except /sign-in \
     --access anyone --weight -10
-"$ignibyte" make:block TillNotes --about "What the next clerk must know." --region aside --on '/coupons/*' --access clerk
+"$ignibyte" make:block TillNotes --about "What the next clerk must know." --region aside --on '/coupons/*' --access clerk \
+    --live Coupon --at 2026_01_01_000800
 red "an app that does not say what it is for" "\`ignibyte make:product\` writes it"
 "$ignibyte" make:product --promise "Sends invoices and says which are paid." \
     --audience "A shop with one clerk."

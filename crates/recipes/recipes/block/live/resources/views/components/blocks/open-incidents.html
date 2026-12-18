@@ -1,0 +1,14 @@
+{#
+How many incidents are open, as they come.
+
+This file is the app's: `ignibyte make:block` wrote it once.
+
+@prop shown: data -- What `src/blocks/open_incidents.rs` read: its `Shown`.
+-#}
+{% from "components.ui.card" import card %}
+{% from "components.ui.text" import text %}
+{% macro open_incidents(shown) -%}
+{% call card(compact=true) %}
+{{ text(shown.says) }}
+{% endcall %}
+{%- endmacro %}

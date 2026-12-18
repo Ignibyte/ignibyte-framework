@@ -49,7 +49,8 @@ const MONTH: &str = "month:";
 
 /// What an argument for a panel looks like.
 const FORM: &str = "`<name> <show> of <Entity>`, then pairs of `by`, `during`, `as`, `only`, \
-                    `last` and `good` with what each is";
+                    `last` and `good` with what each is, and `live` last for one that is read again \
+                    as its rows are written";
 
 /// How a panel is drawn.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -103,6 +104,10 @@ pub(crate) struct Panel {
     last: Option<i32>,
     /// Which way is good, which a number beside last month's says by its color.
     good: Option<Good>,
+    /// Whether it is read again on every open page when one of its rows is
+    /// written.
+    #[serde(default)]
+    live: bool,
 }
 
 /// What a panel says of the rows it counts.
@@ -153,6 +158,8 @@ pub(crate) struct View<'page> {
     panels: Vec<Shown>,
     /// Whether one of them counts the rows of who opens it alone.
     owned: bool,
+    /// Whether one of them is live.
+    live: bool,
     /// The `use` lines of the standard library.
     std: Vec<String>,
     /// The `use` lines of other crates.
@@ -218,6 +225,8 @@ struct Shown {
     called: String,
     /// The rows it refers to, when it is a reference.
     reference: Option<Reference>,
+    /// Whether it is read again as its rows are written.
+    live: bool,
 }
 
 impl Panel {
@@ -227,12 +236,19 @@ impl Panel {
     ///
     /// One line when it is not that form.
     pub(crate) fn from_line(text: &str) -> Result<Self, String> {
-        let words: Vec<&str> = text.split_whitespace().collect();
+        let mut words: Vec<&str> = text.split_whitespace().collect();
         let refused = || format!("the panel `{text}` is not one: {FORM}");
+        let live = words.last() == Some(&"live");
+        if live {
+            words.pop();
+        }
         let [name, show, "of", entity, pairs @ ..] = words.as_slice() else {
             return Err(refused());
         };
         let mut given = Table::new();
+        if live {
+            given.insert("live".to_owned(), Value::Boolean(true));
+        }
         for (key, value) in [("name", name), ("show", show), ("entity", entity)] {
             given.insert(key.to_owned(), Value::String((*value).to_owned()));
         }
@@ -284,6 +300,9 @@ impl Panel {
         }
         if let Some(last) = self.last {
             out.push_str(&format!("last = {last}\n"));
+        }
+        if self.live {
+            out.push_str("live = true\n");
         }
         out
     }
@@ -576,6 +595,7 @@ impl Panel {
             },
             called: group.map(|(_, field)| called(field)).unwrap_or_default(),
             reference,
+            live: self.live,
             name: self.name.clone(),
         })
     }
@@ -844,6 +864,15 @@ pub(crate) fn begun(panels: &[Panel]) -> Vec<Block> {
     out
 }
 
+/// The entities the live ones of `panels` read.
+pub(crate) fn live(panels: &[Panel]) -> Vec<String> {
+    panels
+        .iter()
+        .filter(|panel| panel.live)
+        .map(|panel| panel.entity.clone())
+        .collect()
+}
+
 /// The tables of `panels`, as a command writes them.
 pub(crate) fn text(panels: &[Panel]) -> String {
     panels.iter().map(Panel::text).collect()
@@ -878,6 +907,7 @@ pub(crate) fn view<'page>(
         shown.push(one);
     }
     let owned = shown.iter().any(|one| one.owned.is_some());
+    let live = shown.iter().any(|one| one.live);
     if owned {
         models.push("User".to_owned());
     }
@@ -910,6 +940,7 @@ pub(crate) fn view<'page>(
         page,
         panels: shown,
         owned,
+        live,
         std,
         uses,
         shown: names.join(", "),

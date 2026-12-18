@@ -1,0 +1,13 @@
+# The `Notice` crud's create form. It composes `resources/views/pages/notices/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New notice"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/notices"
+submit = "Create notice"
+cancel = "/notices"

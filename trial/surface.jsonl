@@ -246,7 +246,7 @@
 {"kind":"layout","name":"Print","about":"A page to print, such as a bill: its title and what it holds, with no nav, no menu and no button. Printed, it is black on white.","fields":["title: text","about: text = \"\""],"regions":["main"],"path":"resources/views/layouts/print.html"}
 {"kind":"layout","name":"Public","about":"A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account.","fields":["title: text","about: text = \"\"","align: start|center = start","width: narrow|normal|wide|full = normal"],"regions":["main","actions?"],"path":"resources/views/layouts/public.html"}
 {"kind":"block","name":"Notice","about":"What everybody should know today.","regions":["main"],"pages":["/guide","/reports"],"path":"blocks/notice.block.toml"}
-{"kind":"block","name":"YourTasks","about":"What the user still has to do, the soonest due first.","regions":["aside"],"pages":["/reports","/account"],"path":"blocks/your_tasks.block.toml"}
+{"kind":"block","name":"YourTasks","about":"What the user still has to do, the soonest due first.","regions":["aside"],"pages":["/reports","/account"],"live":["Task"],"path":"blocks/your_tasks.block.toml"}
 {"kind":"action","name":"FinishTask","about":"A task is done, and a note says how it went.","writes":["Task","Note"],"path":"actions/finish_task.action.toml"}
 {"kind":"action","name":"SendParcel","about":"A parcel goes out.","writes":["Parcel"],"path":"actions/send_parcel.action.toml"}
 {"kind":"feed","name":"Notices","about":"The team's announcements, for the noticeboard by the door.","path":"feeds/notices.feed.toml"}

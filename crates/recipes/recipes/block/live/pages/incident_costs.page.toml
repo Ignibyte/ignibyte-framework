@@ -1,0 +1,21 @@
+name = "IncidentCosts"
+path = "/incident-costs"
+label = "Incident costs"
+access = ["admin", "shift-lead"]
+template = "list"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/incident-costs", item = "/incidents", empty = "There is nothing here yet." }
+
+[list]
+entity = "Incident"
+columns = ["title", "cost", "cause"]
+filters = ["cost", "cause", "insurer"]
+sort = ["title", "cost"]
+totals = ["count", "sum:cost"]
+order = "created_at:desc"
+per_page = 20

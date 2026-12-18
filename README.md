@@ -309,6 +309,14 @@ alone again on that clock, while the window is looked at. Each is asked for at t
 page's own address, so the page still says who may see it, and its handler runs again
 each time. With no script, the place has a link that opens the page with the block in it.
 
+`live = ["Task"]` in a block's spec (`--live Task`), or `live` after a dashboard's
+panel, draws the part again whenever a row of that entity is written, by anyone,
+with no reload. A trigger in the database counts each entity's writes, and the page
+keeps one stream open that says which parts changed; the part is then asked for at
+the page's address, as `load` asks for it, so the reader sees only what they may.
+The stream carries no data of a row. It ends within a second when the reader may no
+longer see any part on it, and within a minute when they sign out.
+
 `ignibyte make:page <Name>` gives the app a page of its own, for a
 signed-in user or, with `--access anyone`, for anyone. It writes the
 page's spec (`pages/<name>.page.toml`: its path, its nav label and who may

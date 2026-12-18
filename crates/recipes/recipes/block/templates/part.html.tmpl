@@ -12,6 +12,13 @@ in it opens the page with the block.
 {% macro {% endraw %}{{ file }}{% raw %}(part) -%}{% endraw %}
 
 <div data-t-c="{{ file }}" data-block="{{ file }}"{% if height %} class="min-h-[{{ height }}px]"{% endif %}{% if refresh %}{% raw %}{% if part.address and part.state != "held" %} data-poll__{% endraw %}{{ refresh }}{% raw %}="{{ part.address }}"{% endif %}{% endraw %}{% endif %}>
+{% if live %}
+{% raw %}{%- if part.live %}{% endraw %}
+
+<i hidden id="live-{{ file }}-{% raw %}{{ part.live.id }}{% endraw %}" data-ignore-morph data-stream="{% raw %}{{ part.live.url }}{% endraw %}"></i>
+{% raw %}{%- endif %}{% endraw %}
+
+{% endif %}
 {% raw %}{%- if part.state == "held" %}{% endraw %}
 
 <div id="{{ file }}-{% raw %}{{ part.drawn }}{% endraw %}" data-lazy{% if load == "visible" %}__visible{% endif %}="{% raw %}{{ part.address }}{% endraw %}"><a href="{% raw %}{{ part.alone }}{% endraw %}" data-target="{{ target }}" data-push="off" class="link text-base-content">{{ show }}</a></div>

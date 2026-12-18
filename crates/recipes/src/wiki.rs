@@ -94,7 +94,7 @@ fn thing(line: &Value) -> String {
             out.push_str(&format!("; {key} `{held}`"));
         }
     }
-    for key in ["fields", "regions", "pages", "uses", "writes"] {
+    for key in ["fields", "regions", "pages", "live", "uses", "writes"] {
         let held: Vec<String> = line
             .get(key)
             .and_then(Value::as_array)

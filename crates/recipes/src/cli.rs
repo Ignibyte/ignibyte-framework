@@ -622,6 +622,8 @@ fn make_block(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>,
         load: given.one("load"),
         height: given.one("height"),
         refresh: given.one("refresh"),
+        live: given.many("live"),
+        at: given.one("at"),
     };
     block::make(root, arguments, mode)
 }

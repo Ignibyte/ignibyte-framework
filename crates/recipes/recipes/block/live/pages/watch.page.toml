@@ -1,0 +1,18 @@
+name = "Watch"
+path = "/watch"
+label = "Watch"
+access = ["admin"]
+template = "plain"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "Panel"
+props = { panel = { from = "panels.incidents" } }
+
+[[panels]]
+name = "incidents"
+entity = "Incident"
+show = "count"
+live = true

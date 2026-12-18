@@ -148,6 +148,10 @@ pub struct Panels {
     /// What each shows.
     #[serde(flatten)]
     shown: BTreeMap<&'static str, Shown>,
+    /// The live panels, each with the entity whose rows it reads, which the
+    /// page's stream watches.
+    #[serde(rename = "_live", skip_serializing_if = "Vec::is_empty")]
+    live: Vec<[&'static str; 2]>,
 }
 
 impl Panels {
@@ -167,7 +171,14 @@ impl Panels {
             only,
             address: asked.address,
             shown: BTreeMap::new(),
+            live: Vec::new(),
         }
+    }
+
+    /// Says that the panel `name` is live, read again when a row of `entity` is
+    /// written.
+    pub fn watch(&mut self, name: &'static str, entity: &'static str) {
+        self.live.push([name, entity]);
     }
 
     /// Whether the panel `name` is part of the answer.

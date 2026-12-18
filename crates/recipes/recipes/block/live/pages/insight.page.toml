@@ -1,0 +1,57 @@
+name = "Insight"
+path = "/insight"
+label = "Insight"
+icon = "chart-column"
+access = ["admin"]
+template = "plain"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "Panel"
+props = { panel = { from = "panels.incidents" } }
+
+[[regions.main]]
+component = "Grid"
+props = { columns = 2 }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.by_notice" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.cost" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.by_title" } }
+
+[[panels]]
+name = "incidents"
+entity = "Incident"
+show = "count"
+during = "month:created_at"
+good = "down"
+
+[[panels]]
+name = "by_notice"
+entity = "Incident"
+show = "count"
+by = "notice"
+
+[[panels]]
+name = "cost"
+entity = "Incident"
+show = "sum:cost"
+by = "month:created_at"
+as = "columns"
+last = 6
+
+[[panels]]
+name = "by_title"
+entity = "Incident"
+show = "average:cost"
+by = "title"
+last = 5

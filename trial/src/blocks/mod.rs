@@ -15,6 +15,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
+use crate::live;
 use crate::models::User;
 use crate::roles::{self, Role};
 
@@ -42,6 +43,8 @@ pub struct At {
     /// The address the page can be asked for at again; none for a form that was
     /// posted.
     address: Option<String>,
+    /// What the page's live parts are drawn with: its stream.
+    stamp: Value,
 }
 
 impl At {
@@ -72,6 +75,7 @@ impl At {
                 .and_then(|pair| pair.strip_prefix(NAMED))
                 .map(str::to_owned),
             address: (request.method() == "GET").then_some(address),
+            stamp: Value::Null,
         }
     }
 
@@ -80,6 +84,28 @@ impl At {
     pub fn parameter(&self, name: &str) -> Option<&str> {
         let found = self.parameters.iter().find(|(held, _)| held == name)?;
         Some(&found.1)
+    }
+
+    /// Draws the page's live parts with `stamp`, their stream.
+    pub fn stamp(&mut self, stamp: Value) {
+        self.stamp = stamp;
+    }
+
+    /// The live parts of the page that `user` may see.
+    #[must_use]
+    pub fn live(&self, user: Option<&User>) -> Vec<live::Part> {
+        let mut out = Vec::new();
+        if core::stands(&["/reports", "/account"], &[], &self.route)
+            && let Some(user) = user
+            && roles::may(&[Role::Admin, Role::Editor], user)
+        {
+            out.push(live::Part {
+                target: "aside/your_tasks".to_owned(),
+                topics: vec!["Task".to_owned()],
+                sees: |user| user.is_some_and(|user| roles::may(&[Role::Admin, Role::Editor], user)),
+            });
+        }
+        out
     }
 
     /// Whether the answer is of blocks alone, when the page is `whose`.
@@ -113,6 +139,7 @@ impl At {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
         json!({
+            "live": self.stamp,
             "state": state,
             "shown": shown,
             "address": address,

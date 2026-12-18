@@ -23,6 +23,9 @@ use serde::Serialize;
 use serde_json::{Map, Value{% if parts %}, json{% endif %}};
 
 use crate::models::User;
+{% if live %}
+use crate::live;
+{% endif %}
 {% if named %}
 use crate::roles::{self, Role};
 {% endif %}
@@ -55,6 +58,10 @@ pub struct At {
     /// posted.
     address: Option<String>,
 {% endif %}
+{% if live %}
+    /// What the page's live parts are drawn with: its stream.
+    stamp: Value,
+{% endif %}
 }
 
 impl At {
@@ -84,6 +91,9 @@ impl At {
             named: named.first().and_then(|pair| pair.strip_prefix(NAMED)).map(str::to_owned),
             address: (request.method() == "GET").then_some(address),
 {% endif %}
+{% if live %}
+            stamp: Value::Null,
+{% endif %}
         }
     }
 
@@ -95,6 +105,38 @@ impl At {
     }
 {% if parts %}
 
+{% if live %}
+    /// Draws the page's live parts with `stamp`, their stream.
+    pub fn stamp(&mut self, stamp: Value) {
+        self.stamp = stamp;
+    }
+
+    /// The live parts of the page that `user` may see.
+    #[must_use]
+    pub fn live(&self, {% if live == "signed" %}user{% else %}_user{% endif %}: Option<&User>) -> Vec<live::Part> {
+        let mut out = Vec::new();
+{% for block in blocks %}
+{% if block.live %}
+        if core::stands(&[{{ block.pages }}], &[{{ block.except }}], &self.route)
+{% if block.signed %}
+            && let Some(user) = user
+{% endif %}
+{% if block.roles %}
+            && roles::may({{ block.roles }}, user)
+{% endif %}
+        {
+            out.push(live::Part {
+                target: "{{ block.target }}".to_owned(),
+                topics: vec![{% for one in block.topics %}"{{ one }}".to_owned(), {% endfor %}],
+                sees: {% if block.roles %}|user| user.is_some_and(|user| roles::may({{ block.roles }}, user)){% elif block.signed %}|user| user.is_some(){% else %}|_| true{% endif %},
+            });
+        }
+{% endif %}
+{% endfor %}
+        out
+    }
+
+{% endif %}
     /// Whether the answer is of blocks alone, when the page is `whose`.
     #[must_use]
     pub fn is_parts(&self, whose: &str) -> bool {
@@ -124,6 +166,9 @@ impl At {
         // one, which Tessera then asks for.
         let drawn = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos());
         json!({
+{% if live %}
+            "live": self.stamp,
+{% endif %}
             "state": state,
             "shown": shown,
             "address": address,

@@ -1,0 +1,8 @@
+name = "OpenIncidents"
+about = "How many incidents are open, as they come."
+region = "aside"
+weight = 0
+pages = ["/insight"]
+except = []
+access = ["admin"]
+live = ["Incident"]

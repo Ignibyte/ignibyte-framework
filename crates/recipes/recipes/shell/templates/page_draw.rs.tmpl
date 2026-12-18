@@ -12,6 +12,9 @@ use super::{Layout, core, layouts};
 {% if blocks %}
 use crate::blocks;
 {% endif %}
+{% if live %}
+use crate::live;
+{% endif %}
 use crate::models::User;
 {% if roles %}
 use crate::roles::Role;
@@ -33,6 +36,11 @@ const ANSWER: &str = "page.answer";
 {% endif %}
 /// The template of a dashboard's panel asked for alone.
 const PANEL: &str = "page.panel";
+{% if live %}
+
+/// The template of one event of a live part's stream.
+const LIVE: &str = "page.live";
+{% endif %}
 
 /// The layout of a page for anyone.
 const PUBLIC: &str = "public";
@@ -107,11 +115,15 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let is_tessera = request.header("tessera-request").is_some();
 
 {% if blocks %}
-    let at = blocks::At::of(&request);
+    let {% if live == "blocks" %}mut {% endif %}at = blocks::At::of(&request);
+{% endif %}
+{% if live %}
+    let (is_stream, since) = (live::is_stream(&request), live::since(&request));
+    let address = live::bare(request.uri().path_and_query().map_or(path.as_str(), |whole| whole.as_str()));
 {% endif %}
 
     let mut response = next.run(request).await;
-    let Some((name, given)) = response.extensions_mut().remove::<Left>() else {
+    let Some((name, {% if live %}mut {% endif %}given)) = response.extensions_mut().remove::<Left>() else {
         return Ok(response);
     };
 
@@ -123,6 +135,24 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         auth.user().await?
     };
     let is_signed_in = signed_in.is_some();
+{% if live %}
+    // A page with live parts answers its stream, and draws each part with it.
+    let mut parts = {% if live == "blocks" %}at.live(signed_in.as_ref()){% else %}Vec::new(){% endif %};
+    parts.extend(live::panels(given.get("panels")));
+    if !parts.is_empty() && response.status().is_success() {
+        if is_stream {
+            let user = signed_in.as_ref().map(|user| user.id);
+            return Ok(live::stream(parts, address, &since, user, patch).into_response());
+        }
+        let stamp = serde_json::to_value(live::stamp(&parts, &address).await?)?;
+        if let Some(panels) = live::stamped(given.get("panels"), &stamp) {
+            given.insert("panels", panels);
+        }
+{% if live == "blocks" %}
+        at.stamp(stamp);
+{% endif %}
+    }
+{% endif %}
     // A dashboard's handler read the one panel that was asked for by itself.
     let alone = given.get("panels").filter(|panels| panels.get("alone").is_some_and(|alone| !alone.is_null()));
     if let Some(panels) = alone.cloned() {
@@ -180,6 +210,17 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     Ok(answered(response, html, kind, is_signed_in))
 }
 
+{% if live %}
+/// One event of a live part's stream, `patch`, drawn as its data.
+///
+/// # Errors
+///
+/// When the template does not draw.
+fn patch(patch: live::Patch) -> laravel::Result<String> {
+    Ok(view(LIVE, patch).render()?.into_string())
+}
+
+{% endif %}
 /// `response` with `html`, which is of the `kind`. What a signed-in user is sent is
 /// kept by no browser.
 fn answered(mut response: Response, html: String, kind: &'static str, is_signed_in: bool) -> Response {

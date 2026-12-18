@@ -23,6 +23,7 @@ use crate::frame;
 use crate::frame::Framed;
 use crate::icons;
 use crate::library;
+use crate::live;
 use crate::look::{self, Look, Whose};
 use crate::outputs;
 use crate::role;
@@ -57,6 +58,18 @@ struct Has {
     blocks: bool,
     /// Whether one of them is a part, which is asked for by itself.
     parts: bool,
+    /// What of the app is live; none when nothing is.
+    live: Option<Live>,
+}
+
+/// What of an app is live, which says whether `draw` asks its blocks.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Live {
+    /// A dashboard's panels alone.
+    Panels,
+    /// A block, and perhaps panels too.
+    Blocks,
 }
 
 impl Has {
@@ -66,6 +79,16 @@ impl Has {
             roles: role::present(root)?,
             blocks: block::present(root)?,
             parts: block::all(root)?.iter().any(|(_, one)| one.is_part()),
+            live: if block::all(root)?
+                .iter()
+                .any(|(_, one)| !one.live().is_empty())
+            {
+                Some(Live::Blocks)
+            } else if live::present(root)? {
+                Some(Live::Panels)
+            } else {
+                None
+            },
         })
     }
 }

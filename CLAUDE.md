@@ -375,7 +375,7 @@ directory, or on `--root <dir>`.
   in `components/` and `layouts/`. A layout has a required `main`, and its comment
   declares its regions (`@region main`, `@region aside?`).
 - `ignibyte make:block <Name> --about --region --on <pattern>… [--except …] [--access …]
-  [--weight <n>] [--load after|visible --height <n>] [--refresh <n>s]` writes a block: something shown on many pages. Its spec
+  [--weight <n>] [--load after|visible --height <n>] [--refresh <n>s] [--live <Entity>]…` writes a block: something shown on many pages. Its spec
   (`blocks/<name>.block.toml`), what the server reads (`src/blocks/<name>.rs`) and its
   component (`resources/views/components/blocks/`) are seams. A pattern is a route
   (`/vehicles/{id}`), every page under one (`/vehicles/*`) or `*`. It is put into the pages
@@ -392,6 +392,20 @@ directory, or on `--root <dir>`.
   is `due` and `is_parts` in `recipes/block/templates/parts.rs`, which Kani proves. `components/parts/` draws
   each in its place (held, shown, or not read, with a way to ask again) and `page/answer.html`
   the answer of parts alone; both are generated only in an app that has a part.
+- A block with `live` (`--live Task`, the app's entities whose writes change it), or a
+  dashboard's panel with `live` (its own entity: `--panel "open count of Task live"`), is a
+  **live part**. The first one writes `src/live/` and two migrations: `live_versions`, a version
+  for each entity, with the function `live_bump()`, and for each entity watched a statement
+  trigger that bumps it. A page with one draws a hidden element with `data-stream` at its own
+  address, and `draw` answers that stream (`Tessera-Request: stream`): each second it reads the
+  versions, and for a part whose entity changed appends an element with `data-lazy`, so
+  Tessera asks the page's handler for the part again; nothing of a row is in the stream. The
+  event id is the versions (`3.0.7`), so a stream that comes back sends what changed once. Each
+  tick reads the user again, and a part they may no longer see is dropped; with none left it
+  sends `tessera-close`. A stream lasts a minute and then ends, so Tessera opens it again
+  through the middleware: a user signed out is not answered with one. Which parts are asked for
+  is `is_asked` in `recipes/block/templates/live_core.rs`, which Kani proves
+  (`crates/proofs/src/live.rs`). With no script the part is drawn with its page.
 - `ignibyte make:action <Name> --about [--on <Entity>] [--path] [--access] --write <Entity>…
   [--field …]…` writes an action: one write over several entities, such as a sale. Its spec
   (`actions/<name>.action.toml`) and its body (`src/actions/<name>.rs`, `run`) are seams; the
@@ -712,6 +726,8 @@ documents the fields, and `build.rs` embeds them.
   Its `Staff` is `make:members`, for admins.
   Its `Dashboard` is `make:dashboard`, over its tasks and parcels; the golden's is over
   `Incident`, for admins (`tests/pins/dashboard.rs`).
+  Its block `YourTasks` and its dashboard's `open` panel are live over `Task`; the golden's
+  are a block and a panel over `Incident`, in `recipes/block/live` (`tests/pins/live.rs`).
   Its row pages are `Notice` (`/notices/{announcement}`, for anyone, over the
   announcements' `[public]`), `TaskSheet` (`/tasks/{task}/sheet`, `Print`) and
   `ParcelLabel` (`/labels/{parcel:number}`, by a counter); the golden's are a vehicle's

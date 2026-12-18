@@ -114,6 +114,7 @@ pub async fn read(user: &User, asked: Asked) -> laravel::Result<Panels> {
         Ok::<_, laravel::Error>(())
     })
     .await?;
+    panels.watch(panel::OPEN.name, "Task");
     Ok(panels)
 }
 

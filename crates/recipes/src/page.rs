@@ -838,6 +838,19 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     Ok(out)
 }
 
+/// The entities the live panels of the app's dashboards read.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn watched(root: &Path) -> Result<Vec<String>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages
+        .iter()
+        .flat_map(|(_, spec)| dashboard::live(&spec.panels))
+        .collect())
+}
+
 /// A page of the app's that is about one row, as the audit opens it.
 #[derive(Debug)]
 pub(crate) struct Rowed {

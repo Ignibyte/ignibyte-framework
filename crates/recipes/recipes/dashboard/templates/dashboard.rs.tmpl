@@ -58,6 +58,11 @@ pub async fn read({% if owned %}user: &User, {% endif %}asked: Asked) -> laravel
         Ok::<_, laravel::Error>(())
     })
     .await?;
+{% for panel in panels %}
+{% if panel.live %}
+    panels.watch(panel::{{ panel.constant }}.name, "{{ panel.model }}");
+{% endif %}
+{% endfor %}
     Ok(panels)
 }
 {% for panel in panels %}

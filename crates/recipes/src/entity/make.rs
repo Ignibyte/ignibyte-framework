@@ -23,6 +23,7 @@ use crate::feed;
 use crate::framework;
 use crate::icons;
 use crate::library;
+use crate::live;
 use crate::module;
 use crate::page;
 use crate::part;
@@ -192,10 +193,12 @@ pub(crate) fn regenerate(
     let mut newest = newest(root)?;
     let output = recipe.output("alter")?;
     let steps = altered.iter().filter(|(_, _, changes)| !changes.is_empty());
+    let mut left = at;
     for (nth, (entity, old, changes)) in steps.enumerate() {
         // `--at` names the first alter's version; each further one is a
         // second later, so they keep their order.
         let given = if nth == 0 { at } else { None };
+        left = None;
         let version = rules::version(given, newest.as_deref()).map_err(Error::Refused)?;
         plan.push(rust(
             &recipe,
@@ -206,6 +209,7 @@ pub(crate) fn regenerate(
         )?);
         newest = Some(version);
     }
+    plan.extend(live::migrations(root, left, &mut newest)?);
     plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
@@ -241,6 +245,7 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
             )
         })
         .collect();
+    lines.extend(live::missing(root)?);
     let plan = everything(root, recipe, entities)?;
     match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}
@@ -272,6 +277,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(library::current(root)?);
     plan.extend(part::current(root)?);
     plan.extend(block::current(root)?);
+    plan.extend(live::current(root)?);
     plan.extend(action::current(root)?);
     plan.extend(feed::current(root)?);
     plan.extend(product::current(root)?);

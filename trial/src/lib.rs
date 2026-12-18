@@ -14,6 +14,7 @@ pub mod inbox;
 pub mod jobs;
 pub mod listeners;
 pub mod lists;
+pub mod live;
 pub mod members;
 pub mod models;
 pub mod modules;

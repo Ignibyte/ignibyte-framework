@@ -42,6 +42,7 @@ entity = "Task"
 show = "count"
 during = "month:created_at"
 good = "up"
+live = true
 
 [[panels]]
 name = "budget"

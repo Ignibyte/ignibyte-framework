@@ -142,7 +142,7 @@
 ## Blocks
 
 - `Notice`: What everybody should know today; regions `main`; pages `/guide`, `/reports`; in `blocks/notice.block.toml`
-- `YourTasks`: What the user still has to do, the soonest due first; regions `aside`; pages `/reports`, `/account`; in `blocks/your_tasks.block.toml`
+- `YourTasks`: What the user still has to do, the soonest due first; regions `aside`; pages `/reports`, `/account`; live `Task`; in `blocks/your_tasks.block.toml`
 
 ## Layouts
 

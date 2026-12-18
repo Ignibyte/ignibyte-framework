@@ -18,6 +18,7 @@ mod golden;
 mod guard;
 mod icon;
 mod list;
+mod live;
 mod look;
 mod members;
 mod module;

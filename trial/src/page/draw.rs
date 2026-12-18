@@ -10,6 +10,7 @@ use super::drawn::Left;
 use super::nav::{self, Group};
 use super::{Layout, core, layouts};
 use crate::blocks;
+use crate::live;
 use crate::models::User;
 use crate::roles::Role;
 
@@ -27,6 +28,9 @@ const ANSWER: &str = "page.answer";
 
 /// The template of a dashboard's panel asked for alone.
 const PANEL: &str = "page.panel";
+
+/// The template of one event of a live part's stream.
+const LIVE: &str = "page.live";
 
 /// The layout of a page for anyone.
 const PUBLIC: &str = "public";
@@ -94,10 +98,17 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let (asked, from) = (header("tessera-targets"), header("tessera-layout"));
     let is_tessera = request.header("tessera-request").is_some();
 
-    let at = blocks::At::of(&request);
+    let mut at = blocks::At::of(&request);
+    let (is_stream, since) = (live::is_stream(&request), live::since(&request));
+    let address = live::bare(
+        request
+            .uri()
+            .path_and_query()
+            .map_or(path.as_str(), |whole| whole.as_str()),
+    );
 
     let mut response = next.run(request).await;
-    let Some((name, given)) = response.extensions_mut().remove::<Left>() else {
+    let Some((name, mut given)) = response.extensions_mut().remove::<Left>() else {
         return Ok(response);
     };
 
@@ -109,6 +120,20 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         auth.user().await?
     };
     let is_signed_in = signed_in.is_some();
+    // A page with live parts answers its stream, and draws each part with it.
+    let mut parts = at.live(signed_in.as_ref());
+    parts.extend(live::panels(given.get("panels")));
+    if !parts.is_empty() && response.status().is_success() {
+        if is_stream {
+            let user = signed_in.as_ref().map(|user| user.id);
+            return Ok(live::stream(parts, address, &since, user, patch).into_response());
+        }
+        let stamp = serde_json::to_value(live::stamp(&parts, &address).await?)?;
+        if let Some(panels) = live::stamped(given.get("panels"), &stamp) {
+            given.insert("panels", panels);
+        }
+        at.stamp(stamp);
+    }
     // A dashboard's handler read the one panel that was asked for by itself.
     let alone = given
         .get("panels")
@@ -172,6 +197,15 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let html = view(name, data).render()?.into_string();
 
     Ok(answered(response, html, kind, is_signed_in))
+}
+
+/// One event of a live part's stream, `patch`, drawn as its data.
+///
+/// # Errors
+///
+/// When the template does not draw.
+fn patch(patch: live::Patch) -> laravel::Result<String> {
+    Ok(view(LIVE, patch).render()?.into_string())
 }
 
 /// `response` with `html`, which is of the `kind`. What a signed-in user is sent is

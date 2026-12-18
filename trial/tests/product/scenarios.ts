@@ -182,6 +182,11 @@ export const scenarios = {
         steps: ['open the dashboard'],
         outcome: 'each month of the budget has its sum, and a month with no task has none',
     },
+    'see-dashboard/live': {
+        starts: 'Ada and Bo each have the dashboard open',
+        steps: ['Ada adds a task in another tab'],
+        outcome: "Ada's open count is one more with no reload, and Bo's is as it was",
+    },
     'see-open-tasks/narrow-to-what-is-left': {
         starts: 'the user has one task to do and one done',
         steps: ['open the list of tasks', 'choose the status to do'],

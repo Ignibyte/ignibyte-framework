@@ -3,8 +3,10 @@
 
 id = "block"
 goal = "build"
+marks = ["model"]
+beside = ["model"]
 capability = "A block: a component with something to show, such as who is online, on every page its patterns match, for the roles that may see it. Its spec places it, `regenerate` puts it into the pages, and the server reads what it shows; nothing of it is in a database"
-command = "ignibyte make:block <Name> --region <region> --on <pattern>… [--except <pattern>]… [--access <who>] [--weight <n>]"
+command = "ignibyte make:block <Name> --region <region> --on <pattern>… [--except <pattern>]… [--access <who>] [--weight <n>] [--load after|visible --height <n>] [--refresh <n>s] [--live <Entity>]…"
 about = "Make a block and place it: its spec, what the server reads for it, its component, and the pages that match with the block in them"
 golden = "crates/recipes/recipes/block/golden"
 pin = "crates/recipes/tests/pins/block.rs::the_block_recipe_matches_its_golden"
@@ -61,6 +63,18 @@ id = "height"
 form = "option"
 help = "The height held for one with a `--load`, in pixels, so that nothing moves when it arrives"
 value_name = "N"
+
+[[argument]]
+id = "live"
+form = "many"
+help = "An entity whose rows it reads: when one is written, the block alone is read again on every page that shows it"
+value_name = "Entity"
+
+[[argument]]
+id = "at"
+form = "option"
+help = "The version of the migrations it writes, for the first live block: `yyyy_mm_dd_hhmmss`; now if left out"
+value_name = "VERSION"
 
 [[argument]]
 id = "refresh"
@@ -122,6 +136,56 @@ path = "resources/views/page/answer.html"
 template = "answer.html.tmpl"
 kind = "generated"
 note = "the answer to Tessera when it asks for such blocks alone. Only in an app that has one"
+
+[[output]]
+id = "live-module"
+path = "src/live/mod.rs"
+template = "live_mod.rs"
+kind = "generated"
+note = "the stream of a page with a live part: each second it reads the versions of the tables its parts read, and asks the page for each part one changed. Only in an app that has a live block or panel"
+
+[[output]]
+id = "live-core"
+path = "src/live/core.rs"
+template = "live_core.rs"
+kind = "generated"
+note = "which live parts are asked for again, with no I/O and no import. Proved in `crates/proofs`"
+
+[[output]]
+id = "live-version"
+path = "src/live/version.rs"
+template = "live_version.rs"
+kind = "generated"
+note = "the model of a table's version, `LiveVersion`, which a trigger on the table adds one to"
+
+[[output]]
+id = "live-event"
+path = "resources/views/page/live.html"
+template = "live.html"
+kind = "generated"
+note = "the data of one event of the stream: an element that asks for the part again, and nothing of what it shows"
+
+[[output]]
+id = "live-migration"
+path = "database/migrations/{{ version }}_create_live_versions_table.rs"
+template = "live_migration.rs"
+kind = "once"
+note = "the table of the versions and the function each trigger runs, written with the first live part"
+
+[[output]]
+id = "live-watch"
+path = "database/migrations/{{ version }}_watch_{{ table }}_live.rs"
+template = "live_watch.rs.tmpl"
+kind = "once"
+note = "the trigger that adds one to a table's version in each statement that writes it, written with the first live part that reads the table"
+
+[[output]]
+id = "live-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod live;"
+before = "pub mod config;"
+note = "the app declares the generated module"
 
 [[output]]
 id = "module-wire"

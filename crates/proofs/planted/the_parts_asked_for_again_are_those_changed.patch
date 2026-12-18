@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/block/templates/live_core.rs
++++ b/crates/recipes/recipes/block/templates/live_core.rs
+@@ -21,7 +21,7 @@
+         if had.get(place) != now.get(place) {
+             return true;
+         }
+-        at += 1;
++        at += 2;
+     }
+     false
+ }

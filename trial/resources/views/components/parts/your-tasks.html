@@ -10,6 +10,9 @@ in it opens the page with the block.
 {% from "components.ui.alert" import alert %}
 {% macro your_tasks(part) -%}
 <div data-t-c="your_tasks" data-block="your_tasks" class="min-h-[120px]"{% if part.address and part.state != "held" %} data-poll__30s="{{ part.address }}"{% endif %}>
+{%- if part.live %}
+<i hidden id="live-your_tasks-{{ part.live.id }}" data-ignore-morph data-stream="{{ part.live.url }}"></i>
+{%- endif %}
 {%- if part.state == "held" %}
 <div id="your_tasks-{{ part.drawn }}" data-lazy="{{ part.address }}"><a href="{{ part.alone }}" data-target="aside/your_tasks" data-push="off" class="link text-base-content">Show: Your tasks</a></div>
 {%- elif part.state == "failed" %}

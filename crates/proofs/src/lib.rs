@@ -13,6 +13,8 @@ pub mod dashboards;
 #[cfg(kani)]
 pub mod feeds;
 #[cfg(kani)]
+pub mod live;
+#[cfg(kani)]
 pub mod page;
 #[cfg(kani)]
 pub mod roles;

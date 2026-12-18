@@ -185,6 +185,9 @@ pub(crate) struct Item {
     /// The patterns of the pages a block stands on.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) pages: Vec<String>,
+    /// The entities whose writes ask for a live block again.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) live: Vec<String>,
     /// What of the app a capability uses.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) uses: Vec<String>,

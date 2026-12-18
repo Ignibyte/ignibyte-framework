@@ -21,6 +21,7 @@ use crate::entity;
 use crate::entity::Drops;
 use crate::error::Error;
 use crate::library;
+use crate::live;
 use crate::outputs;
 use crate::record;
 use crate::record::Record;
@@ -82,6 +83,9 @@ pub(crate) struct Block {
     height: Option<u32>,
     /// How often it is read again: `30s`.
     refresh: Option<String>,
+    /// The entities whose writes read it again on every page that shows it.
+    #[serde(default)]
+    live: Vec<String>,
 }
 
 /// When a block that does not come with its page is read.
@@ -134,6 +138,10 @@ pub(crate) struct Arguments<'given> {
     pub(crate) height: Option<&'given str>,
     /// `--refresh`.
     pub(crate) refresh: Option<&'given str>,
+    /// Each `--live`.
+    pub(crate) live: Vec<String>,
+    /// `--at`, the version of the first live block's migrations.
+    pub(crate) at: Option<&'given str>,
 }
 
 /// What the templates are given of one block.
@@ -167,6 +175,10 @@ struct View {
     height: Option<u32>,
     /// How often it is read again: `30s`.
     refresh: Option<String>,
+    /// Whether it is live.
+    live: bool,
+    /// The entities whose writes read it again.
+    topics: Vec<String>,
     /// What the link to it says.
     show: String,
     /// What is said when it could not be read.
@@ -184,6 +196,18 @@ struct Listing {
     plain: bool,
     /// Whether one is for roles.
     named: bool,
+    /// Who reads the live ones; none when none is live.
+    live: Option<Readers>,
+}
+
+/// Who reads an app's live blocks, which says whether the user is read for them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Readers {
+    /// Anyone, so no user is asked after.
+    Anyone,
+    /// For one at least, a signed-in user, or a role.
+    Signed,
 }
 
 impl Record for Block {
@@ -229,7 +253,12 @@ impl Block {
 
     /// Whether it is asked for by itself: after its page, or again and again.
     pub(crate) const fn is_part(&self) -> bool {
-        self.load.is_some() || self.refresh.is_some()
+        self.load.is_some() || self.refresh.is_some() || !self.live.is_empty()
+    }
+
+    /// The entities whose writes read it again.
+    pub(crate) fn live(&self) -> &[String] {
+        &self.live
     }
 
     /// What of when it is read is refused, one line each.
@@ -302,6 +331,9 @@ impl Block {
         if let Some(refresh) = &self.refresh {
             out.push_str(&format!("refresh = {}\n", entity::quote(refresh)));
         }
+        if !self.live.is_empty() {
+            out.push_str(&entity::array("live", &self.live));
+        }
         out
     }
 
@@ -319,6 +351,8 @@ impl Block {
             load: self.load.map(Load::name),
             height: self.height,
             refresh: self.refresh.clone(),
+            live: !self.live.is_empty(),
+            topics: self.live.clone(),
             show: format!("Show: {called}"),
             unread: format!("{called} could not be read."),
             name: self.name.clone(),
@@ -334,9 +368,16 @@ impl Block {
     }
 
     /// What it, whose spec is at `path`, is refused for in an app with the
-    /// `roles` and pages at the `routes`.
-    fn misplaced(&self, path: &str, roles: &[String], routes: &[String]) -> Vec<String> {
+    /// `roles`, pages at the `routes`, and what a live part may read, `watched`.
+    fn misplaced(
+        &self,
+        path: &str,
+        roles: &[String],
+        routes: &[String],
+        watched: &[String],
+    ) -> Vec<String> {
         let mut out = self.access.problems("access", roles);
+        out.extend(live::unwatched(&self.live, watched));
         for pattern in self.pages.iter().chain(&self.except) {
             if !routes.iter().any(|route| placing::covers(pattern, route)) {
                 out.push(format!(
@@ -420,13 +461,19 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
             })
             .transpose()?,
         refresh: given.refresh.map(str::to_owned),
+        live: given.live,
     };
     let recipe = catalog::recipe("block")?;
     let file = rules::snake(&block.name);
     let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
     let mut problems = block.problems();
     if problems.is_empty() {
-        problems.extend(block.misplaced(&path, &role::names(root)?, &routes(root)?));
+        problems.extend(block.misplaced(
+            &path,
+            &role::names(root)?,
+            &routes(root)?,
+            &live::watched(root)?,
+        ));
         problems.extend(unfit(root, &path, &block)?);
     }
     if !problems.is_empty() {
@@ -444,7 +491,7 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
     blocks.sort_by(|(left, _), (right, _)| left.cmp(right));
     let mut out = engine::apply(root, &plan(&blocks)?, mode)?;
     if mode == Mode::Write {
-        out.extend(entity::regenerate(root, Drops::Refused, None, mode)?);
+        out.extend(entity::regenerate(root, Drops::Refused, given.at, mode)?);
     }
     Ok(out)
 }
@@ -513,10 +560,10 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     if !had {
         return Ok(Vec::new());
     }
-    let (roles, routes) = (role::names(root)?, routes(root)?);
+    let (roles, routes, watched) = (role::names(root)?, routes(root)?, live::watched(root)?);
     let problems: Vec<String> = blocks
         .iter()
-        .flat_map(|(path, block)| block.misplaced(path, &roles, &routes))
+        .flat_map(|(path, block)| block.misplaced(path, &roles, &routes, &watched))
         .collect();
     if problems.is_empty() {
         Ok(planned)
@@ -541,6 +588,7 @@ pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
                     about: Some(block.about),
                     regions: vec![block.region],
                     pages: block.pages,
+                    live: block.live,
                     path,
                     ..Item::default()
                 },
@@ -553,7 +601,12 @@ pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
 fn plan(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("block")?;
     let mut out = Vec::new();
-    for output in &recipe.outputs {
+    // The live parts' outputs are `live`'s to plan.
+    let own = recipe
+        .outputs
+        .iter()
+        .filter(|output| !output.id.starts_with(live::OUTPUTS));
+    for output in own {
         match output.kind {
             Kind::Seam if output.template.is_none() => {
                 out.extend(blocks.iter().map(|(path, block)| Planned {
@@ -611,6 +664,17 @@ fn listed(blocks: &[(String, Block)]) -> Listing {
         named: blocks
             .iter()
             .any(|(_, block)| block.access.rust().is_some()),
+        live: blocks
+            .iter()
+            .filter(|(_, block)| !block.live.is_empty())
+            .map(|(_, block)| {
+                if block.access == Access::Anyone {
+                    Readers::Anyone
+                } else {
+                    Readers::Signed
+                }
+            })
+            .max_by_key(|readers| *readers == Readers::Signed),
         plain: blocks.iter().any(|(_, block)| !block.is_part()),
         parts: views(Block::is_part),
         blocks: views(|_| true),
