@@ -31,8 +31,9 @@ impl Field {
     }
 
     /// What it holds, as a page's `Kind`: the Rust of the generated field. A
-    /// reference is drawn by the field `shows` of the row at `relation`.
-    pub(crate) fn kind(&self, relation: &str, shows: &str) -> String {
+    /// reference is drawn by the field `shows` of the row at `relation`, and a
+    /// file is given back under the crud's `table`.
+    pub(crate) fn kind(&self, relation: &str, shows: &str, table: &str) -> String {
         match self.ty {
             Type::String if self.email => "Kind::Email".to_owned(),
             Type::String | Type::Json => "Kind::Text".to_owned(),
@@ -47,6 +48,16 @@ impl Field {
                 spec::quote(relation),
                 spec::quote(shows)
             ),
+            Type::File | Type::Files => {
+                let kinds = self.kinds.iter().flatten();
+                let accept: Vec<String> = kinds.map(|kind| format!(".{kind}")).collect();
+                format!(
+                    "Kind::Files {{ address: {}, accept: {}, most: {} }}",
+                    spec::quote(&format!("/{table}")),
+                    spec::quote(&accept.join(",")),
+                    self.most.unwrap_or(1)
+                )
+            }
             Type::Enum => {
                 let values = self.values.iter().flatten().map(|value| {
                     let label = self.value_label(value);

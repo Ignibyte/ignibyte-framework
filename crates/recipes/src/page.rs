@@ -824,6 +824,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             handler: format!("{}::{function}", spec.file()),
             page: Some(spec.kebab()),
             action: None,
+            files: None,
             roles: spec.access.roles().to_vec(),
             uri: row::route(&spec.path),
         };

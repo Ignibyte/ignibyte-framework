@@ -91,6 +91,9 @@ struct Route {
     /// The action it is of, when it is one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     action: Option<String>,
+    /// The field whose files it gives back, adds or removes, when it is one's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    files: Option<String>,
     /// The roles the recipe that wrote it holds it to; none when it is for
     /// any signed-in user, or anyone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -112,6 +115,8 @@ pub(crate) struct Served {
     pub(crate) page: Option<String>,
     /// The action it is of.
     pub(crate) action: Option<String>,
+    /// The field whose files it gives back, adds or removes.
+    pub(crate) files: Option<String>,
     /// The roles it is for; none when any signed-in user may use it, or
     /// anyone.
     pub(crate) roles: Vec<String>,
@@ -225,6 +230,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         });
         route.page = of.and_then(|one| one.page.clone());
         route.action = of.and_then(|one| one.action.clone());
+        route.files = of.and_then(|one| one.files.clone());
         route.roles = of.map(|one| one.roles.clone()).unwrap_or_default();
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);

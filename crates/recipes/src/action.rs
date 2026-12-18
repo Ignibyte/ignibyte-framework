@@ -422,7 +422,12 @@ impl Action {
                     "{what} is a `json`, which no form has a control for"
                 ));
             }
-            if !field.is_posted() {
+            if entity::is_files(field.ty) {
+                out.push(format!(
+                    "{what} holds files, which an action does not take; the row's page of a crud \
+                     adds one"
+                ));
+            } else if !field.is_posted() {
                 out.push(format!(
                     "{what} is set by the app, and an action asks for what it posts alone"
                 ));
@@ -983,6 +988,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             handler: format!("half::{}::{function}", action.file()),
             page: action.has_form().then(|| action.page()),
             action: Some(action.name.clone()),
+            files: None,
             roles: action.access.roles().to_vec(),
         };
         if action.has_form() {

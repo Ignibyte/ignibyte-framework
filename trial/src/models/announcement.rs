@@ -14,6 +14,8 @@ pub struct Announcement {
     #[default]
     pub urgent: bool,
     pub cost: Option<Decimal>,
+    #[default]
+    pub picture: serde_json::Value,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

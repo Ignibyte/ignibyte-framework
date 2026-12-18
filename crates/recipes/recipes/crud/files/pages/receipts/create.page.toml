@@ -1,0 +1,13 @@
+# The `Receipt` crud's create form. It composes `resources/views/pages/receipts/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New receipt"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/receipts"
+submit = "Create receipt"
+cancel = "/receipts"

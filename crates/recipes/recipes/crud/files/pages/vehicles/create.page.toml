@@ -1,0 +1,13 @@
+# The `Vehicle` crud's create form. It composes `resources/views/pages/vehicles/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New vehicle"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/vehicles"
+submit = "Create vehicle"
+cancel = "/vehicles"

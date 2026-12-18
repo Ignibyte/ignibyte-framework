@@ -7,18 +7,23 @@
 //! `src/http/handlers/tasks.rs` are the app's half.
 
 use laravel::auth::Authenticated;
+use laravel::db;
+use laravel::http::Redirect;
+use laravel::http::UploadedFile;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
 use laravel::time::civil::Date;
+use laravel::validation::Valid;
 use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::actions;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
+use crate::crud::files;
 use crate::models::{Task, TaskStatus, User};
 use crate::page::fields::{Choices, Detail, Field, Form, Kind, Unit};
 use crate::page::list::{List, Shape};
@@ -80,6 +85,7 @@ pub(crate) const FIELDS: &[Field] = &[
     field::DONE,
     field::DUE,
     field::STATUS,
+    field::ATTACHMENTS,
 ];
 
 /// Each field, as the spec says it.
@@ -110,6 +116,19 @@ mod field {
             "status",
             "Status",
             Kind::Choice(&[("todo", "Todo"), ("doing", "Doing"), ("done", "Done")]),
+        )
+    };
+    pub(super) const ATTACHMENTS: Field = Field {
+        is_required: true,
+        is_posted: false,
+        ..Field::new(
+            "attachments",
+            "Attachments",
+            Kind::Files {
+                address: "/tasks",
+                accept: ".pdf,.png",
+                most: 3,
+            },
         )
     };
 }
@@ -424,7 +443,8 @@ pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
         invalid!(id => "This task changed as it was deleted, so it was kept. Try again.");
     }
 
-    Ok(())
+    // Its files go once the row has gone.
+    files::delete_all(&format!("tasks/{id}")).await
 }
 
 /// Says why `row` may not be deleted, when the spec's `[[guard]]` keeps it.
@@ -463,4 +483,115 @@ pub async fn there(
 fn form(row: &Task) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
     Form::of(FIELDS, row, version, Choices::new())
+}
+
+/// The folder of the files the row `id` keeps in its `field`.
+fn folder(id: u64, field: &str) -> String {
+    format!("tasks/{id}/{field}")
+}
+
+/// `user`'s row `id`, locked until the transaction ends, for its files are written.
+///
+/// # Errors
+///
+/// A 404 when there is no such row, or it is another user's.
+async fn locked(user: &User, id: u64) -> laravel::Result<Task> {
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
+    let row = Task::query()
+        .filter(Task::id.eq(id))
+        .filter(Task::owner_id.eq(user.id))
+        .lock_for_update()
+        .first()
+        .await?;
+
+    row.ok_or_else(|| laravel::abort(404))
+}
+
+/// What adds a file to `attachments`: the file, whose kind is read from its bytes.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct AddAttachments {
+    /// The file.
+    #[validate(required, mimes("pdf", "png"), max_kilobytes(1024))]
+    attachments: UploadedFile,
+}
+
+/// The file `name` of the row `id`'s `attachments`, to who may read the row.
+///
+/// # Errors
+///
+/// A 404 when there is no such row, it is another user's, or it keeps no such file.
+pub async fn attachments_file(
+    user: Authenticated<User>,
+    Params((id, name)): Params<(u64, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let row = find(&user, id).await?;
+    if !files::holds(&row.attachments, &name) {
+        return Err(laravel::abort(404));
+    }
+
+    files::given(&folder(id, "attachments"), &name, request.header("if-none-match"))
+}
+
+/// Adds a file to the row `id`'s `attachments`, and goes back to the row's page. The
+/// file is stored first, and deleted again when the row is not written.
+///
+/// # Errors
+///
+/// The form's error when the field holds 3 already; a 404 when there is no such
+/// row or it is another user's; and when the disk or the database cannot be written.
+pub async fn add_attachments(
+    user: Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<AddAttachments>,
+) -> laravel::Result<Redirect> {
+    let folder = folder(id, "attachments");
+    let file = files::store(&input.attachments, &folder).await?;
+    let done = db::transaction(async |_| {
+        let mut row = locked(&user, id).await?;
+        if files::count(&row.attachments) >= 3 {
+            invalid!(attachments => "It holds 3 files already: remove one first.");
+        }
+        let kept = files::with(&row.attachments, file.clone());
+        update!(row { attachments: kept }).await?;
+
+        Ok(())
+    })
+    .await;
+    if let Err(error) = done {
+        files::forget(&folder, &file).await;
+        return Err(error);
+    }
+
+    Ok(Redirect::to(format!("/tasks/{id}")))
+}
+
+/// Removes the file `name` from the row `id`'s `attachments`, and goes back to the
+/// row's page. The row is written first, so a file is never named that is gone.
+///
+/// # Errors
+///
+/// A 404 when there is no such row, it is another user's, or it keeps
+/// no such file; and when the disk or the database cannot be written.
+pub async fn remove_attachments(
+    user: Authenticated<User>,
+    Params((id, name)): Params<(u64, String)>,
+) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let mut row = locked(&user, id).await?;
+        if !files::holds(&row.attachments, &name) {
+            return Err(laravel::abort(404));
+        }
+        let kept = files::without(&row.attachments, &name);
+        update!(row { attachments: kept }).await?;
+
+        Ok(())
+    })
+    .await?;
+    files::delete(&folder(id, "attachments"), &name).await?;
+
+    Ok(Redirect::to(format!("/tasks/{id}")))
 }

@@ -419,8 +419,10 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
             .iter()
             .filter(move |line| wiki::text(line, "kind") == Some(kind))
     };
+    // A route of a field's files gives back a file, which is no page.
     let routes: Vec<&Json> = of("route")
         .filter(|line| holds(line, "methods", |method| method == "GET"))
+        .filter(|line| wiki::text(line, "files").is_none())
         .collect();
     let rowed = page::rowed(root)?;
     for page in of("page").map(wiki::name) {
@@ -677,7 +679,7 @@ fn given(name: &str, field: &Field) -> Option<Value> {
             (Control::Choice, first.cloned().unwrap_or_default())
         }
         Type::Reference => (Control::First, String::new()),
-        Type::Json => return None,
+        Type::Json | Type::File | Type::Files => return None,
     };
     let text = field.example.as_ref().map_or(fitting, ToString::to_string);
     Some(Value {

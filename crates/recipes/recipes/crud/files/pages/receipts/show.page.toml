@@ -1,0 +1,15 @@
+# The `Receipt` crud's page of one row. It composes `resources/views/pages/receipts/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Receipt"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/receipts/{row.id}/edit"
+destroy = "/receipts/{row.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

@@ -8,6 +8,7 @@ use std::fmt;
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::entity::file;
 use crate::entity::spec;
 use crate::entity::spec::Field;
 use crate::entity::spec::Spec;
@@ -410,6 +411,13 @@ impl Field {
             ("label", Some(text)) => self.label = Some(text.to_owned()),
             ("currency", Some(code)) => self.currency = Some(code.to_owned()),
             ("unit", Some(text)) => self.unit = Some(text.to_owned()),
+            ("largest", Some(size)) => self.largest = Some(size.to_owned()),
+            ("most", Some(count)) => {
+                let most = count
+                    .parse()
+                    .map_err(|_| format!("`most({count})` is not a whole number"))?;
+                self.most = Some(most);
+            }
             ("read", Some(roles)) => self.read = Some(Access::parse(roles)),
             ("counter", given) if given.is_some() || word == "counter" => {
                 self.counter = Some(Counter::read(given.unwrap_or("1"))?);
@@ -421,7 +429,7 @@ impl Field {
 
     /// Whether a form posts it: neither the app nor a counter sets it.
     pub(crate) const fn is_posted(&self) -> bool {
-        self.set_by.is_none() && self.counter.is_none()
+        self.set_by.is_none() && self.counter.is_none() && !file::is_files(self.ty)
     }
 
     /// Whether its spec holds its values to more than their type.

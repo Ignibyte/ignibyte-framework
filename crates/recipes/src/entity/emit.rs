@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::entity::diff::Change;
+use crate::entity::file;
 use crate::entity::rule::Counter;
 use crate::entity::spec::{Field, Index, MAX_IDENTIFIER, OnDelete, Spec, Type};
 use crate::rules;
@@ -81,7 +82,23 @@ pub(crate) struct Migration {
     indexes: Vec<String>,
     /// The counters it makes, each a sequence of the database's.
     counters: Vec<Numbered>,
+    /// Whether a statement names SQL of its own, as a default of files does.
+    raw: bool,
 }
+
+impl Migration {
+    /// It, saying whether one of its statements names SQL of its own.
+    fn with_raw(self) -> Self {
+        let raw = self
+            .statements
+            .iter()
+            .any(|statement| statement.contains(RAW));
+        Self { raw, ..self }
+    }
+}
+
+/// What a statement says when it names SQL of its own.
+const RAW: &str = "db::raw!";
 
 /// A counter a migration makes.
 #[derive(Debug, Serialize)]
@@ -175,7 +192,7 @@ pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Mod
             Type::Bigint => "i64".to_owned(),
             Type::Bool => "bool".to_owned(),
             Type::Datetime => "Timestamp".to_owned(),
-            Type::Json => "serde_json::Value".to_owned(),
+            Type::Json | Type::File | Type::Files => "serde_json::Value".to_owned(),
             Type::Reference => "u64".to_owned(),
             Type::Decimal => {
                 uses.push("use laravel::numeric::Decimal;".to_owned());
@@ -198,7 +215,10 @@ pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Mod
             }
         };
         columns.push(Column {
-            attributes: if field.default.is_some() || field.counter.is_some() {
+            attributes: if field.default.is_some()
+                || field.counter.is_some()
+                || file::is_files(field.ty)
+            {
                 vec!["#[default]".to_owned()]
             } else {
                 Vec::new()
@@ -269,7 +289,9 @@ pub(crate) fn create(path: &str, spec: &Spec, tables: &Tables) -> Migration {
             .iter()
             .filter_map(|(name, field)| numbered(spec, name, field))
             .collect(),
+        raw: false,
     }
+    .with_raw()
 }
 
 /// The alter migration that carries out `changes` on `spec`'s table.
@@ -330,7 +352,9 @@ pub(crate) fn alter(
         statements,
         indexes: added().map(|(name, _)| once(name)).collect(),
         counters: added().map(|(_, counter)| counter).collect(),
+        raw: false,
     }
+    .with_raw()
 }
 
 /// The blueprint statement that defines the column of `spec`'s `field`, whole: a
@@ -346,6 +370,8 @@ fn column(spec: &Spec, name: &str, field: &Field, tables: &Tables) -> String {
         Type::Date => format!("table.date({column:?})"),
         Type::Datetime => format!("table.timestamp({column:?})"),
         Type::Json => format!("table.json({column:?})"),
+        // A row begins with no file.
+        Type::File | Type::Files => format!("table.json({column:?}).default(db::raw!(\"'[]'\"))"),
         Type::Reference => format!("table.foreign_id({column:?})"),
         Type::Decimal => format!(
             "table.decimal({column:?}, {}, {})",

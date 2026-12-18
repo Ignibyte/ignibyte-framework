@@ -17,5 +17,6 @@ use crate::page::fields::Detail;
 /// A 404 when there is no such row, or `user` may not see it, and when it
 /// cannot be read.
 pub async fn shown(user: &User, key: u64) -> laravel::Result<Detail> {
-    task::show(user, key).await
+    // A row's page of its own shows its files, and adds or removes none.
+    Ok(task::show(user, key).await?.changing(false))
 }

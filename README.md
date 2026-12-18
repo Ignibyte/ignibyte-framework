@@ -394,6 +394,20 @@ number and its chart always agree, and each has a link that reads it again by it
 says in one sentence what it shows, and has its numbers in a table too. Who may open the page
 must be able to read the rows it counts, and to see every field it adds up.
 
+A field may keep files, one or a set:
+
+```sh
+ignibyte make:entity Vehicle --field name:string:80 \
+    --field "photos:files:jpg,png,webp:largest(8mb):most(12)" \
+    --field "manual:file:pdf:largest(20mb)" --read user --write admin --delete admin
+```
+
+The row's page shows each photo, and the manual as a link, and offers who may write the
+row a way to add one and to remove each. The kind is read from the file's bytes, so a text
+file named `.jpg` is refused, as is one too large or a thirteenth, each at its field with
+nothing kept. A file is given back only to who may read its row, with a range when one is
+asked for, and it goes when the row does.
+
 A page may be about one row, which its path names:
 
 ```sh

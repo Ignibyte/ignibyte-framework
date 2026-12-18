@@ -1,6 +1,7 @@
 //! What an alter migration must do to take a table from its snapshot to its
 //! spec, and the differences an alter refuses.
 
+use crate::entity::file;
 use crate::entity::spec::{Field, Index, Spec, Type};
 
 /// Whether an alter may drop a column, with what it holds.
@@ -71,7 +72,12 @@ pub(crate) fn changes(
     }
     for (name, field) in &new.fields {
         match old.field(name) {
-            None if !field.optional && field.default.is_none() && field.counter.is_none() => {
+            // A field of files begins every row with none.
+            None if !field.optional
+                && field.default.is_none()
+                && field.counter.is_none()
+                && !file::is_files(field.ty) =>
+            {
                 problems.push(format!(
                     "{path}: field `{name}` is added as required with no `default`; give it \
                  `default = …` or `optional = true`, since PostgreSQL cannot add a NOT NULL \

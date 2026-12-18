@@ -416,6 +416,20 @@ directory, or on `--root <dir>`.
   `L-00001`); added to a table with rows, it numbers them in the order of the
   field `by`. It cannot be given to a field that is there. All of it is
   `crates/recipes/src/entity/rule.rs`.
+- A field may keep files: `file`, one, or `files`, a set
+  (`--field "photos:files:jpg,png,webp:largest(8mb):most(12)"`; `kinds`, `largest` and `most`
+  in the file). The kinds are `jpg`, `png`, `gif`, `webp` and `pdf`, read from the bytes. The
+  column is a `jsonb` list (`entity/file.rs`), and a row begins with none. No form posts one:
+  its crud's row page adds and removes each, at `/<table>/{id}/<field>[/{name}]`, routed with
+  the show (to read) and the edit (to write), and told by that page. A file is stored under
+  `<table>/<id>/<field>/` on the default disk before the row is locked, and deleted again
+  when the write fails; it is given back with its kind, its name as its `ETag`, 304 and
+  ranges; it goes with its row. `src/crud/files.rs` holds what every crud with files does.
+  The shell's `src/config/filesystems.rs` adds the disk `scenarios`
+  (`storage/app/scenarios`): the scenarios, the audit and the browser suite store files
+  there, and empty it with their database. A row's own page and an action's show the files,
+  and add or remove none.
+  No module, `[public]`, `read`, index, rule, list, form or action has one.
 - How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
   `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
@@ -667,6 +681,9 @@ documents the fields, and `build.rs` embeds them.
   announcements' `[public]`), `TaskSheet` (`/tasks/{task}/sheet`, `Print`) and
   `ParcelLabel` (`/labels/{parcel:number}`, by a counter); the golden's are a vehicle's
   in `recipes/page/rows`, made by `tests/pins/row.rs`.
+  Its tasks keep up to three `attachments` and its announcements a `picture`; the golden's
+  are a vehicle's photos and manual and a receipt's scan, in `recipes/crud/files`, made by
+  `tests/pins/file.rs`.
   Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
   too, are its actions; the golden's are in `tests/pins/action.rs`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and

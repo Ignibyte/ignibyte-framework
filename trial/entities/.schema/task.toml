@@ -17,6 +17,7 @@ done = { type = "bool", default = false }
 due = { type = "date", optional = true }
 status = { type = "enum", values = ["todo", "doing", "done"], default = "todo" }
 owner = { type = "reference", to = "User", on_delete = "restrict" }
+attachments = { type = "files", kinds = ["pdf", "png"], largest = "1mb", most = 3 }
 
 [[index]]
 fields = ["owner", "created_at"]

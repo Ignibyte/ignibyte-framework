@@ -37,6 +37,8 @@ pub struct Task {
     #[default]
     pub status: TaskStatus,
     pub owner_id: u64,
+    #[default]
+    pub attachments: serde_json::Value,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

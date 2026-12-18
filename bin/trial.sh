@@ -106,6 +106,9 @@ case "${1:-}" in
     gate-db)
         databases
         (cd "$trial" && DATABASE_URL=$(url ignibyte_trial_gate) "$binary" migrate:fresh --force)
+        # The files of the rows just emptied go with them: the suite stores
+        # its files on the scenarios' disk, never on the trial's own.
+        rm -rf -- "$trial/storage/app/scenarios"
         ;;
     audit)
         databases

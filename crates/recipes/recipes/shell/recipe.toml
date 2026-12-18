@@ -548,6 +548,21 @@ kind = "generated"
 note = "the page of an error, and the answer to a write whose session is gone"
 
 [[output]]
+id = "filesystems"
+path = "src/config/filesystems.rs"
+template = "filesystems.rs"
+kind = "generated"
+note = "the app's disks: Laravel's, and `scenarios`, which the scenarios and the audit store files on and empty with their database"
+
+[[output]]
+id = "filesystems-wire"
+path = "src/config/mod.rs"
+kind = "wire"
+text = "mod filesystems;"
+after = "mod database;"
+note = "the app's configuration takes in its disks"
+
+[[output]]
 id = "page-module"
 path = "src/lib.rs"
 kind = "wire"

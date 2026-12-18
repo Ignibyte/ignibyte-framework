@@ -190,7 +190,8 @@ impl Filter {
             | Kind::Long
             | Kind::Secret
             | Kind::Moment
-            | Kind::Row { .. } => {
+            | Kind::Row { .. }
+            | Kind::Files { .. } => {
                 let offered = options.get(field.name).and_then(Value::as_array);
                 let offered = offered.into_iter().flatten().map(offered_as).collect();
                 ("choice", vec![is(field.name)?], offered)

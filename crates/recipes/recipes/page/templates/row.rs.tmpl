@@ -45,9 +45,11 @@ pub async fn shown(user: &User, key: {{ row.key }}) -> laravel::Result<Detail> {
         .await?
         .ok_or_else(|| laravel::abort(404))?;
 
-    {{ row.crud }}::show(user, found.id).await
+    // A row's page of its own shows its files, and adds or removes none.
+    Ok({{ row.crud }}::show(user, found.id).await?.changing(false))
 {% else %}
-    {{ row.crud }}::show(user, key).await
+    // A row's page of its own shows its files, and adds or removes none.
+    Ok({{ row.crud }}::show(user, key).await?.changing(false))
 {% endif %}
 }
 {% else %}

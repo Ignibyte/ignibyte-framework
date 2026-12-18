@@ -81,6 +81,23 @@ async function task(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
 }
 
+/** A PNG of four pixels by three, in two blues. */
+const PICTURE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAGElEQVR4nGOImvZMLuoEhGSAs4AkA7IMAGPCEoWgi/e7AAAAAElFTkSuQmCC',
+  'base64',
+);
+
+/** A PDF with nothing on its page. */
+const PAPER = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+
+/** Adds `buffer`, named `name`, to the attachments of the task whose page is open. */
+async function attach(page: Page, name: string, mimeType: string, buffer: Buffer): Promise<void> {
+  const before = await page.locator('[data-field="attachments"] li').count();
+  await page.getByLabel('A file to add to Attachments').setInputFiles({ name, mimeType, buffer });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('[data-field="attachments"] li')).toHaveCount(before + 1);
+}
+
 /**
  * Posts the one announcement a kind shows, as an admin, and lands on its page.
  * Its rows are everybody's, so a list finds it by the tag in its body.
@@ -304,6 +321,15 @@ export const KINDS: readonly Kind[] = [
     },
   },
   { name: 'show-every-type', shows: 'tasks/show', open: task },
+  {
+    name: 'show-with-files', shows: 'tasks/show',
+    open: async (page) => {
+      await task(page);
+      await attach(page, 'plan.png', 'image/png', PICTURE);
+      await attach(page, 'notes.pdf', 'application/pdf', PAPER);
+      await expect(page.locator('[data-field="attachments"] li')).toHaveCount(2);
+    },
+  },
   {
     name: 'action', shows: 'actions/finish-task',
     open: async (page) => {

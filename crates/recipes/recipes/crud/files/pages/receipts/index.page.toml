@@ -1,0 +1,21 @@
+# The `Receipt` crud's list. It composes `resources/views/pages/receipts/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Receipts"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Button"
+props = { icon = "plus", href = "/receipts/create" }
+text = "New receipt"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/receipts"
+item = "/receipts"
+empty = "You have no receipts yet."

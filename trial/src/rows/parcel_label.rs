@@ -24,5 +24,6 @@ pub async fn shown(user: &User, key: String) -> laravel::Result<Detail> {
         .await?
         .ok_or_else(|| laravel::abort(404))?;
 
-    parcel::show(user, found.id).await
+    // A row's page of its own shows its files, and adds or removes none.
+    Ok(parcel::show(user, found.id).await?.changing(false))
 }

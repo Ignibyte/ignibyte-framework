@@ -1,0 +1,13 @@
+name = "Receipt"
+table = "receipts"
+about = "A receipt of the user's."
+owner = "owner"
+
+[fields]
+shop = { type = "string", max = 80 }
+scan = { type = "file", kinds = ["pdf", "png"], largest = "500kb" }
+owner = { type = "reference", to = "User", on_delete = "restrict" }
+
+[[index]]
+fields = ["owner", "created_at"]
+unique = false

@@ -3,6 +3,8 @@
 //! `tests/product/`: its steps by name, for the app to fill in. `ignibyte
 //! scenarios` runs them on the built app and a database of their own.
 
+use std::fs;
+use std::io::ErrorKind;
 use std::net::TcpListener;
 use std::path::Path;
 
@@ -33,6 +35,16 @@ const SHARED: &str = "shared.ts";
 
 /// The variable, or the line of `.env`, naming the scenarios' database.
 const DATABASE: &str = "SCENARIO_DATABASE_URL";
+
+/// The setting that names the disk the app stores files on.
+const DISK: &str = "FILESYSTEM_DISK";
+
+/// The scenarios' disk, which the shell's `src/config/filesystems.rs` gives
+/// every app.
+const DISK_NAME: &str = "scenarios";
+
+/// Where that disk keeps its files, under the app's root.
+const DISK_ROOT: &str = "storage/app/scenarios";
 
 /// The one naming the app's own.
 const OWN: &str = "DATABASE_URL";
@@ -184,10 +196,12 @@ pub(crate) struct Ready {
 }
 
 impl Ready {
-    /// What its runner finds in the environment.
-    pub(crate) fn environment(&self) -> [(&str, &str); 3] {
+    /// What its runner finds in the environment: the scenarios' database, and
+    /// their disk.
+    pub(crate) fn environment(&self) -> [(&str, &str); 4] {
         [
             (OWN, &self.database),
+            (DISK, DISK_NAME),
             ("SCENARIO_BINARY", &self.binary),
             ("SCENARIO_ADDRESS", &self.address),
         ]
@@ -216,6 +230,14 @@ pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
     let binary = binary.to_string_lossy().into_owned();
     let of = [(OWN, database.as_str())];
     tool::run(root, &binary, &["migrate:fresh", "--force"], &of)?;
+    // The files of the rows just emptied go with them.
+    let disk = root.join(DISK_ROOT);
+    match fs::remove_dir_all(&disk) {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            return Err(Error::io(format!("empty {}", disk.display()))(error));
+        }
+        _ => {}
+    }
     Ok(Ready {
         database,
         binary,

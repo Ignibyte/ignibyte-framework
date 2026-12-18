@@ -12,6 +12,12 @@ use serde_json::Value;
 /// What a new form opens with where its spec gives no default.
 const NOTHING: &str = "";
 
+/// The kinds of file a page shows as an image.
+const IMAGES: [&str; 4] = ["jpg", "png", "gif", "webp"];
+
+/// The bytes in a kilobyte, and the kilobytes in a megabyte.
+const KILO: u64 = 1024;
+
 /// The digits between two separators of a number.
 const GROUP: usize = 3;
 
@@ -96,6 +102,17 @@ pub enum Kind {
         /// The field.
         shows: &'static str,
     },
+    /// Files, kept with the row, which no form posts: each is added and removed
+    /// on the row's page.
+    Files {
+        /// The address of the rows: `/vehicles`. A file is given back under
+        /// `<address>/<id>/<field>/<name>`.
+        address: &'static str,
+        /// The kinds a browser's chooser offers: `.jpg,.png`.
+        accept: &'static str,
+        /// How many the field holds.
+        most: u32,
+    },
 }
 
 /// What a number counts.
@@ -153,6 +170,19 @@ fn grouped(number: &str) -> String {
     out
 }
 
+/// `size` bytes, as a person reads them: `900 B`, `120 KB`, `2.4 MB`.
+fn bytes(size: u64) -> String {
+    let kilobytes = size / KILO;
+    if kilobytes == 0 {
+        format!("{size} B")
+    } else if kilobytes < KILO {
+        format!("{kilobytes} KB")
+    } else {
+        let tenths = size * 10 / (KILO * KILO);
+        format!("{}.{} MB", tenths / 10, tenths % 10)
+    }
+}
+
 /// A row a reference may be set to, or a value of a choice.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Choice {
@@ -179,6 +209,8 @@ pub enum Look {
     Badge,
     /// As a moment, which the browser shows in its own zone.
     Moment,
+    /// As the files it holds.
+    Files,
 }
 
 /// A field's value, as a page shows it.
@@ -194,6 +226,37 @@ pub struct Shown {
     pub text: String,
     /// The moment it is, as the browser reads one; empty for another kind.
     pub moment: String,
+    /// The files it holds; none for another kind.
+    pub files: Vec<Kept>,
+    /// Where another file is added; none for another kind, when the field is
+    /// full, or for who may not write the row.
+    pub adding: Option<Adding>,
+}
+
+/// A file a field keeps.
+#[derive(Clone, Debug, Serialize)]
+pub struct Kept {
+    /// Where it is given back, and where its removal is posted.
+    pub address: String,
+    /// What it is called: the field's label and its place.
+    pub label: String,
+    /// Its kind, as a person reads it: `PDF`.
+    pub kind: String,
+    /// Its size, as a person reads it: `120 KB`.
+    pub size: String,
+    /// Whether a page shows it as an image.
+    pub is_image: bool,
+    /// Whether who looks may remove it.
+    pub is_removable: bool,
+}
+
+/// Where a field's next file is added.
+#[derive(Clone, Debug, Serialize)]
+pub struct Adding {
+    /// Where the file is posted.
+    pub address: String,
+    /// The kinds a browser's chooser offers.
+    pub accept: &'static str,
 }
 
 impl Shown {
@@ -201,6 +264,15 @@ impl Shown {
     /// not for who asked.
     #[must_use]
     pub fn of(field: &Field, row: &Value) -> Option<Self> {
+        if let Kind::Files {
+            address,
+            accept,
+            most,
+        } = field.kind
+        {
+            let at = format!("{address}/{}/{}", id(row), field.name);
+            return Some(Self::files(field, row.get(field.name)?, at, accept, most));
+        }
         let value = match field.kind {
             Kind::Row { relation, shows } => match row.get(relation) {
                 Some(named) => named.get(shows).unwrap_or(&Value::Null),
@@ -209,6 +281,42 @@ impl Shown {
             _ => row.get(field.name)?,
         };
         Some(Self::value(field, value))
+    }
+
+    /// The files `value` lists, which are of `field` and given back under `at`.
+    /// Who looks may add and remove one, until [`Detail::changing`] says not.
+    fn files(field: &Field, value: &Value, at: String, accept: &'static str, most: u32) -> Self {
+        let listed = value.as_array().map(Vec::as_slice).unwrap_or_default();
+        let files: Vec<Kept> = listed
+            .iter()
+            .zip(1..)
+            .map(|(file, place): (&Value, u32)| {
+                let kind = file.get("kind").and_then(Value::as_str).unwrap_or_default();
+                let name = file.get("name").and_then(Value::as_str).unwrap_or_default();
+                let size = file.get("size").and_then(Value::as_u64).unwrap_or_default();
+                Kept {
+                    address: format!("{at}/{name}"),
+                    label: format!("{} {place}", field.label),
+                    kind: kind.to_uppercase(),
+                    size: bytes(size),
+                    is_image: IMAGES.contains(&kind),
+                    is_removable: true,
+                }
+            })
+            .collect();
+        let full = !u32::try_from(files.len()).is_ok_and(|count| count < most);
+        Self {
+            name: field.name,
+            label: field.label,
+            look: Look::Files,
+            text: String::new(),
+            moment: String::new(),
+            adding: (!full).then_some(Adding {
+                address: at,
+                accept,
+            }),
+            files,
+        }
     }
 
     /// `value`, which is of `field`.
@@ -233,7 +341,7 @@ impl Shown {
                     let called = called.map(|(_, label)| (*label).to_owned());
                     (Look::Badge, called.unwrap_or(text), String::new())
                 }
-                Kind::Text | Kind::Email | Kind::Day | Kind::Row { .. } => {
+                Kind::Text | Kind::Email | Kind::Day | Kind::Row { .. } | Kind::Files { .. } => {
                     (Look::Plain, text, String::new())
                 }
             }
@@ -244,6 +352,8 @@ impl Shown {
             look,
             text,
             moment,
+            files: Vec::new(),
+            adding: None,
         }
     }
 }
@@ -305,6 +415,21 @@ impl Detail {
     pub fn offering(self, actions: Vec<Offer>) -> Self {
         Self { actions, ..self }
     }
+
+    /// It for one who may write the row when `may` holds, and else for one
+    /// who may not: no file is added or removed.
+    #[must_use]
+    pub fn changing(mut self, may: bool) -> Self {
+        if !may {
+            for field in &mut self.fields {
+                field.adding = None;
+                for file in &mut field.files {
+                    file.is_removable = false;
+                }
+            }
+        }
+        self
+    }
 }
 
 /// What a field is typed in.
@@ -343,6 +468,8 @@ impl Control {
             Kind::Moment => ("moment", Vec::new()),
             Kind::Choice(values) => ("choice", called(values)),
             Kind::Row { .. } => ("choice", choices.remove(field.name).unwrap_or_default()),
+            // No form posts one: its files are added on the row's page.
+            Kind::Files { .. } => ("text", Vec::new()),
         };
         Self {
             name: field.name,

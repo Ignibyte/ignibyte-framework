@@ -5,12 +5,18 @@
 
 pub mod core;
 pub mod database;
+{% if files %}
+pub mod files;
+{% endif %}
 {% for crud in cruds %}
 pub mod {{ crud.file }};
 {% endfor %}
 
 {% if cruds %}
 use laravel::auth::Authenticate;
+{% endif %}
+{% if files %}
+use laravel::http::middleware::LimitUploads;
 {% endif %}
 use laravel::prelude::*;
 
@@ -33,6 +39,9 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 {% endif %}
         route.get("/{{ crud.table }}", handlers::{{ crud.table }}::index);
         route.get("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::show);
+{% for field in crud.holding %}
+        route.get("/{{ crud.table }}/{id}/{{ field.name }}/{name}", {{ crud.file }}::{{ field.name }}_file);
+{% endfor %}
 {% if crud.reads %}
         });
 {% endif %}
@@ -45,6 +54,13 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
         route
             .put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update)
             .middleware({{ crud.file }}::there);
+{% for field in crud.holding %}
+        route
+            .post("/{{ crud.table }}/{id}/{{ field.name }}", {{ crud.file }}::add_{{ field.name }})
+            .middleware({{ crud.file }}::there)
+            .middleware(LimitUploads::megabytes({{ field.megabytes }}));
+        route.delete("/{{ crud.table }}/{id}/{{ field.name }}/{name}", {{ crud.file }}::remove_{{ field.name }});
+{% endfor %}
 {% if crud.writes %}
         });
 {% endif %}
@@ -65,6 +81,14 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
             .put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update)
             .middleware({{ crud.file }}::there);
         route.delete("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::destroy);
+{% for field in crud.holding %}
+        route.get("/{{ crud.table }}/{id}/{{ field.name }}/{name}", {{ crud.file }}::{{ field.name }}_file);
+        route
+            .post("/{{ crud.table }}/{id}/{{ field.name }}", {{ crud.file }}::add_{{ field.name }})
+            .middleware({{ crud.file }}::there)
+            .middleware(LimitUploads::megabytes({{ field.megabytes }}));
+        route.delete("/{{ crud.table }}/{id}/{{ field.name }}/{name}", {{ crud.file }}::remove_{{ field.name }});
+{% endfor %}
 {% endif %}
 {% endfor %}
     });

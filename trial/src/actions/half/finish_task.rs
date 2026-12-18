@@ -95,7 +95,8 @@ pub async fn show(
     Params(id): Params<u64>,
     Query(given): Query<Given>,
 ) -> laravel::Result<Drawn> {
-    let row = crud::task::show(&user, id).await?;
+    // Beside the form, the row's files are shown, and none is added or removed.
+    let row = crud::task::show(&user, id).await?.changing(false);
     let choices = choices(&user).await?;
     let form = Form::blank(FIELDS, choices)
         .given([

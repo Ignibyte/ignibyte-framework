@@ -8,17 +8,22 @@
 //! `src/http/handlers/announcements.rs` are the app's half.
 
 use laravel::auth::Authenticated;
+use laravel::db;
+use laravel::http::Redirect;
+use laravel::http::UploadedFile;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
+use laravel::validation::Valid;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::crud::core::{self, Save};
 use crate::crud::database;
+use crate::crud::files;
 use crate::models::{Announcement, User};
 use crate::page::fields::{Choices, Detail, Field, Form, Kind, Unit};
 use crate::page::list::{List, Shape};
@@ -62,7 +67,7 @@ pub struct Edit {
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-pub(crate) const FIELDS: &[Field] = &[field::TITLE, field::BODY, field::URGENT, field::COST];
+pub(crate) const FIELDS: &[Field] = &[field::TITLE, field::BODY, field::URGENT, field::COST, field::PICTURE];
 
 /// Each field, as the spec says it.
 mod field {
@@ -78,6 +83,19 @@ mod field {
         ..Field::new("urgent", "Urgent", Kind::Flag)
     };
     pub(super) const COST: Field = Field::new("cost", "Cost", Kind::Decimal(Unit::Money("USD")));
+    pub(super) const PICTURE: Field = Field {
+        is_required: true,
+        is_posted: false,
+        ..Field::new(
+            "picture",
+            "Picture",
+            Kind::Files {
+                address: "/announcements",
+                accept: ".jpg,.png,.webp",
+                most: 1,
+            },
+        )
+    };
 }
 
 /// Who may see each field that not everyone who reads the rows may.
@@ -331,7 +349,11 @@ pub async fn find(_user: &User, id: u64) -> laravel::Result<Announcement> {
 pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     let row = find(user, id).await?;
 
-    Detail::of(FIELDS, &seen(&row, user)?)
+    let detail = Detail::of(FIELDS, &seen(&row, user)?)?;
+    // Who may not write the row is offered no file to add or remove.
+    let detail = detail.changing(may(user).write);
+
+    Ok(detail)
 }
 
 /// An empty form for `user`.
@@ -400,8 +422,11 @@ pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this announcement, so it was not deleted.");
         }
-        done => done,
-    }
+        done => done?,
+    };
+
+    // Its files go once the row has gone.
+    files::delete_all(&format!("announcements/{id}")).await
 }
 
 /// Answers 404 for a row that is not there, before what was
@@ -424,4 +449,114 @@ fn form(user: &User, row: &Announcement) -> laravel::Result<Form> {
     let form = Form::of(FIELDS, &seen(row, user)?, version, Choices::new())?;
 
     Ok(form.without(&hidden(user)))
+}
+
+/// The folder of the files the row `id` keeps in its `field`.
+fn folder(id: u64, field: &str) -> String {
+    format!("announcements/{id}/{field}")
+}
+
+/// The row `id`, locked until the transaction ends, for its files are written.
+///
+/// # Errors
+///
+/// A 404 when there is no such row.
+async fn locked(_user: &User, id: u64) -> laravel::Result<Announcement> {
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
+    let row = Announcement::query()
+        .filter(Announcement::id.eq(id))
+        .lock_for_update()
+        .first()
+        .await?;
+
+    row.ok_or_else(|| laravel::abort(404))
+}
+
+/// What adds a file to `picture`: the file, whose kind is read from its bytes.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct AddPicture {
+    /// The file.
+    #[validate(required, mimes("jpg", "png", "webp"), max_kilobytes(1024))]
+    picture: UploadedFile,
+}
+
+/// The file `name` of the row `id`'s `picture`, to who may read the row.
+///
+/// # Errors
+///
+/// A 404 when there is no such row or it keeps no such file.
+pub async fn picture_file(
+    user: Authenticated<User>,
+    Params((id, name)): Params<(u64, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let row = find(&user, id).await?;
+    if !files::holds(&row.picture, &name) {
+        return Err(laravel::abort(404));
+    }
+
+    files::given(&folder(id, "picture"), &name, request.header("if-none-match"))
+}
+
+/// Adds a file to the row `id`'s `picture`, and goes back to the row's page. The
+/// file is stored first, and deleted again when the row is not written.
+///
+/// # Errors
+///
+/// The form's error when the field holds 1 already; a 404 when there is no such
+/// row; and when the disk or the database cannot be written.
+pub async fn add_picture(
+    user: Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<AddPicture>,
+) -> laravel::Result<Redirect> {
+    let folder = folder(id, "picture");
+    let file = files::store(&input.picture, &folder).await?;
+    let done = db::transaction(async |_| {
+        let mut row = locked(&user, id).await?;
+        if files::count(&row.picture) >= 1 {
+            invalid!(picture => "It holds a file already: remove it first.");
+        }
+        let kept = files::with(&row.picture, file.clone());
+        update!(row { picture: kept }).await?;
+
+        Ok(())
+    })
+    .await;
+    if let Err(error) = done {
+        files::forget(&folder, &file).await;
+        return Err(error);
+    }
+
+    Ok(Redirect::to(format!("/announcements/{id}")))
+}
+
+/// Removes the file `name` from the row `id`'s `picture`, and goes back to the
+/// row's page. The row is written first, so a file is never named that is gone.
+///
+/// # Errors
+///
+/// A 404 when there is no such row or it keeps
+/// no such file; and when the disk or the database cannot be written.
+pub async fn remove_picture(
+    user: Authenticated<User>,
+    Params((id, name)): Params<(u64, String)>,
+) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let mut row = locked(&user, id).await?;
+        if !files::holds(&row.picture, &name) {
+            return Err(laravel::abort(404));
+        }
+        let kept = files::without(&row.picture, &name);
+        update!(row { picture: kept }).await?;
+
+        Ok(())
+    })
+    .await?;
+    files::delete(&folder(id, "picture"), &name).await?;
+
+    Ok(Redirect::to(format!("/announcements/{id}")))
 }

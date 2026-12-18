@@ -79,6 +79,17 @@ const USES: [&str; 6] = [
     "use serde::Serialize;",
 ];
 
+/// The kilobytes in a megabyte.
+const KILOBYTES: u32 = 1024;
+
+/// What a crud's half needs beside [`USES`] when its entity keeps files.
+const HOLDING: [&str; 4] = [
+    "use laravel::db;",
+    "use laravel::http::Redirect;",
+    "use laravel::http::UploadedFile;",
+    "use laravel::validation::Valid;",
+];
+
 /// The most characters a form takes for a `text`, whose column has no bound.
 const TEXT_MAX: u32 = 65_535;
 
@@ -154,6 +165,46 @@ struct Crud {
     /// The function that says which of the app's actions may be done to a row;
     /// none when none is on one.
     offers: Option<String>,
+    /// Its fields of files.
+    holding: Vec<Holding>,
+}
+
+/// A field of files of a crud's entity, as its routes and handlers take it.
+#[derive(Debug, Serialize)]
+struct Holding {
+    /// The field, and its column: `photos`.
+    name: String,
+    /// What its form posts: `AddPhotos`.
+    input: String,
+    /// Its kinds, as Laravel's `mimes` takes them: `"jpg", "png"`.
+    kinds: String,
+    /// The largest file, in kilobytes.
+    kilobytes: u32,
+    /// The largest form its route reads, in megabytes: a file's largest, and a
+    /// megabyte more for the rest of the form.
+    megabytes: u32,
+    /// How many it holds.
+    most: u32,
+}
+
+impl Holding {
+    /// The field `name`, which is `field`; none for one that holds no file.
+    fn of(name: &str, field: &Field) -> Option<Self> {
+        if !entity::is_files(field.ty) {
+            return None;
+        }
+        let kinds = field.kinds.iter().flatten().map(|kind| format!("{kind:?}"));
+        let kinds: Vec<String> = kinds.collect();
+        let kilobytes = field.largest.as_deref().and_then(entity::kilobytes)?;
+        Some(Self {
+            name: name.to_owned(),
+            input: format!("Add{}", rules::pascal(name)),
+            kinds: kinds.join(", "),
+            kilobytes,
+            megabytes: kilobytes.div_ceil(KILOBYTES).saturating_add(1),
+            most: field.most.unwrap_or(1),
+        })
+    }
 }
 
 /// One guard of a crud's rows.
@@ -275,6 +326,8 @@ struct Module<'cruds> {
     cruds: &'cruds [Crud],
     /// Whether a route of one is for some roles.
     only: bool,
+    /// Whether one keeps files.
+    files: bool,
 }
 
 /// `ignibyte make:crud`: the crud of the entity named `name`.
@@ -357,26 +410,56 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
         ("GET", "/{id}/edit", "edit", "edit"),
         ("PUT", "/{id}/edit", "update", "edit"),
     ];
-    cruds
-        .iter()
-        .flat_map(|(_, spec)| {
-            let table = &spec.table;
-            ROUTES.map(|(method, rest, function, page)| Served {
+    let mut out = Vec::new();
+    for (_, spec) in cruds {
+        let table = &spec.table;
+        let roles = |reads: bool| {
+            spec.access.as_ref().map_or_else(Vec::new, |shared| {
+                let access = if reads { &shared.read } else { &shared.write };
+                access.roles().to_vec()
+            })
+        };
+        out.extend(ROUTES.map(|(method, rest, function, page)| Served {
+            method,
+            uri: format!("/{table}{rest}"),
+            handler: format!("{table}::{function}"),
+            roles: roles(matches!(function, "index" | "show")),
+            page: Some(format!("{table}/{page}")),
+            action: None,
+            files: None,
+        }));
+        // A field's files are given back, added and removed from the row's page.
+        let file = spec.file();
+        let holding = spec
+            .fields
+            .iter()
+            .filter(|(_, field)| entity::is_files(field.ty));
+        for (name, _) in holding {
+            let routes = [
+                (
+                    "GET",
+                    format!("/{{id}}/{name}/{{name}}"),
+                    format!("{name}_file"),
+                ),
+                ("POST", format!("/{{id}}/{name}"), format!("add_{name}")),
+                (
+                    "DELETE",
+                    format!("/{{id}}/{name}/{{name}}"),
+                    format!("remove_{name}"),
+                ),
+            ];
+            out.extend(routes.map(|(method, rest, function)| Served {
                 method,
                 uri: format!("/{table}{rest}"),
-                handler: format!("{table}::{function}"),
-                roles: spec.access.as_ref().map_or_else(Vec::new, |shared| {
-                    let access = match function {
-                        "index" | "show" => &shared.read,
-                        _ => &shared.write,
-                    };
-                    access.roles().to_vec()
-                }),
-                page: Some(format!("{table}/{page}")),
+                handler: format!("{file}::{function}"),
+                roles: roles(method == "GET"),
+                page: Some(format!("{table}/show")),
                 action: None,
-            })
-        })
-        .collect()
+                files: Some(name.clone()),
+            }));
+        }
+    }
+    out
 }
 
 /// What `regenerate` writes for the cruds: the whole plan of every entity
@@ -483,6 +566,9 @@ fn problems(
         }
         let reason = match field.ty {
             Type::Json => "a form has no control for one",
+            Type::File | Type::Files if module::of(path).is_some() => {
+                "a module's crud keeps no file"
+            }
             Type::Reference
                 if Some(name.as_str()) != owner
                     && named(field.to.as_deref().unwrap_or_default(), all).is_none() =>
@@ -499,7 +585,9 @@ fn problems(
             | Type::Date
             | Type::Datetime
             | Type::Enum
-            | Type::Reference => continue,
+            | Type::Reference
+            | Type::File
+            | Type::Files => continue,
         };
         out.push(format!(
             "{path}: field `{name}` is a `{}`, which a crud cannot take: {reason}",
@@ -723,6 +811,10 @@ fn half(
     for id in SHARED {
         out.push(outputs::planned(recipe, recipe.output(id)?)?);
     }
+    let files = cruds.iter().any(|crud| !crud.holding.is_empty());
+    if files {
+        out.push(outputs::planned(recipe, recipe.output("files")?)?);
+    }
     out.push(outputs::rendered(
         recipe,
         recipe.output("module")?,
@@ -736,6 +828,7 @@ fn half(
                     .or(crud.deletes.as_ref())
                     .is_some()
             }),
+            files,
         },
     )?);
     let region = recipe.output("handlers-module")?;
@@ -819,6 +912,14 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         fields.push(input(spec, name, field, references.last()));
     }
     uses.extend(list.uses());
+    let holding: Vec<Holding> = spec
+        .fields
+        .iter()
+        .filter_map(|(name, field)| Holding::of(name, field))
+        .collect();
+    if !holding.is_empty() {
+        uses.extend(HOLDING.map(str::to_owned));
+    }
     let has_json = uses.iter().any(|line| line == JSON);
     if !list.private.is_empty() && !has_json {
         uses.push("use serde_json::Value;".to_owned());
@@ -848,6 +949,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         undeleted: guards(spec, Write::Delete),
         unedited: guards(spec, Write::Edit),
         offers: None,
+        holding,
         uniques: uniques(spec, &relation),
         relation,
         uses,
@@ -1039,8 +1141,8 @@ pub(crate) fn input(
             }
             "u64".to_owned()
         }
-        // `problems` refuses one before a plan is made.
-        Type::Json => "serde_json::Value".to_owned(),
+        // `problems` refuses a json before a plan is made, and no form posts a file.
+        Type::Json | Type::File | Type::Files => "serde_json::Value".to_owned(),
     };
     rules.extend(field.rules());
     if let Some(label) = &field.label {
@@ -1060,7 +1162,13 @@ pub(crate) fn input(
     let shows = reference.map_or("", |reference| reference.shows.as_str());
     Input {
         constant: column.to_uppercase(),
-        said: said(spec, name, field, required, &field.kind(name, shows)),
+        said: said(
+            spec,
+            name,
+            field,
+            required,
+            &field.kind(name, shows, &spec.table),
+        ),
         name: column,
         ty: field.ty.name(),
         required,

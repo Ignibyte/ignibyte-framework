@@ -10,7 +10,8 @@ use crate::models::User;
 /// Writes what the action is for, and answers the path the visitor then goes to.
 ///
 /// It runs in a transaction: what it writes is written together, or not at all
-/// when it answers with an error. The rows are locked until it is done./// `invalid!(retire_asset => "…")` refuses at a field of the form, and
+/// when it answers with an error. The rows are locked until it is done.
+/// `invalid!(retire_asset => "…")` refuses at a field of the form, and
 /// `invalid!(retire_asset => "…")` the whole of it. It may be run again when another
 /// action got in its way, so it dispatches a job for what must happen once.
 pub async fn run(_user: &User, _rows: Rows, _input: &Input) -> laravel::Result<String> {

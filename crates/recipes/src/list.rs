@@ -241,7 +241,7 @@ const fn narrowing(ty: Type) -> Option<Narrowing> {
     match ty {
         Type::Enum | Type::Bool | Type::String | Type::Reference => Some(Narrowing::Value),
         Type::Int | Type::Bigint | Type::Decimal | Type::Date => Some(Narrowing::Range),
-        Type::Text | Type::Datetime | Type::Json => None,
+        Type::Text | Type::Datetime | Type::Json | Type::File | Type::Files => None,
     }
 }
 
@@ -257,7 +257,10 @@ const fn summed(ty: Type) -> Option<&'static str> {
 
 /// Whether the rows can be ordered by a field of type `ty`.
 const fn is_ordered(ty: Type) -> bool {
-    !matches!(ty, Type::Text | Type::Json | Type::Reference)
+    !matches!(
+        ty,
+        Type::Text | Type::Json | Type::Reference | Type::File | Type::Files
+    )
 }
 
 /// What the query string holds for a filter by the field `name` of `spec`,
@@ -586,6 +589,10 @@ impl List {
         };
         judge("column", &self.columns, &|name, field| match field.ty {
             Type::Json => Some("is a `json`, which a column cannot show".to_owned()),
+            Type::File | Type::Files => Some(format!(
+                "is a `{}`, whose files are shown on the row's own page",
+                field.ty.name()
+            )),
             _ => nameless(name, field),
         });
         judge(

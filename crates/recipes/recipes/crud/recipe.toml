@@ -38,6 +38,13 @@ kind = "generated"
 note = "what every crud reads of Laravel's own types: a row's version, and why the database refused a write"
 
 [[output]]
+id = "files"
+path = "src/crud/files.rs"
+template = "files.rs"
+kind = "generated"
+note = "what every crud with a field of files does with one: the list a row keeps, a file stored, given back with its tag and ranges, and deleted. Written once an entity with a crud has a `file` or `files`"
+
+[[output]]
 id = "module"
 path = "src/crud/mod.rs"
 template = "mod.rs.tmpl"

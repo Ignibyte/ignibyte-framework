@@ -81,6 +81,9 @@ impl Form {
             let reason = match given.ty {
                 Type::Reference => "its choices are an entity's rows; `ignibyte make:crud` has one",
                 Type::Json => "a form has no control for one",
+                Type::File | Type::Files => {
+                    "a file is added on a crud's row page, which keeps it with the row"
+                }
                 _ => continue,
             };
             out.push(format!(

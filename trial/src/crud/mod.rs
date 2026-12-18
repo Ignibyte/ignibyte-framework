@@ -6,11 +6,13 @@
 pub mod announcement;
 pub mod core;
 pub mod database;
+pub mod files;
 pub mod note;
 pub mod parcel;
 pub mod task;
 
 use laravel::auth::Authenticate;
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers;
@@ -22,6 +24,7 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/announcements", handlers::announcements::index);
         route.get("/announcements/{id}", handlers::announcements::show);
+        route.get("/announcements/{id}/picture/{name}", announcement::picture_file);
         route.middleware(only(announcement::WRITE)).group(|route| {
             route.get("/announcements/create", handlers::announcements::create);
             route.post("/announcements", handlers::announcements::store);
@@ -29,6 +32,11 @@ pub fn routes(route: &mut Router) {
             route
                 .put("/announcements/{id}/edit", handlers::announcements::update)
                 .middleware(announcement::there);
+            route
+                .post("/announcements/{id}/picture", announcement::add_picture)
+                .middleware(announcement::there)
+                .middleware(LimitUploads::megabytes(2));
+            route.delete("/announcements/{id}/picture/{name}", announcement::remove_picture);
         });
         route.middleware(only(announcement::DELETE)).group(|route| {
             route.delete("/announcements/{id}", handlers::announcements::destroy);
@@ -60,5 +68,11 @@ pub fn routes(route: &mut Router) {
             .put("/tasks/{id}/edit", handlers::tasks::update)
             .middleware(task::there);
         route.delete("/tasks/{id}", handlers::tasks::destroy);
+        route.get("/tasks/{id}/attachments/{name}", task::attachments_file);
+        route
+            .post("/tasks/{id}/attachments", task::add_attachments)
+            .middleware(task::there)
+            .middleware(LimitUploads::megabytes(2));
+        route.delete("/tasks/{id}/attachments/{name}", task::remove_attachments);
     });
 }

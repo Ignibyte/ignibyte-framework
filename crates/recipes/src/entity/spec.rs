@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 use ignibyte_views::icons;
 use serde::Deserialize;
 
+use crate::entity::file;
 use crate::entity::guard::Guard;
 use crate::entity::public::Public;
 use crate::entity::rule::Counter;
@@ -189,6 +190,12 @@ pub(crate) struct Field {
     /// What the audit gives it when it makes a row: a value that fits its
     /// type when left out.
     pub(crate) example: Option<Example>,
+    /// The kinds a `file` or `files` may be: `jpg`, `png`, `pdf`.
+    pub(crate) kinds: Option<Vec<String>>,
+    /// The largest a file may be: `8mb`, `500kb`.
+    pub(crate) largest: Option<String>,
+    /// How many files a `files` holds.
+    pub(crate) most: Option<u32>,
 }
 
 /// What the audit gives a field's control.
@@ -242,6 +249,10 @@ pub(crate) enum Type {
     Reference,
     /// A JSON document.
     Json,
+    /// One file, kept on the disk.
+    File,
+    /// A set of files, kept on the disk.
+    Files,
 }
 
 impl Type {
@@ -259,12 +270,14 @@ impl Type {
             Self::Enum => "enum",
             Self::Reference => "reference",
             Self::Json => "json",
+            Self::File => "file",
+            Self::Files => "files",
         }
     }
 
     /// The type named `name`.
     fn named(name: &str) -> Option<Self> {
-        const ALL: [Type; 11] = [
+        const ALL: [Type; 13] = [
             Type::String,
             Type::Text,
             Type::Int,
@@ -276,6 +289,8 @@ impl Type {
             Type::Enum,
             Type::Reference,
             Type::Json,
+            Type::File,
+            Type::Files,
         ];
         ALL.into_iter().find(|ty| ty.name() == name)
     }
@@ -361,6 +376,9 @@ impl Field {
             optional: false,
             default: None,
             example: None,
+            kinds: None,
+            largest: None,
+            most: None,
         }
     }
 
@@ -369,6 +387,9 @@ impl Field {
     pub(crate) fn is_column_of(&self, other: &Self) -> bool {
         let bare = |field: &Self| Self {
             example: None,
+            kinds: None,
+            largest: None,
+            most: None,
             min: None,
             max: field.max.clone().filter(|_| field.ty == Type::String),
             pattern: None,
@@ -596,6 +617,14 @@ impl Spec {
                         "an index names `{name}`, a `json`, which PostgreSQL cannot order"
                     ));
                 }
+                if self
+                    .field(name)
+                    .is_some_and(|field| file::is_files(field.ty))
+                {
+                    out.push(format!(
+                        "an index names `{name}`, which holds files, and no row is found by them"
+                    ));
+                }
             }
             let unknown = index
                 .fields
@@ -714,6 +743,7 @@ impl Spec {
         belongs(field.values.is_some(), "values", Type::Enum);
         belongs(field.to.is_some(), "to", Type::Reference);
         belongs(field.on_delete.is_some(), "on_delete", Type::Reference);
+        out.extend(file::problems(field));
         out.extend(field.rule_problems());
         let needed = field.required_if.iter();
         out.extend(needed.flat_map(|when| when.problems(self, field)));
@@ -989,6 +1019,9 @@ fn field_line(line: &str) -> Result<(String, Field), String> {
         (Type::Enum, Some(values)) => {
             field.values = Some(values.split(',').map(str::to_owned).collect());
         }
+        (Type::File | Type::Files, Some(kinds)) => {
+            field.kinds = Some(kinds.split(',').map(str::to_owned).collect());
+        }
         (Type::Reference, Some(target)) => {
             let (to, on_delete) = match target.split_once(',') {
                 Some((to, on_delete)) => (to, Some(on_delete)),
@@ -1155,6 +1188,15 @@ fn field_text(name: &str, field: &Field, lay: fn(&[String]) -> String) -> String
     }
     if let Some(values) = &field.values {
         parts.push(format!("values = {}", lay(values)));
+    }
+    if let Some(kinds) = &field.kinds {
+        parts.push(format!("kinds = {}", lay(kinds)));
+    }
+    if let Some(largest) = &field.largest {
+        parts.push(format!("largest = {}", quote(largest)));
+    }
+    if let Some(most) = field.most {
+        parts.push(format!("most = {most}"));
     }
     if let Some(to) = &field.to {
         parts.push(format!("to = {}", quote(to)));

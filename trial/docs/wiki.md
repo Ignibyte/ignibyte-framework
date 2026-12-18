@@ -49,11 +49,11 @@
 
 ## Entities
 
-- `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`; in `entities/announcement.entity.toml`
+- `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`, `picture: file`; in `entities/announcement.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
 - `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
-- `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`; in `entities/task.entity.toml`
+- `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`, `attachments: files`; in `entities/task.entity.toml`
 - `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
 - `Loan`: A book a user lent, and to whom; fields `borrower: string`, `book: reference to Book`, `due_at: datetime`, `returned_at: datetime`, `owner: reference to User`; in `modules/library/entities/loan.entity.toml`
 
@@ -163,7 +163,7 @@
 - `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url|date = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `digits: no|whole|decimal = no`, `optional: flag = false`; in `resources/views/components/ui/field.html`
 - `FieldFrame`: A control with its label over it, or beside it, and under it what helps and what is wrong; fields `label: text`, `name: text`, `help: text = ""`, `optional: flag = false`, `beside: flag = false`; in `resources/views/components/ui/field-frame.html`
 - `FieldInput`: The control of one field of a form, as `src/page/fields.rs` makes it; fields `field: data`; in `resources/views/components/ui/field-input.html`
-- `FieldValue`: One field's value, as `src/page/fields.rs` shows it; fields `value: data`; in `resources/views/components/ui/field-value.html`
+- `FieldValue`: One field's value, as `src/page/fields.rs` shows it. A field of files shows each, an image as itself and another as a link, and offers to add and remove one to who may; fields `value: data`; in `resources/views/components/ui/field-value.html`
 - `FormView`: A form, an entity's or a page's own: what is wrong with it, a control for each field, and its buttons. One that edits a row says so when the row had changed; fields `form: data`, `action: text`, `submit: text`, `method: post|put = post`, `cancel: text = ""`; in `resources/views/components/ui/form-view.html`
 - `Gallery`: Every component of the library, as a page draws it; in `resources/views/components/app/gallery.html`
 - `Grid`: What stands in it in columns of one width, where the screen is wide enough; fields `columns: 2|3|4`, `gap: none|sm|md|lg = md`; in `resources/views/components/ui/grid.html`
@@ -245,10 +245,13 @@
 - GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `urgent-announcements`
 - GET `/announcements`: `app::http::handlers::announcements::index`; serves `announcements/index`
 - GET `/announcements/{id}`: `app::http::handlers::announcements::show`; serves `announcements/show`
+- GET `/announcements/{id}/picture/{name}`: `app::crud::announcement::picture_file`; serves `announcements/show`
 - GET `/announcements/create`: `app::http::handlers::announcements::create`; serves `announcements/create`
 - POST `/announcements`: `app::http::handlers::announcements::store`; serves `announcements/create`
 - GET `/announcements/{id}/edit`: `app::http::handlers::announcements::edit`; serves `announcements/edit`
 - PUT `/announcements/{id}/edit`: `app::http::handlers::announcements::update`; serves `announcements/edit`
+- POST `/announcements/{id}/picture`: `app::crud::announcement::add_picture`; serves `announcements/show`
+- DELETE `/announcements/{id}/picture/{name}`: `app::crud::announcement::remove_picture`; serves `announcements/show`
 - DELETE `/announcements/{id}`: `app::http::handlers::announcements::destroy`
 - GET `/notes`: `app::http::handlers::notes::index`; serves `notes/index`
 - GET `/notes/create`: `app::http::handlers::notes::create`; serves `notes/create`
@@ -271,6 +274,9 @@
 - GET `/tasks/{id}/edit`: `app::http::handlers::tasks::edit`; serves `tasks/edit`
 - PUT `/tasks/{id}/edit`: `app::http::handlers::tasks::update`; serves `tasks/edit`
 - DELETE `/tasks/{id}`: `app::http::handlers::tasks::destroy`
+- GET `/tasks/{id}/attachments/{name}`: `app::crud::task::attachments_file`; serves `tasks/show`
+- POST `/tasks/{id}/attachments`: `app::crud::task::add_attachments`; serves `tasks/show`
+- DELETE `/tasks/{id}/attachments/{name}`: `app::crud::task::remove_attachments`; serves `tasks/show`
 - GET `/tasks/{id}/finish-task`: `app::actions::half::finish_task::show`; serves `actions/finish-task`
 - POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
 - POST `/parcels/{id}/send-parcel`: `app::actions::half::send_parcel::submit`

@@ -1,0 +1,14 @@
+# The `Receipt` crud's edit form. It composes `resources/views/pages/receipts/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit receipt"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/receipts/{form.id}/edit"
+method = "put"
+submit = "Save receipt"
+cancel = "/receipts/{form.id}"

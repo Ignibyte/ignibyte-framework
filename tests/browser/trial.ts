@@ -42,5 +42,7 @@ export function environment(): Record<string, string> {
     SERVER_HOST: ADDR.split(':')[0],
     SERVER_PORT: ADDR.split(':')[1],
     DATABASE_URL: gateDatabase(),
+    // The disk the shell gives the scenarios, which `bin/trial.sh gate-db` empties with the database.
+    FILESYSTEM_DISK: 'scenarios',
   };
 }
