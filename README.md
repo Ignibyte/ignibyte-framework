@@ -394,6 +394,19 @@ number and its chart always agree, and each has a link that reads it again by it
 says in one sentence what it shows, and has its numbers in a table too. Who may open the page
 must be able to read the rows it counts, and to see every field it adds up.
 
+An entity's rows may be a feed for another system, as JSON, as XML, or both:
+
+```sh
+ignibyte make:feed Stock --about "The cars for sale, for the sites that list them." \
+    --entity Vehicle --field make --field model --field price --filter make \
+    --json-path /api/v1/vehicles --xml-path /feeds/vehicles.xml --per-page 24
+```
+
+A feed is for anyone, so it gives only what the entity's `[public]` lets anyone see, and
+of that only the fields it names. The JSON is paged and filtered; the XML holds to a
+schema written beside the spec, whatever a field holds. A bad parameter is 400 and a
+missing row 404, each in the feed's own format, and a read of what has not changed is 304.
+
 A field may keep files, one or a set:
 
 ```sh

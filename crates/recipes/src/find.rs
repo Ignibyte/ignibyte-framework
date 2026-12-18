@@ -32,7 +32,7 @@ const NAMED: [&str; 11] = [
 const RECIPE: &str = "recipe";
 
 /// Every kind a thing is found as.
-const KINDS: [&str; 18] = [
+const KINDS: [&str; 19] = [
     "entity",
     "role",
     "page",
@@ -46,6 +46,7 @@ const KINDS: [&str; 18] = [
     "component",
     "block",
     "action",
+    "feed",
     "layout",
     "module",
     "capability",

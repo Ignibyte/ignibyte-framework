@@ -195,6 +195,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             page: Some(page.to_owned()),
             action: None,
             files: None,
+            feed: None,
             roles: Vec::new(),
         })
         .to_vec())

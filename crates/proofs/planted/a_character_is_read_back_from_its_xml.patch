@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/feed/templates/core.rs
++++ b/crates/recipes/recipes/feed/templates/core.rs
+@@ -90,7 +90,7 @@ pub enum Written {
+ pub const fn written(one: char) -> Written {
+     match one {
+         '&' => Written::As("&amp;"),
+-        '<' => Written::As("&lt;"),
++        '<' => Written::As("<"),
+         '>' => Written::As("&gt;"),
+         '"' => Written::As("&quot;"),
+         '\'' => Written::As("&apos;"),

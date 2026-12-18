@@ -72,6 +72,9 @@
 {"kind":"route","methods":["POST"],"uri":"/tasks/{id}/finish-task","handler":"app::actions::half::finish_task::submit","path":"src/actions/half/finish_task.rs","page":"actions/finish-task","action":"FinishTask","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate","app::crud::task::there"]}
 {"kind":"route","methods":["POST"],"uri":"/parcels/{id}/send-parcel","handler":"app::actions::half::send_parcel::submit","path":"src/actions/half/send_parcel.rs","action":"SendParcel","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware","laravel::auth::middleware::Authenticate","app::crud::parcel::there"]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/api/version","handler":"app::routes::api::routes::{{closure}}","middleware":[]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/api/v1/notices","handler":"app::feeds::notices::json","path":"src/feeds/notices.rs","feed":"Notices","middleware":["laravel::http::middleware::throttle::Throttle"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/api/v1/notices/{id}","handler":"app::feeds::notices::row","path":"src/feeds/notices.rs","feed":"Notices","middleware":["laravel::http::middleware::throttle::Throttle"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/feeds/notices.xml","handler":"app::feeds::notices::xml","path":"src/feeds/notices.rs","feed":"Notices","middleware":["laravel::http::middleware::throttle::Throttle"]}
 {"kind":"route","methods":["POST"],"uri":"/broadcasting/auth","handler":"laravel::broadcast::channels::Channels","middleware":["laravel::cookie::EncryptCookies","laravel::session::middleware::StartSession","laravel::session::forgery::PreventRequestForgery","app::page::draw::draw","app::http::middleware::server_timing::server_timing","app::http::middleware::example_middleware"]}
 {"kind":"route","methods":["GET","POST","HEAD"],"uri":"/_workflow/resume","handler":"laravel::workflow::url::accept","middleware":[]}
 {"kind":"route","methods":["GET","HEAD"],"uri":"/api/{fallback}","handler":"laravel::routing::table::not_found","middleware":[]}
@@ -239,6 +242,7 @@
 {"kind":"block","name":"YourTasks","about":"What the user still has to do, the soonest due first.","regions":["aside"],"pages":["/reports","/account"],"path":"blocks/your_tasks.block.toml"}
 {"kind":"action","name":"FinishTask","about":"A task is done, and a note says how it went.","writes":["Task","Note"],"path":"actions/finish_task.action.toml"}
 {"kind":"action","name":"SendParcel","about":"A parcel goes out.","writes":["Parcel"],"path":"actions/send_parcel.action.toml"}
+{"kind":"feed","name":"Notices","about":"The team's announcements, for the noticeboard by the door.","path":"feeds/notices.feed.toml"}
 {"kind":"capability","name":"add-member","about":"Give a person an account, and say what they may do.","uses":["page:staff"],"path":"product/capabilities/add-member.toml"}
 {"kind":"capability","name":"add-user","about":"Give a person an account.","uses":["command:user:create"],"path":"product/capabilities/add-user.toml"}
 {"kind":"capability","name":"finish-task","about":"Finish a task and keep how it went, in one step.","uses":["action:FinishTask","entity:Task","entity:Note","page:tasks/show"],"path":"product/capabilities/finish-task.toml"}
@@ -255,6 +259,7 @@
 {"kind":"capability","name":"post-announcement","about":"Tell everyone on the team what they must know.","uses":["entity:Announcement","page:announcements/index","page:announcements/create","page:announcements/show","page:announcements/edit","page:urgent-announcements"],"path":"product/capabilities/post-announcement.toml"}
 {"kind":"capability","name":"read-guide","about":"See how the app works, and what is said of it today.","uses":["page:guide","block:Notice"],"path":"product/capabilities/read-guide.toml"}
 {"kind":"capability","name":"read-notice","about":"Read an announcement without signing in.","uses":["page:notice"],"path":"product/capabilities/read-notice.toml"}
+{"kind":"capability","name":"read-noticeboard","about":"Read the announcements as data, for a board by the door.","uses":["feed:Notices"],"path":"product/capabilities/read-noticeboard.toml"}
 {"kind":"capability","name":"read-reports","about":"Open the reports.","uses":["page:reports"],"path":"product/capabilities/read-reports.toml"}
 {"kind":"capability","name":"remove-announcement","about":"Take down what no longer holds.","uses":["route:DELETE /announcements/{id}"],"path":"product/capabilities/remove-announcement.toml"}
 {"kind":"capability","name":"see-dashboard","about":"See how the work stands, in numbers and charts.","uses":["page:dashboard"],"path":"product/capabilities/see-dashboard.toml"}

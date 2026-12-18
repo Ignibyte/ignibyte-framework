@@ -427,6 +427,7 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
             page: Some(format!("{table}/{page}")),
             action: None,
             files: None,
+            feed: None,
         }));
         // A field's files are given back, added and removed from the row's page.
         let file = spec.file();
@@ -456,6 +457,7 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
                 page: Some(format!("{table}/show")),
                 action: None,
                 files: Some(name.clone()),
+                feed: None,
             }));
         }
     }

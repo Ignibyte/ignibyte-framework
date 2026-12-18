@@ -430,6 +430,21 @@ directory, or on `--root <dir>`.
   there, and empty it with their database. A row's own page and an action's show the files,
   and add or remove none.
   No module, `[public]`, `read`, index, rule, list, form or action has one.
+- `ignibyte make:feed <Name> --about --entity <Entity> --field <field>… [--filter <field>]…
+  [--order <field>[:desc]] [--when <enum>:<value>,…] [--json-path <path>] [--xml-path <path>]
+  [--per-page <n>]` writes a feed: an entity's rows as JSON or XML for another system, to
+  anyone. Its spec (`feeds/<name>.feed.toml`) is a seam; `src/feeds/` and the schema of its
+  XML (`feeds/<name>.xsd`) are generated. Its entity has a `[public]` and no `owner`, and
+  it gives the id and the fields it names of the rows that `[public]` (and its own `when`)
+  keeps, never more: a field not public, a filter not among its fields, or a path the app
+  has, is refused. Its routes are outside the web and api groups (`.routes(...)`, a wire in
+  `src/app.rs`), so an answer has no session and no cookie, and they are throttled to 120
+  a minute an address. JSON is `{data, total, page, per_page}`, and one row is
+  `<json>/{id}`; XML is every row. Another parameter, or a value its field cannot be, is
+  400, and a row there is not 404, each in its format. An answer's `ETag` is a hash of its
+  bytes, and `If-None-Match` with it is 304. XML is written by `src/feeds/core.rs`, whose
+  text is proved by Kani (`crates/proofs/src/feeds.rs`). A capability tells it as
+  `feed:<Name>`, which tells its routes.
 - How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
   `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
@@ -684,6 +699,9 @@ documents the fields, and `build.rs` embeds them.
   Its tasks keep up to three `attachments` and its announcements a `picture`; the golden's
   are a vehicle's photos and manual and a receipt's scan, in `recipes/crud/files`, made by
   `tests/pins/file.rs`.
+  Its `Notices` is a feed of the announcements (`/api/v1/notices`, two to a page, and
+  `/feeds/notices.xml`), whose `[public]` is their title, body and urgency; the golden's is
+  a vehicle's `Stock`, in `recipes/feed/golden`, made by `tests/pins/feed.rs`.
   Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
   too, are its actions; the golden's are in `tests/pins/action.rs`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and

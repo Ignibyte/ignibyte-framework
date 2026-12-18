@@ -1,0 +1,137 @@
+# The `feed` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+
+id = "feed"
+goal = "build"
+marks = ["handler"]
+beside = ["handler"]
+capability = "A feed: an entity's rows as JSON or XML for another system, to anyone. It gives the fields its spec names of the rows the entity's `[public]` lets anyone see, narrowed by its filters and paged, with an `ETag`; its XML holds to a schema written beside its spec"
+command = "ignibyte make:feed <Name> --entity <Entity> --field <field>… [--json-path <path>] [--xml-path <path>]"
+about = "Make a feed: its spec, and from it the routes of its JSON and its XML, what reads its rows, and the schema of its XML"
+golden = "crates/recipes/recipes/feed/golden"
+pin = "crates/recipes/tests/pins/feed.rs::the_feed_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The feed, in Pascal case: `Stock`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying who reads it"
+value_name = "TEXT"
+
+[[argument]]
+id = "entity"
+form = "option"
+help = "The entity whose rows it gives, which has a `[public]` and no `owner`"
+value_name = "Entity"
+
+[[argument]]
+id = "field"
+form = "many"
+help = "A field it gives, after the id, in this order; each is in the entity's `[public]`"
+value_name = "FIELD"
+
+[[argument]]
+id = "filter"
+form = "many"
+help = "A field of `--field` a request may narrow its rows by, `?<field>=<value>`: a `string`, a number, a `bool` or an `enum`"
+value_name = "FIELD"
+
+[[argument]]
+id = "order"
+form = "option"
+help = "The field of `--field` its rows are in the order of, `<field>:desc` for the last first; the id if left out"
+value_name = "FIELD"
+
+[[argument]]
+id = "when"
+form = "option"
+help = "An `enum` and its values that keep it to some rows, more than `[public]` does: `status:in_stock`"
+value_name = "FIELD:VALUES"
+
+[[argument]]
+id = "json-path"
+form = "option"
+help = "The path of its JSON, a page of rows with their total, and of one row at `<path>/{id}`: `/api/v1/vehicles`"
+value_name = "PATH"
+
+[[argument]]
+id = "xml-path"
+form = "option"
+help = "The path of its XML, every row: `/feeds/vehicles.xml`"
+value_name = "PATH"
+
+[[argument]]
+id = "per-page"
+form = "option"
+help = "The rows a page of its JSON holds, 1 to 100; 20 if left out"
+value_name = "N"
+
+[[output]]
+id = "spec"
+path = "feeds/{{ file }}.feed.toml"
+kind = "seam"
+note = "the feed: `about`, `entity`, `fields`, `filters`, `order`, `when` and `is`, `json`, `xml` and `per_page`"
+
+[[output]]
+id = "feed"
+path = "src/feeds/{{ file }}.rs"
+template = "feed.rs.tmpl"
+kind = "generated"
+note = "what reads the feed's rows and answers its JSON and its XML"
+
+[[output]]
+id = "schema"
+path = "feeds/{{ file }}.xsd"
+template = "schema.xsd.tmpl"
+kind = "generated"
+note = "the XML Schema its XML holds to; for a feed with `xml`"
+
+[[output]]
+id = "module"
+path = "src/feeds/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the feeds' modules and routes, and what every feed answers with: an `ETag`, 304, and a refusal in its format"
+
+[[output]]
+id = "core"
+path = "src/feeds/core.rs"
+template = "core.rs"
+kind = "generated"
+note = "the pure part: XML written from words and text, an answer's `ETag`, and the query, the page and the id a request gives. Kani proves it"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod feeds;"
+after = "mod app;"
+note = "the app declares the generated module"
+
+[[output]]
+id = "routes-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "                .routes(crate::feeds::routes)"
+after = ".api(routes::api::routes)"
+note = "the feeds' routes, outside the web and api groups: no session, no cookie and no prefix"
+
+[[seam]]
+place = "feeds/<file>.feed.toml"
+edit = "its fields, filters, order, rows and paths; `ignibyte regenerate` then rewrites its routes, what reads its rows and its schema"
+
+[[detector]]
+path = "crates/recipes/tests/pins/feed.rs"
+rule = "a feed of an entity with an owner or with no `[public]`, of a field anyone may not see, and at a path the app has are each refused by name"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `feeds/` or `src/feeds/` that no recipe wrote is `unwritten`"
+
+[[detector]]
+path = "crates/recipes/src/trace.rs"
+rule = "the `trace` lane: a feed no capability uses is `untold`"

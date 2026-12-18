@@ -12,7 +12,7 @@ use crate::models::Announcement;
 use crate::page::fields::Detail;
 
 /// The fields anyone may see, as the entity's `[public]` names them.
-const SEEN: &[&str] = &["title", "body"];
+const SEEN: &[&str] = &["title", "body", "urgent"];
 
 /// The row `key` names, with the fields anyone may see.
 ///

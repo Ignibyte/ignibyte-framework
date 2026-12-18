@@ -1,0 +1,9 @@
+name = "Notices"
+about = "The team's announcements, for the noticeboard by the door."
+entity = "Announcement"
+fields = ["title", "body", "urgent"]
+filters = ["urgent"]
+order = "title"
+json = "/api/v1/notices"
+xml = "/feeds/notices.xml"
+per_page = 2

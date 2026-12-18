@@ -18,6 +18,7 @@ use crate::dashboard::Panel;
 use crate::engine::Mode;
 use crate::entity::{self, Drops, Shared, Spec};
 use crate::error::Error;
+use crate::feed;
 use crate::find;
 use crate::form;
 use crate::library;
@@ -531,6 +532,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         }
         "make:action" => make_action(root, given, mode),
         "make:block" => make_block(root, given, mode),
+        "make:feed" => make_feed(root, given, mode),
         "make:layout" => library::layout(
             root,
             given.required("name"),
@@ -585,6 +587,23 @@ fn make_action(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>
         at: given.one("at"),
     };
     action::make(root, arguments, mode)
+}
+
+/// Runs `make:feed` in the app at `root`.
+fn make_feed(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let arguments = feed::Arguments {
+        name: given.required("name"),
+        about: given.required("about"),
+        entity: given.required("entity"),
+        fields: given.many("field"),
+        filters: given.many("filter"),
+        order: given.one("order"),
+        when: given.one("when"),
+        json: given.one("json-path"),
+        xml: given.one("xml-path"),
+        per_page: given.one("per-page"),
+    };
+    feed::make(root, arguments, mode)
 }
 
 /// Runs `make:block` in the app at `root`.

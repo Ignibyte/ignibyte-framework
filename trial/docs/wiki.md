@@ -26,6 +26,7 @@
 - `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`, `page:urgent-announcements`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
 - `read-notice`: Read an announcement without signing in; uses `page:notice`; in `product/capabilities/read-notice.toml`
+- `read-noticeboard`: Read the announcements as data, for a board by the door; uses `feed:Notices`; in `product/capabilities/read-noticeboard.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
 - `remove-announcement`: Take down what no longer holds; uses `route:DELETE /announcements/{id}`; in `product/capabilities/remove-announcement.toml`
 - `see-dashboard`: See how the work stands, in numbers and charts; uses `page:dashboard`; in `product/capabilities/see-dashboard.toml`
@@ -61,6 +62,10 @@
 
 - `FinishTask`: A task is done, and a note says how it went; writes `Task`, `Note`; in `actions/finish_task.action.toml`
 - `SendParcel`: A parcel goes out; writes `Parcel`; in `actions/send_parcel.action.toml`
+
+## Feeds
+
+- `Notices`: The team's announcements, for the noticeboard by the door; in `feeds/notices.feed.toml`
 
 ## Services
 
@@ -281,6 +286,9 @@
 - POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
 - POST `/parcels/{id}/send-parcel`: `app::actions::half::send_parcel::submit`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
+- GET `/api/v1/notices`: `app::feeds::notices::json`
+- GET `/api/v1/notices/{id}`: `app::feeds::notices::row`
+- GET `/feeds/notices.xml`: `app::feeds::notices::xml`
 - POST `/broadcasting/auth`: `laravel::broadcast::channels::Channels`
 - GET, POST `/_workflow/resume`: `laravel::workflow::url::accept`
 - GET `/api/{fallback}`: `laravel::routing::table::not_found`

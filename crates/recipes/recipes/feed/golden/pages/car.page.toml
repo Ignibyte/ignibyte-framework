@@ -1,0 +1,10 @@
+name = "Car"
+path = "/cars/{vehicle:slug}"
+label = "Car"
+access = "anyone"
+template = "detail"
+layout = "Public"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

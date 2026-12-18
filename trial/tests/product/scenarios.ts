@@ -152,6 +152,11 @@ export const scenarios = {
         steps: ['open its notice'],
         outcome: 'it shows the title and the body, and no cost',
     },
+    'read-noticeboard/whole-board': {
+        starts: 'an admin has posted announcements, one with a cost',
+        steps: ['ask for the feed as JSON', 'ask for it as XML'],
+        outcome: 'both list the announcements with their title, body and urgency, and no cost',
+    },
     'read-reports/from-the-nav': {
         starts: 'the user is signed in',
         steps: ['follow the link in the nav'],

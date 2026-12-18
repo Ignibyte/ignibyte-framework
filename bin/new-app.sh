@@ -143,6 +143,9 @@ TOML
 "$ignibyte" regenerate --at 2026_01_01_000430
 "$ignibyte" make:crud Offer
 "$ignibyte" make:page Deal --path '/deals/{offer:slug}' --access anyone
+# The open offers as JSON and XML, for the sites that list them.
+"$ignibyte" make:feed Offers --about "The open offers, for the sites that list them." --entity Offer \
+    --field title --field price --order price:desc --json-path /api/offers --xml-path /feeds/offers.xml
 "$ignibyte" make:page Slip --path '/offers/{offer}/slip' --layout Print --access clerk
 "$ignibyte" make:page Till --access clerk
 # The page that lists the users and adds one.
@@ -236,7 +239,7 @@ crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff -
     --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:welcome --use page:help --use page:categories --use page:deal \
-    --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
+    --use feed:Offers --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
     --use command:month:close --use job:ChargeInvoice --use action:SuggestCategory --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"
 # `make:product` left what the shell wrote untold. The home page is the shop's now.

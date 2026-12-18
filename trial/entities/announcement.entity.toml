@@ -15,7 +15,7 @@ cost = { currency = "USD", type = "decimal", min = 0, read = ["admin"], precisio
 picture = { type = "file", kinds = ["jpg", "png", "webp"], largest = "1mb" }
 
 [public]
-fields = ["title", "body"]
+fields = ["title", "body", "urgent"]
 
 [list]
 columns = ["title", "urgent", "cost"]

@@ -19,6 +19,7 @@ pub fn configure() -> ApplicationBuilder {
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
+                .routes(crate::feeds::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
         })

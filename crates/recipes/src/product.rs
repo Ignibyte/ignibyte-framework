@@ -36,8 +36,8 @@ const SUFFIX: &str = ".toml";
 const LONGEST: usize = 60;
 
 /// The kinds of thing a capability uses, as the surface names them.
-pub(crate) const KINDS: [&str; 7] = [
-    "action", "block", "command", "entity", "job", "page", "route",
+pub(crate) const KINDS: [&str; 8] = [
+    "action", "block", "command", "entity", "feed", "job", "page", "route",
 ];
 
 /// The kind of a role, which a capability has as its `actor` and never uses,

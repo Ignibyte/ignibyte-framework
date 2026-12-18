@@ -989,6 +989,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             page: action.has_form().then(|| action.page()),
             action: Some(action.name.clone()),
             files: None,
+            feed: None,
             roles: action.access.roles().to_vec(),
         };
         if action.has_form() {

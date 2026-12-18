@@ -1,0 +1,9 @@
+name = "Stock"
+about = "The vehicles for sale, for the sites that list them."
+entity = "Vehicle"
+fields = ["make", "price"]
+filters = ["make"]
+order = "price:desc"
+json = "/api/v1/vehicles"
+xml = "/feeds/vehicles.xml"
+per_page = 24

@@ -123,6 +123,7 @@ fn thing(line: &Value) -> Option<Thing> {
         id: format!("{kind}:{name}"),
         page: wiki::text(line, "action")
             .map(|action| format!("action:{action}"))
+            .or_else(|| wiki::text(line, "feed").map(|feed| format!("feed:{feed}")))
             .or_else(|| wiki::text(line, "page").map(|page| format!("page:{page}"))),
         own: match kind {
             "route" => !wiki::text(line, "handler")

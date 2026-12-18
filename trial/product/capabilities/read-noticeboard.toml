@@ -1,0 +1,12 @@
+name = "read-noticeboard"
+about = "Read the announcements as data, for a board by the door."
+actor = "anyone"
+uses = ["feed:Notices"]
+rules = []
+
+[[scenario]]
+id = "whole-board"
+kind = "primary"
+starts = "an admin has posted announcements, one with a cost"
+steps = ["ask for the feed as JSON", "ask for it as XML"]
+outcome = "both list the announcements with their title, body and urgency, and no cost"

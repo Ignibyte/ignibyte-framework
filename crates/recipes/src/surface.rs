@@ -24,6 +24,7 @@ use crate::crud;
 use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
+use crate::feed;
 use crate::library;
 use crate::module;
 use crate::page;
@@ -94,6 +95,9 @@ struct Route {
     /// The field whose files it gives back, adds or removes, when it is one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     files: Option<String>,
+    /// The feed it answers for, when it is one's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    feed: Option<String>,
     /// The roles the recipe that wrote it holds it to; none when it is for
     /// any signed-in user, or anyone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -117,6 +121,8 @@ pub(crate) struct Served {
     pub(crate) action: Option<String>,
     /// The field whose files it gives back, adds or removes.
     pub(crate) files: Option<String>,
+    /// The feed it answers for.
+    pub(crate) feed: Option<String>,
     /// The roles it is for; none when any signed-in user may use it, or
     /// anyone.
     pub(crate) roles: Vec<String>,
@@ -231,6 +237,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         route.page = of.and_then(|one| one.page.clone());
         route.action = of.and_then(|one| one.action.clone());
         route.files = of.and_then(|one| one.files.clone());
+        route.feed = of.and_then(|one| one.feed.clone());
         route.roles = of.map(|one| one.roles.clone()).unwrap_or_default();
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);
@@ -246,6 +253,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     things.extend(library::items(root)?);
     things.extend(block::items(root)?);
     things.extend(action::items(root)?);
+    things.extend(feed::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell
@@ -289,6 +297,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     out.extend(crud::served(&crud::with(root, &listed)?));
     out.extend(page::served(root)?);
     out.extend(action::served(root)?);
+    out.extend(feed::served(root)?);
     Ok(out)
 }
 

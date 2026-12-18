@@ -1,0 +1,10 @@
+name = "Bill"
+path = "/vehicles/{vehicle}/bill"
+label = "Bill"
+access = ["admin"]
+template = "detail"
+layout = "Print"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

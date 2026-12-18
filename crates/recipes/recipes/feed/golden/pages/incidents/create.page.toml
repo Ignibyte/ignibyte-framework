@@ -1,0 +1,13 @@
+# The `Incident` crud's create form. It composes `resources/views/pages/incidents/create.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "New incident"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/incidents"
+submit = "Create incident"
+cancel = "/incidents"
