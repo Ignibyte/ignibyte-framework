@@ -1,6 +1,9 @@
 //! Whether a scenario's spec proves anything, as far as its text says: its
 //! steps are written, and its outcome expects something.
 
+use std::iter::Peekable;
+use std::str::Chars;
+
 /// What checks a thing in a browser.
 const EXPECT: &str = "expect";
 
@@ -9,6 +12,12 @@ const FUNCTION: &str = "function ";
 
 /// What a name that stays begins with.
 const CONSTANT: &str = "const ";
+
+/// The words a value may follow, so that a `/` after one begins a regular
+/// expression; after any other word, or a number, it divides.
+const BEFORE_A_VALUE: [&str; 10] = [
+    "return", "typeof", "await", "case", "in", "of", "new", "delete", "void", "yield",
+];
 
 /// What a spec whose code is `code` lacks as the proof of the scenario `id`;
 /// none when it lacks nothing that can be read. `shared` is the code of the
@@ -32,7 +41,9 @@ pub(crate) fn lacks(code: &str, shared: &str, id: &str) -> Option<String> {
 }
 
 /// `text`, TypeScript, without its comments and the white space outside its
-/// strings, but for one space between two words.
+/// strings, but for one space between two words. A regular expression is
+/// written `/regex/` with its flags, so that nothing in it is read as a string
+/// or a block.
 pub(crate) fn code(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text.chars().peekable();
@@ -61,6 +72,10 @@ pub(crate) fn code(text: &str) -> String {
                     }
                     last = c;
                 }
+            }
+            None if c == '/' && is_value_next(&out) => {
+                is_apart = false;
+                regex(&mut rest, &mut out);
             }
             None => {
                 if matches!(c, '\'' | '"' | '`') {
@@ -176,6 +191,63 @@ fn enclosed(text: &str, open: char, close: char) -> Option<(&str, &str)> {
         }
     }
     None
+}
+
+/// Whether what `out` ends with may be followed by a value, as at its start,
+/// after an operator, an opening bracket or a separator, or after one of
+/// [`BEFORE_A_VALUE`]: where a `/` begins a regular expression.
+fn is_value_next(out: &str) -> bool {
+    let Some(last) = out.chars().next_back() else {
+        return true;
+    };
+    if is_word(last) {
+        let word = out.rsplit(|c: char| !is_word(c)).next().unwrap_or_default();
+        return BEFORE_A_VALUE.contains(&word);
+    }
+    matches!(
+        last,
+        '(' | ','
+            | '='
+            | ':'
+            | '['
+            | '!'
+            | '&'
+            | '|'
+            | '?'
+            | '{'
+            | ';'
+            | '+'
+            | '-'
+            | '*'
+            | '%'
+            | '<'
+            | '>'
+            | '~'
+            | '^'
+    )
+}
+
+/// Reads a regular expression from `rest`, past the `/` that began it, to the
+/// `/` that ends it outside a class, and its flags; writes it to `out` as
+/// `/regex/` with the flags. One never spans a line, so a line's end ends it.
+fn regex(rest: &mut Peekable<Chars<'_>>, out: &mut String) {
+    let mut is_class = false;
+    while let Some(c) = rest.next() {
+        match c {
+            '\\' => {
+                rest.next();
+            }
+            '[' => is_class = true,
+            ']' => is_class = false,
+            '/' if !is_class => break,
+            '\n' => break,
+            _ => {}
+        }
+    }
+    out.push_str("/regex/");
+    while let Some(flag) = rest.next_if(char::is_ascii_alphabetic) {
+        out.push(flag);
+    }
 }
 
 /// Whether `c` may stand in a name.

@@ -136,6 +136,32 @@ fn an_outcome_may_expect_in_a_function_it_calls() -> Result<(), String> {
 }
 
 #[test]
+fn a_regular_expression_is_read_as_one() -> Result<(), String> {
+    const SPEC: &str = "tests/product/finish-task/from-the-list.spec.ts";
+    const STEP: &str = "async ({ page }) => page.getByText('Delete').click()";
+    // A quote, a brace and an escaped slash in an expression, and a division.
+    const READ: &str = "async ({ page }) => {\n                \
+         const link = /https?:\\/\\/[^\\s\"<>\\\\]+\\/x/g;\n                \
+         const odd = [/['{]/, 4 / 2 / 1];\n                \
+         void [link, odd];\n                \
+         await page.getByText('Delete').click();\n            }";
+    let app = told("trace-regex")?;
+    support::edit(&app, SPEC, STEP, READ)?;
+    support::done(&app, &["trace"])?;
+    support::edit(
+        &app,
+        SPEC,
+        "expect(page.getByText('Call home')).toHaveCount(0)",
+        "page.reload()",
+    )?;
+    support::refused(
+        &app,
+        &["trace"],
+        &[&format!("unproved {SPEC}: its outcome expects nothing")],
+    )
+}
+
+#[test]
 fn a_spec_that_proves_nothing_is_named() -> Result<(), String> {
     let spec = "tests/product/finish-task/from-the-list.spec.ts";
     // The text replaced, what replaces it, and the reason.
