@@ -676,6 +676,7 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
             .then(|| form::Form::from_lines(&given.many("field")))
             .transpose()
             .map_err(Error::Specs)?,
+        at: given.one("at"),
     };
     if name == "make:page" && given.flag("vibe") {
         return page::rebuilt(root, &arguments, &all, mode);

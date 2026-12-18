@@ -3,11 +3,11 @@
 
 id = "members"
 goal = "build"
-marks = ["handler", "input"]
+marks = ["handler", "input", "mailable"]
 beside = ["handler", "input"]
-capability = "The page on which the app's users are listed and one is added, with a name, an email, a password and a role, for the roles it names: staff, members, accounts. Its query, what its form posts and the user it makes are generated"
+capability = "The page on which the app's users are listed and one is invited, with a name, an email and a role, and turned off or on, for the roles it names: staff, members, accounts. Its query, what its form posts and the user it makes are generated"
 command = "ignibyte make:members <Name>"
-about = "Make the page that lists the app's users and adds one, with a password and a role: its spec and its handlers, and from the spec its template, its query and its form"
+about = "Make the page that lists the app's users, invites one with a role, and turns one off or on: its spec and its handlers, and from the spec its template, its query and its form"
 golden = "crates/recipes/recipes/members/golden"
 pin = "crates/recipes/tests/pins/members.rs::the_members_recipe_matches_its_golden"
 
@@ -46,6 +46,12 @@ form = "option"
 help = "The group of the nav that entry stands in; none if left out"
 value_name = "TEXT"
 
+[[argument]]
+id = "at"
+form = "option"
+help = "The version of the migration the first members page writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
+value_name = "VERSION"
+
 [[output]]
 id = "spec"
 path = "pages/{{ file }}.page.toml"
@@ -78,6 +84,76 @@ path = "src/members/mod.rs"
 template = "mod.rs.tmpl"
 kind = "generated"
 note = "the modules of the pages that add a user"
+
+[[output]]
+id = "member-spec"
+path = "pages/{{ file }}/member.page.toml"
+template = "member.page.toml.tmpl"
+kind = "seam"
+note = "what composes a member's own page, which the list leads to: `MemberActions` and `DetailView`"
+
+[[output]]
+id = "member-page"
+path = "resources/views/pages/{{ kebab }}/member.html"
+kind = "generated"
+note = "a member's page's template, composed as its spec says"
+
+[[output]]
+id = "core"
+path = "src/members/core.rs"
+template = "core.rs"
+kind = "generated"
+note = "who may be turned off, pure, which Kani proves: only while another active member who may open the page stays on"
+
+[[output]]
+id = "invitation"
+path = "src/members/invitation.rs"
+template = "invitation.rs"
+kind = "generated"
+note = "the invitations: the mail, its signed link, which sets a password once within a day, and the page it opens"
+
+[[output]]
+id = "invitation-mail"
+path = "resources/views/mail/invitation.html"
+template = "invitation.html"
+kind = "generated"
+note = "the mail that invites a member, with their link"
+
+[[output]]
+id = "invitation-spec"
+path = "pages/members/invited.page.toml"
+template = "invited.page.toml"
+kind = "seam"
+note = "what composes the page an invitation's link opens, in the layout `Public`"
+
+[[output]]
+id = "invitation-page"
+path = "resources/views/pages/members/invited.html"
+kind = "generated"
+note = "the invited page's template, composed as its spec says"
+
+[[output]]
+id = "invitation-routes"
+path = "src/routes/web.rs"
+kind = "wire"
+text = "    crate::members::invitation::routes(route);"
+before = "route.fallback("
+note = "the invitations' routes, in the web group, for anyone with a link"
+
+[[output]]
+id = "migration"
+path = "database/migrations/{{ version }}_add_deactivated_at_to_users_table.rs"
+template = "migration.rs"
+kind = "once"
+note = "the column `deactivated_at` of `users`, written with the first members page"
+
+[[output]]
+id = "user-wire"
+path = "src/models/user.rs"
+kind = "wire"
+text = "    pub deactivated_at: Option<Timestamp>,"
+after = "pub email: String,"
+note = "the app's user has the column"
 
 [[output]]
 id = "module-wire"

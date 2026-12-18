@@ -5,7 +5,7 @@
 
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { createUser, signIn } from './app';
+import { createUser, run, signIn, type User } from './app';
 
 /** The value the page of a row shows of its field `name`. */
 export function shown(page: Page, name: string): Locator {
@@ -36,4 +36,33 @@ export async function addDueTask(page: Page, title: string, due: string): Promis
     await page.getByLabel('Due').fill(due);
     await page.getByRole('button', { name: 'Create task' }).click();
     await expect(page).toHaveURL(/\/tasks\/\d+$/);
+}
+
+/** Invites `user` as `role` from the staff page, as the admin `page` is signed in as. */
+export async function invite(page: Page, user: User, role: string): Promise<void> {
+    await page.goto('/staff');
+    const form = page.locator('[data-slot="form-view"]');
+    await form.getByLabel('Name').fill(user.name);
+    await form.getByLabel('Email').fill(user.email);
+    await form.getByLabel('Role').selectOption({ label: role });
+    await form.getByRole('button', { name: 'Add' }).click();
+    await expect(page.getByRole('cell', { name: user.email })).toBeVisible();
+}
+
+/** The link of the last invitation mailed to `email`, which the queue's worker sends. */
+export function linkFor(email: string): string {
+    const sent = run(['queue:work', '--stop-when-empty']).output;
+    const mails = sent.split('\n').filter((line) => line.includes(`<${email}>`));
+    const link = mails.at(-1)?.match(/https?:\/\/[^\s"\\]+\/invited\/[^\s"\\]+/)?.[0];
+    expect(link, `a mail with a link to ${email}`).toBeDefined();
+    return link ?? '';
+}
+
+/** Opens `link` and chooses `password` there. */
+export async function choosePassword(page: Page, link: string, password: string): Promise<void> {
+    await page.goto(link);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByLabel('The password again').fill(password);
+    await page.getByRole('button', { name: 'Set the password' }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
 }

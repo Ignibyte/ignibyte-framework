@@ -27,13 +27,31 @@ const PUBLIC: Layout = Layout {
 pub(super) fn of(view: &str) -> Layout {
     match view {
         "pages.error-print" => PRINT,
-        "pages.error-public" => PUBLIC,
+        "pages.members.invited" | "pages.error-public" => PUBLIC,
         _ => APP,
     }
 }
 
 /// The layout the page at `path` stands in when it is `Public` or `Print`, in
 /// which an error there is drawn; none for any other.
-pub(super) fn at(_path: &str) -> Option<&'static str> {
-    None
+pub(super) fn at(path: &str) -> Option<&'static str> {
+    PLACED
+        .iter()
+        .find(|(pattern, _)| fits(pattern, path))
+        .map(|(_, layout)| *layout)
+}
+
+/// Each page's route in the layout `Public` or `Print`, with the layout.
+const PLACED: &[(&str, &str)] = &[("/invited/{id}/{version}", "public")];
+
+/// Whether `path` is one the route `pattern` answers: each segment the same,
+/// or any for a parameter.
+fn fits(pattern: &str, path: &str) -> bool {
+    let mut given = path.split('/');
+    let fits = pattern.split('/').all(|part| {
+        given
+            .next()
+            .is_some_and(|one| part == one || part.starts_with('{') && !one.is_empty())
+    });
+    fits && given.next().is_none()
 }

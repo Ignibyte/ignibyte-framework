@@ -25,6 +25,7 @@ use crate::entity::Spec;
 use crate::entity::Type;
 use crate::error::Error;
 use crate::library;
+use crate::members;
 use crate::page;
 use crate::rules;
 use crate::scenarios;
@@ -131,6 +132,10 @@ pub struct Visit {
     pub key: Option<String>,
     /// The status it is answered with.
     pub status: u16,
+    /// Whether its address is the last link to it that a mail held, which the
+    /// queue's worker sends: a link only the app may sign.
+    #[serde(default)]
+    pub mailed: bool,
 }
 
 /// What the browser saw.
@@ -425,6 +430,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
         .filter(|line| wiki::text(line, "files").is_none())
         .collect();
     let rowed = page::rowed(root)?;
+    let members = page::members(root)?;
     for page in of("page").map(wiki::name) {
         let mut opening = routes
             .iter()
@@ -439,6 +445,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                 row: None,
                 key: None,
                 status: 404,
+                mailed: false,
             });
         } else if let Some((_, layout)) = ERRORS.iter().find(|(name, _)| *name == page) {
             // An error of a layout no row's page stands in is never drawn.
@@ -459,6 +466,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                     row: None,
                     key: None,
                     status: 404,
+                    mailed: false,
                 });
                 break;
             }
@@ -473,7 +481,11 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
             let mut row = None;
             let about = rowed.iter().find(|one| one.page == page);
             let key = about.and_then(|one| one.parameter.field.clone());
-            if path.contains('{') {
+            // An invitation's page is opened by its link, which a member's row mails.
+            let mailed = page == members::INVITED;
+            if let Some(table) = member(&members, mailed, path, &routes, &mut asked.rows) {
+                row = Some(table);
+            } else if path.contains('{') {
                 let table = about.map_or_else(
                     || path.split('/').nth(1).unwrap_or_default().to_owned(),
                     |one| table_of(&one.parameter.entity, &specs),
@@ -498,10 +510,61 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                 row,
                 key,
                 status: 200,
+                mailed,
             });
         }
     }
     Ok((asked, faults))
+}
+
+/// The table of the members page whose member stands in for the parameter of
+/// `path`, or for the link that is `mailed`, with that member among `rows`; none
+/// when no members page has it.
+fn member(
+    members: &[(String, String)],
+    mailed: bool,
+    path: &str,
+    routes: &[&Json],
+    rows: &mut Vec<Row>,
+) -> Option<String> {
+    let (table, spec) = members
+        .iter()
+        .find(|(table, _)| mailed || path.starts_with(&format!("/{table}/")))?;
+    if !rows.iter().any(|row| row.table == *table) {
+        rows.push(made_member(table, spec, routes));
+    }
+    Some(table.clone())
+}
+
+/// A member of the members page at `/{table}`, whose spec is at `spec`, made by
+/// its form as one who may open it: a name, an email, and the first role.
+fn made_member(table: &str, spec: &str, routes: &[&Json]) -> Row {
+    let opens = routes
+        .iter()
+        .find(|line| wiki::text(line, "page") == Some(table));
+    let typed = |name: &str, text: &str| Value {
+        name: name.to_owned(),
+        kind: Control::Text,
+        text: text.to_owned(),
+    };
+    Row {
+        table: table.to_owned(),
+        spec: spec.to_owned(),
+        form: Some(format!("/{table}")),
+        command: Vec::new(),
+        values: vec![
+            typed("name", "Example"),
+            typed("email", "invited@example.com"),
+            Value {
+                name: "role".to_owned(),
+                kind: Control::First,
+                text: String::new(),
+            },
+        ],
+        needs: Vec::new(),
+        role: opens.and_then(|line| most(line, routes)),
+        keys: Vec::new(),
+    }
 }
 
 /// Whether `route` is for a signed-in user.

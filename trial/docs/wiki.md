@@ -10,7 +10,7 @@
 
 ## What the product does
 
-- `add-member`: Give a person an account, and say what they may do; uses `page:staff`; in `product/capabilities/add-member.toml`
+- `add-member`: Invite a person, who chooses their own password by the link they are mailed, and say what they may do; uses `page:staff`, `page:members/invited`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
 - `finish-task`: Finish a task and keep how it went, in one step; uses `action:FinishTask`, `entity:Task`, `entity:Note`, `page:tasks/show`; in `product/capabilities/finish-task.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
@@ -38,6 +38,7 @@
 - `send-parcel`: Say that a parcel is on its way, and when it left; uses `action:SendParcel`, `entity:Parcel`, `page:parcels/show`; in `product/capabilities/send-parcel.toml`
 - `set-business`: Say what the business is called, for every page that names it; uses `entity:Setting`, `page:settings/show`, `page:settings/edit`; in `product/capabilities/set-business.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`; in `product/capabilities/track-tasks.toml`
+- `turn-off-member`: Turn a member off, who is signed out at once and cannot sign in, and on again by a new invitation; uses `page:staff/member`; in `product/capabilities/turn-off-member.toml`
 
 ## The rules it keeps
 
@@ -117,6 +118,7 @@
 - `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
 - `loans/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/loans/index.html`
 - `loans/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/loans/show.html`
+- `members/invited`; template `form`; layout `Public`; regions `main: FormView`; in `resources/views/pages/members/invited.html`
 - `notes/create`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/create.html`
 - `notes/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/edit.html`
 - `notes/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/notes/index.html`
@@ -134,6 +136,7 @@
 - `settings/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/settings/show.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
 - `staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/views/pages/staff.html`
+- `staff/member`; template `detail`; regions `actions: MemberActions`, `main: DetailView`; in `resources/views/pages/staff/member.html`
 - `task-sheet`; template `detail`; layout `Print`; regions `main: DetailView`; in `resources/views/pages/task-sheet.html`
 - `tasks/create`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/create.html`
 - `tasks/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/edit.html`
@@ -188,6 +191,7 @@
 - `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
+- `MemberActions`: What may be done to a member of the app from the members page: turn them off, which asks first, or turn them on again, which mails them a new invitation; and why it was refused; fields `member: data`; in `resources/views/components/ui/member-actions.html`
 - `Menu`: A button that opens a short list of links and of things to do; fields `label: text`, `name: text`, `items: list`, `icon: icon = ""`, `hidden_text: flag = false`; in `resources/views/components/ui/menu.html`
 - `MomentInput`: A labeled moment, with its error. It is typed in the browser's time zone and posted in UTC. With no script it is typed in UTC, which the line under it then says; fields `label: text`, `name: text`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/moment-input.html`
 - `NavList`: The app's links, in their groups, with the open page's marked; fields `groups: list`; in `resources/views/components/ui/nav-list.html`
@@ -199,7 +203,7 @@
 - `Row`: What stands in it on a line, which breaks where the screen is too narrow; fields `gap: none|sm|md|lg = md`, `align: start|center|end = center`, `justify: start|center|between|end = start`; in `resources/views/components/ui/row.html`
 - `RowActions`: What else may be done to a row beside its heading: a button for each of the app's actions on it, and why one was refused. Each button has a key, so pressed twice it does its action once; fields `row: data`; in `resources/views/components/ui/row-actions.html`
 - `Select`: A labeled choice of one of a few, with its error. It keeps what was chosen when the form is refused; fields `label: text`, `name: text`, `choices: list`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/select.html`
-- `SignInForm`: The form that signs a user in. Laravel answers it; in `resources/views/components/ui/sign-in-form.html`
+- `SignInForm`: The form that signs a user in. Laravel answers it. What a redirect to it flashed as `status`, such as a password just chosen, stands above it; in `resources/views/components/ui/sign-in-form.html`
 - `Skeleton`: The shape of what is still on its way, so that nothing moves when it arrives; fields `lines: number = 3`, `label: text = "Loading"`; in `resources/views/components/ui/skeleton.html`
 - `Stack`: What stands in it in a column, evenly apart; fields `gap: none|xs|sm|md|lg = md`, `divided: flag = false`, `grow: flag = false`; in `resources/views/components/ui/stack.html`
 - `Stat`: One number that matters, with its name over it and what it is beside; fields `label: text`, `value: text`, `note: text = ""`, `tone: muted|success|warning|destructive = muted`, `icon: icon = ""`, `href: text = ""`; in `resources/views/components/ui/stat.html`
@@ -255,6 +259,9 @@
 - GET `/reports`: `app::http::handlers::reports::show`; serves `reports`
 - GET `/staff`: `app::http::handlers::staff::show`; serves `staff`
 - POST `/staff`: `app::http::handlers::staff::submit`; serves `staff`
+- GET `/staff/{id}`: `app::members::staff::member`; serves `staff/member`
+- PUT `/staff/{id}/off`: `app::members::staff::off`; serves `staff/member`
+- PUT `/staff/{id}/on`: `app::members::staff::on`; serves `staff/member`
 - GET `/tasks/{id}/sheet`: `app::http::handlers::task_sheet::show`; serves `task-sheet`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `upkeep`
 - GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `urgent-announcements`
@@ -300,6 +307,8 @@
 - POST `/parcels/{id}/send-parcel`: `app::actions::half::send_parcel::submit`
 - GET `/inbox`: `app::inbox::index`; serves `inbox/index`
 - POST `/inbox/{id}`: `app::inbox::open`; serves `inbox/index`
+- GET `/invited/{id}/{version}`: `app::members::invitation::show`; serves `members/invited`
+- POST `/invited/{id}/{version}`: `app::members::invitation::accept`; serves `members/invited`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - GET `/api/v1/notices`: `app::feeds::notices::json`
 - GET `/api/v1/notices/{id}`: `app::feeds::notices::row`

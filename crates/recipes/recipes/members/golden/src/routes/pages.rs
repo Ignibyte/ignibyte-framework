@@ -6,6 +6,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::staff;
+use crate::members;
 use crate::roles::{Role, only};
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
@@ -15,6 +16,9 @@ pub fn routes(route: &mut Router) {
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/staff", staff::show);
             route.post("/staff", staff::submit);
+            route.get("/staff/{id}", members::staff::member);
+            route.put("/staff/{id}/off", members::staff::off);
+            route.put("/staff/{id}/on", members::staff::on);
         });
     });
 }

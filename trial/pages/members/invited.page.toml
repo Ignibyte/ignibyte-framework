@@ -1,0 +1,17 @@
+# The page an invitation's link opens, where its member sets a password. It
+# composes `resources/views/pages/members/invited.html`: edit it, then
+# `ignibyte regenerate`.
+template = "form"
+layout = "Public"
+title = "Set your password"
+
+[frame]
+about = "Choose the password you will sign in with."
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = { from = "action" }
+submit = "Set the password"

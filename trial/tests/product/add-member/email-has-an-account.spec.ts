@@ -3,7 +3,7 @@
 
 import { expect } from '@playwright/test';
 
-import { createUser, person, signIn } from '../app';
+import { createUser, signIn } from '../app';
 import type { User } from '../app';
 import { scenario } from '../scenario';
 
@@ -26,7 +26,6 @@ scenario('add-member/email-has-an-account', {
                 const form = page.locator('[data-slot="form-view"]');
                 await form.getByLabel('Name').fill('Someone else');
                 await form.getByLabel('Email').fill(grace.email.toUpperCase());
-                await form.getByLabel('Password').fill(person('Else').password);
                 await form.getByLabel('Role').selectOption({ label: 'Editor' });
                 await form.getByRole('button', { name: 'Add' }).click();
             },

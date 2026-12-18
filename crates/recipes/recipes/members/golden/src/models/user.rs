@@ -9,6 +9,7 @@ pub struct User {
     pub id: u64,
     pub name: String,
     pub email: String,
+    pub deactivated_at: Option<Timestamp>,
     pub role: Option<String>,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]

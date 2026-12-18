@@ -11,7 +11,7 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomInt } from 'node:crypto';
 
-import { createUser, signIn, submitSignIn } from './account';
+import { choosePassword, createUser, linkMailedTo, person, signIn, signOut, submitSignIn } from './account';
 import { expect, expectAnswer, gotoExpecting, type Locator, type Page } from './guard';
 import { binary, environment, trial } from './trial';
 
@@ -128,6 +128,24 @@ async function announced(page: Page, path: string, reader?: string): Promise<voi
 
 /** The search's input, which holds the tag. */
 const searched = (page: Page) => [page.getByRole('searchbox')];
+
+/**
+ * Has an admin invite a new person, signs the admin out, and returns the link the
+ * person was mailed.
+ */
+async function invited(page: Page): Promise<string> {
+  const grace = person('Grace');
+  await signIn(page, createUser('Vera', 'admin'));
+  await page.goto('/staff');
+  const form = page.locator('[data-slot="form-view"]');
+  await form.getByLabel('Name').fill(grace.name);
+  await form.getByLabel('Email').fill(grace.email);
+  await form.getByLabel('Role').selectOption({ label: 'Editor' });
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByRole('cell', { name: grace.email })).toBeVisible();
+  await signOut(page);
+  return linkMailedTo(grace.email);
+}
 
 /**
  * Logs a parcel, and lands on its page. The database numbers it after every
@@ -625,6 +643,36 @@ export const KINDS: readonly Kind[] = [
       await page.goto('/staff?search=nobody-at-all');
       await page.getByRole('button', { name: 'Add' }).click();
       await expect(page.locator('[data-error-summary]')).toBeVisible();
+    },
+  },
+  {
+    name: 'member', shows: 'staff/member',
+    open: async (page) => {
+      const grace = createUser('Grace', 'editor');
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto(`/staff?search=${grace.email}`);
+      await page.getByRole('link', { name: 'Grace', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Turn off' })).toBeVisible();
+      // The email is new each run.
+      await page.locator('[data-field="email"]').evaluate((one) => void (one.textContent = 'grace@example.com'));
+    },
+  },
+  {
+    name: 'invited', shows: 'members/invited',
+    open: async (page) => {
+      await page.goto(await invited(page));
+      await expect(page.getByRole('heading', { name: 'Set your password' })).toBeVisible();
+    },
+  },
+  {
+    name: 'invited-refused', shows: 'error-public',
+    // A link once used is refused in the layout of the page it leads to.
+    open: async (page) => {
+      const link = await invited(page);
+      await choosePassword(page, link, person('Grace').password);
+      expectAnswer(link, 403);
+      await page.goto(link);
+      await expect(page.getByText('This link was used or is out of date.')).toBeVisible();
     },
   },
 ];

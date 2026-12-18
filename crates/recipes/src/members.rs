@@ -3,23 +3,38 @@
 //! `[members]` table of the page's spec is a [`List`] of the users, who are no
 //! entity's rows: [`users`] is what the list reads in an entity's place.
 
+use std::path::Path;
+
 use serde::Serialize;
 
+use crate::catalog::{self, Recipe};
+use crate::compose::{self, Library, Target};
+use crate::engine::{self, Planned};
 use crate::entity;
 use crate::entity::Spec;
+use crate::error::Error;
+use crate::frame::Framed;
 use crate::list::List;
 use crate::list::View;
+use crate::outputs;
 use crate::page::Page;
+use crate::render;
 use crate::role::Access;
+use crate::rules;
+use crate::surface::Served;
 
 /// The field of a user that holds a role.
 pub(crate) const ROLE: &str = "role";
 
+/// The field of a user that holds when they were turned off.
+const OFF: &str = "deactivated_at";
+
 /// The fields of a user the page may show, as `--field` writes one.
-const FIELDS: [&str; 3] = [
+const FIELDS: [&str; 4] = [
     "name:string:255",
     "email:string:255",
     "role:string:40:optional",
+    "deactivated_at:datetime:optional",
 ];
 
 /// What the recipe's templates are given.
@@ -34,7 +49,13 @@ pub(crate) struct Members<'page> {
 /// no file holds it, and no other recipe reads it.
 fn users() -> Spec {
     let lines = FIELDS.map(str::to_owned);
-    let (fields, _) = entity::field_lines(&lines);
+    let (mut fields, _) = entity::field_lines(&lines);
+    // A member turned off is said so, not "deactivated".
+    for (name, field) in &mut fields {
+        if name == OFF {
+            field.label = Some("Turned off".to_owned());
+        }
+    }
     Spec {
         name: "User".to_owned(),
         table: "users".to_owned(),
@@ -84,10 +105,143 @@ pub(crate) fn view<'page>(list: &List, page: &'page Page) -> Option<Members<'pag
     let half = list.half(&users, &[], &Access::User)?;
     let mut list = list.view_of(page, &users, half)?.naming_roles();
     list.add_uses(&[
-        "use laravel::db::DatabaseError;",
-        "use laravel::hash::Password;",
-        "use laravel::model::create;",
+        "use laravel::db::{self, DatabaseError};",
+        "use laravel::model::{create, update};",
+        "use laravel::prelude::{Params, Redirect};",
+        "use laravel::str;",
+        "use laravel::time::Timestamp;",
         "use laravel::validation::invalid;",
+        "use serde::Serialize;",
     ]);
     Some(Members { list })
+}
+
+/// The end of the stem of the migration that adds `users.deactivated_at`.
+const MIGRATION: &str = "_add_deactivated_at_to_users_table";
+
+/// Where the app's migrations are.
+const MIGRATIONS: &str = "database/migrations";
+
+/// The invited page, as its template is named.
+pub(crate) const INVITED: &str = "members/invited";
+
+/// Where an invitation's link leads.
+const LINK: &str = "/invited/{id}/{version}";
+
+/// What the members' static templates are given: nothing.
+#[derive(Debug, Serialize)]
+struct Nothing {}
+
+/// Whether the app at `root` lacks the migration of `users.deactivated_at`.
+///
+/// # Errors
+///
+/// [`Error::Io`] when its migrations cannot be listed.
+fn lacks(root: &Path) -> Result<bool, Error> {
+    let stems = engine::stems(&root.join(MIGRATIONS), ".rs")?;
+    Ok(!stems.iter().any(|stem| stem.ends_with(MIGRATION)))
+}
+
+/// The migration of `users.deactivated_at`, when the app lacks it: its version
+/// is `at`, or a second after `newest`, which it then is.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `at` is no later version, and what [`lacks`]
+/// returns.
+pub(crate) fn migration(
+    root: &Path,
+    at: Option<&str>,
+    newest: &mut Option<String>,
+) -> Result<Vec<Planned>, Error> {
+    if !lacks(root)? {
+        return Ok(Vec::new());
+    }
+    let version = if newest.is_some() {
+        rules::version(at, newest.as_deref()).map_err(Error::Refused)?
+    } else {
+        entity::version(root, at)?
+    };
+    let recipe = catalog::recipe("members")?;
+    let output = recipe.output("migration")?;
+    let mut planned = outputs::planned(&recipe, output)?;
+    planned.path = render::path(&recipe, &output.path, &[("version", &version)])?;
+    *newest = Some(version);
+    Ok(vec![planned])
+}
+
+/// What `regenerate --check` says of the migration a members page lacks.
+///
+/// # Errors
+///
+/// What [`lacks`] returns.
+pub(crate) fn missing(root: &Path) -> Result<Vec<String>, Error> {
+    Ok(lacks(root)?
+        .then(|| "missing the migration of `users.deactivated_at` (recipe `members`)".to_owned())
+        .into_iter()
+        .collect())
+}
+
+/// What the app's members pages share: who may be turned off, the
+/// invitations, the mail, the invited page, and the wires of its routes and of
+/// the user's column; with the invited page's layout, when it is not the app's.
+///
+/// # Errors
+///
+/// What [`compose::fixed`] and [`outputs::rendered`] return.
+pub(crate) fn shared(root: &Path, library: &Library) -> Result<(Vec<Planned>, Vec<Framed>), Error> {
+    let recipe = catalog::recipe("members")?;
+    let mut out = Vec::new();
+    // Each is copied as written: the mail is a template of the app's.
+    for id in [
+        "core",
+        "invitation",
+        "invitation-mail",
+        "invitation-routes",
+        "user-wire",
+    ] {
+        out.push(outputs::planned(&recipe, recipe.output(id)?)?);
+    }
+    let (spec, made) = invited(root, &recipe, library)?;
+    out.extend([spec, made.planned]);
+    let framed = made.layout.map(|layout| Framed {
+        view: format!("pages.{}", INVITED.replace('/', ".")),
+        layout,
+        path: Some(LINK.to_owned()),
+    });
+    Ok((out, framed.into_iter().collect()))
+}
+
+/// The invited page: its spec, and its template.
+fn invited(
+    root: &Path,
+    recipe: &Recipe,
+    library: &Library,
+) -> Result<(Planned, compose::Made), Error> {
+    let spec = outputs::rendered(recipe, recipe.output("invitation-spec")?, &[], &Nothing {})?;
+    let target = Target {
+        command: "ignibyte make:members",
+        recipe: &recipe.id,
+        path: recipe.output("invitation-page")?.path.clone(),
+        route: Some(LINK),
+    };
+    let made = compose::fixed(root, &spec, target, library)?;
+    Ok((spec, made))
+}
+
+/// The invitations' routes: the page a link opens, and its post.
+pub(crate) fn served() -> Vec<Served> {
+    [("GET", "show"), ("POST", "accept")]
+        .into_iter()
+        .map(|(method, function)| Served {
+            method,
+            uri: LINK.to_owned(),
+            handler: format!("invitation::{function}"),
+            page: Some(INVITED.to_owned()),
+            action: None,
+            files: None,
+            feed: None,
+            roles: Vec::new(),
+        })
+        .collect()
 }

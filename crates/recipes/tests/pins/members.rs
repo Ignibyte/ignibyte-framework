@@ -32,6 +32,8 @@ const STAFF: &[&str] = &[
     "admin",
     "--icon",
     "users",
+    "--at",
+    "2026_12_17_100000",
 ];
 
 #[test]

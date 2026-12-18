@@ -41,6 +41,40 @@ export function runCreate(user: User, role?: string): { status: number | null; s
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
+/** Someone with no account yet: a new email and password each run. */
+export function person(name: string): User {
+  const tag = randomBytes(6).toString('hex');
+  return { name, email: `${name.toLowerCase()}-${tag}@example.com`, password: randomBytes(12).toString('hex') };
+}
+
+/**
+ * The address, path and query, of the last link to choose a password that was mailed
+ * to `email`, which the queue's worker sends by the log mailer. The suite has one
+ * worker, so no other test takes the mail first.
+ */
+export function linkMailedTo(email: string): string {
+  const ran = spawnSync(binary, ['queue:work', '--stop-when-empty'], {
+    cwd: trial,
+    env: { ...process.env, ...environment(), MAIL_MAILER: 'log', QUEUE_CONNECTION: 'database', LOG_LEVEL: 'info' },
+    encoding: 'utf8',
+  });
+  const mails = `${ran.stdout}${ran.stderr}`.split('\n').filter((line) => line.includes(`<${email}>`));
+  const link = mails.at(-1)?.match(/https?:\/\/[^\s"\\]+\/invited\/[^\s"\\]+/)?.[0];
+  expect(link, `a link mailed to ${email}`).toBeDefined();
+  const url = new URL(link ?? 'http://nowhere/');
+  return `${url.pathname}${url.search}`;
+}
+
+/** Opens `link` and chooses `password` there, which leads to the sign-in form. */
+export async function choosePassword(page: Page, link: string, password: string): Promise<void> {
+  await page.goto(link);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('The password again').fill(password);
+  await page.getByRole('button', { name: 'Set the password' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByText('Your password is set: sign in with it.')).toBeVisible();
+}
+
 /** Fills the sign-in form with `email` and `password`, and sends it. */
 export async function submitSignIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/sign-in');

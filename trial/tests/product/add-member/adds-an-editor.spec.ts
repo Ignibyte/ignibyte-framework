@@ -1,23 +1,14 @@
 // The scenario `adds-an-editor` of `product/capabilities/add-member.toml`. This file is the app's: it was
 // written once.
 
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import { createUser, person, signIn, signOut } from '../app';
 import { scenario } from '../scenario';
+import { choosePassword, invite, linkFor } from '../shared';
 
 /** Who is added. */
 const grace = person('Grace');
-
-/** Fills the form that adds someone, and sends it. */
-async function add(page: Page, name: string, email: string, password: string, role: string): Promise<void> {
-    const form = page.locator('[data-slot="form-view"]');
-    await form.getByLabel('Name').fill(name);
-    await form.getByLabel('Email').fill(email);
-    await form.getByLabel('Password').fill(password);
-    await form.getByLabel('Role').selectOption({ label: role });
-    await form.getByRole('button', { name: 'Add' }).click();
-}
 
 scenario('add-member/adds-an-editor', {
     starts: [
@@ -28,18 +19,22 @@ scenario('add-member/adds-an-editor', {
     ],
     steps: [
         [
-            'add a person as an editor',
+            'invite a person as an editor',
             async ({ page }) => {
-                await page.locator('[data-region="nav"]').getByRole('link', { name: 'Staff' }).click();
-                await add(page, grace.name, grace.email, grace.password, 'Editor');
-                await expect(page.getByRole('cell', { name: grace.email })).toBeVisible();
+                await invite(page, grace, 'Editor');
+                await signOut(page);
+            },
+        ],
+        [
+            'they choose a password by the link they are mailed',
+            async ({ page }) => {
+                await choosePassword(page, linkFor(grace.email), grace.password);
             },
         ],
     ],
     outcome: [
         'they sign in, and may do what an editor may',
         async ({ page }) => {
-            await signOut(page);
             await signIn(page, grace);
             await page.goto('/handover');
             await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();

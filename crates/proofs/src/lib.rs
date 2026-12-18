@@ -17,6 +17,8 @@ pub mod live;
 #[cfg(kani)]
 pub mod marks;
 #[cfg(kani)]
+pub mod members;
+#[cfg(kani)]
 pub mod page;
 #[cfg(kani)]
 pub mod roles;

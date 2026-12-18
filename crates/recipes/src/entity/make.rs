@@ -24,6 +24,7 @@ use crate::framework;
 use crate::icons;
 use crate::library;
 use crate::live;
+use crate::members;
 use crate::module;
 use crate::page;
 use crate::part;
@@ -209,7 +210,14 @@ pub(crate) fn regenerate(
         )?);
         newest = Some(version);
     }
-    plan.extend(live::migrations(root, left, &mut newest)?);
+    let live = live::migrations(root, left, &mut newest)?;
+    if !live.is_empty() {
+        left = None;
+    }
+    plan.extend(live);
+    if page::has_members(root)? {
+        plan.extend(members::migration(root, left, &mut newest)?);
+    }
     plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
@@ -246,6 +254,9 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
         })
         .collect();
     lines.extend(live::missing(root)?);
+    if page::has_members(root)? {
+        lines.extend(members::missing(root)?);
+    }
     let plan = everything(root, recipe, entities)?;
     match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}

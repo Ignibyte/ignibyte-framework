@@ -11,7 +11,7 @@ width = "wide"
 
 [[regions.main]]
 component = "ListView"
-props = { list = { from = "list" }, path = "/staff", empty = "There is nothing here yet." }
+props = { list = { from = "list" }, path = "/staff", item = "/staff", empty = "There is nothing here yet." }
 
 [[regions.main]]
 component = "Heading"
@@ -22,7 +22,7 @@ component = "FormView"
 props = { form = { from = "form" }, action = "/staff", submit = "Add" }
 
 [members]
-columns = ["name", "email", "role"]
+columns = ["name", "email", "role", "deactivated_at"]
 search = ["name", "email"]
 filters = ["role"]
 sort = ["name", "email"]

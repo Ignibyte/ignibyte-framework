@@ -10,6 +10,9 @@ use laravel::prelude::*;
 {% if handlers %}
 use crate::http::handlers::{ {{ handlers }} };
 {% endif %}
+{% if members %}
+use crate::members;
+{% endif %}
 {% if only %}
 use crate::roles::{Role, only};
 {% endif %}
@@ -22,6 +25,11 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 {% if page.form %}
     route.post("{{ page.path }}", {{ page.file }}::submit);
 {% endif %}
+{% if page.form == "members" %}
+    route.get("{{ page.path }}/{id}", members::{{ page.file }}::member);
+    route.put("{{ page.path }}/{id}/off", members::{{ page.file }}::off);
+    route.put("{{ page.path }}/{id}/on", members::{{ page.file }}::on);
+{% endif %}
 {% endfor %}
 {% if signed %}
     route.middleware(Authenticate).group(|route| {
@@ -32,6 +40,11 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
         route.get("{{ page.path }}", {{ page.file }}::show);
 {% if page.form %}
         route.post("{{ page.path }}", {{ page.file }}::submit);
+{% endif %}
+{% if page.form == "members" %}
+        route.get("{{ page.path }}/{id}", members::{{ page.file }}::member);
+        route.put("{{ page.path }}/{id}/off", members::{{ page.file }}::off);
+        route.put("{{ page.path }}/{id}/on", members::{{ page.file }}::on);
 {% endif %}
 {% if page.named %}
         });

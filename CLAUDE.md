@@ -345,13 +345,26 @@ directory, or on `--root <dir>`.
   `[list]` or `[form.fields]` table in the page's spec: edit it, then
   regenerate. `src/lists/` and `src/forms/` are generated; the handler (a form's is `submit`)
   is a seam. A list takes no module's entity.
-- `ignibyte make:members <Name> --access <role>[,<role>]` writes the page that lists the
-  app's users and adds one, with a name, an email, a password and a role. It is for named
-  roles alone: who opens it gives any role. Its `[members]` is a `[list]` with no `entity`,
-  over `name`, `email` and `role`; what a user is to it is `users()` in
-  `crates/recipes/src/members.rs`. `src/members/` is
-  generated, and the roles it offers are `make:role`'s. A
-  field of type `password` is the library's; no entity and no `make:form` has one.
+- `ignibyte make:members <Name> --access <role>[,<role>] [--at <version>]` writes the page
+  that lists the app's users and invites one, with a name, an email and a role. It is for
+  named roles alone: who opens it gives any role. Its `[members]` is a `[list]` with no
+  `entity`, over `name`, `email`, `role` and `deactivated_at`; what a user is to it is
+  `users()` in `crates/recipes/src/members.rs`. `src/members/` is generated, and the roles it
+  offers are `make:role`'s. A field of type `password` is the library's; no entity and no
+  `make:form` has one.
+- A person invited is given an unknown password and mailed a link,
+  `/invited/{id}/{version}`, signed for a day (`src/members/invitation.rs`), where they
+  choose their own. `ValidateSignature` refuses a link changed or out of date. The version
+  is their `updated_at`, and setting the password writes only while it is the same, so a
+  link works once, and a later invitation ends an earlier one: either is 403, "This link
+  was used or is out of date.". A member's page, `/<path>/{id}` (`member.page.toml`, a
+  seam), turns them off (`PUT …/off`): `deactivated_at` is set and the password changed,
+  which signs out each session they have. Turned on (`PUT …/on`), they are mailed a new
+  link. The last active user who may open the page stays on: the users of its roles are
+  locked, and `may_turn_off` in `src/members/core.rs` decides, which Kani proves
+  (`crates/proofs/src/members.rs`). The first members page writes the column's migration
+  (`--at`, or `regenerate`'s for an older app). The sign-in form shows what a redirect
+  flashed as `status`.
 - `ignibyte make:dashboard <Name> --panel "<name> <show> of <Entity> [by …] [during …] [as …]
   [only …] [last <n>] [good up|down]"…` writes a page of panels, each a `[[panels]]` of its
   spec and a `Panel` in a region (`props = { panel = { from = "panels.<name>" } }`). `show` is
@@ -733,7 +746,7 @@ documents the fields, and `build.rs` embeds them.
   crud, `UrgentAnnouncements`, `Handover` and `Upkeep` (each for some roles) are
   as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so
   a page kind finds its own by a tag in the body.
-  Its `Staff` is `make:members`, for admins.
+  Its `Staff` is `make:members`, for admins, whose scenarios invite a member and turn one off and on.
   Its `Dashboard` is `make:dashboard`, over its tasks and parcels; the golden's is over
   `Incident`, for admins (`tests/pins/dashboard.rs`).
   Its block `YourTasks` and its dashboard's `open` panel are live over `Task`; the golden's

@@ -1,0 +1,19 @@
+name = "turn-off-member"
+about = "Turn a member off, who is signed out at once and cannot sign in, and on again by a new invitation."
+actor = "admin"
+uses = ["page:staff/member"]
+rules = []
+
+[[scenario]]
+id = "turned-off"
+kind = "primary"
+starts = "an editor is signed in, and an admin on their page"
+steps = ["the admin turns the editor off"]
+outcome = "the editor's next page sends them to sign in, and their password no longer lets them in"
+
+[[scenario]]
+id = "turned-on"
+kind = "edge"
+starts = "a member is turned off"
+steps = ["an admin turns them on", "they choose a password by the new link"]
+outcome = "they sign in again"

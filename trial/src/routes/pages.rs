@@ -9,6 +9,7 @@ use crate::http::handlers::{
     dashboard, feedback, guide, handover, notice, open_tasks, overview, parcel_label, reports, staff, task_sheet,
     upkeep, urgent_announcements,
 };
+use crate::members;
 use crate::roles::{Role, only};
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
@@ -31,6 +32,9 @@ pub fn routes(route: &mut Router) {
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/staff", staff::show);
             route.post("/staff", staff::submit);
+            route.get("/staff/{id}", members::staff::member);
+            route.put("/staff/{id}/off", members::staff::off);
+            route.put("/staff/{id}/on", members::staff::on);
         });
         route.get("/tasks/{id}/sheet", task_sheet::show);
         route.middleware(only(&[Role::Admin])).group(|route| {

@@ -154,7 +154,7 @@ TOML
 "$ignibyte" make:page Slip --path '/offers/{offer}/slip' --layout Print --access clerk
 "$ignibyte" make:page Till --access clerk
 # The page that lists the users and adds one.
-"$ignibyte" make:members Staff --access clerk
+"$ignibyte" make:members Staff --access clerk --at 2026_01_01_000440
 # A dashboard for the clerk: the coupons, which are everybody's, by the category
 # they name and what they cost each month, a field the clerk alone sees; the
 # invoices, which are each user's own, by whether they are paid; and the days
@@ -241,12 +241,14 @@ crud take-payment Payment payments
 crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
-crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:takings --use action:VoidCoupon \
+crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:staff/member --use page:takings \
+    --use action:VoidCoupon \
     --use entity:Shop --use page:shops/show --use page:shops/edit \
     --use entity:Offer --use page:offers/index --use page:offers/create --use page:offers/show \
     --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:welcome --use page:help --use page:categories --use page:deal \
+    --use page:members/invited \
     --use feed:Offers --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
     --use job:CloseTill --use command:jobs:run --use page:inbox/index --use "route:POST /inbox/{id}" \
     --use command:month:close --use job:ChargeInvoice --use action:SuggestCategory --use block:OpeningHours --use block:TillNotes \

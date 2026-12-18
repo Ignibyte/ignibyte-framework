@@ -152,6 +152,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) members: Option<List>,
     /// The panels of `make:dashboard`.
     pub(crate) panels: Vec<Panel>,
+    /// The version of the migration the first members page writes.
+    pub(crate) at: Option<&'given str>,
 }
 
 /// What the templates are given for one page.
@@ -172,8 +174,19 @@ pub(crate) struct Page {
     /// The roles it is for, as a Rust slice; none when any signed-in user may
     /// open it.
     named: Option<String>,
-    /// Whether it has a form of its own, which is posted to its path.
-    form: bool,
+    /// What is posted to it: its form, or a members page's, beside which its
+    /// members' pages are routed; none when nothing is.
+    form: Option<Posted>,
+}
+
+/// What a page with a form is posted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Posted {
+    /// Its own form.
+    Form,
+    /// The users of a members page, each with a page of their own.
+    Members,
 }
 
 /// What the routes' template is given.
@@ -187,6 +200,9 @@ struct Routes<'pages> {
     handlers: String,
     /// Whether one of them is for some roles.
     only: bool,
+    /// Whether one of them is a members page, whose members' pages are routed
+    /// to its generated half.
+    members: bool,
 }
 
 /// What the template of the module of the lists, the forms or the members is
@@ -577,8 +593,14 @@ fn begun(arguments: &Arguments<'_>, path: &str) -> Vec<Block> {
             vec![("row", compose::from("row"))],
         )]
     } else if arguments.members.is_some() {
+        let props = vec![
+            ("list", compose::from("list")),
+            ("path", text(path)),
+            ("item", text(path)),
+            ("empty", text("There is nothing here yet.")),
+        ];
         vec![
-            list(),
+            Block::new("ListView", props),
             Block::new("Heading", vec![("text", text("Add someone"))]),
             form("Add", None),
         ]
@@ -618,7 +640,11 @@ pub(crate) fn make(
     }
     let spec = Spec::from_arguments(arguments).map_err(Error::Specs)?;
     absent(root, &spec)?;
-    let plan = joined(root, spec, all, &library::shelf(root)?)?;
+    let first = spec.members.is_some();
+    let mut plan = joined(root, spec, all, &library::shelf(root)?)?;
+    if first {
+        plan.extend(members::migration(root, arguments.at, &mut None)?);
+    }
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
@@ -834,8 +860,88 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
         if spec.form.is_some() || spec.members.is_some() {
             out.push(route("POST", "submit"));
         }
+        if spec.members.is_some() {
+            let member = format!("{}/member", spec.kebab());
+            let path = row::route(&spec.path);
+            let routes = [
+                ("GET", "", "member"),
+                ("PUT", "/off", "off"),
+                ("PUT", "/on", "on"),
+            ];
+            for (method, rest, function) in routes {
+                out.push(Served {
+                    uri: format!("{path}/{{id}}{rest}"),
+                    page: Some(member.clone()),
+                    ..route(method, function)
+                });
+            }
+        }
+    }
+    if pages.iter().any(|(_, spec)| spec.members.is_some()) {
+        out.extend(members::served());
     }
     Ok(out)
+}
+
+/// A member's page of the members page `page`, whose template is under `kebab`:
+/// its spec, and the template it composes.
+///
+/// # Errors
+///
+/// What [`compose::fixed`] returns.
+fn member(
+    root: &Path,
+    recipe: &Recipe,
+    page: &Page,
+    kebab: &str,
+    library: &Library,
+) -> Result<(Planned, Made), Error> {
+    /// What the spec's template is given: the members page's name, and its
+    /// template's.
+    #[derive(Serialize)]
+    struct Named<'page> {
+        name: &'page str,
+        kebab: &'page str,
+    }
+    let paths = [("file", page.file.as_str()), ("kebab", kebab)];
+    let named = Named {
+        name: &page.name,
+        kebab,
+    };
+    let spec = outputs::rendered(recipe, recipe.output("member-spec")?, &paths, &named)?;
+    let target = Target {
+        command: "ignibyte make:members",
+        recipe: &recipe.id,
+        path: render::path(recipe, &recipe.output("member-page")?.path, &paths)?,
+        route: Some(&format!("{}/{{id}}", page.path)),
+    };
+    let made = compose::fixed(root, &spec, target, library)?;
+    Ok((spec, made))
+}
+
+/// Each members page of the app at `root`: the first segment of its path,
+/// and its spec's path.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn members(root: &Path) -> Result<Vec<(String, String)>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let found = pages
+        .into_iter()
+        .filter(|(_, spec)| spec.members.is_some())
+        .map(|(at, spec)| (spec.path.trim_start_matches('/').to_owned(), at));
+    Ok(found.collect())
+}
+
+/// Whether the app at `root` has a members page.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn has_members(root: &Path) -> Result<bool, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages.iter().any(|(_, spec)| spec.members.is_some()))
 }
 
 /// The entities the live panels of the app's dashboards read.
@@ -989,7 +1095,11 @@ fn plan(
             spec: at.clone(),
             signed: spec.access != Access::Anyone,
             named: spec.access.rust(),
-            form: spec.form.is_some() || spec.members.is_some(),
+            form: if spec.members.is_some() {
+                Some(Posted::Members)
+            } else {
+                spec.form.is_some().then_some(Posted::Form)
+            },
         };
         out.push(Planned {
             path: at.clone(),
@@ -1000,6 +1110,10 @@ fn plan(
             anchor: None,
         });
         out.extend(halves(&recipe, spec, &page, all)?);
+        if spec.members.is_some() {
+            let (spec, made) = member(root, &recipe, &page, &spec.kebab(), library)?;
+            out.extend([spec, made.planned]);
+        }
         let made = match spec.composed(root, at, library) {
             Ok(made) => made,
             // Each refused page is named, not the first alone.
@@ -1029,6 +1143,11 @@ fn plan(
     }
     if !problems.is_empty() {
         return Err(Error::Specs(problems));
+    }
+    if pages.iter().any(|(_, spec)| spec.members.is_some()) {
+        let (planned, invited) = members::shared(root, library)?;
+        out.extend(planned);
+        framed.extend(invited);
     }
     framed.extend(shell::framed(root, library)?);
     framed.extend(action::framed(root, library)?);
@@ -1163,6 +1282,7 @@ fn listing(shown: &[Page]) -> Result<Vec<Planned>, Error> {
         &Routes {
             open,
             only: signed.iter().any(|page| page.named.is_some()),
+            members: shown.iter().any(|page| page.form == Some(Posted::Members)),
             signed,
             handlers: files.join(", "),
         },

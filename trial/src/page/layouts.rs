@@ -35,7 +35,7 @@ pub(super) fn of(view: &str) -> Layout {
     match view {
         "pages.feedback" | "pages.guide" => FOCUS,
         "pages.task-sheet" | "pages.error-print" => PRINT,
-        "pages.notice" | "pages.error-public" => PUBLIC,
+        "pages.notice" | "pages.members.invited" | "pages.error-public" => PUBLIC,
         _ => APP,
     }
 }
@@ -50,7 +50,11 @@ pub(super) fn at(path: &str) -> Option<&'static str> {
 }
 
 /// Each page's route in the layout `Public` or `Print`, with the layout.
-const PLACED: &[(&str, &str)] = &[("/notices/{id}", "public"), ("/tasks/{id}/sheet", "print")];
+const PLACED: &[(&str, &str)] = &[
+    ("/notices/{id}", "public"),
+    ("/tasks/{id}/sheet", "print"),
+    ("/invited/{id}/{version}", "public"),
+];
 
 /// Whether `path` is one the route `pattern` answers: each segment the same,
 /// or any for a parameter.

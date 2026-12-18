@@ -4,7 +4,7 @@
 export const scenarios = {
     'add-member/adds-an-editor': {
         starts: 'an admin is signed in',
-        steps: ['add a person as an editor'],
+        steps: ['invite a person as an editor', 'they choose a password by the link they are mailed'],
         outcome: 'they sign in, and may do what an editor may',
     },
     'add-member/email-has-an-account': {
@@ -16,6 +16,11 @@ export const scenarios = {
         starts: 'an editor is signed in',
         steps: ['look for the staff page in the nav', 'open it by its address'],
         outcome: 'nothing leads to it, and it answers that it is not theirs',
+    },
+    'add-member/link-used-once': {
+        starts: 'a person was invited, and chose a password by their link',
+        steps: ['open the link again'],
+        outcome: 'it is refused, and says why',
     },
     'add-user/from-the-console': {
         starts: 'no account has the email',
@@ -226,5 +231,15 @@ export const scenarios = {
         starts: '/tasks/create',
         steps: ['save the form with no title'],
         outcome: 'the form says the title is missing, and no task is added',
+    },
+    'turn-off-member/turned-off': {
+        starts: 'an editor is signed in, and an admin on their page',
+        steps: ['the admin turns the editor off'],
+        outcome: "the editor's next page sends them to sign in, and their password no longer lets them in",
+    },
+    'turn-off-member/turned-on': {
+        starts: 'a member is turned off',
+        steps: ['an admin turns them on', 'they choose a password by the new link'],
+        outcome: 'they sign in again',
     },
 } as const;

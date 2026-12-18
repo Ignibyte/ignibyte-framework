@@ -1,0 +1,9 @@
+--- a/crates/recipes/recipes/members/templates/core.rs
++++ b/crates/recipes/recipes/members/templates/core.rs
+@@ -8,5 +8,5 @@
+ /// stays on, so the page always has someone who may open it.
+ #[must_use]
+ pub(super) fn may_turn_off(target: u64, holders: &[u64]) -> bool {
+-    holders.iter().any(|holder| *holder != target)
++    holders.len() > 1
+ }

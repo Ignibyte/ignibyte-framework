@@ -10,7 +10,7 @@ width = "wide"
 
 [[regions.main]]
 component = "ListView"
-props = { list = { from = "list" }, path = "/staff", empty = "There is nothing here yet." }
+props = { list = { from = "list" }, path = "/staff", item = "/staff", empty = "There is nothing here yet." }
 
 [[regions.main]]
 component = "Heading"

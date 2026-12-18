@@ -280,6 +280,14 @@ look = true
 note = "what a row's page offers beside its heading: its edit page, and its deletion, or why that was refused"
 
 [[output]]
+id = "ui-member-actions"
+path = "resources/views/components/ui/member-actions.html"
+template = "ui-member-actions.html"
+kind = "generated"
+look = true
+note = "what may be done to a member from the members page: turn them off, or on again, and why it was refused"
+
+[[output]]
 id = "ui-row-actions"
 path = "resources/views/components/ui/row-actions.html"
 template = "ui-row-actions.html"

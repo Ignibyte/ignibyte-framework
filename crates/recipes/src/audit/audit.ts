@@ -44,6 +44,8 @@ interface Visit {
     row: string | null;
     /** The field of that row the parameter is; its id when none. */
     key: string | null;
+    /** Whether it is opened by the last link to it that a mail held. */
+    mailed: boolean;
 }
 
 /** WCAG 2.1 A and AA, and nothing turned off. */
@@ -89,7 +91,10 @@ await served(async () => {
             if (id === undefined) {
                 continue;
             }
-            const at = visit.path.replace(/\{[^}]*\}/, id);
+            const at = visit.mailed ? mailed(visit.path) : visit.path.replace(/\{[^}]*\}/, id);
+            if (at === undefined) {
+                continue;
+            }
             for (const theme of ['light', 'dark'] as const) {
                 const page = await (visit.signed_in ? await as(visit.role) : guest).newPage();
                 // Picked, as a visitor picks it: an app may begin in one mode whatever the system's is.
@@ -131,9 +136,14 @@ async function made(page: Page, row: Row, ids: Map<string, string>): Promise<str
                 await control.fill(value);
             }
         }
-        const answered = page.waitForResponse((response) => response.request().method() === 'POST');
-        await page.locator('main button[type="submit"]').click();
-        await answered;
+        // The form that holds the controls: a page may have another, as a list's search.
+        const first = row.values[0]?.name;
+        const forms = page.locator('main form');
+        const form = first === undefined ? forms : forms.filter({ has: page.locator(`#field-${first}`) });
+        await Promise.all([
+            page.waitForResponse((response) => response.request().method() === 'POST'),
+            form.locator('button[type="submit"]').click(),
+        ]);
         const shown = new RegExp(`^/${row.table}/(\\d+)$`);
         const landed = () => shown.exec(new URL(page.url()).pathname)?.[1];
         await page
@@ -163,6 +173,20 @@ async function made(page: Page, row: Row, ids: Map<string, string>): Promise<str
     } finally {
         await page.close();
     }
+}
+
+/**
+ * The address of the last link to a page at `path` that the mails the queue's worker
+ * sends hold, on this server: only the app may sign one.
+ */
+function mailed(path: string): string | undefined {
+    // The log mailer writes a mail at `info`, which the audit's level would hide.
+    const env = { ...process.env, LOG_LEVEL: 'info' };
+    const ran = spawnSync(binary, ['queue:work', '--stop-when-empty'], { encoding: 'utf8', env });
+    const start = path.split('{')[0] ?? path;
+    const links = `${ran.stdout}${ran.stderr}`.match(/https?:\/\/[^\s"\\]+/g) ?? [];
+    const link = links.filter((one) => new URL(one).pathname.startsWith(start)).at(-1);
+    return link === undefined ? undefined : `${new URL(link).pathname}${new URL(link).search}`;
 }
 
 /** The id of the first row the list of `table` links to, unless a form refused it. */

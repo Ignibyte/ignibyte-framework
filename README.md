@@ -394,9 +394,12 @@ ignibyte make:members Staff --access admin
 ```
 
 It lists the app's users at `/staff`, searches them and narrows them to a role, and its
-form adds one with a name, an email, a password and a role. The person signs in with what was typed. Whoever may open the page may give any role, so it
-is for named roles alone. What else is done when someone is added, as a mail to them, is
-written in its handler.
+form invites one with a name, an email and a role. The person is mailed a link, signed
+for a day, where they choose their own password; the link works once, and a new
+invitation ends the one before. Each member has a page, `/staff/{id}`, that turns them
+off, which signs them out of every session at once, or on again with a new invitation.
+The last who may open the page stays on. Whoever may open the page may give any role, so
+it is for named roles alone.
 
 A dashboard is a page of panels, each a number or a chart over one entity's rows:
 

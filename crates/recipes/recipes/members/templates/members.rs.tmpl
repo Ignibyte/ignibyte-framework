@@ -2,15 +2,18 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 //! The generated half of the `{{ name }}` page: its query of the app's users,
-//! what its form posts, and the user a post makes.
+//! what its form posts, the user a post makes and invites, and a member's own
+//! page, from which they are turned off or on.
 
 {% for line in uses %}
 {{ line }}
 {% endfor %}
 
 use crate::models::{{ models }};
-use crate::page::fields::{self, Field, Kind{% if list.counted %}, Unit{% endif %} };
+use crate::members::{core, invitation};
+use crate::page::fields::{self, Detail, Field, Kind{% if list.counted %}, Unit{% endif %} };
 use crate::page::list::{List, Shape};
+use crate::page::{Drawn, Page, page};
 use crate::roles::Role;
 
 /// The page's path.
@@ -32,8 +35,8 @@ mod field {
 
 {% include "index.rs.tmpl" %}
 
-/// What the form posts: who is added. Its password is in no log, and is
-/// stored hashed.
+/// What the form posts: who is added. They choose their own password, by the
+/// link they are mailed.
 #[laravel::input]
 #[validate(authenticated)]
 pub struct Joining {
@@ -42,8 +45,6 @@ pub struct Joining {
     #[transform(lowercase)]
     #[validate(required, email, max_length(255))]
     pub email: String,
-    #[validate(required, password)]
-    pub password: Password,
     #[validate(required)]
     pub role: Role,
 }
@@ -52,9 +53,15 @@ pub struct Joining {
 const FIELDS: &[Field] = &[
     required("name", "Name", Kind::Text),
     required("email", "Email", Kind::Email),
-    required("password", "Password", Kind::Secret),
     required("role", "Role", Kind::Choice(Role::CHOICES)),
 ];
+
+/// The roles of those who may open the page, of whom one always stays on.
+const HOLDERS: &[Role] = {{ named }};
+
+/// The letters of a password no one is told, which a member has until they
+/// choose their own, and again once they are turned off.
+const UNKNOWN: usize = 40;
 
 /// A field the form must be given.
 const fn required(name: &'static str, label: &'static str, kind: Kind) -> Field {
@@ -70,26 +77,132 @@ pub fn blank() -> fields::Form {
     fields::Form::blank(FIELDS, fields::Choices::new())
 }
 
-/// Makes the user `joining` describes, who may then sign in.
+/// Makes the user `joining` describes, with a password no one knows, and mails
+/// them the link that sets their own.
 ///
 /// # Errors
 ///
 /// The form's error when the email has an account, and any other when the user
-/// cannot be written.
+/// cannot be written or the mail cannot be queued.
 pub async fn add(joining: Joining) -> laravel::Result<User> {
     let made = create!(User {
         name: joining.name,
         email: joining.email,
-        password: &joining.password,
+        password: str::random(UNKNOWN).as_str(),
         role: joining.role.name(),
     })
     .await;
-    match made {
+    let user = match made {
         Err(error) if taken(&error) => {
             invalid!(email => "This email has an account already.");
         }
-        made => made,
-    }
+        made => made?,
+    };
+    invitation::send(&user).await?;
+
+    Ok(user)
+}
+
+/// What a member's page shows of them.
+const SHOWN: &[Field] = &[
+    Field::new("name", "Name", Kind::Text),
+    Field::new("email", "Email", Kind::Email),
+    Field::new("role", "Role", Kind::Choice(Role::CHOICES)),
+    Field::new("deactivated_at", "Turned off", Kind::Moment),
+];
+
+/// A member as their page's buttons need them.
+#[derive(Serialize)]
+struct Member {
+    name: String,
+    /// Their page's path, which their buttons post under.
+    address: String,
+    is_off: bool,
+}
+
+/// What a member's page is given.
+#[derive(Serialize)]
+struct MemberPage {
+    row: Detail,
+    member: Member,
+}
+
+impl Page for MemberPage {
+    const VIEW: &'static str = "{{ view }}.member";
+}
+
+/// The user `id`; a 404 when there is none.
+async fn found(id: u64) -> laravel::Result<User> {
+    // The database's ids are signed, so one past half of a `u64` is no row's.
+    let user = if i64::try_from(id).is_ok() {
+        User::query().filter(User::id.eq(id)).first().await?
+    } else {
+        None
+    };
+    user.ok_or_else(|| laravel::abort(404))
+}
+
+/// The page of the member `id`.
+pub async fn member(Params(id): Params<u64>) -> laravel::Result<Drawn> {
+    let user = found(id).await?;
+    let member = Member {
+        name: user.name.clone(),
+        address: format!("{PATH}/{}", user.id),
+        is_off: user.deactivated_at.is_some(),
+    };
+
+    Ok(page(MemberPage {
+        row: Detail::of(SHOWN, &user)?,
+        member,
+    }))
+}
+
+/// Turns the member `id` off: a password no one knows, which ends each of their
+/// sessions at its next request and any link they were sent. Refused when no
+/// other active member who may open the page would stay on; those are locked
+/// first, so of two who turn each other off at once, one is refused.
+pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
+    let address = format!("{PATH}/{id}");
+    db::transaction(async |_| {
+        let target = found(id).await?;
+        let names: Vec<&str> = HOLDERS.iter().map(|role| role.name()).collect();
+        let holders: Vec<u64> = User::query()
+            .filter(User::deactivated_at.is_null() & User::role.is_in(names))
+            .lock_for_update()
+            .get()
+            .await?
+            .iter()
+            .map(|holder| holder.id)
+            .collect();
+        if !core::may_turn_off(target.id, &holders) {
+            invalid!(member => "They are the last who may open this page, so they stay on.");
+        }
+        let (mut target, unknown) = (target, str::random(UNKNOWN));
+        update!(target {
+            deactivated_at: Some(laravel::now().timestamp()),
+            password: unknown.as_str(),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::to(address))
+}
+
+/// Turns the member `id` on again, and mails them a new invitation: the
+/// password they had is gone.
+pub async fn on(Params(id): Params<u64>) -> laravel::Result<Redirect> {
+    let (mut user, unknown) = (found(id).await?, str::random(UNKNOWN));
+    update!(user {
+        deactivated_at: None::<Timestamp>,
+        password: unknown.as_str(),
+    })
+    .await?;
+    invitation::send(&user).await?;
+
+    Ok(Redirect::to(format!("{PATH}/{}", user.id)))
 }
 
 /// Whether `error` says that a user has the email.
