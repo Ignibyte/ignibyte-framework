@@ -10,9 +10,9 @@ use sha2::Sha256;
 use crate::support;
 
 /// The SHA-256 of `tessera.csp.iife.js` in the `SHA256SUMS` of Tessera's release
-/// 0.4.6. A page has the browser hold the file to the same, so the browser suite
+/// 0.4.7. A page has the browser hold the file to the same, so the browser suite
 /// fails when the page says another.
-const TESSERA: &str = "f7b238d7538f5a5952df25d319f119b3c40f89aa4d6ef37abf8814b575932cca";
+const TESSERA: &str = "705202862a2af4061ca6dde81b21b014b21036ec8459b09417be067274e38e92";
 
 /// The golden of `make:shell` on the seed.
 fn golden() -> PathBuf {

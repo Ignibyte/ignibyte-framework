@@ -766,15 +766,15 @@ id = "tessera"
 path = "public/tessera/tessera.js"
 template = "tessera.js"
 kind = "generated"
-vendored = "https://github.com/Ignibyte/tessera/releases/tag/v0.4.6"
-note = "Tessera 0.4.6, its build for a strict policy (`tessera.csp.iife.js`), as released"
+vendored = "https://github.com/Ignibyte/tessera/releases/tag/v0.4.7"
+note = "Tessera 0.4.7, its build for a strict policy (`tessera.csp.iife.js`), as released"
 
 [[output]]
 id = "tessera-license"
 path = "public/tessera/LICENSE"
 template = "tessera.license"
 kind = "generated"
-vendored = "https://github.com/Ignibyte/tessera/releases/tag/v0.4.6"
+vendored = "https://github.com/Ignibyte/tessera/releases/tag/v0.4.7"
 note = "Tessera's license"
 
 [[output]]
