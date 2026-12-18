@@ -360,9 +360,10 @@ directory, or on `--root <dir>`.
   was used or is out of date.". A member's page, `/<path>/{id}` (`member.page.toml`, a
   seam), turns them off (`PUT …/off`): `deactivated_at` is set and the password changed,
   which signs out each session they have. Turned on (`PUT …/on`), they are mailed a new
-  link. The last active user who may open the page stays on: the users of its roles are
-  locked, and `may_turn_off` in `src/members/core.rs` decides, which Kani proves
-  (`crates/proofs/src/members.rs`). The first members page writes the column's migration
+  link. Its form changes their role (`PUT …/role`), read again at their next request. The
+  last active user who may open the page stays on, and keeps a role that may: the users of
+  its roles are locked, and `may_turn_off` and `may_change_role` in `src/members/core.rs`
+  decide, which Kani proves (`crates/proofs/src/members.rs`). The first members page writes the column's migration
   (`--at`, or `regenerate`'s for an older app). The sign-in form shows what a redirect
   flashed as `status`.
 - `ignibyte make:dashboard <Name> --panel "<name> <show> of <Entity> [by …] [during …] [as …]
@@ -746,7 +747,8 @@ documents the fields, and `build.rs` embeds them.
   crud, `UrgentAnnouncements`, `Handover` and `Upkeep` (each for some roles) are
   as `tests/pins/role.rs` makes theirs. Everybody sees the same announcements, so
   a page kind finds its own by a tag in the body.
-  Its `Staff` is `make:members`, for admins, whose scenarios invite a member and turn one off and on.
+  Its `Staff` is `make:members`, for admins, whose scenarios invite a member, turn one off
+  and on, and make one an admin.
   Its `Dashboard` is `make:dashboard`, over its tasks and parcels; the golden's is over
   `Incident`, for admins (`tests/pins/dashboard.rs`).
   Its block `YourTasks` and its dashboard's `open` panel are live over `Task`; the golden's

@@ -1,8 +1,9 @@
 /**
  * The page `make:members` wrote: an admin invites a person, who chooses a
  * password by the link they are mailed, once, and has the role chosen; a
- * member is turned off, signed out at once, and turned on by a new link; what
- * is refused is refused at its field; and nothing of a user but the columns reaches the browser.
+ * member is turned off, signed out at once, and turned on by a new link, and
+ * given another role; what is refused is refused at its field; and nothing of
+ * a user but the columns reaches the browser.
  */
 
 import {
@@ -125,6 +126,25 @@ test('a member turned off is signed out at once, and comes back by a new link', 
   await submitSignIn(theirs, ed.email, again);
   await expect(theirs).toHaveURL(/\/tasks$/);
   await expect(theirs.locator('[data-region="header"]').getByRole('button', { name: 'Ed' })).toBeVisible();
+  await theirs.context().close();
+});
+
+test('a role changed on the page of a member is what they may do at their next request', async ({ page, browser }) => {
+  const ed = createUser('Ed', 'editor');
+  const theirs = await (await browser.newContext()).newPage();
+  await signIn(theirs, ed);
+  await gotoExpecting(theirs, '/staff', 403);
+
+  await openMember(page, ed);
+  const role = page.getByRole('combobox', { name: 'Role' });
+  await expect(role).toHaveValue('editor');
+  await role.selectOption({ label: 'Admin' });
+  await page.getByRole('button', { name: 'Change the role' }).click();
+  await expect(page.locator('[data-field="role"]')).toHaveText('Admin');
+  await expect(role).toHaveValue('admin');
+
+  await theirs.goto('/staff');
+  await expect(theirs.getByRole('heading', { name: 'Staff' })).toBeVisible();
   await theirs.context().close();
 });
 

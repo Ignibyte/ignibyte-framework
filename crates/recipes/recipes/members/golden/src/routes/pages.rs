@@ -19,6 +19,7 @@ pub fn routes(route: &mut Router) {
             route.get("/staff/{id}", members::staff::member);
             route.put("/staff/{id}/off", members::staff::off);
             route.put("/staff/{id}/on", members::staff::on);
+            route.put("/staff/{id}/role", members::staff::role);
         });
     });
 }

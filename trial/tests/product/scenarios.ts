@@ -32,6 +32,11 @@ export const scenarios = {
         steps: ['run user:create with the same email'],
         outcome: 'the command fails and says the email is taken',
     },
+    'change-member-role/made-an-admin': {
+        starts: 'an editor is signed in, and an admin on their page',
+        steps: ['the admin makes the editor an admin'],
+        outcome: 'the editor may open the staff page',
+    },
     'finish-task/finish-task': {
         starts: 'a user has a task to do',
         steps: ['finish it, saying how it went'],

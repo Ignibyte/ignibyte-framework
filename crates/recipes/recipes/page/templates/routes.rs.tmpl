@@ -29,6 +29,7 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
     route.get("{{ page.path }}/{id}", members::{{ page.file }}::member);
     route.put("{{ page.path }}/{id}/off", members::{{ page.file }}::off);
     route.put("{{ page.path }}/{id}/on", members::{{ page.file }}::on);
+    route.put("{{ page.path }}/{id}/role", members::{{ page.file }}::role);
 {% endif %}
 {% endfor %}
 {% if signed %}
@@ -45,6 +46,7 @@ pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
         route.get("{{ page.path }}/{id}", members::{{ page.file }}::member);
         route.put("{{ page.path }}/{id}/off", members::{{ page.file }}::off);
         route.put("{{ page.path }}/{id}/on", members::{{ page.file }}::on);
+        route.put("{{ page.path }}/{id}/role", members::{{ page.file }}::role);
 {% endif %}
 {% if page.named %}
         });

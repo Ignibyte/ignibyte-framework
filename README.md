@@ -397,8 +397,8 @@ It lists the app's users at `/staff`, searches them and narrows them to a role, 
 form invites one with a name, an email and a role. The person is mailed a link, signed
 for a day, where they choose their own password; the link works once, and a new
 invitation ends the one before. Each member has a page, `/staff/{id}`, that turns them
-off, which signs them out of every session at once, or on again with a new invitation.
-The last who may open the page stays on. Whoever may open the page may give any role, so
+off, which signs them out of every session at once, or on again with a new invitation, and
+changes their role. The last who may open the page stays on, with a role that may. Whoever may open the page may give any role, so
 it is for named roles alone.
 
 A dashboard is a page of panels, each a number or a chart over one entity's rows:

@@ -1,0 +1,12 @@
+name = "change-member-role"
+about = "Change what a member may do; the last who may manage the staff keeps a role that may."
+actor = "admin"
+uses = ["page:staff/member"]
+rules = []
+
+[[scenario]]
+id = "made-an-admin"
+kind = "primary"
+starts = "an editor is signed in, and an admin on their page"
+steps = ["the admin makes the editor an admin"]
+outcome = "the editor may open the staff page"

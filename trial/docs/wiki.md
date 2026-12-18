@@ -12,6 +12,7 @@
 
 - `add-member`: Invite a person, who chooses their own password by the link they are mailed, and say what they may do; uses `page:staff`, `page:members/invited`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `change-member-role`: Change what a member may do; the last who may manage the staff keeps a role that may; uses `page:staff/member`; in `product/capabilities/change-member-role.toml`
 - `finish-task`: Finish a task and keep how it went, in one step; uses `action:FinishTask`, `entity:Task`, `entity:Note`, `page:tasks/show`; in `product/capabilities/finish-task.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
 - `hand-over`: Say what the next editor must go on with; uses `page:handover`; in `product/capabilities/hand-over.toml`
@@ -136,7 +137,7 @@
 - `settings/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/settings/show.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
 - `staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/views/pages/staff.html`
-- `staff/member`; template `detail`; regions `actions: MemberActions`, `main: DetailView`; in `resources/views/pages/staff/member.html`
+- `staff/member`; template `detail`; regions `actions: MemberActions`, `main: DetailView, Heading, FormView`; in `resources/views/pages/staff/member.html`
 - `task-sheet`; template `detail`; layout `Print`; regions `main: DetailView`; in `resources/views/pages/task-sheet.html`
 - `tasks/create`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/create.html`
 - `tasks/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/edit.html`
@@ -262,6 +263,7 @@
 - GET `/staff/{id}`: `app::members::staff::member`; serves `staff/member`
 - PUT `/staff/{id}/off`: `app::members::staff::off`; serves `staff/member`
 - PUT `/staff/{id}/on`: `app::members::staff::on`; serves `staff/member`
+- PUT `/staff/{id}/role`: `app::members::staff::role`; serves `staff/member`
 - GET `/tasks/{id}/sheet`: `app::http::handlers::task_sheet::show`; serves `task-sheet`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `upkeep`
 - GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `urgent-announcements`

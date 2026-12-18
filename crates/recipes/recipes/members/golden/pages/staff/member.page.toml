@@ -1,6 +1,6 @@
-# A member's own page, which the `Staff` list leads to: who they are, and
-# turning them off or on. It composes `resources/views/pages/staff/member.html`:
-# edit it, then `ignibyte regenerate`.
+# A member's own page, which the `Staff` list leads to: who they are,
+# turning them off or on, and their role. It composes
+# `resources/views/pages/staff/member.html`: edit it, then `ignibyte regenerate`.
 template = "detail"
 title = "Member"
 
@@ -11,3 +11,11 @@ props = { member = { from = "member" } }
 [[regions.main]]
 component = "DetailView"
 props = { row = { from = "row" } }
+
+[[regions.main]]
+component = "Heading"
+props = { text = "Role" }
+
+[[regions.main]]
+component = "FormView"
+props = { form = { from = "role" }, action = { from = "role_action" }, submit = "Change the role", method = "put" }

@@ -867,6 +867,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
                 ("GET", "", "member"),
                 ("PUT", "/off", "off"),
                 ("PUT", "/on", "on"),
+                ("PUT", "/role", "role"),
             ];
             for (method, rest, function) in routes {
                 out.push(Served {

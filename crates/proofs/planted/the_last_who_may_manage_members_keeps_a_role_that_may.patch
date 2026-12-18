@@ -1,0 +1,9 @@
+--- a/crates/recipes/recipes/members/templates/core.rs
++++ b/crates/recipes/recipes/members/templates/core.rs
+@@ -16,5 +16,5 @@
+ /// otherwise only while another of `holders` stays able to.
+ #[must_use]
+ pub(super) fn may_change_role(target: u64, holders: &[u64], keeps: bool) -> bool {
+-    keeps || may_turn_off(target, holders)
++    keeps || !holders.is_empty()
+ }

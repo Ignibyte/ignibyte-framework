@@ -107,7 +107,7 @@ pub(crate) fn view<'page>(list: &List, page: &'page Page) -> Option<Members<'pag
     list.add_uses(&[
         "use laravel::db::{self, DatabaseError};",
         "use laravel::model::{create, update};",
-        "use laravel::prelude::{Params, Redirect};",
+        "use laravel::prelude::{Params, Redirect, Valid};",
         "use laravel::str;",
         "use laravel::time::Timestamp;",
         "use laravel::validation::invalid;",

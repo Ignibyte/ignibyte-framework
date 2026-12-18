@@ -8,7 +8,7 @@
 use laravel::db::{self, DatabaseError};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
-use laravel::prelude::{Params, Redirect};
+use laravel::prelude::{Params, Redirect, Valid};
 use laravel::str;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
@@ -199,6 +199,17 @@ pub struct Joining {
     pub role: Role,
 }
 
+/// What a member's page posts to change their role.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct Changing {
+    #[validate(required)]
+    pub role: Role,
+}
+
+/// A member's role, as its form asks for it.
+const ROLE: &[Field] = &[required("role", "Role", Kind::Choice(Role::CHOICES))];
+
 /// Who is added, as the form asks for them.
 const FIELDS: &[Field] = &[
     required("name", "Name", Kind::Text),
@@ -275,6 +286,10 @@ struct Member {
 struct MemberPage {
     row: Detail,
     member: Member,
+    /// The form that changes their role, opened with the one they have.
+    role: fields::Form,
+    /// Where it is put.
+    role_action: String,
 }
 
 impl Page for MemberPage {
@@ -295,15 +310,19 @@ async fn found(id: u64) -> laravel::Result<User> {
 /// The page of the member `id`.
 pub async fn member(Params(id): Params<u64>) -> laravel::Result<Drawn> {
     let user = found(id).await?;
+    let address = format!("{PATH}/{}", user.id);
+    let role = fields::Form::blank(ROLE, fields::Choices::new()).given([("role", user.role.clone())]);
     let member = Member {
         name: user.name.clone(),
-        address: format!("{PATH}/{}", user.id),
+        address: address.clone(),
         is_off: user.deactivated_at.is_some(),
     };
 
     Ok(page(MemberPage {
         row: Detail::of(SHOWN, &user)?,
         member,
+        role,
+        role_action: format!("{address}/role"),
     }))
 }
 
@@ -315,15 +334,7 @@ pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
     let address = format!("{PATH}/{id}");
     db::transaction(async |_| {
         let target = found(id).await?;
-        let names: Vec<&str> = HOLDERS.iter().map(|role| role.name()).collect();
-        let holders: Vec<u64> = User::query()
-            .filter(User::deactivated_at.is_null() & User::role.is_in(names))
-            .lock_for_update()
-            .get()
-            .await?
-            .iter()
-            .map(|holder| holder.id)
-            .collect();
+        let holders = holders().await?;
         if !core::may_turn_off(target.id, &holders) {
             invalid!(member => "They are the last who may open this page, so they stay on.");
         }
@@ -339,6 +350,44 @@ pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
     .await?;
 
     Ok(Redirect::to(address))
+}
+
+/// Gives the member `id` the role `changing` names. Refused at the field when
+/// the role may not open the page and no other active member who may would
+/// stay; those are locked first, as [`off`] locks them.
+pub async fn role(Params(id): Params<u64>, Valid(changing): Valid<Changing>) -> laravel::Result<Redirect> {
+    let address = format!("{PATH}/{id}");
+    db::transaction(async |_| {
+        let target = found(id).await?;
+        let holders = holders().await?;
+        let keeps = HOLDERS.contains(&changing.role);
+        if !core::may_change_role(target.id, &holders, keeps) {
+            invalid!(role => "They are the last who may open this page, so their role stays.");
+        }
+        let mut target = target;
+        update!(target {
+            role: changing.role.name(),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::to(address))
+}
+
+/// The ids of the active members who may open the page, locked until the
+/// transaction ends.
+async fn holders() -> laravel::Result<Vec<u64>> {
+    let names: Vec<&str> = HOLDERS.iter().map(|role| role.name()).collect();
+    let holders = User::query()
+        .filter(User::deactivated_at.is_null() & User::role.is_in(names))
+        .lock_for_update()
+        .get()
+        .await?;
+
+    Ok(holders.iter().map(|holder| holder.id).collect())
 }
 
 /// Turns the member `id` on again, and mails them a new invitation: the
