@@ -52,6 +52,10 @@ const MARK: &str = "queries";
 /// may have.
 const VERSION: &str = "version";
 
+/// The name the edit form posts the marks of what it opened with under, which no
+/// field may have either.
+const SEEN: &str = "seen";
+
 /// The files the cruds share, which are no entity's.
 const SHARED: [&str; 2] = ["core", "database"];
 
@@ -100,6 +104,16 @@ const NO_NUL: &str = "not_regex(r\"\\x00\")";
 pub(crate) type Listed<'specs> = (&'specs str, &'specs Spec);
 
 /// What an entity's templates are given.
+/// What a crud's rows are when they are no one's own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Rows {
+    /// Rows by the roles, as many as are written.
+    Many,
+    /// One row alone, which its migration writes.
+    One,
+}
+
 #[derive(Debug, Serialize)]
 struct Crud {
     /// The spec's path, for the header.
@@ -118,8 +132,9 @@ struct Crud {
     lower: String,
     /// The rows, inside a sentence: `notes`.
     lower_list: String,
-    /// Whether its rows are no one's own, and who may do what is by role.
-    shared: bool,
+    /// Whether its rows are no one's own, and who may do what is by role:
+    /// `many`, or `one` for a single entity, shown and edited at its own path.
+    shared: Option<Rows>,
     /// The roles that may read them, as a Rust slice; none when any
     /// signed-in user may.
     reads: Option<String>,
@@ -410,6 +425,12 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
         ("GET", "/{id}/edit", "edit", "edit"),
         ("PUT", "/{id}/edit", "update", "edit"),
     ];
+    /// A single entity's: its row's page and its form, at its own path.
+    const SINGLE: [(&str, &str, &str, &str); 3] = [
+        ("GET", "", "show", "show"),
+        ("GET", "/edit", "edit", "edit"),
+        ("PUT", "/edit", "update", "edit"),
+    ];
     let mut out = Vec::new();
     for (_, spec) in cruds {
         let table = &spec.table;
@@ -419,7 +440,8 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
                 access.roles().to_vec()
             })
         };
-        out.extend(ROUTES.map(|(method, rest, function, page)| Served {
+        let routes: &[(&str, &str, &str, &str)] = if spec.single { &SINGLE } else { &ROUTES };
+        out.extend(routes.iter().map(|&(method, rest, function, page)| Served {
             method,
             uri: format!("/{table}{rest}"),
             handler: format!("{table}::{function}"),
@@ -564,6 +586,12 @@ fn problems(
         if name == VERSION {
             out.push(format!(
                 "{path}: field `{VERSION}` has the name the edit form posts the row's version under"
+            ));
+        }
+        if name == SEEN {
+            out.push(format!(
+                "{path}: field `{SEEN}` has the name the edit form posts the marks of what it \
+                 opened with under"
             ));
         }
         let reason = match field.ty {
@@ -724,7 +752,7 @@ fn link(path: &str, spec: &Spec) -> Link {
     }
 }
 
-/// The four pages of `crud`, of the app or of the module `within`: each one's
+/// The pages of `crud`, four or a single entity's two, of the app or of the module `within`: each one's
 /// spec, and the template it composes.
 ///
 /// # Errors
@@ -744,8 +772,15 @@ fn pages(
         ("create", "/create"),
         ("edit", "/{id}/edit"),
     ];
+    /// A single entity's pages: its row's and its form.
+    const SINGLE: [(&str, &str); 2] = [("show", ""), ("edit", "/edit")];
     let mut out = Cruds::default();
-    for (name, rest) in PAGES {
+    let pages: &[(&str, &str)] = if crud.shared == Some(Rows::One) {
+        &SINGLE
+    } else {
+        &PAGES
+    };
+    for &(name, rest) in pages {
         let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
         let mut spec = outputs::rendered(
             recipe,
@@ -943,7 +978,10 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         one: rules::sentence(&lower),
         lower,
         lower_list,
-        shared: spec.access.is_some(),
+        shared: spec
+            .access
+            .as_ref()
+            .map(|_| if spec.single { Rows::One } else { Rows::Many }),
         reads,
         writes,
         deletes,

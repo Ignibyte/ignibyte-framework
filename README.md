@@ -344,7 +344,7 @@ What it holds:
 - Every query is for one user, and a row another user owns is a 404.
 - An edit posts the version of the row its form read. If the row changed
   since, nothing is written: the answer is 409 and the form opens again
-  with the row as it is.
+  with the row as it is, naming each field that changed since it was opened.
 - A failed validation shows each error at its field and in a summary of
   links above the form, with what was typed. A text that is too long is kept
   whole and refused, not cut.
@@ -373,6 +373,19 @@ one. Each route answers 403 to whoever its spec does not name, before the
 request is read, and no page or nav offers what its route would refuse. A list
 open to more than may read its entity is refused, and so is a reference that
 would show a row's name to them.
+
+What the business has one of, such as its settings, is an entity with one row:
+
+```sh
+ignibyte make:entity Setting --single --read user --write admin \
+    --field "name:string:80=The Lot" --field opens:string:40:optional
+ignibyte make:crud Setting
+```
+
+Its migration writes the row, with each field's default, and a check keeps it
+the only one. Its crud is a page at `/settings` and a form at `/settings/edit`,
+and nothing to create or delete. Code reads it with `setting::current()`, once
+a request however often it asks.
 
 An admin adds people on a page of its own:
 

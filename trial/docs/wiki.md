@@ -36,6 +36,7 @@
 - `see-team-overview`: See what the team has in hand this week, on one page; uses `page:overview`; in `product/capabilities/see-team-overview.toml`
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
 - `send-parcel`: Say that a parcel is on its way, and when it left; uses `action:SendParcel`, `entity:Parcel`, `page:parcels/show`; in `product/capabilities/send-parcel.toml`
+- `set-business`: Say what the business is called, for every page that names it; uses `entity:Setting`, `page:settings/show`, `page:settings/edit`; in `product/capabilities/set-business.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps
@@ -56,6 +57,7 @@
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
 - `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
+- `Setting`: The business's own settings; fields `name: string`, `currency: enum`, `opens: string`; in `entities/setting.entity.toml`
 - `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`, `attachments: files`; in `entities/task.entity.toml`
 - `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
 - `Loan`: A book a user lent, and to whom; fields `borrower: string`, `book: reference to Book`, `due_at: datetime`, `returned_at: datetime`, `owner: reference to User`; in `modules/library/entities/loan.entity.toml`
@@ -128,6 +130,8 @@
 - `parcels/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/parcels/index.html`
 - `parcels/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/parcels/show.html`
 - `reports`; template `plain`; regions `main: Card, Text`; in `resources/views/pages/reports.html`
+- `settings/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/settings/edit.html`
+- `settings/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/settings/show.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
 - `staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/views/pages/staff.html`
 - `task-sheet`; template `detail`; layout `Print`; regions `main: DetailView`; in `resources/views/pages/task-sheet.html`
@@ -278,6 +282,9 @@
 - GET `/parcels/{id}/edit`: `app::http::handlers::parcels::edit`; serves `parcels/edit`
 - PUT `/parcels/{id}/edit`: `app::http::handlers::parcels::update`; serves `parcels/edit`
 - DELETE `/parcels/{id}`: `app::http::handlers::parcels::destroy`
+- GET `/settings`: `app::http::handlers::settings::show`; serves `settings/show`
+- GET `/settings/edit`: `app::http::handlers::settings::edit`; serves `settings/edit`
+- PUT `/settings/edit`: `app::http::handlers::settings::update`; serves `settings/edit`
 - GET `/tasks`: `app::http::handlers::tasks::index`; serves `tasks/index`
 - GET `/tasks/create`: `app::http::handlers::tasks::create`; serves `tasks/create`
 - POST `/tasks`: `app::http::handlers::tasks::store`; serves `tasks/create`

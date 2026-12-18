@@ -567,6 +567,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 about: given.one("about"),
                 icon: given.one("icon"),
                 group: given.one("group"),
+                single: given.flag("single"),
             };
             entity::make(root, &arguments, given.one("module"), given.one("at"), mode)
         }

@@ -207,6 +207,16 @@ export const scenarios = {
         steps: ['send it from its page'],
         outcome: 'its page says it was sent and when, and offers to send it no more',
     },
+    'set-business/renamed': {
+        starts: "an admin on the settings' form",
+        steps: ['rename the business'],
+        outcome: 'the reports page and the notice say the new name',
+    },
+    'set-business/stale': {
+        starts: "two admins each have the settings' form open",
+        steps: ['the first renames the business', 'the second sets the currency'],
+        outcome: 'the second is told the name changed, the currency did not, and nothing of theirs was saved',
+    },
     'track-tasks/add-a-task': {
         starts: '/tasks',
         steps: ['add a task with a title and a due date', 'mark it done'],

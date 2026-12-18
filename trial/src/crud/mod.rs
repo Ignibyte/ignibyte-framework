@@ -9,6 +9,7 @@ pub mod database;
 pub mod files;
 pub mod note;
 pub mod parcel;
+pub mod setting;
 pub mod task;
 
 use laravel::auth::Authenticate;
@@ -59,6 +60,11 @@ pub fn routes(route: &mut Router) {
             .put("/parcels/{id}/edit", handlers::parcels::update)
             .middleware(parcel::there);
         route.delete("/parcels/{id}", handlers::parcels::destroy);
+        route.get("/settings", handlers::settings::show);
+        route.middleware(only(setting::WRITE)).group(|route| {
+            route.get("/settings/edit", handlers::settings::edit);
+            route.put("/settings/edit", handlers::settings::update);
+        });
         route.get("/tasks", handlers::tasks::index);
         route.get("/tasks/create", handlers::tasks::create);
         route.post("/tasks", handlers::tasks::store);

@@ -1,0 +1,14 @@
+name = "Shop"
+table = "shops"
+about = "The shop's own settings."
+single = true
+
+[access]
+read = "user"
+write = ["admin"]
+delete = ["admin"]
+
+[fields]
+name = { type = "string", max = 80, default = "The Shop" }
+currency = { type = "enum", values = ["usd", "eur"], default = "usd" }
+opens = { type = "string", max = 40, optional = true }

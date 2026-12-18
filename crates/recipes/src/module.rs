@@ -241,7 +241,7 @@ fn plan(
 fn pages(recipe: &Recipe, module: &Module) -> Result<Vec<Planned>, Error> {
     let shell = catalog::recipe("shell")?;
     let mut out = vec![outputs::planned(recipe, recipe.output("page")?)?];
-    for id in ["page-drawn", "page-fields", "page-list"] {
+    for id in ["page-drawn", "page-fields", "page-list", "page-marks"] {
         out.push(outputs::planned(&shell, shell.output(id)?)?);
     }
     for planned in &mut out {

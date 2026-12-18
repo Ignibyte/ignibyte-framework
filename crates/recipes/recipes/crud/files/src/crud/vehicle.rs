@@ -48,6 +48,8 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
+    #[fill(skip)]
+    pub seen: Option<String>,
     #[validate(required, max_length(80), not_regex(r"\x00"))]
     pub name: String,
 }
@@ -302,17 +304,18 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 /// # Errors
 ///
 /// What [`find`] returns, and what [`store`] does.
-pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
+    let seen = input.seen.take();
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale()));
+        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref())));
     }
     let read = Vehicle::query().filter(Vehicle::id.eq(row.id) & Vehicle::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale())
+        Saved::Stale(form(&row)?.stale(seen.as_deref()))
     } else {
         Saved::Written(Box::new(row))
     })

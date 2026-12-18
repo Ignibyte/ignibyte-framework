@@ -70,6 +70,13 @@ const ITEMS: &[Item] = &[
         who: Who::User,
     },
     Item {
+        label: "Settings",
+        href: "/settings",
+        icon: "",
+        group: "",
+        who: Who::User,
+    },
+    Item {
         label: "Tasks",
         href: "/tasks",
         icon: "list-checks",

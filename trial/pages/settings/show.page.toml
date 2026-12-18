@@ -1,0 +1,17 @@
+# The `Setting` crud's page of one row. It composes `resources/views/pages/settings/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Settings"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/settings/edit"
+destroy = "/settings"
+may_edit = { from = "may.write" }
+may_delete = false
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

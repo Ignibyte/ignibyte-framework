@@ -25,5 +25,6 @@ pub mod urgent_announcements;
 pub mod announcements;
 pub mod notes;
 pub mod parcels;
+pub mod settings;
 pub mod tasks;
 // @generated:end

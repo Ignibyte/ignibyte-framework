@@ -36,7 +36,7 @@ pub(crate) enum Change {
 /// # Errors
 ///
 /// One line for each difference an alter refuses, each starting with
-/// `path`: a renamed table, a removed field unless `allowed`, a field
+/// `path`: a renamed table, `single` changed, a removed field unless `allowed`, a field
 /// added as required with no default, a type changed to one that is not a
 /// widening of it, a column made to hold less, a reference pointed elsewhere,
 /// an optional field made required, or a field added with the column of one
@@ -53,6 +53,13 @@ pub(crate) fn changes(
             "{path}: `table` is `{}`, and its snapshot's is `{}`; an alter never renames a \
              table, so restore `table`",
             new.table, old.table
+        ));
+    }
+    if old.single != new.single {
+        problems.push(format!(
+            "{path}: `single` is `{}`, and its snapshot's is `{}`; the one row is written by the \
+             create migration alone, so restore `single`",
+            new.single, old.single
         ));
     }
     let mut drops = Vec::new();

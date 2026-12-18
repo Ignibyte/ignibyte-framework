@@ -129,6 +129,10 @@ rm look.toml.bak
     --field "cost:decimal:6,2:optional:read(clerk)" \
     --read user --write clerk --at 2026_01_01_000410
 "$ignibyte" make:crud Coupon
+# The shop's own settings: one row, which the clerk keeps.
+"$ignibyte" make:entity Shop --single --field "name:string:80=The Shop" --field opens:string:40:optional \
+    --read user --write clerk --at 2026_01_01_000415
+"$ignibyte" make:crud Shop
 # Rows anyone may see a part of: a page for anyone, by a unique field, of the open
 # ones alone, and a slip to print for the clerk, by the row's id.
 "$ignibyte" make:entity Offer --field slug:string:60 --field title:string:80 --field price:decimal:8,2 \
@@ -238,6 +242,7 @@ crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
 crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:takings --use action:VoidCoupon \
+    --use entity:Shop --use page:shops/show --use page:shops/edit \
     --use entity:Offer --use page:offers/index --use page:offers/create --use page:offers/show \
     --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \

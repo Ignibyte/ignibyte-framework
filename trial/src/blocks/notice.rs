@@ -5,6 +5,7 @@
 use serde::Serialize;
 
 use crate::blocks::At;
+use crate::crud::setting;
 use crate::models::User;
 
 /// What the block shows: the `shown` of its component.
@@ -14,13 +15,18 @@ pub struct Shown {
     pub says: String,
 }
 
-/// What it shows `_user`, who may not be signed in, on the page `_at`; `None` for no block.
+/// What it shows `_user`, who may not be signed in, on the page `_at`, by the
+/// business's name; `None` for no block.
 ///
 /// # Errors
 ///
-/// When it cannot be read. The page is then drawn without the block.
+/// When the settings cannot be read. The page is then drawn without the block.
 pub async fn read(_user: Option<&User>, _at: &At) -> laravel::Result<Option<Shown>> {
+    let settings = setting::current().await?;
     Ok(Some(Shown {
-        says: "The app is tried out here: what is written may be gone tomorrow.".to_owned(),
+        says: format!(
+            "{} is tried out here: what is written may be gone tomorrow.",
+            settings.name
+        ),
     }))
 }

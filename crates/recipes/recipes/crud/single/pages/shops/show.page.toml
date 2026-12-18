@@ -1,0 +1,17 @@
+# The `Shop` crud's page of one row. It composes `resources/views/pages/shops/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Shop"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/shops/edit"
+destroy = "/shops"
+may_edit = { from = "may.write" }
+may_delete = false
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

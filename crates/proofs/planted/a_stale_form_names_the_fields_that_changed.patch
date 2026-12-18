@@ -1,0 +1,10 @@
+--- a/crates/recipes/recipes/shell/templates/page_marks.rs
++++ b/crates/recipes/recipes/shell/templates/page_marks.rs
+@@ -20,6 +20,6 @@
+ pub(super) fn changed(seen: &[u32], now: &[u32]) -> Vec<bool> {
+     now.iter()
+         .enumerate()
+-        .map(|(place, mark)| seen.get(place) != Some(mark))
++        .map(|(place, mark)| seen.get(place).is_some_and(|seen| seen != mark))
+         .collect()
+ }

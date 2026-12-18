@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::marks;
+
 /// What a new form opens with where its spec gives no default.
 const NOTHING: &str = "";
 
@@ -450,6 +452,8 @@ pub struct Control {
     pub choices: Vec<Choice>,
     /// What is said under it.
     pub help: &'static str,
+    /// Whether its value changed after the form that was posted was opened.
+    pub is_changed: bool,
 }
 
 impl Control {
@@ -479,6 +483,7 @@ impl Control {
             is_required: field.is_required,
             choices,
             help: field.help,
+            is_changed: false,
         }
     }
 }
@@ -506,6 +511,9 @@ pub struct Form {
     pub once: Option<String>,
     /// Whether the row changed after the form that was posted was opened.
     pub is_stale: bool,
+    /// The marks of what an edit opened with, one a field, which it posts back so
+    /// that a stale one can name what changed.
+    pub seen: Option<String>,
     /// Its controls.
     pub fields: Vec<Control>,
 }
@@ -520,6 +528,7 @@ impl Form {
             version: None,
             once: None,
             is_stale: false,
+            seen: None,
             fields: posted
                 .map(|field| Control::of(field, field.default.to_owned(), &mut choices))
                 .collect(),
@@ -539,25 +548,51 @@ impl Form {
     ) -> laravel::Result<Self> {
         let row = serde_json::to_value(row)?;
         let posted = fields.iter().filter(|field| field.is_posted);
-        Ok(Self {
+        let form = Self {
             id: Some(id(&row)),
             version: Some(version),
             once: None,
             is_stale: false,
+            seen: None,
             fields: posted
                 .map(|field| {
                     let value = row.get(field.name).map(text).unwrap_or_default();
                     Control::of(field, value, &mut choices)
                 })
                 .collect(),
-        })
+        };
+        Ok(form.marked())
     }
 
     /// It without the fields `hidden`, which are not for who asked.
     #[must_use]
     pub fn without(mut self, hidden: &[&str]) -> Self {
         self.fields.retain(|field| !hidden.contains(&field.name));
+        if self.seen.is_some() {
+            return self.marked();
+        }
         self
+    }
+
+    /// The mark of each of its fields' values, in their order.
+    fn marks(&self) -> Vec<u32> {
+        self.fields
+            .iter()
+            .map(|field| marks::mark(&field.value))
+            .collect()
+    }
+
+    /// It with `seen`, the marks of the values it opens with.
+    fn marked(self) -> Self {
+        let marks: Vec<String> = self
+            .marks()
+            .iter()
+            .map(|mark| format!("{mark:08x}"))
+            .collect();
+        Self {
+            seen: Some(marks.join(".")),
+            ..self
+        }
     }
 
     /// It opened with what `given` has for its fields.
@@ -582,12 +617,24 @@ impl Form {
         }
     }
 
-    /// It again, saying that its row had changed.
+    /// It again, saying that its row had changed, and naming each field whose
+    /// value is other than in the form that was posted, whose marks were `seen`.
+    /// With none posted, no field is named.
     #[must_use]
-    pub fn stale(self) -> Self {
+    pub fn stale(mut self, seen: Option<&str>) -> Self {
+        if let Some(seen) = seen {
+            let seen: Vec<u32> = seen
+                .split('.')
+                .map(|mark| u32::from_str_radix(mark, 16).unwrap_or_default())
+                .collect();
+            let changed = marks::changed(&seen, &self.marks());
+            for (field, is_changed) in self.fields.iter_mut().zip(changed) {
+                field.is_changed = is_changed;
+            }
+        }
         Self {
             is_stale: true,
-            ..self
+            ..self.marked()
         }
     }
 }

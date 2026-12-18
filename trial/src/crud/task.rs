@@ -57,6 +57,8 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
+    #[fill(skip)]
+    pub seen: Option<String>,
     #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub title: String,
     #[validate(max_length(65535), not_regex(r"\x00"))]
@@ -404,10 +406,11 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 /// # Errors
 ///
 /// What [`find`] returns, and what [`store`] does.
-pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
+    let seen = input.seen.take();
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale()));
+        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref())));
     }
     unedited(&row)?;
     let read = Task::query()
@@ -416,7 +419,7 @@ pub async fn save(user: &User, id: u64, input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale())
+        Saved::Stale(form(&row)?.stale(seen.as_deref()))
     } else {
         Saved::Written(Box::new(row))
     })

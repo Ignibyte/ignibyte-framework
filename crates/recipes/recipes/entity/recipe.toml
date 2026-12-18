@@ -5,7 +5,7 @@ id = "entity"
 goal = "build"
 marks = ["model"]
 capability = "An entity: its spec, and from it the Laravel model in src/models/, the create migration and the schema snapshot; a changed spec becomes an alter migration"
-command = "ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:<rule>]…[:optional][=<default>] [--index <fields>] [--unique <fields>] [--table <table>] [--owner <field>] [--about <text>] [--at <version>]"
+command = "ignibyte make:entity <Name> --field <name>:<type>[:<arg>][:<rule>]…[:optional][=<default>] [--index <fields>] [--unique <fields>] [--table <table>] [--owner <field> | --read <who> [--write <who>] [--single]] [--about <text>] [--at <version>]"
 about = "Make an entity: its spec in `entities/`, and from it the model, the create migration and the snapshot"
 golden = "crates/recipes/recipes/entity/golden"
 pin = "crates/recipes/tests/pins/golden.rs::the_entity_recipe_matches_its_golden"
@@ -61,6 +61,11 @@ id = "delete"
 form = "option"
 help = "Who of those may delete them; whoever may write them if left out"
 value_name = "WHO"
+
+[[argument]]
+id = "single"
+form = "flag"
+help = "With `--read`: the entity has one row alone, such as the business's settings, written by its migration with each field's default; its crud is a page and a form at its own path, with no list"
 
 [[argument]]
 id = "about"

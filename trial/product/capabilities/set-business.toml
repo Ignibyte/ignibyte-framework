@@ -1,0 +1,19 @@
+name = "set-business"
+about = "Say what the business is called, for every page that names it."
+actor = "admin"
+uses = ["entity:Setting", "page:settings/show", "page:settings/edit"]
+rules = []
+
+[[scenario]]
+id = "renamed"
+kind = "primary"
+starts = "an admin on the settings' form"
+steps = ["rename the business"]
+outcome = "the reports page and the notice say the new name"
+
+[[scenario]]
+id = "stale"
+kind = "edge"
+starts = "two admins each have the settings' form open"
+steps = ["the first renames the business", "the second sets the currency"]
+outcome = "the second is told the name changed, the currency did not, and nothing of theirs was saved"

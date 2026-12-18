@@ -12,4 +12,4 @@ component = "Card"
 [[regions.main.holds]]
 component = "Text"
 props = { tone = "muted" }
-text = "Nothing is here yet."
+text = "Nothing is here yet for {business}."

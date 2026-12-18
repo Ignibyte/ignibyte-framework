@@ -8,7 +8,7 @@ component = "FormView"
 
 [regions.main.props]
 form = { from = "form" }
-action = "/{{ table }}/{form.id}/edit"
+action = "/{{ table }}{% if shared != "one" %}/{form.id}{% endif %}/edit"
 method = "put"
 submit = "Save {{ lower }}"
-cancel = "/{{ table }}/{form.id}"
+cancel = "/{{ table }}{% if shared != "one" %}/{form.id}{% endif %}"

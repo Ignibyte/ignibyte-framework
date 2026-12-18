@@ -1,0 +1,14 @@
+# The `Setting` crud's edit form. It composes `resources/views/pages/settings/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit the settings"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/settings/edit"
+method = "put"
+submit = "Save settings"
+cancel = "/settings"

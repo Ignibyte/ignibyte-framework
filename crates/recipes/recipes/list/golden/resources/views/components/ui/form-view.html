@@ -27,9 +27,13 @@ field, and its buttons. One that edits a row says so when the row had changed.
 {%- if form.version %}
 <input type="hidden" name="version" value="{{ form.version }}">
 {%- endif %}
+{%- if form.seen %}
+<input type="hidden" name="seen" value="{{ form.seen }}">
+{%- endif %}
 {%- if form.is_stale %}
+{%- set changed = form.fields|selectattr("is_changed")|map(attribute="label")|join(", ") %}
 <div data-slot="stale" data-error-summary role="alert" tabindex="-1" autofocus>
-{{ alert("Nothing was saved. The form now shows it as it is; make your change again.", variant="warning", title="This was changed after you opened the form") }}
+{{ alert("Nothing was saved. The form now shows it as it is; make your change again." ~ (" Changed: " ~ changed ~ "." if changed else ""), variant="warning", title="This was changed after you opened the form") }}
 </div>
 {%- endif %}
 {{ error_summary(fields=form.fields) }}

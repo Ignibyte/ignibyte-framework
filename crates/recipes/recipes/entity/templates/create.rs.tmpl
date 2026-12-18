@@ -25,10 +25,19 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             {{ statement }};
 {% endfor %}
         })
-        .await{% if counters %}?;
+        .await{% if counters or single %}?;
 {% for counter in counters %}
     db::query!(tx, {{ counter.after }}).statement().await?;
 {% endfor %}
+{% if single %}
+    // The one row, with each field's default; no other can be.
+    tx.query("ALTER TABLE {{ table }} ADD CONSTRAINT {{ table }}_single CHECK (id = 1)")
+        .statement()
+        .await?;
+    tx.query("INSERT INTO {{ table }} (id, created_at, updated_at) VALUES (1, now(), now())")
+        .statement()
+        .await?;
+{% endif %}
 
     Ok(())
 {% else %}

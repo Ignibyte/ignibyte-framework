@@ -330,12 +330,29 @@ export const KINDS: readonly Kind[] = [
       const edit = `${new URL(page.url()).pathname}/edit`;
       const second = await page.context().newPage();
       for (const one of [page, second]) await one.goto(edit);
+      await second.getByLabel('Title').fill('Groceries for Sunday');
       await second.getByRole('button', { name: 'Save note' }).click();
       await expect(second).toHaveURL(/\/notes\/\d+$/);
       await second.close();
       expectAnswer(edit, 409);
       await page.getByRole('button', { name: 'Save note' }).click();
       await expect(page.locator('[data-slot="stale"]')).toBeFocused();
+    },
+  },
+  // The settings are one row that every test shares: these kinds read them, and no
+  // test of the suite writes them.
+  {
+    name: 'settings', shows: 'settings/show',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/settings');
+    },
+  },
+  {
+    name: 'settings-edit', shows: 'settings/edit',
+    open: async (page) => {
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto('/settings/edit');
     },
   },
   {

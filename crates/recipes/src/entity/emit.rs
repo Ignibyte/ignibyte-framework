@@ -84,6 +84,8 @@ pub(crate) struct Migration {
     counters: Vec<Numbered>,
     /// Whether a statement names SQL of its own, as a default of files does.
     raw: bool,
+    /// Whether the table holds one row alone, which the create migration writes.
+    single: bool,
 }
 
 impl Migration {
@@ -290,6 +292,7 @@ pub(crate) fn create(path: &str, spec: &Spec, tables: &Tables) -> Migration {
             .filter_map(|(name, field)| numbered(spec, name, field))
             .collect(),
         raw: false,
+        single: spec.single,
     }
     .with_raw()
 }
@@ -353,6 +356,7 @@ pub(crate) fn alter(
         indexes: added().map(|(name, _)| once(name)).collect(),
         counters: added().map(|(_, counter)| counter).collect(),
         raw: false,
+        single: false,
     }
     .with_raw()
 }

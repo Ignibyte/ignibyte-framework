@@ -49,6 +49,7 @@ fn users() -> Spec {
         fields,
         guards: Vec::new(),
         public: None,
+        single: false,
         indexes: Vec::new(),
     }
 }

@@ -1,0 +1,14 @@
+# The `Shop` crud's edit form. It composes `resources/views/pages/shops/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit shop"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/shops/edit"
+method = "put"
+submit = "Save shop"
+cancel = "/shops"

@@ -11,6 +11,10 @@
 //! row another user owns is a 404. The handlers in
 {% endif %}//! `src/http/handlers/{{ table }}.rs` are the {% if module %}module{% else %}app{% endif %}'s half.
 
+{% if shared == "one" %}
+use std::sync::Arc;
+
+{% endif %}
 {% for line in uses %}
 {{ line }}
 {% endfor %}
@@ -79,6 +83,8 @@ pub struct Create {
 pub struct Edit {
     #[fill(skip)]
     pub version: Option<String>,
+    #[fill(skip)]
+    pub seen: Option<String>,
 {% for field in fields if field.posted %}
 {% for attribute in field.attributes %}
     {{ attribute }}
@@ -152,11 +158,35 @@ fn hidden(user: &User) -> Vec<&'static str> {
 }
 
 {% endif %}
+{% if shared == "one" %}
+/// The id of the one row, which the create migration writes.
+pub const ONE: u64 = 1;
+
+/// The path of the row's page, which is the entity's own.
+#[must_use]
+pub fn path(_row: &{{ name }}) -> String {
+    "/{{ table }}".to_owned()
+}
+
+/// The one row, read from the database once a request however often code asks
+/// for it.
+///
+/// # Errors
+///
+/// When the row cannot be read, and a 404 when it is not there.
+#[laravel::once]
+pub async fn current() -> laravel::Result<Arc<{{ name }}>> {
+    let row = {{ name }}::find(ONE).await?.ok_or_else(|| laravel::abort(404))?;
+
+    Ok(Arc::new(row))
+}
+{% else %}
 /// The path of `row`'s page.
 #[must_use]
 pub fn path(row: &{{ name }}) -> String {
     format!("/{{ table }}/{}", row.id)
 }
+{% endif %}
 
 {% include "index.rs.tmpl" %}
 
@@ -269,10 +299,11 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 /// # Errors
 ///
 /// What [`find`] returns, and what [`store`] does.
-pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, {% if kept %}mut {% endif %}input: Edit) -> laravel::Result<Saved> {
+pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
+    let seen = input.seen.take();
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form({% if chosen or list.private %}user, {% endif %}&row){% if chosen %}.await{% endif %}?.stale()));
+        return Ok(Saved::Stale(form({% if chosen or list.private %}user, {% endif %}&row){% if chosen %}.await{% endif %}?.stale(seen.as_deref())));
     }
 {% for field in kept %}
     if !roles::sees(PRIVATE, user, "{{ field }}") {
@@ -290,7 +321,7 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form({% if chosen or list.private %}user, {% endif %}&row){% if chosen %}.await{% endif %}?.stale())
+        Saved::Stale(form({% if chosen or list.private %}user, {% endif %}&row){% if chosen %}.await{% endif %}?.stale(seen.as_deref()))
     } else {
         Saved::Written(Box::new(row))
     })

@@ -33,7 +33,23 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 {% if cruds %}
     route.middleware(Authenticate).group(|route| {
 {% for crud in cruds %}
-{% if crud.shared %}
+{% if crud.shared == "one" %}
+{% if crud.reads %}
+        route.middleware(only({{ crud.file }}::READ)).group(|route| {
+{% endif %}
+        route.get("/{{ crud.table }}", handlers::{{ crud.table }}::show);
+{% if crud.reads %}
+        });
+{% endif %}
+{% if crud.writes %}
+        route.middleware(only({{ crud.file }}::WRITE)).group(|route| {
+{% endif %}
+        route.get("/{{ crud.table }}/edit", handlers::{{ crud.table }}::edit);
+        route.put("/{{ crud.table }}/edit", handlers::{{ crud.table }}::update);
+{% if crud.writes %}
+        });
+{% endif %}
+{% elif crud.shared %}
 {% if crud.reads %}
         route.middleware(only({{ crud.file }}::READ)).group(|route| {
 {% endif %}

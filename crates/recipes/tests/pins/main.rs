@@ -32,6 +32,7 @@ mod row;
 mod rule;
 mod schedule;
 mod shell;
+mod single;
 mod specs;
 mod support;
 mod surface;

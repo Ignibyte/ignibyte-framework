@@ -266,6 +266,13 @@ directory, or on `--root <dir>`.
   crud's routes are held to the roles by `only`, before a body is read. Who may
   write may read. A list, and a reference's names, are shown to no one who may not
   read the rows: the recipes refuse the spec. A module has no `[access]`.
+- An entity with an `[access]` may be `single` (`make:entity Setting --single --read user
+  --write admin`): one row alone, such as the business's settings, which its create migration
+  writes with each field's default, and a check keeps the only one. Each field is optional or
+  has a default, and it has no `[list]`, `[public]` or file. Its crud is the row's page at
+  `/<table>` and its form at `/<table>/edit`, and nothing else; `src/crud/<name>.rs` gives
+  `current()`, the row, read once a request (`#[laravel::once]`) however often code asks.
+  `regenerate` refuses `single` changed on a table that is there.
 - A field of an entity with an `[access]` may have `read`, the roles that see it
   (`--field "cost:decimal:10,2:optional:read(admin)"`); one without is seen by whoever
   reads the row, and nothing is generated for it. `role::core::sees` decides, and Kani
@@ -643,7 +650,10 @@ documents the fields, and `build.rs` embeds them.
   when the target has no owner; the server holds a post to the same rows.
   A row others refer to is kept on delete, and its page says why.
 - An edit is put to `/<table>/{id}/edit`, the form's own address, so a stale
-  answer (409) and any later error stay on the form.
+  answer (409) and any later error stay on the form. The form posts `seen`, a mark of
+  each value it opened with (`src/page/marks.rs`, pure, which Kani proves), so the 409
+  names the fields that changed since, and only those. No field may be named `version`
+  or `seen`.
 - A list is sent each row's id and columns, and of a reference the name
   alone. A seam that needs another field of a row adds its own prop.
 - `make:entity` writes an index for each reference into the spec, the

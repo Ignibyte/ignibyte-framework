@@ -7,11 +7,18 @@ title = "{{ one }}"
 component = "DetailActions"
 
 [regions.actions.props]
+{% if shared == "one" %}
+edit = "/{{ table }}/edit"
+destroy = "/{{ table }}"
+may_edit = { from = "may.write" }
+may_delete = false
+{% else %}
 edit = "/{{ table }}/{row.id}/edit"
 destroy = "/{{ table }}/{row.id}"
 {% if shared %}
 may_edit = { from = "may.write" }
 may_delete = { from = "may.delete" }
+{% endif %}
 {% endif %}
 
 [[regions.main]]

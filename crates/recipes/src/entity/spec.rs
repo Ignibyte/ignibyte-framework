@@ -80,6 +80,10 @@ pub(crate) struct Spec {
     pub(crate) guards: Vec<Guard>,
     /// What of it anyone may see, signed in or not; nothing when left out.
     pub(crate) public: Option<Public>,
+    /// Whether it has one row alone, such as the business's settings, which
+    /// its migration writes and which is never created or deleted.
+    #[serde(default)]
+    pub(crate) single: bool,
 }
 
 /// Who may do what with rows that are no one's own.
@@ -583,6 +587,45 @@ impl Spec {
         out.extend(self.guards.iter().flat_map(|guard| guard.problems(self)));
         out.extend(self.public.iter().flat_map(|public| public.problems(self)));
         out.extend(self.index_problems());
+        if self.single {
+            out.extend(self.single_problems());
+        }
+        out
+    }
+
+    /// Why it cannot have one row alone, one line each: the row is the
+    /// business's, written by its migration with each field's default, and it is
+    /// listed, created, deleted and shown to anyone by no page.
+    fn single_problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.owner.is_some() || self.access.is_none() {
+            out.push(
+                "`single` is for one row of the business's: it has an `[access]` and no `owner`"
+                    .to_owned(),
+            );
+        }
+        for (key, is_there) in [
+            ("[list]", self.list.is_some()),
+            ("[public]", self.public.is_some()),
+        ] {
+            if is_there {
+                out.push(format!("`single` has no list, so no `{key}`"));
+            }
+        }
+        for (name, field) in &self.fields {
+            if !field.optional && field.default.is_none() && field.counter.is_none() {
+                out.push(format!(
+                    "field `{name}` is required with no `default`, and the one row is written \
+                     before anyone sets it"
+                ));
+            }
+            if file::is_files(field.ty) {
+                out.push(format!(
+                    "field `{name}` keeps files, which a row's own page adds, and `single` has \
+                     none yet"
+                ));
+            }
+        }
         out
     }
 
@@ -822,6 +865,9 @@ impl Spec {
         if !self.nav {
             out.push_str("nav = false\n");
         }
+        if self.single {
+            out.push_str("single = true\n");
+        }
         if let Some(shared) = &self.access {
             out.push_str("\n[access]\n");
             for (key, access) in shared.all() {
@@ -867,6 +913,7 @@ impl Spec {
             fields,
             guards: Vec::new(),
             public: None,
+            single: false,
             indexes: Vec::new(),
         }
     }
@@ -917,6 +964,7 @@ impl Spec {
             fields,
             guards: Vec::new(),
             public: None,
+            single: arguments.single,
             indexes: arguments
                 .indexes
                 .iter()
@@ -958,6 +1006,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) icon: Option<&'given str>,
     /// `--group`.
     pub(crate) group: Option<&'given str>,
+    /// `--single`.
+    pub(crate) single: bool,
 }
 
 /// The fields the `--field` `lines` describe, and one line for each that is
