@@ -25,6 +25,7 @@ mod product;
 mod recheck;
 mod regenerate;
 mod role;
+mod row;
 mod rule;
 mod shell;
 mod specs;

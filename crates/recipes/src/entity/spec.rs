@@ -11,6 +11,7 @@ use ignibyte_views::icons;
 use serde::Deserialize;
 
 use crate::entity::guard::Guard;
+use crate::entity::public::Public;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
@@ -76,6 +77,8 @@ pub(crate) struct Spec {
     /// The rows that are kept as they are.
     #[serde(default, rename = "guard")]
     pub(crate) guards: Vec<Guard>,
+    /// What of it anyone may see, signed in or not; nothing when left out.
+    pub(crate) public: Option<Public>,
 }
 
 /// Who may do what with rows that are no one's own.
@@ -557,6 +560,14 @@ impl Spec {
             out.extend(problems.map(|problem| format!("field `{name}` {problem}")));
         }
         out.extend(self.guards.iter().flat_map(|guard| guard.problems(self)));
+        out.extend(self.public.iter().flat_map(|public| public.problems(self)));
+        out.extend(self.index_problems());
+        out
+    }
+
+    /// What in its indexes cannot be, one line each.
+    fn index_problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
         for (nth, index) in self.indexes.iter().enumerate() {
             let named = index.fields.join(", ");
             if index.fields.is_empty() {
@@ -565,6 +576,16 @@ impl Spec {
             let mut earlier = self.indexes.iter().take(nth);
             if earlier.any(|other| other.fields == index.fields) {
                 out.push(format!("two indexes are over `{named}`"));
+            }
+            let counted = index
+                .fields
+                .first()
+                .and_then(|name| self.field(name))
+                .is_some_and(|field| field.counter.is_some());
+            if index.unique && index.fields.len() == 1 && counted {
+                out.push(format!(
+                    "a unique index is over `{named}`, a counter, which has one of its own"
+                ));
             }
             for (at, name) in index.fields.iter().enumerate() {
                 if index.fields.iter().take(at).any(|other| other == name) {
@@ -790,6 +811,9 @@ impl Spec {
         for guard in &self.guards {
             out.push_str(&guard.text());
         }
+        if let Some(public) = &self.public {
+            out.push_str(&public.text());
+        }
         if let Some(list) = &self.list {
             out.push_str(&list.text("list"));
         }
@@ -812,6 +836,7 @@ impl Spec {
             example: None,
             fields,
             guards: Vec::new(),
+            public: None,
             indexes: Vec::new(),
         }
     }
@@ -861,6 +886,7 @@ impl Spec {
             example: None,
             fields,
             guards: Vec::new(),
+            public: None,
             indexes: arguments
                 .indexes
                 .iter()

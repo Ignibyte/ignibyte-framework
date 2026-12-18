@@ -16,6 +16,9 @@ body = { type = "text", optional = true }
 urgent = { type = "bool", default = false }
 cost = { type = "decimal", min = 0, read = ["admin"], currency = "USD", precision = 10, scale = 2, optional = true }
 
+[public]
+fields = ["title", "body"]
+
 [list]
 columns = ["title", "urgent", "cost"]
 filters = ["urgent", "cost"]

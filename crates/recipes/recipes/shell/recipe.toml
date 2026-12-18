@@ -601,6 +601,22 @@ look = true
 note = "the app's layout: its regions, each a block"
 
 [[output]]
+id = "layout-public"
+path = "resources/views/layouts/public.html"
+template = "public.html"
+kind = "generated"
+look = true
+note = "the layout of a page for anyone: the app's name and the theme's menu, and nothing of a signed-in user's"
+
+[[output]]
+id = "layout-print"
+path = "resources/views/layouts/print.html"
+template = "print.html"
+kind = "generated"
+look = true
+note = "the layout of a page to print: its title and what it holds, and nothing else"
+
+[[output]]
 id = "sign-in-spec"
 path = "pages/shell/sign_in.page.toml"
 template = "sign_in.page.toml"
@@ -638,6 +654,32 @@ id = "error-page"
 path = "resources/views/pages/error.html"
 kind = "generated"
 note = "the page of an error status, composed as its spec says"
+
+[[output]]
+id = "error-public-spec"
+path = "pages/shell/error_public.page.toml"
+template = "error_public.page.toml"
+kind = "seam"
+note = "the spec of the page of an error status on a page for anyone, in the layout `Public`"
+
+[[output]]
+id = "error-public-page"
+path = "resources/views/pages/error-public.html"
+kind = "generated"
+note = "the page of an error status on a page for anyone, composed as its spec says"
+
+[[output]]
+id = "error-print-spec"
+path = "pages/shell/error_print.page.toml"
+template = "error_print.page.toml"
+kind = "seam"
+note = "the spec of the page of an error status on a page to print, in the layout `Print`"
+
+[[output]]
+id = "error-print-page"
+path = "resources/views/pages/error-print.html"
+kind = "generated"
+note = "the page of an error status on a page to print, composed as its spec says"
 
 [[output]]
 id = "welcome-spec"

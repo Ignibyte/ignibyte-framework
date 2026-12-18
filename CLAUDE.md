@@ -284,13 +284,30 @@ directory, or on `--root <dir>`.
   entity with no `owner` and no `[access]`, or with a `json` field, or with a reference whose
   target is no entity or has no required `string` field to name a row by.
 - `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
-  user|anyone|<role>,<role>]` writes a page of the app's own. Its spec
+  user|anyone|<role>,<role>] [--layout <Layout>]` writes a page of the app's own. Its spec
   (`pages/<name>.page.toml`) and its handler
   (`src/http/handlers/<name>.rs`) are seams. Its template
   (`resources/views/pages/<name>.html`) is composed, and its handler answers `page(Struct)`. Its route and its nav link
   (`src/routes/pages.rs`) are generated from every spec in `pages/`. It
-  refuses a path with a parameter, a path the shell, another page or an
-  entity's table has, and a file that exists.
+  refuses a path the shell, another page or an entity's table has, and a file that exists.
+- A page's path may name one row: `/cars/{vehicle:slug}` by a field, `/tasks/{task}/sheet`
+  by its id (`crates/recipes/src/row.rs`). The field is a required `string` with a unique
+  index of its own, or a counter. Its route names the parameter by what it holds
+  (`/cars/{slug}`), and a page under the entity's own table is `/<table>/{<entity>}/<word>`.
+  The entity needs a crud: `src/rows/<page>.rs`, generated, finds the row and gives the
+  handler a `Detail`, to a signed-in user as the crud's `show` does, and to anyone the
+  fields of the entity's `[public]` alone. A row there is not, or not the reader's, is 404
+  in the page's own layout. A row's page has no nav link.
+- An entity with no `owner` may have a `[public]`: `fields`, what anyone may see, and
+  `when` and `is`, the values of an `enum` that keep a row to them (`entity/public.rs`). No
+  field for some roles, no reference and no `json` is public. A row's page for anyone
+  stands in the layout `Public` (the default) or `Print`.
+- The shell has two layouts more: `Public`, the app's name and the theme's menu, and
+  `Print`, the page's title and what it holds. `draw` draws a page in `Public` as a guest's,
+  so it carries nothing of a signed-in user's, not even who they are in `tessera-layout`.
+  An error on a page in either is drawn in that layout (`error-public`, `error-print`,
+  and `layouts::at`). Printed, any page is black on white with no nav, header, aside,
+  footer or control (`ignibyte.css`).
 - `ignibyte make:vibe <Name> [--from <file>]` begins a draft of a page,
   `vibe/<Name>.html`, plain HTML with any markup and no script; `ignibyte vibe check
   [<Name>]` names what of it cannot be rebuilt; `ignibyte make:page <Name> --vibe` makes
@@ -580,7 +597,7 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `actions/`, `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `src/{actions,checks,crud,dashboards,lists,forms,members,services,jobs,notifications}/`, `tests/product/` or
+  `src/{actions,checks,crud,dashboards,lists,forms,members,rows,services,jobs,notifications}/`, `tests/product/` or
   `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   whose declared region has no block, or that sends a region it does not mark, is
@@ -646,6 +663,10 @@ documents the fields, and `build.rs` embeds them.
   Its `Staff` is `make:members`, for admins.
   Its `Dashboard` is `make:dashboard`, over its tasks and parcels; the golden's is over
   `Incident`, for admins (`tests/pins/dashboard.rs`).
+  Its row pages are `Notice` (`/notices/{announcement}`, for anyone, over the
+  announcements' `[public]`), `TaskSheet` (`/tasks/{task}/sheet`, `Print`) and
+  `ParcelLabel` (`/labels/{parcel:number}`, by a counter); the golden's are a vehicle's
+  in `recipes/page/rows`, made by `tests/pins/row.rs`.
   Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
   too, are its actions; the golden's are in `tests/pins/action.rs`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and

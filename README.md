@@ -394,6 +394,29 @@ number and its chart always agree, and each has a link that reads it again by it
 says in one sentence what it shows, and has its numbers in a table too. Who may open the page
 must be able to read the rows it counts, and to see every field it adds up.
 
+A page may be about one row, which its path names:
+
+```sh
+ignibyte make:page Car --path '/cars/{vehicle:slug}' --access anyone
+ignibyte make:page Bill --path '/sales/{sale}/bill' --layout Print --access admin
+```
+
+`Car` finds the vehicle whose `slug` is the address's segment, and `Bill` the sale whose id
+it is. A signed-in user sees the row as its crud's page shows it, and a row that is not
+theirs is not there. Anyone sees what the entity's spec says they may, and nothing else:
+
+```toml
+[public]
+fields = ["make", "model", "year", "price"]
+when = "status"
+is = ["in_stock"]
+```
+
+A sold car, then, is 404, drawn in the page's own layout. A page for anyone stands in
+`Public`, which shows the app's name and nothing of whoever is signed in; `Print` is a page
+with nothing on it but what it holds. Printed, every page is black on white, with no nav
+and no button.
+
 A field may say what its values are to be, and who sets it:
 
 ```sh

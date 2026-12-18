@@ -19,6 +19,7 @@ pub mod notifications;
 pub mod page;
 pub mod roles;
 pub mod routes;
+pub mod rows;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
 pub mod services;

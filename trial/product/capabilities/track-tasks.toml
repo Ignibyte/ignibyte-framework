@@ -8,6 +8,7 @@ uses = [
     "page:tasks/show",
     "page:tasks/edit",
     "route:DELETE /tasks/{id}",
+    "page:task-sheet",
 ]
 rules = ["own-rows"]
 

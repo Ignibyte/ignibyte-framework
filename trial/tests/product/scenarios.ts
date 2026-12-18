@@ -147,6 +147,11 @@ export const scenarios = {
         steps: ['follow the link that says how it works'],
         outcome: 'the page says what to do first, and what everybody should know',
     },
+    'read-notice/public-part': {
+        starts: 'an admin has posted an announcement with a cost',
+        steps: ['open its notice'],
+        outcome: 'it shows the title and the body, and no cost',
+    },
     'read-reports/from-the-nav': {
         starts: 'the user is signed in',
         steps: ['follow the link in the nav'],

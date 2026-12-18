@@ -50,6 +50,7 @@ use crate::record::{self, Record};
 use crate::render;
 use crate::role;
 use crate::role::Access;
+use crate::row;
 use crate::rules;
 use crate::shell;
 use crate::surface::Served;
@@ -69,7 +70,17 @@ const SHELL: [&str; 3] = ["/sign-in", "/sign-out", "/account"];
 const SHARED: [&str; 3] = ["core", "shown", "answer"];
 
 /// The templates of the shell's own pages, which no other page may have.
-const TAKEN: [&str; 4] = ["account", "error", "sign-in", "welcome"];
+const TAKEN: [&str; 6] = [
+    "account",
+    "error",
+    "error-print",
+    "error-public",
+    "sign-in",
+    "welcome",
+];
+
+/// The layout a row's page for anyone stands in when its spec names none.
+const PUBLIC: &str = "Public";
 
 /// One page of the app's own.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -128,6 +139,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) group: Option<&'given str>,
     /// `--access`.
     pub(crate) access: Option<&'given str>,
+    /// `--layout`.
+    pub(crate) layout: Option<&'given str>,
     /// The list of `make:list`.
     pub(crate) list: Option<List>,
     /// The path a row's page is under; none when the list's entity has no crud.
@@ -196,6 +209,13 @@ impl Spec {
             .path
             .map_or_else(|| format!("/{}", words.replace('_', "-")), str::to_owned);
         let lists = arguments.list.is_some() || arguments.members.is_some();
+        let access = arguments.access.map_or(Access::User, Access::parse);
+        let is_row = row::Parameter::of(&path).is_some();
+        // A row's page for anyone shows nothing of a signed-in user's.
+        let layout = arguments
+            .layout
+            .map(str::to_owned)
+            .or_else(|| (is_row && access == Access::Anyone).then(|| PUBLIC.to_owned()));
         let spec = Self {
             name: arguments.name.to_owned(),
             label: arguments
@@ -203,15 +223,17 @@ impl Spec {
                 .map_or_else(|| rules::sentence(&words), str::to_owned),
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
-            access: arguments.access.map_or(Access::User, Access::parse),
+            access,
             template: Some(if lists {
                 Template::List
             } else if arguments.form.is_some() {
                 Template::Form
+            } else if is_row {
+                Template::Detail
             } else {
                 Template::Plain
             }),
-            layout: None,
+            layout,
             title: None,
             vibe: None,
             // A table takes the room there is, and so do panels.
@@ -374,7 +396,7 @@ impl Record for Spec {
         } else if TAKEN.contains(&self.kebab().as_str()) {
             out.push(format!("`{}` is a page of the shell's", self.name));
         }
-        out.extend(unaddressed(&self.path));
+        out.extend(unplaced(&self.path));
         if !rules::is_label(&self.label) {
             out.push(format!(
                 "the label `{}` is not one: letters, digits, spaces and `-`",
@@ -435,13 +457,44 @@ pub(crate) fn unaddressed(path: &str) -> Option<String> {
     })
 }
 
+/// Why no page is at `path`, which may have one parameter, `{entity}` or
+/// `{entity:field}`; none when one may be.
+fn unplaced(path: &str) -> Option<String> {
+    let parameters = path
+        .split('/')
+        .filter(|segment| segment.contains(['{', '}']));
+    // The parameter is judged by itself; the rest as any page's path.
+    let plain: Vec<&str> = path
+        .split('/')
+        .map(|segment| {
+            if row::Parameter::segment(segment).is_some() {
+                "row"
+            } else {
+                segment
+            }
+        })
+        .collect();
+    let fits = parameters.count() <= 1 && unaddressed(&plain.join("/")).is_none();
+    (!fits).then(|| {
+        format!(
+            "the path `{path}` is not one a page has: `/` then segments of lower-case letters, \
+             digits and `-`, and one parameter at most, `{{entity}}` or `{{entity:field}}`"
+        )
+    })
+}
+
 /// Why `path` is free for no page: the shell has it, or it is under the table of
 /// one of the entities `all`.
 fn claimed(path: &str, all: &[Listed<'_>]) -> Option<String> {
     let first = path.split('/').nth(1).unwrap_or_default();
+    let own = row::Parameter::of(path).is_some_and(|parameter| {
+        all.iter().any(|(_, entity)| {
+            entity.table == first && rules::snake(&entity.name) == parameter.entity
+        })
+    });
     if SHELL.contains(&path) {
         Some(format!("the path `{path}` is the shell's"))
-    } else if all.iter().any(|(_, entity)| entity.table == first) {
+    } else if !own && all.iter().any(|(_, entity)| entity.table == first) {
         Some(format!(
             "the path `{path}` is under `/{first}`, an entity's table and its crud's paths"
         ))
@@ -517,6 +570,11 @@ fn begun(arguments: &Arguments<'_>, path: &str) -> Vec<Block> {
         vec![form("Send", Some("/"))]
     } else if !arguments.panels.is_empty() {
         dashboard::begun(&arguments.panels)
+    } else if row::Parameter::of(path).is_some() {
+        vec![Block::new(
+            "DetailView",
+            vec![("row", compose::from("row"))],
+        )]
     } else if arguments.members.is_some() {
         vec![
             list(),
@@ -767,7 +825,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             page: Some(spec.kebab()),
             action: None,
             roles: spec.access.roles().to_vec(),
-            uri: spec.path.clone(),
+            uri: row::route(&spec.path),
         };
         out.push(route("GET", "show"));
         if spec.form.is_some() || spec.members.is_some() {
@@ -775,6 +833,36 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
         }
     }
     Ok(out)
+}
+
+/// A page of the app's that is about one row, as the audit opens it.
+#[derive(Debug)]
+pub(crate) struct Rowed {
+    /// Its template's name: `parcel-label`.
+    pub(crate) page: String,
+    /// The parameter of its path.
+    pub(crate) parameter: row::Parameter,
+    /// Its layout, when it names one.
+    pub(crate) layout: Option<String>,
+}
+
+/// Each page of the app at `root` that is about one row.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn rowed(root: &Path) -> Result<Vec<Rowed>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages
+        .into_iter()
+        .filter_map(|(_, spec)| {
+            Some(Rowed {
+                page: spec.kebab(),
+                parameter: row::Parameter::of(&spec.path)?,
+                layout: spec.layout,
+            })
+        })
+        .collect())
 }
 
 /// What else the app has that a page names, or must keep clear of.
@@ -785,6 +873,8 @@ struct Known {
     checks: Vec<String>,
     /// The path of each action that is on no row, with its spec's.
     actions: Vec<(String, String)>,
+    /// The entities with a crud.
+    cruds: Vec<String>,
 }
 
 impl Known {
@@ -794,6 +884,17 @@ impl Known {
             roles: role::names(root)?,
             checks: part::checks(root)?,
             actions: action::paths(root)?,
+            cruds: {
+                let specs = entity::specs(root)?;
+                let all: Vec<Listed<'_>> = specs
+                    .iter()
+                    .map(|(path, spec)| (path.as_str(), spec))
+                    .collect();
+                crud::with(root, &all)?
+                    .iter()
+                    .map(|(_, spec)| spec.name.clone())
+                    .collect()
+            },
         })
     }
 }
@@ -807,6 +908,7 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<S
         roles,
         checks,
         actions,
+        cruds,
     } = known;
     let mut out = Vec::new();
     for (nth, (at, spec)) in pages.iter().enumerate() {
@@ -823,6 +925,8 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<S
         if let Some(other) = earlier.or(acted.map(|(_, other)| other)) {
             out.push(format!("{at}: the path `{path}` is {other}'s"));
         }
+        let rows = row::problems(path, &spec.access, spec.layout.as_deref(), all, cruds);
+        out.extend(rows.into_iter().map(|line| format!("{at}: {line}")));
         if let Some(form) = &spec.form {
             let unknown = form.unchecked(checks);
             out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
@@ -865,7 +969,7 @@ fn plan(
             name: spec.name.clone(),
             file: spec.file(),
             view: format!("pages.{}", spec.kebab()),
-            path: spec.path.clone(),
+            path: row::route(&spec.path),
             spec: at.clone(),
             signed: spec.access != Access::Anyone,
             named: spec.access.rust(),
@@ -893,9 +997,10 @@ fn plan(
         framed.extend(made.layout.map(|layout| Framed {
             view: page.view.clone(),
             layout,
+            path: Some(page.path.clone()),
         }));
-        // A page for anyone has no link.
-        if page.signed {
+        // A page for anyone has no link, nor has a row's page.
+        if page.signed && row::Parameter::of(&spec.path).is_none() {
             links.push(Link {
                 label: spec.label.clone(),
                 href: spec.path.clone(),
@@ -943,9 +1048,29 @@ fn halves(
         written(recipe, &["handler", "half"], page, &view)
     } else if let Some(view) = dashboard::view(&spec.panels, page, all) {
         written(recipe, &["handler", "half"], page, &view)
+    } else if let Some(row) = row::view(&spec.path, &spec.access, all) {
+        written(
+            recipe,
+            &["handler", "half"],
+            page,
+            &Handed {
+                page,
+                row: Some(row),
+            },
+        )
     } else {
-        written(recipe, &["handler"], page, page)
+        written(recipe, &["handler"], page, &Handed { page, row: None })
     }
+}
+
+/// What a page's handler and a row's half are given.
+#[derive(Debug, Serialize)]
+struct Handed<'page> {
+    /// The page.
+    #[serde(flatten)]
+    page: &'page Page,
+    /// The row it is about, when it is about one.
+    row: Option<row::View>,
 }
 
 /// The `outputs` of `recipe` for `page`, whose templates are given `view`.
@@ -988,6 +1113,22 @@ fn modules(root: &Path, pages: &[(String, Spec)]) -> Result<Vec<Planned>, Error>
         {
             out.push(outputs::planned(&recipe, shared)?);
         }
+    }
+    let recipe = catalog::recipe("page")?;
+    let module = recipe.output("module")?;
+    let files: Vec<String> = pages
+        .iter()
+        .filter(|(_, spec)| row::Parameter::of(&spec.path).is_some())
+        .map(|(_, spec)| spec.file())
+        .collect();
+    if !files.is_empty() || engine::read(&root.join(&module.path))?.is_some() {
+        out.push(outputs::rendered(
+            &recipe,
+            module,
+            &[],
+            &Halves { files: &files },
+        )?);
+        out.push(outputs::planned(&recipe, recipe.output("module-wire")?)?);
     }
     Ok(out)
 }

@@ -62,7 +62,7 @@ pub struct Edit {
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-const FIELDS: &[Field] = &[field::TITLE, field::BODY, field::URGENT, field::COST];
+pub(crate) const FIELDS: &[Field] = &[field::TITLE, field::BODY, field::URGENT, field::COST];
 
 /// Each field, as the spec says it.
 mod field {

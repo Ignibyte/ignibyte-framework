@@ -1,0 +1,128 @@
+/**
+ * A page about one row, which its path names: anyone sees what the entity's
+ * `[public]` names, in the layout `Public`, with nothing of a signed-in user's;
+ * a signed-in user sees their own row as its crud shows it; a row there is not,
+ * or that is another's, is 404 in the page's own layout; and a page to print is
+ * black on white, with no control, on one sheet.
+ */
+
+import { randomBytes } from 'node:crypto';
+
+import { createUser, signIn, signOut } from '../account';
+import { checkRegions, expect, gotoExpecting, test, type Page } from '../guard';
+
+const YEAR = new Date().getUTCFullYear();
+
+/** Posts an announcement as an admin, with a cost only admins see: its id and its body. */
+async function announced(page: Page): Promise<{ id: string; body: string }> {
+  const body = randomBytes(6).toString('hex');
+  await signIn(page, createUser('Nora', 'admin'));
+  await page.goto('/announcements/create');
+  await page.getByLabel('Title').fill('The gate is mended');
+  await page.getByLabel('Body').fill(body);
+  await page.getByLabel('Cost').fill('4321.09');
+  await page.getByRole('button', { name: 'Create announcement' }).click();
+  await expect(page).toHaveURL(/\/announcements\/\d+$/);
+  const id = new URL(page.url()).pathname.split('/').pop() ?? '';
+  await signOut(page);
+  return { id, body };
+}
+
+/** Adds a task with `title` as the signed-in user: its id. */
+async function tasked(page: Page, title: string): Promise<string> {
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill(title);
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  return new URL(page.url()).pathname.split('/').pop() ?? '';
+}
+
+test('anyone sees what is public of a row, in the public layout', async ({ page }) => {
+  const { id, body } = await announced(page);
+  await page.goto(`/notices/${id}`);
+  const main = page.locator('[data-region="main"]');
+  await expect(main).toContainText('The gate is mended');
+  await expect(main).toContainText(body);
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+  await checkRegions(page);
+  const html = await (await page.request.get(`/notices/${id}`)).text();
+  expect(html).not.toContain('4321');
+  expect(html).not.toContain('Cost');
+});
+
+test('a public page carries nothing of the signed-in user who opens it', async ({ page }) => {
+  const { id } = await announced(page);
+  const zed = createUser('Zebedee');
+  await signIn(page, zed);
+  const answer = await page.request.get(`/notices/${id}`);
+  expect(answer.status()).toBe(200);
+  const html = await answer.text();
+  expect(html).toContain('The gate is mended');
+  for (const own of ['Zebedee', zed.email, 'Account', 'Sign out']) {
+    expect(html, own).not.toContain(own);
+  }
+  expect(html).toContain('content="public-guest"');
+});
+
+test('a row there is not is 404 in the page’s own layout', async ({ page }) => {
+  await gotoExpecting(page, '/notices/987654321', 404);
+  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+  await expect(page.locator('[data-region="header"]')).toHaveCount(1);
+  await gotoExpecting(page, '/notices/99999999999999999999', 404);
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+});
+
+test('a page to print shows the user’s row, and another’s is 404 in the print layout', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  const id = await tasked(page, 'Paint the fence');
+  await page.goto(`/tasks/${id}/sheet`);
+  await expect(page.locator('[data-region="main"]')).toContainText('Paint the fence');
+  await expect(page.locator('[data-region="header"], [data-region="nav"]')).toHaveCount(0);
+  await checkRegions(page);
+
+  await page.goto('/account');
+  await signOut(page);
+  await signIn(page, createUser('Bo'));
+  await gotoExpecting(page, `/tasks/${id}/sheet`, 404);
+  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
+  await expect(page.locator('[data-region="header"], [data-region="nav"]')).toHaveCount(0);
+});
+
+test('printed, a page is black on white with no control, on one sheet', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  const id = await tasked(page, 'Paint the fence');
+  await page.goto(`/tasks/${id}`);
+  await page.emulateMedia({ media: 'print' });
+  for (const shown of await page.locator('button, .btn, [data-region="nav"], [data-region="header"]').all()) {
+    await expect(shown).toBeHidden();
+  }
+  await page.goto(`/tasks/${id}/sheet`);
+  await page.emulateMedia({ media: 'print' });
+  const colors = await page.evaluate(() =>
+    [...document.querySelectorAll('main, main *')].map((one) => getComputedStyle(one).color),
+  );
+  expect(new Set(colors)).toEqual(new Set(['rgb(0, 0, 0)']));
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+  const pdf = await page.pdf({ format: 'Letter' });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
+});
+
+test('a row is found by a unique field, and only the user’s own', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  await page.goto('/parcels/create');
+  await page.getByLabel('Barcode').fill('1236');
+  await page.getByLabel('Year').fill(String(YEAR));
+  await page.getByLabel('Weight').fill('2');
+  await page.getByRole('button', { name: 'Create parcel' }).click();
+  await expect(page).toHaveURL(/\/parcels\/\d+$/);
+  const number = (await page.locator('[data-region="main"]').textContent())?.match(/P-\d{5}/)?.[0] ?? '';
+  expect(number).not.toBe('');
+  await page.goto(`/labels/${number}`);
+  await expect(page.locator('[data-region="main"]')).toContainText('2.00 kg');
+
+  await signOut(page);
+  await signIn(page, createUser('Bo'));
+  await gotoExpecting(page, `/labels/${number}`, 404);
+  await gotoExpecting(page, '/labels/P-nothing', 404);
+});

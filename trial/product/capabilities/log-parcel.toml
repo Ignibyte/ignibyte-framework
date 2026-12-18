@@ -8,6 +8,7 @@ uses = [
     "page:parcels/create",
     "page:parcels/show",
     "page:parcels/edit",
+    "page:parcel-label",
 ]
 rules = []
 

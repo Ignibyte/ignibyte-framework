@@ -114,7 +114,7 @@ fn make_page_refuses_what_is_not_a_page() -> Result<(), String> {
     support::refused(
         &app,
         &["make:page", "Sales", "--path", "/sales/{id}"],
-        &["the path `/sales/{id}` is not one a page has"],
+        &["the path's `{id}` names no entity of the app's"],
     )?;
     support::refused(
         &app,

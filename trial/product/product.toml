@@ -17,3 +17,11 @@ reason = "one field of every type, for the recipes' golden; nothing shows it"
 [[untold]]
 use = "page:error"
 reason = "what a visitor sees when a page is missing or fails"
+
+[[untold]]
+use = "page:error-public"
+reason = "what a visitor sees when a page for anyone is missing or fails"
+
+[[untold]]
+use = "page:error-print"
+reason = "what a visitor sees when a page to print is missing or fails"

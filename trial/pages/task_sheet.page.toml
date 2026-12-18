@@ -1,0 +1,10 @@
+name = "TaskSheet"
+path = "/tasks/{task}/sheet"
+label = "Task sheet"
+access = "user"
+template = "detail"
+layout = "Print"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

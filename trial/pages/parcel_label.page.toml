@@ -1,0 +1,9 @@
+name = "ParcelLabel"
+path = "/labels/{parcel:number}"
+label = "Parcel label"
+access = "user"
+template = "detail"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

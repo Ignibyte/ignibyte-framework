@@ -85,7 +85,7 @@ pub struct Edit {
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-const FIELDS: &[Field] = &[{% for field in fields %}field::{{ field.constant }}, {% endfor %}];
+pub(crate) const FIELDS: &[Field] = &[{% for field in fields %}field::{{ field.constant }}, {% endfor %}];
 
 /// Each field, as the spec says it.
 mod field {

@@ -7,7 +7,7 @@ use laravel::http::{Response, StatusCode};
 use laravel::view::view;
 use serde::Serialize;
 
-use super::{Page, page};
+use super::{Page, layouts, page};
 
 /// The status of a write whose session is gone.
 const EXPIRED: u16 = 419;
@@ -23,6 +23,32 @@ struct ErrorPage {
 
 impl Page for ErrorPage {
     const VIEW: &'static str = "pages.error";
+}
+
+/// The page of an error status on a page for anyone, in its layout.
+#[derive(Serialize)]
+struct PublicErrorPage {
+    /// The status.
+    status: u16,
+    /// What it says.
+    message: String,
+}
+
+impl Page for PublicErrorPage {
+    const VIEW: &'static str = "pages.error-public";
+}
+
+/// The page of an error status on a page to print, in its layout.
+#[derive(Serialize)]
+struct PrintErrorPage {
+    /// The status.
+    status: u16,
+    /// What it says.
+    message: String,
+}
+
+impl Page for PrintErrorPage {
+    const VIEW: &'static str = "pages.error-print";
 }
 
 /// Answers an error with the app's own page. A write whose session is gone gets
@@ -47,10 +73,13 @@ pub fn errors(errors: &mut Errors, config: &Config) {
         // for a developer.
         let own = (status == StatusCode::FORBIDDEN && error.chain().count() == 1).then(|| error.to_string());
         let named = || status.canonical_reason().unwrap_or("Error").to_owned();
-        let drawn = page(ErrorPage {
-            status: status.as_u16(),
-            message: own.unwrap_or_else(named),
-        });
+        let (status, message) = (status.as_u16(), own.unwrap_or_else(named));
+        // An error stands in the layout of the page that was asked for.
+        let drawn = match layouts::at(request.path()) {
+            Some("public") => page(PublicErrorPage { status, message }),
+            Some("print") => page(PrintErrorPage { status, message }),
+            _ => page(ErrorPage { status, message }),
+        };
         let mut response = response;
         drawn.leave(&mut response);
         response

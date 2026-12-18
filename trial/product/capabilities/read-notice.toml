@@ -1,0 +1,12 @@
+name = "read-notice"
+about = "Read an announcement without signing in."
+actor = "anyone"
+uses = ["page:notice"]
+rules = []
+
+[[scenario]]
+id = "public-part"
+kind = "primary"
+starts = "an admin has posted an announcement with a cost"
+steps = ["open its notice"]
+outcome = "it shows the title and the body, and no cost"

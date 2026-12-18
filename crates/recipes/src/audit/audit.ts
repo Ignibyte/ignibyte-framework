@@ -30,6 +30,8 @@ interface Row {
     needs: string[];
     /** The role of the user who makes it; none when any user may. */
     role: string | null;
+    /** The fields whose value its page shows, which a page's parameter is. */
+    keys: string[];
 }
 
 interface Visit {
@@ -40,6 +42,8 @@ interface Visit {
     role: string | null;
     /** The table whose row stands in for the parameter. */
     row: string | null;
+    /** The field of that row the parameter is; its id when none. */
+    key: string | null;
 }
 
 /** WCAG 2.1 A and AA, and nothing turned off. */
@@ -81,7 +85,7 @@ await served(async () => {
         }
         const visits = [];
         for (const visit of asked.visits) {
-            const id = visit.row === null ? '' : ids.get(visit.row);
+            const id = visit.row === null ? '' : ids.get(visit.key === null ? visit.row : `${visit.row}.${visit.key}`);
             if (id === undefined) {
                 continue;
             }
@@ -143,6 +147,13 @@ async function made(page: Page, row: Row, ids: Map<string, string>): Promise<str
         const id = landed() ?? (await listed(page, row.table));
         if (id !== undefined) {
             ids.set(row.table, id);
+            if (row.keys.length > 0 && landed() === undefined) {
+                await page.goto(`/${row.table}/${id}`);
+            }
+            for (const key of row.keys) {
+                const shown = await page.locator(`[data-field="${key}"]`).innerText();
+                ids.set(`${row.table}.${key}`, shown.trim());
+            }
             return [];
         }
         const said = await page.locator('[id^="field-"][id$="-error"]').allInnerTexts();

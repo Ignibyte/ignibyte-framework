@@ -630,6 +630,7 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
         icon: given.one("icon"),
         group: given.one("group"),
         access: given.one("access"),
+        layout: given.one("layout"),
         list: (name == "make:list")
             .then(|| List::from_arguments(&list, &all))
             .transpose()

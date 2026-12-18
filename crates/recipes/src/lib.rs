@@ -40,6 +40,7 @@ mod questions;
 mod record;
 mod render;
 mod role;
+mod row;
 mod rules;
 mod scenarios;
 mod shell;

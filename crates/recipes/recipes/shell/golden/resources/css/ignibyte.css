@@ -149,3 +149,31 @@
         background: oklch(0 0 0 / 45%);
     }
 }
+
+/* Printed, a page is what it holds, black on white: no nav, header, aside or footer, and no
+   control. */
+@media print {
+    [data-region='nav'],
+    [data-region='header'],
+    [data-region='aside'],
+    [data-region='footer'],
+    [data-page] > a[href='#main'],
+    button,
+    .btn,
+    form,
+    [popover] {
+        display: none !important;
+    }
+    *,
+    *::before,
+    *::after {
+        color: #000 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+    :root,
+    body {
+        background: #fff !important;
+    }
+}

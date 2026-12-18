@@ -397,6 +397,40 @@ export const KINDS: readonly Kind[] = [
   },
   { name: 'show-shared', shows: 'announcements/show', open: (page) => announcement(page) },
   {
+    name: 'public-row', shows: 'notice',
+    // What anyone sees of the announcement, signed out.
+    open: async (page) => {
+      await announcement(page);
+      const path = new URL(page.url()).pathname.replace('/announcements/', '/notices/');
+      await page.context().clearCookies();
+      await page.goto(path);
+    },
+  },
+  { name: 'public-not-found', shows: 'error-public', open: async (page) => void (await gotoExpecting(page, '/notices/0', 404)) },
+  {
+    name: 'print-row', shows: 'task-sheet',
+    open: async (page) => {
+      await task(page);
+      await page.goto(`${new URL(page.url()).pathname}/sheet`);
+    },
+  },
+  {
+    name: 'print-not-found', shows: 'error-print',
+    open: async (page) => {
+      await signedIn(page);
+      await gotoExpecting(page, '/tasks/0/sheet', 404);
+    },
+  },
+  {
+    name: 'row-by-key', shows: 'parcel-label',
+    open: async (page) => {
+      await parcel(page);
+      const number = await page.getByText(/^P-\d{5,}$/).innerText();
+      await page.goto(`/labels/${number}`);
+      await numbered(page);
+    },
+  },
+  {
     name: 'create-shared', shows: 'announcements/create',
     open: async (page) => {
       await signIn(page, createUser('Vera', 'admin'));

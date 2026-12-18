@@ -18,7 +18,7 @@ value_name = "Name"
 [[argument]]
 id = "path"
 form = "option"
-help = "The page's path, static segments of lower-case letters, digits and `-`; the name in kebab case if left out"
+help = "The page's path: segments of lower-case letters, digits and `-`, and one parameter at most, `{vehicle}` for a `Vehicle` by its id or `{vehicle:slug}` by a unique field; the name in kebab case if left out"
 value_name = "PATH"
 
 [[argument]]
@@ -46,6 +46,12 @@ help = "Who may open the page: `user`, a signed-in user, `anyone`, or roles with
 value_name = "WHO"
 
 [[argument]]
+id = "layout"
+form = "option"
+help = "The layout it stands in: the app's if left out, `Public`, `Print`, or one of the app's own; a row's page for anyone is `Public` if left out"
+value_name = "LAYOUT"
+
+[[argument]]
 id = "vibe"
 form = "flag"
 help = "Make the page from its draft, `vibe/<Name>.html`: the library's components in place of its markup, and each element with `data-component` as one of the app's"
@@ -62,6 +68,28 @@ path = "src/http/handlers/{{ file }}.rs"
 template = "handler.rs.tmpl"
 kind = "seam"
 note = "the page's handler, `show`, which answers with the page; the fields of its struct are the names the spec may read"
+
+[[output]]
+id = "half"
+path = "src/rows/{{ file }}.rs"
+template = "row.rs.tmpl"
+kind = "generated"
+note = "a row's page's generated half: the row its path names, found as the reader may see it, and what of it they see"
+
+[[output]]
+id = "module"
+path = "src/rows/mod.rs"
+template = "rows.rs.tmpl"
+kind = "generated"
+note = "the module of the rows' pages' halves"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod rows;"
+before = "pub mod models;"
+note = "the app declares the rows' module"
 
 [[output]]
 id = "page"

@@ -6,6 +6,7 @@ mod diff;
 mod emit;
 mod guard;
 mod make;
+mod public;
 mod rule;
 mod shown;
 mod spec;

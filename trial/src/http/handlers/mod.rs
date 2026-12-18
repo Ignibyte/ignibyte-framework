@@ -10,10 +10,13 @@ pub mod dashboard;
 pub mod feedback;
 pub mod guide;
 pub mod handover;
+pub mod notice;
 pub mod open_tasks;
 pub mod overview;
+pub mod parcel_label;
 pub mod reports;
 pub mod staff;
+pub mod task_sheet;
 pub mod upkeep;
 pub mod urgent_announcements;
 // @generated:end

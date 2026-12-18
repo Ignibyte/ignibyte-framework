@@ -25,6 +25,8 @@ use crate::entity::Spec;
 use crate::entity::Type;
 use crate::error::Error;
 use crate::library;
+use crate::page;
+use crate::rules;
 use crate::scenarios;
 use crate::surface;
 use crate::tool;
@@ -41,6 +43,13 @@ const ERROR: &str = "error";
 
 /// An address no app has, which that page answers.
 const NOWHERE: &str = "/no-page-of-this-app";
+
+/// The pages an error is answered with on a page of a layout, by that layout: each is
+/// opened at a row there is not, of such a page.
+const ERRORS: [(&str, &str); 2] = [("error-public", "Public"), ("error-print", "Print")];
+
+/// What stands for the parameter of a row there is not.
+const NO_ROW: &str = "0";
 
 /// What the browser is asked to open, and what its pages are held to.
 #[derive(Debug, Default, Deserialize, Serialize)]
@@ -72,6 +81,9 @@ pub struct Row {
     /// The role of the user who makes it; none when any user may.
     #[serde(default)]
     pub role: Option<String>,
+    /// The fields whose value its page shows, which a page's parameter is.
+    #[serde(default)]
+    pub keys: Vec<String>,
 }
 
 /// What a control of a form is given.
@@ -114,6 +126,9 @@ pub struct Visit {
     pub role: Option<String>,
     /// The table whose row stands in for the parameter.
     pub row: Option<String>,
+    /// The field of that row the parameter is; its id when none.
+    #[serde(default)]
+    pub key: Option<String>,
     /// The status it is answered with.
     pub status: u16,
 }
@@ -407,6 +422,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
     let routes: Vec<&Json> = of("route")
         .filter(|line| holds(line, "methods", |method| method == "GET"))
         .collect();
+    let rowed = page::rowed(root)?;
     for page in of("page").map(wiki::name) {
         let mut opening = routes
             .iter()
@@ -419,8 +435,31 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                 signed_in: false,
                 role: None,
                 row: None,
+                key: None,
                 status: 404,
             });
+        } else if let Some((_, layout)) = ERRORS.iter().find(|(name, _)| *name == page) {
+            // An error of a layout no row's page stands in is never drawn.
+            let missing = rowed
+                .iter()
+                .filter(|one| one.layout.as_deref() == Some(*layout));
+            for one in missing {
+                let route = routes
+                    .iter()
+                    .find(|line| wiki::text(line, "page") == Some(one.page.as_str()));
+                let Some(route) = route else { continue };
+                let path = wiki::text(route, "uri").unwrap_or_default();
+                asked.visits.push(Visit {
+                    page: page.to_owned(),
+                    path: missed(path),
+                    signed_in: signed(route),
+                    role: most(route, &routes),
+                    row: None,
+                    key: None,
+                    status: 404,
+                });
+                break;
+            }
         } else if opening.peek().is_none() {
             faults.push(format!(
                 "{page}: no route of `surface.jsonl` opens it, so it is not audited; give it \
@@ -430,10 +469,16 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
         for route in opening {
             let path = wiki::text(route, "uri").unwrap_or_default();
             let mut row = None;
+            let about = rowed.iter().find(|one| one.page == page);
+            let key = about.and_then(|one| one.parameter.field.clone());
             if path.contains('{') {
-                let table = path.split('/').nth(1).unwrap_or_default();
-                if let Err(reason) = need(table, &specs, &routes, &mut Vec::new(), &mut asked.rows)
-                {
+                let table = about.map_or_else(
+                    || path.split('/').nth(1).unwrap_or_default().to_owned(),
+                    |one| table_of(&one.parameter.entity, &specs),
+                );
+                let table = table.as_str();
+                let made = need(table, &specs, &routes, &mut Vec::new(), &mut asked.rows);
+                if let Err(reason) = made {
                     faults.push(format!(
                         "{page}: `{path}` has a parameter and no example, so it is not audited: \
                          {reason}"
@@ -441,20 +486,72 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
                     continue;
                 }
                 row = Some(table.to_owned());
+                keyed(&mut asked.rows, table, key.as_deref(), &specs);
             }
             asked.visits.push(Visit {
                 page: page.to_owned(),
                 path: path.to_owned(),
-                signed_in: holds(route, "middleware", |one| {
-                    one.ends_with("::middleware::Authenticate")
-                }),
+                signed_in: signed(route),
                 role: most(route, &routes),
                 row,
+                key,
                 status: 200,
             });
         }
     }
     Ok((asked, faults))
+}
+
+/// Whether `route` is for a signed-in user.
+fn signed(route: &Json) -> bool {
+    holds(route, "middleware", |one| {
+        one.ends_with("::middleware::Authenticate")
+    })
+}
+
+/// `path` with a row there is not in place of its parameter.
+fn missed(path: &str) -> String {
+    let segments: Vec<&str> = path
+        .split('/')
+        .map(|segment| {
+            if segment.starts_with('{') {
+                NO_ROW
+            } else {
+                segment
+            }
+        })
+        .collect();
+    segments.join("/")
+}
+
+/// The table of the entity named `entity` in snake case, of `specs`.
+fn table_of(entity: &str, specs: &[(String, Spec)]) -> String {
+    specs
+        .iter()
+        .find(|(_, spec)| rules::snake(&spec.name) == entity)
+        .map(|(_, spec)| spec.table.clone())
+        .unwrap_or_default()
+}
+
+/// The row of `table` among `rows` made so that a page about one shows it: its
+/// `key` read from its page, and the value its entity's `[public]` keeps to.
+fn keyed(rows: &mut [Row], table: &str, key: Option<&str>, specs: &[(String, Spec)]) {
+    let Some(row) = rows.iter_mut().find(|row| row.table == table) else {
+        return;
+    };
+    if let Some(key) = key.filter(|key| !row.keys.iter().any(|one| one == key)) {
+        row.keys.push(key.to_owned());
+    }
+    let public = specs
+        .iter()
+        .find(|(_, spec)| spec.table == table)
+        .and_then(|(_, spec)| spec.public.as_ref());
+    let kept = public.and_then(|one| Some((one.when.as_deref()?, one.is.first()?)));
+    if let Some((field, value)) = kept {
+        for given in row.values.iter_mut().filter(|given| given.name == field) {
+            given.text.clone_from(value);
+        }
+    }
 }
 
 /// Whether an entry of the list `key` of `line` is what `wanted` says.
@@ -516,6 +613,7 @@ fn need(
         values: Vec::new(),
         needs: Vec::new(),
         role: opens.and_then(|line| most(line, routes)),
+        keys: Vec::new(),
     };
     if form.is_none() {
         let Some(command) = &spec.example else {

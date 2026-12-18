@@ -1,20 +1,58 @@
 //! The `{{ name }}` page's handler. This file is the app's: `ignibyte
 //! make:page` wrote it once and never rewrites it. The page's route is
-//! generated from `{{ spec }}`.
+//! generated from `{{ spec }}`{% if row %}, and what `crate::rows::{{ file }}` holds from it
+//! and from the spec of `{{ row.model }}`{% endif %}.
 
+{% if row %}
+{% if row.signed %}
+use laravel::auth::Authenticated;
+{% endif %}
+use laravel::prelude::*;
+{% endif %}
 use serde::Serialize;
 
+{% if row %}
+{% if row.signed %}
+use crate::models::User;
+{% endif %}
+use crate::page::fields::Detail;
+{% endif %}
 use crate::page::{Drawn, Page, page};
+{% if row %}
+use crate::rows::{{ file }};
+{% endif %}
 
 /// What the page is given. Each field is a name its spec may read.
 #[derive(Serialize)]
+{% if row %}
+struct {{ name }}Page {
+    /// The row its path names, as the reader may see it.
+    row: Detail,
+}
+{% else %}
 struct {{ name }}Page {}
+{% endif %}
 
 impl Page for {{ name }}Page {
     const VIEW: &'static str = "{{ view }}";
 }
 
+{% if row %}
+/// The page of the row the path names; 404 when there is none{% if row.signed %} that the user
+/// may see{% else %} that anyone may see{% endif %}.
+pub async fn show(
+{% if row.signed %}
+    user: Authenticated<User>,
+{% endif %}
+    Params(key): Params<{{ row.key }}>,
+) -> laravel::Result<Drawn> {
+    Ok(page({{ name }}Page {
+        row: {{ file }}::shown({% if row.signed %}&user, {% endif %}key).await?,
+    }))
+}
+{% else %}
 /// The page.
 pub async fn show() -> Drawn {
     page({{ name }}Page {})
 }
+{% endif %}

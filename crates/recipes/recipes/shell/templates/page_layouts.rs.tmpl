@@ -8,7 +8,7 @@ const APP: Layout = Layout {
     regions: &[{{ app.regions }}],
     follow: &[{{ app.follow }}],
 };
-{% for layout in layouts %}
+{% for layout in others %}
 
 /// {{ layout.about }}
 const {{ layout.constant }}: Layout = Layout {
@@ -19,10 +19,10 @@ const {{ layout.constant }}: Layout = Layout {
 {% endfor %}
 
 /// The layout the page whose template is `view` stands in, as its spec says.
-pub(super) fn of({% if not layouts %}_{% endif %}view: &str) -> Layout {
-{% if layouts %}
+pub(super) fn of({% if not others %}_{% endif %}view: &str) -> Layout {
+{% if others %}
     match view {
-{% for layout in layouts %}
+{% for layout in others %}
         {{ layout.views }} => {{ layout.constant }},
 {% endfor %}
         _ => APP,
@@ -31,3 +31,33 @@ pub(super) fn of({% if not layouts %}_{% endif %}view: &str) -> Layout {
     APP
 {% endif %}
 }
+
+/// The layout the page at `path` stands in when it is `Public` or `Print`, in
+/// which an error there is drawn; none for any other.
+pub(super) fn at({% if not placed %}_{% endif %}path: &str) -> Option<&'static str> {
+{% if placed %}
+    PLACED
+        .iter()
+        .find(|(pattern, _)| fits(pattern, path))
+        .map(|(_, layout)| *layout)
+{% else %}
+    None
+{% endif %}
+}
+{% if placed %}
+
+/// Each page's route in the layout `Public` or `Print`, with the layout.
+const PLACED: &[(&str, &str)] = &[{% for one in placed %}("{{ one.path }}", "{{ one.layout }}"), {% endfor %}];
+
+/// Whether `path` is one the route `pattern` answers: each segment the same,
+/// or any for a parameter.
+fn fits(pattern: &str, path: &str) -> bool {
+    let mut given = path.split('/');
+    let fits = pattern.split('/').all(|part| {
+        given
+            .next()
+            .is_some_and(|one| part == one || part.starts_with('{') && !one.is_empty())
+    });
+    fits && given.next().is_none()
+}
+{% endif %}

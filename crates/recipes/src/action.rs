@@ -1029,6 +1029,7 @@ pub(crate) fn framed(root: &Path, library: &Library) -> Result<Vec<Framed>, Erro
         out.extend(made.layout.map(|layout| Framed {
             view: view.page,
             layout,
+            path: None,
         }));
     }
     Ok(out)

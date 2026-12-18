@@ -679,6 +679,7 @@ fn pages(
         out.framed.extend(made.layout.map(|layout| Framed {
             view: format!("pages.{}.{name}", crud.table),
             layout,
+            path: None,
         }));
         out.plan.extend([spec, made.planned]);
     }

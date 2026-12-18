@@ -1,0 +1,25 @@
+# The `Vehicle` crud's list. It composes `resources/views/pages/vehicles/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Vehicles"
+
+[frame]
+width = "wide"
+
+[[regions.actions]]
+component = "Allowed"
+props = { when = { from = "may.write" } }
+
+[[regions.actions.holds]]
+component = "Button"
+props = { icon = "plus", href = "/vehicles/create" }
+text = "New vehicle"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/vehicles"
+item = "/vehicles"
+empty = "There are no vehicles yet."

@@ -33,11 +33,13 @@ const MARK: &str = "user-create";
 
 /// Each page of the shell's: its spec's output, its own, and its route; the page
 /// an error is drawn on has none.
-const PAGES: [(&str, &str, Option<&str>); 4] = [
+const PAGES: [(&str, &str, Option<&str>); 6] = [
     ("sign-in-spec", "sign-in-page", Some("/sign-in")),
     ("account-spec", "account-page", Some("/account")),
     ("welcome-spec", "welcome-page", Some("/")),
     ("error-spec", "error-page", None),
+    ("error-public-spec", "error-public-page", None),
+    ("error-print-spec", "error-print-page", None),
 ];
 
 /// What the name of a template ends in that is given what the app has.
@@ -162,6 +164,7 @@ pub(crate) fn framed(root: &Path, library: &Library) -> Result<Vec<Framed>, Erro
             Some(Framed {
                 view: format!("pages.{name}"),
                 layout: made.layout?,
+                path: None,
             })
         })
         .collect())

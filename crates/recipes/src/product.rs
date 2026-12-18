@@ -48,7 +48,7 @@ pub(crate) const ROLE: &str = "role";
 pub(crate) const SCENARIO: &str = "scenario:";
 
 /// What a new app has that is no product's to tell, and why.
-const UNTOLD: [(&str, &str); 8] = [
+const UNTOLD: [(&str, &str); 10] = [
     (
         "page:error",
         "what a visitor sees when a page is missing or fails",
@@ -57,6 +57,14 @@ const UNTOLD: [(&str, &str); 8] = [
     (
         "route:GET /api/version",
         "Laravel's starter answers its version there",
+    ),
+    (
+        "page:error-public",
+        "what a visitor sees when a page for anyone is missing or fails",
+    ),
+    (
+        "page:error-print",
+        "what a visitor sees when a page to print is missing or fails",
     ),
     (
         "page:welcome",

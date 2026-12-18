@@ -16,10 +16,50 @@ const FOCUS: Layout = Layout {
     follow: &["aside"],
 };
 
+/// A page to print, such as a bill: its title and what it holds, with no nav, no menu and no button. Printed, it is black on white.
+const PRINT: Layout = Layout {
+    name: "print",
+    regions: &["main"],
+    follow: &[],
+};
+
+/// A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account.
+const PUBLIC: Layout = Layout {
+    name: "public",
+    regions: &["main", "header", "footer"],
+    follow: &[],
+};
+
 /// The layout the page whose template is `view` stands in, as its spec says.
 pub(super) fn of(view: &str) -> Layout {
     match view {
         "pages.feedback" | "pages.guide" => FOCUS,
+        "pages.task-sheet" | "pages.error-print" => PRINT,
+        "pages.notice" | "pages.error-public" => PUBLIC,
         _ => APP,
     }
+}
+
+/// The layout the page at `path` stands in when it is `Public` or `Print`, in
+/// which an error there is drawn; none for any other.
+pub(super) fn at(path: &str) -> Option<&'static str> {
+    PLACED
+        .iter()
+        .find(|(pattern, _)| fits(pattern, path))
+        .map(|(_, layout)| *layout)
+}
+
+/// Each page's route in the layout `Public` or `Print`, with the layout.
+const PLACED: &[(&str, &str)] = &[("/notices/{id}", "public"), ("/tasks/{id}/sheet", "print")];
+
+/// Whether `path` is one the route `pattern` answers: each segment the same,
+/// or any for a parameter.
+fn fits(pattern: &str, path: &str) -> bool {
+    let mut given = path.split('/');
+    let fits = pattern.split('/').all(|part| {
+        given
+            .next()
+            .is_some_and(|one| part == one || part.starts_with('{') && !one.is_empty())
+    });
+    fits && given.next().is_none()
 }

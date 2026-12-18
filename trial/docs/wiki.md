@@ -18,13 +18,14 @@
 - `keep-books`: Keep a list of the books one owns; uses `entity:Book`, `page:books/index`, `page:books/create`, `page:books/show`, `page:books/edit`, `route:DELETE /books/{id}`; in `product/capabilities/keep-books.toml`
 - `keep-notes`: Write a note down, find it again, change it and throw it away; uses `entity:Note`, `page:notes/index`, `page:notes/create`, `page:notes/show`, `page:notes/edit`, `route:DELETE /notes/{id}`; in `product/capabilities/keep-notes.toml`
 - `lend-books`: Know who has which book, and since when it is due; uses `entity:Loan`, `page:loans/index`, `page:loans/create`, `page:loans/show`, `page:loans/edit`, `route:DELETE /loans/{id}`; in `product/capabilities/lend-books.toml`
-- `log-parcel`: Keep a book of the parcels somebody sends; uses `entity:Parcel`, `route:DELETE /parcels/{id}`, `page:parcels/index`, `page:parcels/create`, `page:parcels/show`, `page:parcels/edit`; in `product/capabilities/log-parcel.toml`
+- `log-parcel`: Keep a book of the parcels somebody sends; uses `entity:Parcel`, `route:DELETE /parcels/{id}`, `page:parcels/index`, `page:parcels/create`, `page:parcels/show`, `page:parcels/edit`, `page:parcel-label`; in `product/capabilities/log-parcel.toml`
 - `look-after-app`: Open the page for whoever looks after the app; uses `page:upkeep`; in `product/capabilities/look-after-app.toml`
 - `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
 - `open-home`: See what the app is before signing in; uses `page:welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:sign-in`, `page:account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
 - `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`, `page:urgent-announcements`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
+- `read-notice`: Read an announcement without signing in; uses `page:notice`; in `product/capabilities/read-notice.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
 - `remove-announcement`: Take down what no longer holds; uses `route:DELETE /announcements/{id}`; in `product/capabilities/remove-announcement.toml`
 - `see-dashboard`: See how the work stands, in numbers and charts; uses `page:dashboard`; in `product/capabilities/see-dashboard.toml`
@@ -32,7 +33,7 @@
 - `see-team-overview`: See what the team has in hand this week, on one page; uses `page:overview`; in `product/capabilities/see-team-overview.toml`
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
 - `send-parcel`: Say that a parcel is on its way, and when it left; uses `action:SendParcel`, `entity:Parcel`, `page:parcels/show`; in `product/capabilities/send-parcel.toml`
-- `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`; in `product/capabilities/track-tasks.toml`
+- `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`; in `product/capabilities/track-tasks.toml`
 
 ## The rules it keeps
 
@@ -94,6 +95,8 @@
 - `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
 - `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
 - `dashboard`; template `plain`; regions `main: Grid, Panel`; in `resources/views/pages/dashboard.html`
+- `error-print`; template `plain`; layout `Print`; regions `main: Text`; in `resources/views/pages/error-print.html`
+- `error-public`; template `plain`; layout `Public`; regions `main: Text, Button`; in `resources/views/pages/error-public.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
 - `feedback`; template `form`; layout `Focus`; regions `aside: Callout, Text`, `header: Button`, `main: FormView`; in `resources/views/pages/feedback.html`
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
@@ -106,8 +109,10 @@
 - `notes/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/notes/edit.html`
 - `notes/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/notes/index.html`
 - `notes/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/notes/show.html`
+- `notice`; template `detail`; layout `Public`; regions `main: DetailView`; in `resources/views/pages/notice.html`
 - `open-tasks`; template `list`; regions `main: ListView`; in `resources/views/pages/open-tasks.html`
 - `overview`; template `plain`; regions `actions: Row, Button`, `main: Grid, Stat, Card, Row, Stack, Heading, Text, Badge, Table, WeekBars, List, Words`; in `resources/views/pages/overview.html`
+- `parcel-label`; template `detail`; regions `main: DetailView`; in `resources/views/pages/parcel-label.html`
 - `parcels/create`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/create.html`
 - `parcels/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/parcels/edit.html`
 - `parcels/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/parcels/index.html`
@@ -115,6 +120,7 @@
 - `reports`; template `plain`; regions `main: Card, Text`; in `resources/views/pages/reports.html`
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
 - `staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/views/pages/staff.html`
+- `task-sheet`; template `detail`; layout `Print`; regions `main: DetailView`; in `resources/views/pages/task-sheet.html`
 - `tasks/create`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/create.html`
 - `tasks/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/edit.html`
 - `tasks/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/tasks/index.html`
@@ -132,6 +138,8 @@
 
 - `App`: The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`, `aside?`; in `resources/views/layouts/app.html`
 - `Focus`: A page with one thing to do, and no nav; fields `title: text`, `about: text = ""`; regions `header`, `main`, `aside?`; in `resources/views/layouts/focus.html`
+- `Print`: A page to print, such as a bill: its title and what it holds, with no nav, no menu and no button. Printed, it is black on white; fields `title: text`, `about: text = ""`; regions `main`; in `resources/views/layouts/print.html`
+- `Public`: A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`; in `resources/views/layouts/public.html`
 
 ## Components
 
@@ -222,14 +230,17 @@
 - GET `/feedback`: `app::http::handlers::feedback::show`; serves `feedback`
 - POST `/feedback`: `app::http::handlers::feedback::submit`; serves `feedback`
 - GET `/guide`: `app::http::handlers::guide::show`; serves `guide`
+- GET `/notices/{id}`: `app::http::handlers::notice::show`; serves `notice`
 - GET `/overview`: `app::http::handlers::overview::show`; serves `overview`
 - GET `/dashboard`: `app::http::handlers::dashboard::show`; serves `dashboard`
 - GET `/handover`: `app::http::handlers::handover::show`; serves `handover`
 - POST `/handover`: `app::http::handlers::handover::submit`; serves `handover`
 - GET `/open-tasks`: `app::http::handlers::open_tasks::show`; serves `open-tasks`
+- GET `/labels/{number}`: `app::http::handlers::parcel_label::show`; serves `parcel-label`
 - GET `/reports`: `app::http::handlers::reports::show`; serves `reports`
 - GET `/staff`: `app::http::handlers::staff::show`; serves `staff`
 - POST `/staff`: `app::http::handlers::staff::submit`; serves `staff`
+- GET `/tasks/{id}/sheet`: `app::http::handlers::task_sheet::show`; serves `task-sheet`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `upkeep`
 - GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `urgent-announcements`
 - GET `/announcements`: `app::http::handlers::announcements::index`; serves `announcements/index`

@@ -17,6 +17,8 @@
 {"kind":"page","name":"books/edit","path":"resources/views/pages/books/edit.html","recipe":"crud","template":"form","regions":["main: FormView"]}
 {"kind":"page","name":"books/index","path":"resources/views/pages/books/index.html","recipe":"crud","template":"list","regions":["actions: Button","main: ListView"]}
 {"kind":"page","name":"books/show","path":"resources/views/pages/books/show.html","recipe":"crud","template":"detail","regions":["actions: DetailActions","main: DetailView"]}
+{"kind":"page","name":"error-print","path":"resources/views/pages/error-print.html","recipe":"shell","template":"plain","layout":"Print","regions":["main: Text"]}
+{"kind":"page","name":"error-public","path":"resources/views/pages/error-public.html","recipe":"shell","template":"plain","layout":"Public","regions":["main: Text, Button"]}
 {"kind":"page","name":"error","path":"resources/views/pages/error.html","recipe":"shell","template":"plain","regions":["main: Text, Button"]}
 {"kind":"page","name":"loans/create","path":"resources/views/pages/loans/create.html","recipe":"crud","template":"form","regions":["main: FormView"]}
 {"kind":"page","name":"loans/edit","path":"resources/views/pages/loans/edit.html","recipe":"crud","template":"form","regions":["main: FormView"]}
@@ -82,6 +84,8 @@
 {"kind":"component","name":"UserMenu","about":"Who is signed in and what they can do about it, or for a guest the way to sign in.","fields":["user: data"],"path":"resources/views/components/ui/user-menu.html"}
 {"kind":"component","name":"Words","about":"A line of words, some of them a link, a badge, or heavier than the rest.","fields":["parts: list","size: inherit|sm|md|lg|xl|2xl = inherit","tone: default|muted|destructive = default","align: start|center|end = start","inline: flag = false"],"path":"resources/views/components/ui/words.html"}
 {"kind":"layout","name":"App","about":"The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer.","fields":["title: text","about: text = \"\"","align: start|center = start","width: narrow|normal|wide|full = normal"],"regions":["main","actions?","aside?"],"path":"resources/views/layouts/app.html"}
+{"kind":"layout","name":"Print","about":"A page to print, such as a bill: its title and what it holds, with no nav, no menu and no button. Printed, it is black on white.","fields":["title: text","about: text = \"\""],"regions":["main"],"path":"resources/views/layouts/print.html"}
+{"kind":"layout","name":"Public","about":"A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account.","fields":["title: text","about: text = \"\"","align: start|center = start","width: narrow|normal|wide|full = normal"],"regions":["main","actions?"],"path":"resources/views/layouts/public.html"}
 {"kind":"capability","name":"finish-task","about":"Take a task off the list.","uses":["entity:Task","page:tasks/index","route:DELETE /tasks/{id}"],"path":"product/capabilities/finish-task.toml"}
 {"kind":"capability","name":"send-digest","about":"Mail each user what is left.","uses":["command:digests:send","job:SendDigest"],"path":"product/capabilities/send-digest.toml"}
 {"kind":"rule","name":"own-tasks","about":"A user sees and changes only their own tasks.","path":"product/rules/own-tasks.toml"}

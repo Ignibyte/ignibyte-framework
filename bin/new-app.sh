@@ -128,6 +128,22 @@ rm look.toml.bak
     --field "cost:decimal:6,2:optional:read(clerk)" \
     --read user --write clerk --at 2026_01_01_000410
 "$ignibyte" make:crud Coupon
+# Rows anyone may see a part of: a page for anyone, by a unique field, of the open
+# ones alone, and a slip to print for the clerk, by the row's id.
+"$ignibyte" make:entity Offer --field slug:string:60 --field title:string:80 --field price:decimal:8,2 \
+    --field "margin:decimal:8,2:optional:read(clerk)" --field status:enum:open,closed=open \
+    --read user --write clerk --unique slug --at 2026_01_01_000420
+cat >>entities/offer.entity.toml <<'TOML'
+
+[public]
+fields = ["title", "price"]
+when = "status"
+is = ["open"]
+TOML
+"$ignibyte" regenerate --at 2026_01_01_000430
+"$ignibyte" make:crud Offer
+"$ignibyte" make:page Deal --path '/deals/{offer:slug}' --access anyone
+"$ignibyte" make:page Slip --path '/offers/{offer}/slip' --layout Print --access clerk
 "$ignibyte" make:page Till --access clerk
 # The page that lists the users and adds one.
 "$ignibyte" make:members Staff --access clerk
@@ -215,9 +231,11 @@ crud take-payment Payment payments
 crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
-crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:takings --use action:VoidCoupon
+crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:takings --use action:VoidCoupon \
+    --use entity:Offer --use page:offers/index --use page:offers/create --use page:offers/show \
+    --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
-    --use entity:Category --use page:welcome --use page:help --use page:categories \
+    --use entity:Category --use page:welcome --use page:help --use page:categories --use page:deal \
     --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
     --use command:month:close --use job:ChargeInvoice --use action:SuggestCategory --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"

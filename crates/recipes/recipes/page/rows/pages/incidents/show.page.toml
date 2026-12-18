@@ -1,0 +1,17 @@
+# The `Incident` crud's page of one row. It composes `resources/views/pages/incidents/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Incident"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/incidents/{row.id}/edit"
+destroy = "/incidents/{row.id}"
+may_edit = { from = "may.write" }
+may_delete = { from = "may.delete" }
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

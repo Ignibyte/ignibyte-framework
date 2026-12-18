@@ -23,6 +23,9 @@ const REGIONS: &str = "page.regions";
 /// The template of a dashboard's panel asked for alone.
 const PANEL: &str = "page.panel";
 
+/// The layout of a page for anyone.
+const PUBLIC: &str = "public";
+
 /// The folder of the pages' templates.
 const PAGES: &str = "pages.";
 
@@ -86,7 +89,13 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         return Ok(response);
     };
 
-    let signed_in = auth.user().await?;
+    let stands_in = layouts::of(name);
+    // A page for anyone is drawn as a guest's: nothing of a signed-in user's is on it.
+    let signed_in = if stands_in.name == PUBLIC {
+        None
+    } else {
+        auth.user().await?
+    };
     let is_signed_in = signed_in.is_some();
     // A dashboard's handler read the one panel that was asked for by itself.
     let alone = given
@@ -101,7 +110,6 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
         .map_or_else(|| "guest".to_owned(), |user| user.id.to_string());
     let nav = nav::groups(&path, signed_in.as_ref());
     let user = signed_in.map(|user| SignedIn::of(&user));
-    let stands_in = layouts::of(name);
     let layout = format!("{}-{whose}", stands_in.name);
     let asked: Vec<&str> = asked
         .as_deref()

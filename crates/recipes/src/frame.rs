@@ -14,6 +14,9 @@ use crate::role::Access;
 /// The shell's outputs that are these files.
 pub(crate) const OUTPUTS: [&str; 2] = ["page-nav", "page-layouts"];
 
+/// The layouts of the shell's that an error is drawn in, as a page in one.
+const ERRED: [&str; 2] = ["Public", "Print"];
+
 /// The regions that say which page is open, sent with `main`.
 const FOLLOW: [&str; 2] = ["nav", "aside"];
 
@@ -39,6 +42,17 @@ pub(crate) struct Framed {
     pub(crate) view: String,
     /// The layout, in Pascal case.
     pub(crate) layout: String,
+    /// Its route, when it is a page of the app's own.
+    pub(crate) path: Option<String>,
+}
+
+/// A page's route in a layout an error is drawn in, as the template has it.
+#[derive(Debug, Serialize)]
+struct Placed {
+    /// The route: `/cars/{slug}`.
+    path: String,
+    /// The layout's template: `public`.
+    layout: String,
 }
 
 /// A link, as the template has it.
@@ -85,7 +99,9 @@ struct Layouts {
     /// The app's own, which a page that names none has.
     app: Layout,
     /// The others a page names.
-    layouts: Vec<Layout>,
+    others: Vec<Layout>,
+    /// The pages in a layout an error is drawn in.
+    placed: Vec<Placed>,
 }
 
 /// The two files, for an app with `links` beside its home page's, whose pages
@@ -116,6 +132,16 @@ pub(crate) fn plan(
     for name in names {
         layouts.extend(layout(name, framed, library));
     }
+    let placed = framed
+        .iter()
+        .filter(|one| ERRED.contains(&one.layout.as_str()))
+        .filter_map(|one| {
+            Some(Placed {
+                path: one.path.clone()?,
+                layout: one.layout.to_lowercase(),
+            })
+        })
+        .collect();
     let [nav_id, layouts_id] = OUTPUTS;
     Ok(vec![
         outputs::rendered(&recipe, recipe.output(nav_id)?, &[], &nav)?,
@@ -123,7 +149,11 @@ pub(crate) fn plan(
             &recipe,
             recipe.output(layouts_id)?,
             &[],
-            &Layouts { app, layouts },
+            &Layouts {
+                app,
+                others: layouts,
+                placed,
+            },
         )?,
     ])
 }

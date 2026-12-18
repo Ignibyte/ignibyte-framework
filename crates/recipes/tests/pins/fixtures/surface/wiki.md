@@ -34,6 +34,8 @@
 - `books/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/books/edit.html`
 - `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
 - `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
+- `error-print`; template `plain`; layout `Print`; regions `main: Text`; in `resources/views/pages/error-print.html`
+- `error-public`; template `plain`; layout `Public`; regions `main: Text, Button`; in `resources/views/pages/error-public.html`
 - `error`; template `plain`; regions `main: Text, Button`; in `resources/views/pages/error.html`
 - `loans/create`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/create.html`
 - `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
@@ -45,6 +47,8 @@
 ## Layouts
 
 - `App`: The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`, `aside?`; in `resources/views/layouts/app.html`
+- `Print`: A page to print, such as a bill: its title and what it holds, with no nav, no menu and no button. Printed, it is black on white; fields `title: text`, `about: text = ""`; regions `main`; in `resources/views/layouts/print.html`
+- `Public`: A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`; in `resources/views/layouts/public.html`
 
 ## Components
 
