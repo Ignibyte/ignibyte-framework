@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::crud::book::{self, Create, Edit, Saved, Search};
 use crate::page::fields::{Detail, Form};
 use crate::page::list::List;
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 use crate::provider::Owner;
 
@@ -77,7 +78,7 @@ pub async fn create(user: Owner) -> laravel::Result<Drawn> {
 pub async fn store(user: Owner, Valid(input): Valid<Create>) -> laravel::Result<Redirect> {
     let row = book::store(&user, input).await?;
 
-    Ok(Redirect::to(book::path(&row)))
+    Ok(Message::done("Added.").after(Redirect::to(book::path(&row))))
 }
 
 /// The form for a row the user has.
@@ -92,7 +93,9 @@ pub async fn edit(user: Owner, Params(id): Params<u64>) -> laravel::Result<Drawn
 /// row as it is now, and the answer's status is 409.
 pub async fn update(user: Owner, Params(id): Params<u64>, Valid(input): Valid<Edit>) -> laravel::Result<Response> {
     Ok(match book::save(&user, id, input).await? {
-        Saved::Written(row) => Redirect::to(book::path(&row)).into_response(),
+        Saved::Written(row) => Message::done("Saved.")
+            .after(Redirect::to(book::path(&row)))
+            .into_response(),
         Saved::Stale(form) => page(EditPage { form })
             .with_status(StatusCode::CONFLICT)
             .into_response(),
@@ -104,5 +107,5 @@ pub async fn update(user: Owner, Params(id): Params<u64>, Valid(input): Valid<Ed
 pub async fn destroy(user: Owner, Params(id): Params<u64>) -> laravel::Result<Redirect> {
     book::delete(&user, id).await?;
 
-    Ok(Redirect::to("/books"))
+    Ok(Message::done("Deleted.").after(Redirect::to("/books")))
 }

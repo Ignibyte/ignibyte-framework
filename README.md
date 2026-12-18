@@ -80,6 +80,11 @@ JavaScript framework, no second server and no data sent to a page that it does n
 show. npm builds the stylesheet and runs the checks in a browser; a running app
 needs neither.
 
+A handler says what it did with the redirect it answers with ("Saved.", "Grace is
+turned off."), and the next page shows it once under its heading, with Tessera or
+without. When a write Tessera sent gets no answer, the page says in the same place that
+it may have been saved.
+
 A component is one template whose first comment says what it is for and declares
 each thing it may be given, and the gate holds every call to that. A page comes
 from a recipe, never by hand.

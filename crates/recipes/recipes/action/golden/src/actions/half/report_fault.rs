@@ -19,6 +19,7 @@ use crate::actions::posts;
 use crate::actions::report_fault;
 use crate::models::{Asset, AssetState, Notice, User};
 use crate::page::fields::{Choice, Choices, Field, Form};
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 use crate::roles::Role;
 
@@ -161,7 +162,7 @@ pub async fn submit(user: Authenticated<User>, Valid(input): Valid<Input>) -> la
         },
     };
 
-    Ok(Redirect::to(went))
+    Ok(Message::done("Done.").after(Redirect::to(went)))
 }
 
 /// The rows it is given, each locked until the transaction ends. Every action

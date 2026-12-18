@@ -27,6 +27,7 @@ use crate::crud::files;
 use crate::models::{Announcement, User};
 use crate::page::fields::{Choices, Detail, Field, Form, Kind, Unit};
 use crate::page::list::{List, Shape};
+use crate::page::messages::Message;
 use crate::roles::{self, Role};
 
 /// Who may create a row and edit one.
@@ -534,7 +535,7 @@ pub async fn add_picture(
         return Err(error);
     }
 
-    Ok(Redirect::to(format!("/announcements/{id}")))
+    Ok(Message::done("Added.").after(Redirect::to(format!("/announcements/{id}"))))
 }
 
 /// Removes the file `name` from the row `id`'s `picture`, and goes back to the
@@ -561,5 +562,5 @@ pub async fn remove_picture(
     .await?;
     files::delete(&folder(id, "picture"), &name).await?;
 
-    Ok(Redirect::to(format!("/announcements/{id}")))
+    Ok(Message::done("Removed.").after(Redirect::to(format!("/announcements/{id}"))))
 }

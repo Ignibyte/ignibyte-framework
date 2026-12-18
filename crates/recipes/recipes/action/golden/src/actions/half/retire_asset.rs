@@ -17,6 +17,7 @@ use crate::actions::posts;
 use crate::actions::retire_asset;
 use crate::models::{Asset, AssetState, User};
 use crate::page::fields::Offer;
+use crate::page::messages::Message;
 use crate::roles::Role;
 
 /// Who may run it.
@@ -91,7 +92,7 @@ pub async fn submit(
         },
     };
 
-    Ok(Redirect::to(went))
+    Ok(Message::done("Done.").after(Redirect::to(went)))
 }
 
 /// The rows it is given, each locked until the transaction ends. Every action

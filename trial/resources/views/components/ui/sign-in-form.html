@@ -9,9 +9,6 @@ The form that signs a user in. Laravel answers it. What a redirect to it flashed
 {% macro sign_in_form() -%}
 <form method="post" action="/sign-in" class="flex flex-col gap-4">
     {{ csrf_field() }}
-    {% if session("status") %}
-    <p role="status" class="alert">{{ session("status") }}</p>
-    {% endif %}
     {{ error_summary() }}
     {{ field("Email", "email", type="email", autocomplete="username") }}
     {{ field("Password", "password", type="password", autocomplete="current-password") }}

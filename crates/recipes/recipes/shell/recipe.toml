@@ -48,6 +48,14 @@ kind = "generated"
 note = "the mode a page is drawn in, set before it is drawn, and what the menus and the drawer need beside the browser"
 
 [[output]]
+id = "ui-messages"
+path = "resources/views/components/ui/messages.html"
+template = "ui-messages.html"
+kind = "generated"
+look = true
+note = "what the page says of what was just done, under its heading"
+
+[[output]]
 id = "ui-alert"
 path = "resources/views/components/ui/alert.html"
 template = "ui-alert.html"
@@ -557,6 +565,13 @@ kind = "generated"
 note = "a list as its page has it: its filters, its columns with their order, its rows and its pages"
 
 [[output]]
+id = "page-messages"
+path = "src/page/messages.rs"
+template = "page_messages.rs"
+kind = "generated"
+note = "`Message`, what a handler says with its redirect, which the next page shows once"
+
+[[output]]
 id = "page-tessera"
 path = "src/page/tessera.rs"
 template = "page_tessera.rs"
@@ -744,7 +759,7 @@ id = "elements"
 path = "public/ignibyte/elements.js"
 template = "elements.js"
 kind = "generated"
-note = "the elements `local-time` and `local-input`, a moment in the browser's own time zone, and `live-form`, a form that asks as it is filled in"
+note = "the elements `local-time` and `local-input`, a moment in the browser's own time zone, and `live-form`, a form that asks as it is filled in, and a request that did not go through said where messages stand"
 
 [[output]]
 id = "tessera"

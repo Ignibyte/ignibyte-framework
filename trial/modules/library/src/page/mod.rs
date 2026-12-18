@@ -7,5 +7,6 @@ mod drawn;
 pub mod fields;
 pub mod list;
 mod marks;
+pub mod messages;
 
 pub use drawn::{Drawn, Page, page};

@@ -658,6 +658,21 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
+    name: 'member-said', shows: 'staff/member',
+    // What the page says after a member's role is changed.
+    open: async (page) => {
+      const grace = createUser('Grace', 'editor');
+      await signIn(page, createUser('Vera', 'admin'));
+      await page.goto(`/staff?search=${grace.email}`);
+      await page.getByRole('link', { name: 'Grace', exact: true }).click();
+      await expect(page.locator('[data-view="staff/member"]')).toBeVisible();
+      await page.getByRole('combobox', { name: 'Role' }).selectOption({ label: 'Admin' });
+      await page.getByRole('button', { name: 'Change the role' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Grace now has the role Admin.' })).toBeVisible();
+      await page.locator('[data-field="email"]').evaluate((one) => void (one.textContent = 'grace@example.com'));
+    },
+  },
+  {
     name: 'invited', shows: 'members/invited',
     open: async (page) => {
       await page.goto(await invited(page));

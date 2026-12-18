@@ -12,6 +12,7 @@ nothing of a signed-in user's, no nav and no account.
 -#}
 {% extends frame %}
 {% from "components.ui.logo" import logo %}
+{% from "components.ui.messages" import messages %}
 {% from "components.ui.page-header" import page_header %}
 {% from "components.ui.theme-menu" import theme_menu %}
 {% block region_header %}
@@ -28,6 +29,7 @@ nothing of a signed-in user's, no nav and no account.
     {% call page_header(title, about=about|default(""), align=align|default("start")) %}
     {%- if actions|trim %}<div data-slot="actions" class="flex flex-wrap items-center gap-2">{{ actions }}</div>{% endif %}
     {%- endcall %}
+    {{ messages(said) }}
     {% block main %}{% endblock %}
 </main>
 {% endblock %}

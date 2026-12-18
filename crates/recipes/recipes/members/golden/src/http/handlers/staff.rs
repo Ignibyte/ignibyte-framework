@@ -8,6 +8,7 @@ use serde::Serialize;
 use crate::members::staff::{self, Asked, Joining};
 use crate::page::fields::Form;
 use crate::page::list::List;
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 
 /// What the page is given. Each field is a name its spec may read.
@@ -31,7 +32,8 @@ pub async fn show(Query(asked): Query<Asked>) -> laravel::Result<Drawn> {
 
 /// Adds the user a post describes, and shows the page again.
 pub async fn submit(Valid(joining): Valid<Joining>) -> laravel::Result<Redirect> {
-    staff::add(joining).await?;
+    let user = staff::add(joining).await?;
+    let said = format!("{} is invited.", user.name);
 
-    Ok(Redirect::to(staff::PATH))
+    Ok(Message::done(&said).after(Redirect::to(staff::PATH)))
 }

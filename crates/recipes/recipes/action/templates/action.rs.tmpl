@@ -29,6 +29,7 @@ use crate::page::{Drawn, Page, page};
 {% if on %}
 use crate::page::fields::Offer;
 {% endif %}
+use crate::page::messages::Message;
 {% if roles %}
 use crate::roles::Role;
 
@@ -205,7 +206,7 @@ pub async fn submit({% if signed %}user: Authenticated<User>, {% endif %}{% if o
 {% endif %}
     };
 
-    Ok(Redirect::to(went))
+    Ok(Message::done("Done.").after(Redirect::to(went)))
 }
 {% if rows %}
 

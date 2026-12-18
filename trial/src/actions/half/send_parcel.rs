@@ -17,6 +17,7 @@ use crate::actions::posts;
 use crate::actions::send_parcel;
 use crate::models::{Parcel, ParcelState, User};
 use crate::page::fields::Offer;
+use crate::page::messages::Message;
 
 /// What its form posts. Its body is given only a post that holds every rule.
 #[laravel::input]
@@ -82,7 +83,7 @@ pub async fn submit(
         Err(error) => return Err(error),
     };
 
-    Ok(Redirect::to(went))
+    Ok(Message::done("Done.").after(Redirect::to(went)))
 }
 
 /// The rows it is given, each locked until the transaction ends. Every action

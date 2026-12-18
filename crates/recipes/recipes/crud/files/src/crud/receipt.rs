@@ -24,6 +24,7 @@ use crate::crud::files;
 use crate::models::{Receipt, User};
 use crate::page::fields::{Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
+use crate::page::messages::Message;
 
 /// What the create form posts.
 #[laravel::input(fills = Receipt)]
@@ -398,7 +399,7 @@ pub async fn add_scan(
         return Err(error);
     }
 
-    Ok(Redirect::to(format!("/receipts/{id}")))
+    Ok(Message::done("Added.").after(Redirect::to(format!("/receipts/{id}"))))
 }
 
 /// Removes the file `name` from the row `id`'s `scan`, and goes back to the
@@ -425,5 +426,5 @@ pub async fn remove_scan(
     .await?;
     files::delete(&folder(id, "scan"), &name).await?;
 
-    Ok(Redirect::to(format!("/receipts/{id}")))
+    Ok(Message::done("Removed.").after(Redirect::to(format!("/receipts/{id}"))))
 }

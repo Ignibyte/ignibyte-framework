@@ -3,4 +3,4 @@
 {# The script says which stylesheet goes with it, so a page that has an older one is loaded again. The
    regions hold no link of it: Tessera takes none. -#}
 <script src="/tessera/tessera.js?v=0.4.6" integrity="sha256-97I411OPWllS3yXTGfEZs8QPiapNbvN6v4gUtXWTLMo=" nonce="{{ csp_nonce() }}" defer data-track="{% for part in styles|split('"') %}{{ part if part is endingwith(".css") }}{% endfor %}"></script>
-<script src="/ignibyte/elements.js?v=6d917580" integrity="sha256-bZF1gHceIxlpXT3ZcIbM9GJdkqr/W8dj5qQls9b8A4A=" nonce="{{ csp_nonce() }}" defer data-track></script>
+<script src="/ignibyte/elements.js?v=19a8efac" integrity="sha256-GajvrNsBiSBZ3dMBYi7uhV0RuN0WLwvMM3FcKBBp6i8=" nonce="{{ csp_nonce() }}" defer data-track></script>

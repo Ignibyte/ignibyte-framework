@@ -16,6 +16,7 @@ the page, and what stands beside it. On a phone the sidebar is a drawer.
 {% from "components.ui.button" import button %}
 {% from "components.ui.icon" import icon %}
 {% from "components.ui.logo" import logo %}
+{% from "components.ui.messages" import messages %}
 {% from "components.ui.nav-list" import nav_list %}
 {% from "components.ui.page-header" import page_header %}
 {% from "components.ui.theme-menu" import theme_menu %}
@@ -47,6 +48,7 @@ the page, and what stands beside it. On a phone the sidebar is a drawer.
     {% call page_header(title, about=about|default(""), align=align|default("start")) %}
     {%- if actions|trim %}<div data-slot="actions" class="flex flex-wrap items-center gap-2">{{ actions }}</div>{% endif %}
     {%- endcall %}
+    {{ messages(said) }}
     {% block main %}{% endblock %}
 </main>
 {% endblock %}

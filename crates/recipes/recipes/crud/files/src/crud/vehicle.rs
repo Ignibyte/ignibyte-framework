@@ -25,6 +25,7 @@ use crate::crud::files;
 use crate::models::{User, Vehicle};
 use crate::page::fields::{Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
+use crate::page::messages::Message;
 use crate::roles::{self, Role};
 
 /// Who may create a row and edit one.
@@ -438,7 +439,7 @@ pub async fn add_photos(
         return Err(error);
     }
 
-    Ok(Redirect::to(format!("/vehicles/{id}")))
+    Ok(Message::done("Added.").after(Redirect::to(format!("/vehicles/{id}"))))
 }
 
 /// Removes the file `name` from the row `id`'s `photos`, and goes back to the
@@ -465,7 +466,7 @@ pub async fn remove_photos(
     .await?;
     files::delete(&folder(id, "photos"), &name).await?;
 
-    Ok(Redirect::to(format!("/vehicles/{id}")))
+    Ok(Message::done("Removed.").after(Redirect::to(format!("/vehicles/{id}"))))
 }
 
 /// What adds a file to `manual`: the file, whose kind is read from its bytes.
@@ -525,7 +526,7 @@ pub async fn add_manual(
         return Err(error);
     }
 
-    Ok(Redirect::to(format!("/vehicles/{id}")))
+    Ok(Message::done("Added.").after(Redirect::to(format!("/vehicles/{id}"))))
 }
 
 /// Removes the file `name` from the row `id`'s `manual`, and goes back to the
@@ -552,5 +553,5 @@ pub async fn remove_manual(
     .await?;
     files::delete(&folder(id, "manual"), &name).await?;
 
-    Ok(Redirect::to(format!("/vehicles/{id}")))
+    Ok(Message::done("Removed.").after(Redirect::to(format!("/vehicles/{id}"))))
 }

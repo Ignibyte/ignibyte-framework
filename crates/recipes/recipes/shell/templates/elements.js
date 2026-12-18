@@ -137,6 +137,17 @@
         }
     }
 
+    // A write that no answer came back to, which may have been saved: the page says so
+    // where its messages stand, in place of what was there, and keeps the form as it was.
+    // A visit that fails is left to the browser, as a link's would be.
+    document.addEventListener('tessera:indeterminate', (event) => {
+        const said = document.querySelector('[data-messages]');
+        const message = document.querySelector('template[data-message="unknown"]');
+        if (!said || !message) return;
+        said.replaceChildren(message.content.cloneNode(true));
+        event.preventDefault();
+    });
+
     customElements.define('local-time', LocalTime);
     customElements.define('local-input', LocalInput);
     customElements.define('live-form', LiveForm);

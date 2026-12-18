@@ -18,6 +18,7 @@ use crate::members::{core, invitation};
 use crate::models::User;
 use crate::page::fields::{self, Detail, Field, Kind};
 use crate::page::list::{List, Shape};
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 use crate::roles::Role;
 
@@ -332,7 +333,7 @@ pub async fn member(Params(id): Params<u64>) -> laravel::Result<Drawn> {
 /// first, so of two who turn each other off at once, one is refused.
 pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
     let address = format!("{PATH}/{id}");
-    db::transaction(async |_| {
+    let name = db::transaction(async |_| {
         let target = found(id).await?;
         let holders = holders().await?;
         if !core::may_turn_off(target.id, &holders) {
@@ -345,11 +346,12 @@ pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
         })
         .await?;
 
-        Ok(())
+        Ok(target.name)
     })
     .await?;
+    let said = format!("{name} is turned off.");
 
-    Ok(Redirect::to(address))
+    Ok(Message::done(&said).after(Redirect::to(address)))
 }
 
 /// Gives the member `id` the role `changing` names. Refused at the field when
@@ -357,7 +359,7 @@ pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
 /// stay; those are locked first, as [`off`] locks them.
 pub async fn role(Params(id): Params<u64>, Valid(changing): Valid<Changing>) -> laravel::Result<Redirect> {
     let address = format!("{PATH}/{id}");
-    db::transaction(async |_| {
+    let name = db::transaction(async |_| {
         let target = found(id).await?;
         let holders = holders().await?;
         let keeps = HOLDERS.contains(&changing.role);
@@ -370,11 +372,12 @@ pub async fn role(Params(id): Params<u64>, Valid(changing): Valid<Changing>) -> 
         })
         .await?;
 
-        Ok(())
+        Ok(target.name)
     })
     .await?;
+    let said = format!("{name} now has the role {}.", changing.role.label());
 
-    Ok(Redirect::to(address))
+    Ok(Message::done(&said).after(Redirect::to(address)))
 }
 
 /// The ids of the active members who may open the page, locked until the
@@ -400,8 +403,9 @@ pub async fn on(Params(id): Params<u64>) -> laravel::Result<Redirect> {
     })
     .await?;
     invitation::send(&user).await?;
+    let said = format!("{} is turned on, and invited again.", user.name);
 
-    Ok(Redirect::to(format!("{PATH}/{}", user.id)))
+    Ok(Message::done(&said).after(Redirect::to(format!("{PATH}/{}", user.id))))
 }
 
 /// Whether `error` says that a user has the email.

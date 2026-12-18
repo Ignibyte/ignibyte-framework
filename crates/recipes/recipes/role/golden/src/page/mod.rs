@@ -2,8 +2,9 @@
 
 //! The app's pages. A handler answers with [`page`], a page's type and what it
 //! is given; its template draws it. [`draw::draw`] draws it whole, or the regions
-//! Tessera asks for. [`tessera::tessera`] is the rest of Tessera's protocol, and
-//! [`errors`] the page of an error.
+//! Tessera asks for. [`tessera::tessera`] is the rest of Tessera's protocol,
+//! [`errors`] the page of an error, and [`messages`] what a handler says with a
+//! redirect.
 
 mod core;
 pub mod draw;
@@ -13,6 +14,7 @@ pub mod fields;
 mod layouts;
 pub mod list;
 mod marks;
+pub mod messages;
 mod nav;
 pub mod tessera;
 

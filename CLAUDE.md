@@ -784,6 +784,14 @@ documents the fields, and `build.rs` embeds them.
   (`bg-base-100`, `text-base-content`): the audit draws every kind light and dark, and a
   contrast it cannot measure is a fault, so no words stand on an image.
 - A `Button` is as wide as what it says. `wide` fills what it stands in.
+- What a handler says of what it did goes with its redirect:
+  `Message::done("Saved.").after(Redirect::to(path))` (`src/page/messages.rs`, generated, a
+  module's too), flashed under the session key `message`. `draw` reads it into `Shared` as
+  `said`, and the layouts `App` and `Public` draw it under the page's heading with
+  `ui/messages.html`, an `Alert` of its tone (`done`, `info`, `warning`, `error`), once. The
+  crud, its files, an action and the members page say theirs. A write Tessera sent that no
+  answer came back to is said in the same place by `elements.js`, which takes
+  `tessera:indeterminate` from Tessera; a visit that fails is left to the browser.
 - A page's title is `title` in its spec, or its `label`, which is also the nav
   link's text.
 

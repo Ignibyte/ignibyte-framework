@@ -20,6 +20,7 @@ use crate::crud;
 use crate::models::{Parcel, ParcelState, Task, TaskStatus, User};
 use crate::page::fields::Offer;
 use crate::page::fields::{Choice, Choices, Detail, Field, Form};
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 
 /// What its form posts. Its body is given only a post that holds every rule.
@@ -158,7 +159,7 @@ pub async fn submit(
         Err(error) => return Err(error),
     };
 
-    Ok(Redirect::to(went))
+    Ok(Message::done("Done.").after(Redirect::to(went)))
 }
 
 /// The rows it is given, each locked until the transaction ends. Every action

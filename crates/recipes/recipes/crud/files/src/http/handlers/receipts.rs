@@ -11,6 +11,7 @@ use crate::crud::receipt::{self, Create, Edit, Saved, Search};
 use crate::models::User;
 use crate::page::fields::{Detail, Form};
 use crate::page::list::List;
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 
 /// What the list's page is given. Each field is a name its spec may read.
@@ -78,7 +79,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Drawn> {
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<Create>) -> laravel::Result<Redirect> {
     let row = receipt::store(&user, input).await?;
 
-    Ok(Redirect::to(receipt::path(&row)))
+    Ok(Message::done("Added.").after(Redirect::to(receipt::path(&row))))
 }
 
 /// The form for a row the user has.
@@ -97,7 +98,9 @@ pub async fn update(
     Valid(input): Valid<Edit>,
 ) -> laravel::Result<Response> {
     Ok(match receipt::save(&user, id, input).await? {
-        Saved::Written(row) => Redirect::to(receipt::path(&row)).into_response(),
+        Saved::Written(row) => Message::done("Saved.")
+            .after(Redirect::to(receipt::path(&row)))
+            .into_response(),
         Saved::Stale(form) => page(EditPage { form })
             .with_status(StatusCode::CONFLICT)
             .into_response(),
@@ -109,5 +112,5 @@ pub async fn update(
 pub async fn destroy(user: Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Redirect> {
     receipt::delete(&user, id).await?;
 
-    Ok(Redirect::to("/receipts"))
+    Ok(Message::done("Deleted.").after(Redirect::to("/receipts")))
 }

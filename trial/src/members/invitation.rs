@@ -17,6 +17,7 @@ use serde::Serialize;
 
 use crate::models::User;
 use crate::page::fields::{self, Field, Kind};
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 
 /// Where its link leads, by the member's id and version.
@@ -147,5 +148,5 @@ pub async fn accept(
         return Err(laravel::abort_with(403, REFUSED));
     }
 
-    Ok(Redirect::to("/sign-in").with("status", "Your password is set: sign in with it."))
+    Ok(Message::done("Your password is set: sign in with it.").after(Redirect::to("/sign-in")))
 }

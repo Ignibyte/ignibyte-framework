@@ -10,6 +10,7 @@ use serde::Serialize;
 use crate::crud::shop::{self, Edit, May, Saved};
 use crate::models::User;
 use crate::page::fields::{Detail, Form};
+use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
 
 /// What the row's page is given. Each field is a name its spec may read.
@@ -53,7 +54,9 @@ pub async fn edit(user: Authenticated<User>) -> laravel::Result<Drawn> {
 /// row as it is now, and the answer's status is 409.
 pub async fn update(user: Authenticated<User>, Valid(input): Valid<Edit>) -> laravel::Result<Response> {
     Ok(match shop::save(&user, shop::ONE, input).await? {
-        Saved::Written(row) => Redirect::to(shop::path(&row)).into_response(),
+        Saved::Written(row) => Message::done("Saved.")
+            .after(Redirect::to(shop::path(&row)))
+            .into_response(),
         Saved::Stale(form) => page(EditPage { form })
             .with_status(StatusCode::CONFLICT)
             .into_response(),

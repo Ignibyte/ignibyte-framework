@@ -27,6 +27,7 @@ use crate::crud::files;
 use crate::models::{Task, TaskStatus, User};
 use crate::page::fields::{Choices, Detail, Field, Form, Kind, Unit};
 use crate::page::list::{List, Shape};
+use crate::page::messages::Message;
 
 /// What the create form posts.
 #[laravel::input(fills = Task)]
@@ -569,7 +570,7 @@ pub async fn add_attachments(
         return Err(error);
     }
 
-    Ok(Redirect::to(format!("/tasks/{id}")))
+    Ok(Message::done("Added.").after(Redirect::to(format!("/tasks/{id}"))))
 }
 
 /// Removes the file `name` from the row `id`'s `attachments`, and goes back to the
@@ -596,5 +597,5 @@ pub async fn remove_attachments(
     .await?;
     files::delete(&folder(id, "attachments"), &name).await?;
 
-    Ok(Redirect::to(format!("/tasks/{id}")))
+    Ok(Message::done("Removed.").after(Redirect::to(format!("/tasks/{id}"))))
 }

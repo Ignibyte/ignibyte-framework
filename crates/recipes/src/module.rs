@@ -236,12 +236,21 @@ fn plan(
     Ok(out)
 }
 
+/// The shell's outputs a module has a copy of, as it names none of the app's.
+const COPIED: [&str; 5] = [
+    "page-drawn",
+    "page-fields",
+    "page-list",
+    "page-marks",
+    "page-messages",
+];
+
 /// What the pages of `module` are answered with. A module depends on nothing of
 /// the app's, so it has a copy of its own of what the shell gives the app.
 fn pages(recipe: &Recipe, module: &Module) -> Result<Vec<Planned>, Error> {
     let shell = catalog::recipe("shell")?;
     let mut out = vec![outputs::planned(recipe, recipe.output("page")?)?];
-    for id in ["page-drawn", "page-fields", "page-list", "page-marks"] {
+    for id in COPIED {
         out.push(outputs::planned(&shell, shell.output(id)?)?);
     }
     for planned in &mut out {
