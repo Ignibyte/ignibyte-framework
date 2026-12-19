@@ -236,6 +236,8 @@ struct Order {
     by: String,
     /// Whether the largest is first.
     is_descending: bool,
+    /// Whether the address asked for it, rather than the list's first order.
+    is_asked: bool,
 }
 
 impl Order {
@@ -244,12 +246,15 @@ impl Order {
         Self {
             by: found.get("by").map(fields::text).unwrap_or_default(),
             is_descending: found.get("descending") == Some(&Value::Bool(true)),
+            is_asked: found.get("asked") == Some(&Value::Bool(true)),
         }
     }
 
-    /// It as the address says it, when one of the columns of `shape` gives it.
+    /// It as the address says it, when the address asked for it and one of the
+    /// columns of `shape` gives it. The list's first order is never written in:
+    /// a link keeps what the reader chose, and nothing they did not.
     fn kept(&self, shape: &Shape) -> Vec<Choice> {
-        if !shape.sorts.contains(&self.by.as_str()) {
+        if !self.is_asked || !shape.sorts.contains(&self.by.as_str()) {
             return Vec::new();
         }
         let order = if self.is_descending { "desc" } else { "asc" };

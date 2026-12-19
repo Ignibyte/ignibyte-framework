@@ -44,11 +44,13 @@ pub async fn index({% if list.owned or shared or list.private %}{% if not list.o
             Some(_) => asked.order.as_deref() == Some("desc"),
             None => {{ 'true' if list.descending else 'false' }},
         },
+        asked: by.is_some(),
     };
 {% else %}
     let order = SortedBy {
         by: "{{ list.by }}",
         descending: {{ 'true' if list.descending else 'false' }},
+        asked: false,
     };
 {% endif %}
 {% if list.sorts %}

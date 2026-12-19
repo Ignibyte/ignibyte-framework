@@ -113,6 +113,9 @@ struct SortedBy {
     by: &'static str,
     /// Whether the largest is first.
     descending: bool,
+    /// Whether the address asked for it; when not, it is the list's own first
+    /// order, which its form does not write into the address.
+    asked: bool,
 }
 
 /// What is said of every row that matches, on whichever page it is.
@@ -223,6 +226,7 @@ pub async fn index(_user: &User, asked: Search) -> laravel::Result<List> {
     let order = SortedBy {
         by: "created_at",
         descending: true,
+        asked: false,
     };
     // Rows that are alike keep their places from page to page.
     let sorted = query.order_by(Shop::created_at.desc()).order_by(Shop::id.desc());

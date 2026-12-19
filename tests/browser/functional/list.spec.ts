@@ -66,3 +66,19 @@ test('a filter and a search narrow the list, and the pager keeps both', async ({
   await expect(titles(page)).toHaveCount(5);
   await expect(page.getByLabel('Status')).toHaveValue('');
 });
+
+test('the address holds the order only when the reader chose one', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  await task(page, 'Sweep the yard', '2027-03-02', 'todo');
+  await task(page, 'Paint the yard', '2027-03-01', 'todo');
+  await page.goto('/open-tasks');
+  await page.getByLabel('Search', { exact: true }).fill('yard');
+  await expect(page).toHaveURL(/\?search=yard$/);
+  await expect(titles(page)).toHaveText(['Paint the yard', 'Sweep the yard']);
+
+  await page.getByRole('link', { name: 'Title' }).click();
+  await expect(page).toHaveURL(/sort=title&order=asc/);
+  await page.getByLabel('Search', { exact: true }).fill('the');
+  await expect(page).toHaveURL(/sort=title&order=asc&search=the$/);
+  await expect(titles(page)).toHaveText(['Paint the yard', 'Sweep the yard']);
+});

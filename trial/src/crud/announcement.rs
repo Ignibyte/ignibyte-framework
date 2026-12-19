@@ -172,6 +172,9 @@ struct SortedBy {
     by: &'static str,
     /// Whether the largest is first.
     descending: bool,
+    /// Whether the address asked for it; when not, it is the list's own first
+    /// order, which its form does not write into the address.
+    asked: bool,
 }
 
 /// What is said of every row that matches, on whichever page it is.
@@ -323,6 +326,7 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
             Some(_) => asked.order.as_deref() == Some("desc"),
             None => true,
         },
+        asked: by.is_some(),
     };
     let ordered = match (order.by, order.descending) {
         ("title", false) => Announcement::title.asc(),
