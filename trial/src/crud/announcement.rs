@@ -33,6 +33,9 @@ use crate::roles::{self, Role};
 /// Who may create a row and edit one.
 pub const WRITE: &[Role] = &[Role::Admin, Role::Editor];
 
+/// Who may add a file of its `picture` and remove one.
+pub const PICTURE_WRITE: &[Role] = &[Role::Admin];
+
 /// Who may delete a row.
 pub const DELETE: &[Role] = &[Role::Admin];
 
@@ -402,6 +405,7 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     let detail = Detail::of(FIELDS, &seen(&row, user)?)?;
     // Who may not write the row is offered no file to add or remove.
     let detail = detail.changing(may(user).write);
+    let detail = detail.changing_one("picture", roles::may(PICTURE_WRITE, user));
 
     Ok(detail)
 }

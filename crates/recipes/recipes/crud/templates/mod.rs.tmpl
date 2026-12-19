@@ -71,11 +71,17 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
             .put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update)
             .middleware({{ crud.file }}::there);
 {% for field in crud.holding %}
+{% if field.write %}
+        route.middleware(only({{ crud.file }}::{{ field.name|upper }}_WRITE)).group(|route| {
+{% endif %}
         route
             .post("/{{ crud.table }}/{id}/{{ field.name }}", {{ crud.file }}::add_{{ field.name }})
             .middleware({{ crud.file }}::there)
             .middleware(LimitUploads::megabytes({{ field.megabytes }}));
         route.delete("/{{ crud.table }}/{id}/{{ field.name }}/{name}", {{ crud.file }}::remove_{{ field.name }});
+{% if field.write %}
+        });
+{% endif %}
 {% endfor %}
 {% if crud.writes %}
         });

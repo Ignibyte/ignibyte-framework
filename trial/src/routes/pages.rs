@@ -6,8 +6,8 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, feedback, guide, handover, notice, open_tasks, overview, parcel_label, reports, staff, task_sheet,
-    upkeep, urgent_announcements,
+    dashboard, feedback, guide, handover, notice, open_tasks, overview, parcel_label, reports, staff, task_card,
+    task_sheet, upkeep, urgent_announcements,
 };
 use crate::members;
 use crate::roles::{Role, only};
@@ -37,6 +37,7 @@ pub fn routes(route: &mut Router) {
             route.put("/staff/{id}/on", members::staff::on);
             route.put("/staff/{id}/role", members::staff::role);
         });
+        route.get("/tasks/{id}/card", task_card::show);
         route.get("/tasks/{id}/sheet", task_sheet::show);
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/upkeep", upkeep::show);

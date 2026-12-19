@@ -1,0 +1,11 @@
+name = "Receipt"
+path = "/sales/{sale}/receipt"
+label = "Receipt"
+access = "user"
+template = "detail"
+layout = "Print"
+shows = [{ field = "sold_on", label = "Sold on" }, { field = "price", label = "Price paid" }, "vehicle.make", { field = "vehicle.price", label = "List price" }]
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

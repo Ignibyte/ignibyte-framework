@@ -165,7 +165,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   oxlint, the formatter, type-aware), and with `--diff` four more: `likeness`
   (the trial's `Overview` held to `trial/vibe/Overview.html`), `app`
   (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
-  `ignibyte check` green, then a hand-written model and service refused; the starter is
+  `ignibyte check` green, then a hand-written model and service refused, and a counter added to a
+  table with rows, its numbers read back; the starter is
   kept in `var/starter/`, the build in `target/new-app-target`; its scenarios run on
   `ignibyte_new_app`), `scenarios` (`bin/trial.sh scenarios`: the trial's
   product scenarios, then its audit, on `ignibyte_trial_gate`) and `browser`: the
@@ -301,10 +302,14 @@ directory, or on `--root <dir>`.
   by its id (`crates/recipes/src/row.rs`). The field is a required `string` with a unique
   index of its own, or a counter. Its route names the parameter by what it holds
   (`/cars/{slug}`), and a page under the entity's own table is `/<table>/{<entity>}/<word>`.
-  The entity needs a crud: `src/rows/<page>.rs`, generated, finds the row and gives the
-  handler a `Detail`, to a signed-in user as the crud's `show` does, and to anyone the
-  fields of the entity's `[public]` alone. A row there is not, or not the reader's, is 404
-  in the page's own layout. A row's page has no nav link.
+  `src/rows/<page>.rs`, generated, finds the row and gives the handler a `Detail`: to anyone
+  the fields of the entity's `[public]` alone; to a signed-in user what its spec `shows`
+  (`--show <field>[=<label>]`), of the row and of a row it refers to (`customer.address`, a
+  user's `name`), under the page's labels, read by the page itself, so the entity needs no crud
+  and the page shows nothing else (a bill of sale, never the margin); and with no `shows`, as the
+  crud's `show` does. `shows` refuses a field some of the page's readers may not see, a file, a
+  bare reference, and a referred entity they may not read. A row there is not, or not the
+  reader's, is 404 in the page's own layout. A row's page has no nav link.
 - An entity with no `owner` may have a `[public]`: `fields`, what anyone may see, and
   `when` and `is`, the values of an `enum` that keep a row to them (`entity/public.rs`). No
   field for some roles, no reference and no `json` is public. A row's page for anyone
@@ -461,7 +466,9 @@ directory, or on `--root <dir>`.
   in the file). The kinds are `jpg`, `png`, `gif`, `webp` and `pdf`, read from the bytes. The
   column is a `jsonb` list (`entity/file.rs`), and a row begins with none. No form posts one:
   its crud's row page adds and removes each, at `/<table>/{id}/<field>[/{name}]`, routed with
-  the show (to read) and the edit (to write), and told by that page. A file is stored under
+  the show (to read) and the edit (to write), and told by that page. Its `write` (`:write(admin)`,
+  in an entity with an `[access]`) narrows who of the row's writers adds and removes one: its
+  routes are held to `<FIELD>_WRITE`, and its page offers no control to anyone else. A file is stored under
   `<table>/<id>/<field>/` on the default disk before the row is locked, and deleted again
   when the write fails; it is given back with its kind, its name as its `ETag`, 304 and
   ranges; it goes with its row. `src/crud/files.rs` holds what every crud with files does.

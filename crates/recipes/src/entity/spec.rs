@@ -166,6 +166,9 @@ pub(crate) struct Field {
     /// Who may see it, of those who may read the row; all of them when left
     /// out.
     pub(crate) read: Option<Access>,
+    /// Who may add and remove a file of it, of those who may write the row; all
+    /// of them when left out. A file's alone.
+    pub(crate) write: Option<Access>,
     /// What it is called, when its name in words is not that.
     pub(crate) label: Option<String>,
     /// What each value of an `enum` is called, when its own words are not that.
@@ -367,6 +370,7 @@ impl Field {
             check: None,
             set_by: None,
             read: None,
+            write: None,
             label: None,
             labels: None,
             currency: None,
@@ -403,6 +407,7 @@ impl Field {
             check: None,
             set_by: None,
             read: None,
+            write: None,
             label: None,
             labels: None,
             currency: None,
@@ -583,6 +588,11 @@ impl Spec {
         for (name, field) in &self.fields {
             let problems = field.read.iter().flat_map(|read| self.unseen(name, read));
             out.extend(problems.map(|problem| format!("field `{name}` {problem}")));
+            let problems = field
+                .write
+                .iter()
+                .flat_map(|write| self.unwritten(field, write));
+            out.extend(problems.map(|problem| format!("field `{name}` {problem}")));
         }
         out.extend(self.guards.iter().flat_map(|guard| guard.problems(self)));
         out.extend(self.public.iter().flat_map(|public| public.problems(self)));
@@ -693,6 +703,35 @@ impl Spec {
             .as_ref()
             .zip(writers)
             .is_some_and(|(read, writers)| !writers.is_within(read))
+    }
+
+    /// Why the files of `field` cannot be added and removed by `write` alone,
+    /// each to follow ``field `<name>` ``.
+    fn unwritten(&self, field: &Field, write: &Access) -> Vec<String> {
+        let mut out = Vec::new();
+        if !matches!(field.ty, Type::File | Type::Files) {
+            out.push(
+                "says who may `write` it, which is a file's: a field a form posts is written by \
+                 who may write the row"
+                    .to_owned(),
+            );
+        }
+        let Some(shared) = &self.access else {
+            out.push(
+                "says who may `write` it, which is for an entity with an `[access]`: other rows \
+                 are each written by their owner alone"
+                    .to_owned(),
+            );
+            return out;
+        };
+        if !write.is_within(&shared.write) {
+            out.push(format!(
+                "has `write = {write}`, and `access.write` is {}: who may not write a row adds \
+                 no file to it",
+                shared.write
+            ));
+        }
+        out
     }
 
     /// Why the field `name` cannot be for `read` alone, each to follow
@@ -1209,10 +1248,12 @@ fn field_text(name: &str, field: &Field, lay: fn(&[String]) -> String) -> String
     if field.set_by.is_some() {
         parts.push("set_by = \"app\"".to_owned());
     }
-    parts.extend(field.read.as_ref().map(|read| match read.roles() {
-        [] => format!("read = {read}"),
-        roles => format!("read = {}", lay(roles)),
-    }));
+    for (key, access) in [("read", &field.read), ("write", &field.write)] {
+        parts.extend(access.as_ref().map(|access| match access.roles() {
+            [] => format!("{key} = {access}"),
+            roles => format!("{key} = {}", lay(roles)),
+        }));
+    }
     for (key, text) in [
         ("label", &field.label),
         ("currency", &field.currency),

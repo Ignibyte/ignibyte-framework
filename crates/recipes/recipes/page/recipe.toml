@@ -52,6 +52,12 @@ help = "The layout it stands in: the app's if left out, `Public`, `Print`, or on
 value_name = "LAYOUT"
 
 [[argument]]
+id = "show"
+form = "many"
+help = "On a row's page for a signed-in user, a field it shows, given once for each in order: one of the row's, or of a row it refers to, `vehicle.make`, with the label the page gives it after `=`, `price=Price paid`. The page then reads the row itself and needs no crud; with none, it shows what the crud shows"
+value_name = "FIELD[=LABEL]"
+
+[[argument]]
 id = "vibe"
 form = "flag"
 help = "Make the page from its draft, `vibe/<Name>.html`: the library's components in place of its markup, and each element with `data-component` as one of the app's"

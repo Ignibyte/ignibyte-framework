@@ -4,4 +4,5 @@
 
 pub mod notice;
 pub mod parcel_label;
+pub mod task_card;
 pub mod task_sheet;

@@ -38,7 +38,7 @@
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
 - `send-parcel`: Say that a parcel is on its way, and when it left; uses `action:SendParcel`, `entity:Parcel`, `page:parcels/show`; in `product/capabilities/send-parcel.toml`
 - `set-business`: Say what the business is called, for every page that names it; uses `entity:Setting`, `page:settings/show`, `page:settings/edit`; in `product/capabilities/set-business.toml`
-- `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`; in `product/capabilities/track-tasks.toml`
+- `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`, `page:task-card`; in `product/capabilities/track-tasks.toml`
 - `turn-off-member`: Turn a member off, who is signed out at once and cannot sign in, and on again by a new invitation; uses `page:staff/member`; in `product/capabilities/turn-off-member.toml`
 
 ## The rules it keeps
@@ -138,6 +138,7 @@
 - `sign-in`; template `plain`; regions `main: SignInForm`; in `resources/views/pages/sign-in.html`
 - `staff`; template `list`; regions `main: ListView, Heading, FormView`; in `resources/views/pages/staff.html`
 - `staff/member`; template `detail`; regions `actions: MemberActions`, `main: DetailView, Heading, FormView`; in `resources/views/pages/staff/member.html`
+- `task-card`; template `detail`; layout `Print`; regions `main: DetailView`; in `resources/views/pages/task-card.html`
 - `task-sheet`; template `detail`; layout `Print`; regions `main: DetailView`; in `resources/views/pages/task-sheet.html`
 - `tasks/create`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/create.html`
 - `tasks/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/tasks/edit.html`
@@ -266,6 +267,7 @@
 - PUT `/staff/{id}/off`: `app::members::staff::off`; serves `staff/member`
 - PUT `/staff/{id}/on`: `app::members::staff::on`; serves `staff/member`
 - PUT `/staff/{id}/role`: `app::members::staff::role`; serves `staff/member`
+- GET `/tasks/{id}/card`: `app::http::handlers::task_card::show`; serves `task-card`
 - GET `/tasks/{id}/sheet`: `app::http::handlers::task_sheet::show`; serves `task-sheet`
 - GET `/upkeep`: `app::http::handlers::upkeep::show`; serves `upkeep`
 - GET `/urgent-announcements`: `app::http::handlers::urgent_announcements::show`; serves `urgent-announcements`

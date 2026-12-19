@@ -4,6 +4,78 @@
 //! The row the page `{{ name }}` is about.
 //!
 //! Its path names it by its {% if row.field %}`{{ row.field }}`{% else %}id{% endif %}.
+{% if row.own %}
+//! The user sees the fields its spec shows{% if row.own.joins %}, of it and of the rows it refers
+//! to{% endif %}, and no other.
+
+{% set own = row.own %}
+use serde_json::{Map, Value};
+
+use crate::models::{ {{ own.models }} };
+use crate::page::fields::{Detail, Field, Kind{% if own.units %}, Unit{% endif %} };
+
+/// What the page shows, in its order, under its own labels.
+const FIELDS: &[Field] = &[
+{% for field in own.fields %}
+    {{ field }},
+{% endfor %}
+];
+
+/// The row `key` names, with the fields the page shows{% if own.joins %} of it and of the rows
+/// it refers to{% endif %}.
+///
+/// # Errors
+///
+/// A 404 when there is no such row{% if own.owner %}, or it is not `user`'s{% endif %}, and when it,
+/// or a row it refers to, cannot be read.
+pub async fn shown({% if not own.asks %}_{% endif %}user: &User, key: {{ row.key }}) -> laravel::Result<Detail> {
+    let row = {{ row.model }}::query()
+        .filter({{ row.model }}::{% if row.field %}{{ row.field }}{% else %}id{% endif %}.eq(key))
+{% if own.owner %}
+        .filter({{ row.model }}::{{ own.owner }}.eq(user.id))
+{% endif %}
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
+    let value = |of: &Value, name: &str| of.get(name).cloned().unwrap_or(Value::Null);
+    let whole = serde_json::to_value(&row)?;
+    let mut seen = Map::new();
+    seen.insert("id".to_owned(), value(&whole, "id"));
+{% for name in own.names %}
+    seen.insert("{{ name }}".to_owned(), value(&whole, "{{ name }}"));
+{% endfor %}
+{% for join in own.joins %}
+{% if join.optional %}
+    let {{ join.relation }}_row = match row.{{ join.column }} {
+        Some(id) => {
+            {{ join.model }}::query()
+                .filter({{ join.model }}::id.eq(id))
+{% if join.owner %}
+                .filter({{ join.model }}::{{ join.owner }}.eq(user.id))
+{% endif %}
+                .first()
+                .await?
+        }
+        None => None,
+    };
+{% else %}
+    let {{ join.relation }}_row = {{ join.model }}::query()
+        .filter({{ join.model }}::id.eq(row.{{ join.column }}))
+{% if join.owner %}
+        .filter({{ join.model }}::{{ join.owner }}.eq(user.id))
+{% endif %}
+        .first()
+        .await?;
+{% endif %}
+    let {{ join.relation }}_row = serde_json::to_value(&{{ join.relation }}_row)?;
+{% for name in join.names %}
+    seen.insert("{{ join.relation }}.{{ name }}".to_owned(), value(&{{ join.relation }}_row, "{{ name }}"));
+{% endfor %}
+{% endfor %}
+
+    Detail::of(FIELDS, &Value::Object(seen))
+}
+{% else %}
 {% if row.signed %}
 //! The user sees it as `{{ row.model }}`'s crud shows it.
 {% else %}
@@ -81,4 +153,5 @@ pub async fn shown(key: {{ row.key }}) -> laravel::Result<Detail> {
 
     Detail::of({{ row.crud }}::FIELDS, &seen)
 }
+{% endif %}
 {% endif %}

@@ -12,7 +12,7 @@ title = { type = "string", max = 120 }
 body = { type = "text", optional = true }
 urgent = { type = "bool", default = false }
 cost = { currency = "USD", type = "decimal", min = 0, read = ["admin"], precision = 10, scale = 2, optional = true }
-picture = { type = "file", kinds = ["jpg", "png", "webp"], largest = "1mb" }
+picture = { type = "file", kinds = ["jpg", "png", "webp"], largest = "1mb", write = ["admin"] }
 written_by = { type = "reference", to = "User", on_delete = "restrict", optional = true }
 
 [public]

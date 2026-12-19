@@ -51,7 +51,7 @@ use crate::record::{self, Record};
 use crate::render;
 use crate::role;
 use crate::role::Access;
-use crate::row;
+use crate::row::{self, Show};
 use crate::rules;
 use crate::shell;
 use crate::surface::Served;
@@ -123,6 +123,9 @@ struct Spec {
     /// What it counts, when `make:dashboard` made it.
     #[serde(default)]
     panels: Vec<Panel>,
+    /// What a row's page shows, when it says so rather than its crud.
+    #[serde(default)]
+    shows: Vec<Show>,
 }
 
 /// What `make:page` was given.
@@ -154,6 +157,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) panels: Vec<Panel>,
     /// The version of the migration the first members page writes.
     pub(crate) at: Option<&'given str>,
+    /// `--show`, what a row's page shows.
+    pub(crate) shows: Vec<Show>,
 }
 
 /// What the templates are given for one page.
@@ -265,6 +270,7 @@ impl Spec {
             form: arguments.form.clone(),
             members: arguments.members.clone(),
             panels: arguments.panels.clone(),
+            shows: arguments.shows.clone(),
         };
         let problems = spec.problems();
         if problems.is_empty() {
@@ -376,6 +382,7 @@ impl Spec {
         out.push_str(&line("layout", self.layout.as_ref().map(word).as_ref()));
         out.push_str(&line("title", self.title.as_ref()));
         out.push_str(&line("vibe", self.vibe.as_ref().map(word).as_ref()));
+        out.push_str(&row::shows_text(&self.shows));
         if !self.frame.is_empty() {
             out.push_str("\n[frame]\n");
             for (key, value) in &self.frame {
@@ -729,6 +736,7 @@ pub(crate) fn rebuilt(
             form: None,
             members: None,
             panels: Vec::new(),
+            shows: Vec::new(),
             ..*arguments
         })
         .map_err(Error::Specs)?
@@ -1048,7 +1056,14 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<S
         if let Some(other) = earlier.or(acted.map(|(_, other)| other)) {
             out.push(format!("{at}: the path `{path}` is {other}'s"));
         }
-        let rows = row::problems(path, &spec.access, spec.layout.as_deref(), all, cruds);
+        let rows = row::problems(
+            path,
+            &spec.access,
+            spec.layout.as_deref(),
+            &spec.shows,
+            all,
+            cruds,
+        );
         out.extend(rows.into_iter().map(|line| format!("{at}: {line}")));
         if let Some(form) = &spec.form {
             let unknown = form.unchecked(checks);
@@ -1186,7 +1201,7 @@ fn halves(
         written(recipe, &["handler", "half"], page, &view)
     } else if let Some(view) = dashboard::view(&spec.panels, page, all) {
         written(recipe, &["handler", "half"], page, &view)
-    } else if let Some(row) = row::view(&spec.path, &spec.access, all) {
+    } else if let Some(row) = row::view(&spec.path, &spec.access, &spec.shows, all) {
         written(
             recipe,
             &["handler", "half"],

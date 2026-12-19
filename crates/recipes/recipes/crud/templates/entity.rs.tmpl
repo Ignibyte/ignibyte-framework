@@ -40,7 +40,7 @@ use crate::page::messages::Message;
 use crate::provider::Owner;
 {% endif %}
 {% if reads or writes or deletes or list.private %}
-use crate::roles::{% if writes or deletes or list.private %}{self, Role}{% else %}Role{% endif %};
+use crate::roles::{% if writes or deletes or list.private or written %}{self, Role}{% else %}Role{% endif %};
 {% endif %}
 
 {% if reads %}
@@ -53,6 +53,13 @@ pub const READ: &[Role] = {{ reads }};
 /// Who may create a row and edit one.
 pub const WRITE: &[Role] = {{ writes }};
 {% endif %}
+{% for field in holding %}
+{% if field.write %}
+
+/// Who may add a file of its `{{ field.name }}` and remove one.
+pub const {{ field.name|upper }}_WRITE: &[Role] = {{ field.write }};
+{% endif %}
+{% endfor %}
 {% if deletes %}
 
 /// Who may delete a row.
@@ -233,6 +240,11 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 {% if shared %}
     // Who may not write the row is offered no file to add or remove.
     let detail = detail.changing(may(user).write);
+{% for field in holding %}
+{% if field.write %}
+    let detail = detail.changing_one("{{ field.name }}", roles::may({{ field.name|upper }}_WRITE, user));
+{% endif %}
+{% endfor %}
 {% endif %}
 
     Ok(detail{% if offers %}.offering(actions::{{ offers }}(user, &row)){% endif %})

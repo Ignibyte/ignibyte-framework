@@ -33,6 +33,7 @@ use crate::part;
 use crate::product;
 use crate::role;
 use crate::role::Access;
+use crate::row::Show;
 use crate::scenarios;
 use crate::shell;
 use crate::specs;
@@ -677,6 +678,11 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
             .transpose()
             .map_err(Error::Specs)?,
         at: given.one("at"),
+        shows: given
+            .many("show")
+            .iter()
+            .map(|text| Show::parse(text))
+            .collect(),
     };
     if name == "make:page" && given.flag("vibe") {
         return page::rebuilt(root, &arguments, &all, mode);

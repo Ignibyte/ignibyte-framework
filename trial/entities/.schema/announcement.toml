@@ -15,7 +15,7 @@ title = { type = "string", max = 120 }
 body = { type = "text", optional = true }
 urgent = { type = "bool", default = false }
 cost = { type = "decimal", min = 0, read = ["admin"], currency = "USD", precision = 10, scale = 2, optional = true }
-picture = { type = "file", kinds = ["jpg", "png", "webp"], largest = "1mb" }
+picture = { type = "file", write = ["admin"], kinds = ["jpg", "png", "webp"], largest = "1mb" }
 written_by = { type = "reference", to = "User", on_delete = "restrict", optional = true }
 
 [[index]]

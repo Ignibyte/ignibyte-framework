@@ -511,6 +511,13 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
+    name: 'print-card', shows: 'task-card',
+    open: async (page) => {
+      await task(page);
+      await page.goto(`${new URL(page.url()).pathname}/card`);
+    },
+  },
+  {
     name: 'print-not-found', shows: 'error-print',
     open: async (page) => {
       await signedIn(page);

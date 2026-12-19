@@ -17,7 +17,9 @@
 # 6. a model written by hand turns `ignibyte check` red, and so does a service;
 # 7. the app takes its look for its own and restyles it, and is green; a
 #    component short of a prop, a layout short of a region, a color no one can
-#    read, a field with no label and a region drawn twice are refused.
+#    read, a field with no label and a region drawn twice are refused;
+# 8. a counter added to a table with rows numbers them in the order of its `by`,
+#    and goes on from the last, never taking a deleted number again.
 #
 # The app is target/new-app/shop, made afresh each run. Its build is kept in
 # target/new-app-target, so Laravel Rust compiles once. The starter is
@@ -647,4 +649,32 @@ unfit "a region drawn twice" resources/views/layouts/app.html \
 {{ self.region_footer() }}
 </div>" "the region \`footer\` is there 2 times" audit
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited"
+# The counter's alter migration, on rows put in before it (TICKET-084). The rows'
+# `created_at` are out of the order of their ids, so the numbers follow `by`.
+"$ignibyte" make:entity Batch --field label:string:40
+cargo build --quiet
+shop="$CARGO_TARGET_DIR/debug/shop"
+DATABASE_URL=$SCENARIO_DATABASE_URL "$shop" migrate >/dev/null
+batches() {
+    bash "$root/bin/db.sh" psql -d ignibyte_new_app -Atc "$1"
+}
+batches "insert into batches (label, created_at, updated_at) values
+    ('third', '2026-01-03 09:00:00+00', now()),
+    ('first', '2026-01-01 09:00:00+00', now()),
+    ('second', '2026-01-02 09:00:00+00', now())" >/dev/null
+printf '%s\n' 'number = { type = "string", counter = { from = 1, prefix = "B-", digits = 3, by = "created_at" } }' \
+    >>entities/batch.entity.toml
+"$ignibyte" regenerate >/dev/null
+cargo build --quiet
+DATABASE_URL=$SCENARIO_DATABASE_URL "$shop" migrate >/dev/null
+batches "insert into batches (label, created_at, updated_at) values ('fourth', now(), now())" >/dev/null
+batches "delete from batches where label = 'fourth'" >/dev/null
+batches "insert into batches (label, created_at, updated_at) values ('fifth', now(), now())" >/dev/null
+numbered=$(batches "select string_agg(label || '=' || number, ' ' order by id) from batches")
+if [[ "$numbered" != "third=B-003 first=B-001 second=B-002 fifth=B-005" ]]; then
+    echo "new-app: a counter added to rows numbered them so: $numbered" >&2
+    exit 1
+fi
+echo "new-app: a counter added to rows: $numbered"
+
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited, a counter added to rows"

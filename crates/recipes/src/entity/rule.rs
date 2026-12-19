@@ -385,7 +385,8 @@ impl Counter {
 impl Field {
     /// Takes what `word` of a `--field` line says of it beside its type and
     /// that type's argument: `optional`, `lower`, `email`, `app`, `min(<limit>)`,
-    /// `max(<limit>)`, `check(<Name>)`, `required_if(<field>,<value>,<value>)`, `read(<role>,<role>)`, `label(<text>)`,
+    /// `max(<limit>)`, `check(<Name>)`, `required_if(<field>,<value>,<value>)`, `read(<role>,<role>)`, `write(<role>,<role>)` (a
+    /// file's), `label(<text>)`,
     /// `currency(<code>)`, `unit(<text>)`, `counter`, `counter(<from>)` or
     /// `counter(<prefix>,<digits>)`. False for a word that is none of them. A
     /// pattern is written in the spec, for a shell would read it too, and so
@@ -419,6 +420,7 @@ impl Field {
                 self.most = Some(most);
             }
             ("read", Some(roles)) => self.read = Some(Access::parse(roles)),
+            ("write", Some(roles)) => self.write = Some(Access::parse(roles)),
             ("counter", given) if given.is_some() || word == "counter" => {
                 self.counter = Some(Counter::read(given.unwrap_or("1"))?);
             }

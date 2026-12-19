@@ -16,6 +16,7 @@ pub mod overview;
 pub mod parcel_label;
 pub mod reports;
 pub mod staff;
+pub mod task_card;
 pub mod task_sheet;
 pub mod upkeep;
 pub mod urgent_announcements;

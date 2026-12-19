@@ -2,7 +2,8 @@
 //! the app's repository with the change it is of.
 
 use std::fs;
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
+use std::io::ErrorKind;
 use std::path::Path;
 
 use rustal_wf::Event;
@@ -33,8 +34,38 @@ pub(crate) fn path(name: &str) -> String {
 /// run's.
 pub(crate) fn load(root: &Path, name: &str) -> Result<Log, Error> {
     let path = path(name);
-    let text = engine::read(&root.join(&path))?.unwrap_or_default();
-    let log = Log::read(&text)
+    let text = match File::open(root.join(&path)) {
+        // Read under a shared lock, so no line is read half written.
+        Ok(mut file) => {
+            file.lock_shared()
+                .map_err(Error::io(format!("lock {path}")))?;
+            whole(&mut file, &path)?
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(Error::io(format!("read {path}"))(error)),
+    };
+    held(&text, name)
+}
+
+/// The text of `file`, the record at `path`, from its start.
+fn whole(file: &mut File, path: &str) -> Result<String, Error> {
+    use std::io::Read as _;
+
+    let mut text = String::new();
+    file.read_to_string(&mut text)
+        .map_err(Error::io(format!("read {path}")))?;
+    Ok(text)
+}
+
+/// The record of the run `name` that `text` holds.
+///
+/// # Errors
+///
+/// [`Error::Refused`] naming the record when it breaks a law, or is not its
+/// run's.
+fn held(text: &str, name: &str) -> Result<Log, Error> {
+    let path = path(name);
+    let log = Log::read(text)
         .map_err(|broken| Error::Refused(format!("{path} is not a run's record: {broken}")))?;
     match log.run() {
         Some(run) if run.name() != name => Err(Error::Refused(format!(
@@ -103,12 +134,14 @@ pub(crate) fn add(root: &Path, name: &str, log: &mut Log, event: Event) -> Resul
     fs::create_dir_all(root.join(RUNS)).map_err(Error::io(format!("create {RUNS}")))?;
     let mut file = OpenOptions::new()
         .create(true)
+        .read(true)
         .append(true)
         .open(root.join(&path))
         .map_err(Error::io(format!("open {path}")))?;
-    // Held until `file` is dropped, when the line is written.
+    // Held until `file` is dropped, when the line is written. The record is
+    // read again through it: another handle would wait on this lock.
     file.lock().map_err(Error::io(format!("lock {path}")))?;
-    *log = load(root, name)?;
+    *log = held(&whole(&mut file, &path)?, name)?;
     let line = log
         .add(&rules::moment(), event)
         .map_err(|broken| Error::Refused(broken.to_string()))?;

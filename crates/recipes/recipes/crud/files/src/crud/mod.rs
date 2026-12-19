@@ -76,11 +76,13 @@ pub fn routes(route: &mut Router) {
             route
                 .put("/vehicles/{id}/edit", handlers::vehicles::update)
                 .middleware(vehicle::there);
-            route
-                .post("/vehicles/{id}/photos", vehicle::add_photos)
-                .middleware(vehicle::there)
-                .middleware(LimitUploads::megabytes(9));
-            route.delete("/vehicles/{id}/photos/{name}", vehicle::remove_photos);
+            route.middleware(only(vehicle::PHOTOS_WRITE)).group(|route| {
+                route
+                    .post("/vehicles/{id}/photos", vehicle::add_photos)
+                    .middleware(vehicle::there)
+                    .middleware(LimitUploads::megabytes(9));
+                route.delete("/vehicles/{id}/photos/{name}", vehicle::remove_photos);
+            });
             route
                 .post("/vehicles/{id}/manual", vehicle::add_manual)
                 .middleware(vehicle::there)

@@ -2,7 +2,8 @@
  * A page about one row, which its path names: anyone sees what the entity's
  * `[public]` names, in the layout `Public`, with nothing of a signed-in user's;
  * a signed-in user sees their own row as its crud shows it; a row there is not,
- * or that is another's, is 404 in the page's own layout; and a page to print is
+ * or that is another's, is 404 in the page's own layout; a page may say which fields it
+ * shows, of the row and of the rows it refers to; and a page to print is
  * black on white, with no control, on one sheet.
  */
 
@@ -125,4 +126,25 @@ test('a row is found by a unique field, and only the user’s own', async ({ pag
   await signIn(page, createUser('Bo'));
   await gotoExpecting(page, `/labels/${number}`, 404);
   await gotoExpecting(page, '/labels/P-nothing', 404);
+});
+
+test('a page that says what it shows shows that, under its labels, and no more', async ({ page }) => {
+  await signIn(page, createUser('Cal'));
+  const id = await tasked(page, 'Paint the gate');
+  await page.goto(`/tasks/${id}/card`);
+  await checkRegions(page);
+  const main = page.locator('main');
+  for (const label of ['Title', 'Due by', 'Status', 'Owner']) {
+    await expect(main.getByText(label, { exact: true })).toHaveCount(1);
+  }
+  await expect(main.getByText('Paint the gate')).toHaveCount(1);
+  await expect(main.getByText('Cal', { exact: true })).toHaveCount(1);
+  for (const label of ['Priority', 'Budget', 'Done']) {
+    await expect(main.getByText(label, { exact: true })).toHaveCount(0);
+  }
+  // The print layout has no menu to sign out by.
+  await page.goto('/tasks');
+  await signOut(page);
+  await signIn(page, createUser('Dee'));
+  await gotoExpecting(page, `/tasks/${id}/card`, 404);
 });

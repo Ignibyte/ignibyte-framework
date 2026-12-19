@@ -33,11 +33,13 @@ pub fn routes(route: &mut Router) {
             route
                 .put("/announcements/{id}/edit", handlers::announcements::update)
                 .middleware(announcement::there);
-            route
-                .post("/announcements/{id}/picture", announcement::add_picture)
-                .middleware(announcement::there)
-                .middleware(LimitUploads::megabytes(2));
-            route.delete("/announcements/{id}/picture/{name}", announcement::remove_picture);
+            route.middleware(only(announcement::PICTURE_WRITE)).group(|route| {
+                route
+                    .post("/announcements/{id}/picture", announcement::add_picture)
+                    .middleware(announcement::there)
+                    .middleware(LimitUploads::megabytes(2));
+                route.delete("/announcements/{id}/picture/{name}", announcement::remove_picture);
+            });
         });
         route.middleware(only(announcement::DELETE)).group(|route| {
             route.delete("/announcements/{id}", handlers::announcements::destroy);

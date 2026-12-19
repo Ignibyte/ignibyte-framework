@@ -7,10 +7,10 @@ about = "A vehicle on the lot."
 
 [access]
 read = "user"
-write = ["admin"]
+write = ["admin", "shift-lead"]
 delete = ["admin"]
 
 [fields]
 name = { type = "string", max = 80 }
-photos = { type = "files", kinds = ["jpg", "png", "webp"], largest = "8mb", most = 12 }
+photos = { type = "files", write = ["admin"], kinds = ["jpg", "png", "webp"], largest = "8mb", most = 12 }
 manual = { type = "file", kinds = ["pdf"], largest = "20mb" }

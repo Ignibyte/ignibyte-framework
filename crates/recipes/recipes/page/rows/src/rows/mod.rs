@@ -4,3 +4,4 @@
 
 pub mod bill;
 pub mod car;
+pub mod receipt;

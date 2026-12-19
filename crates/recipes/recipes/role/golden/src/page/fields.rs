@@ -262,6 +262,14 @@ pub struct Adding {
 }
 
 impl Shown {
+    /// It with no file to add or remove.
+    fn unchanged(&mut self) {
+        self.adding = None;
+        for file in &mut self.files {
+            file.is_removable = false;
+        }
+    }
+
     /// The value `row` has of `field`; none when it has no such key, for it is
     /// not for who asked.
     #[must_use]
@@ -411,10 +419,20 @@ impl Detail {
     pub fn changing(mut self, may: bool) -> Self {
         if !may {
             for field in &mut self.fields {
-                field.adding = None;
-                for file in &mut field.files {
-                    file.is_removable = false;
-                }
+                field.unchanged();
+            }
+        }
+        self
+    }
+
+    /// It for one who may add and remove the files of the field `name` when
+    /// `may` holds, and else for one who may not, whatever they may do with the
+    /// rest of the row.
+    #[must_use]
+    pub fn changing_one(mut self, name: &str, may: bool) -> Self {
+        if !may {
+            for field in self.fields.iter_mut().filter(|field| field.name == name) {
+                field.unchanged();
             }
         }
         self

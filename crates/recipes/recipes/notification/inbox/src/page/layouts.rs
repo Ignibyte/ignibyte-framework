@@ -26,7 +26,7 @@ const PUBLIC: Layout = Layout {
 /// The layout the page whose template is `view` stands in, as its spec says.
 pub(super) fn of(view: &str) -> Layout {
     match view {
-        "pages.bill" | "pages.error-print" => PRINT,
+        "pages.bill" | "pages.receipt" | "pages.error-print" => PRINT,
         "pages.car" | "pages.error-public" => PUBLIC,
         _ => APP,
     }
@@ -42,7 +42,11 @@ pub(super) fn at(path: &str) -> Option<&'static str> {
 }
 
 /// Each page's route in the layout `Public` or `Print`, with the layout.
-const PLACED: &[(&str, &str)] = &[("/vehicles/{id}/bill", "print"), ("/cars/{slug}", "public")];
+const PLACED: &[(&str, &str)] = &[
+    ("/vehicles/{id}/bill", "print"),
+    ("/cars/{slug}", "public"),
+    ("/sales/{id}/receipt", "print"),
+];
 
 /// Whether `path` is one the route `pattern` answers: each segment the same,
 /// or any for a parameter.

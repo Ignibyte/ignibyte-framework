@@ -66,6 +66,50 @@ const BILL: &[&str] = &[
     "admin",
 ];
 
+/// A sale of a vehicle, which only an action would write, so it has no crud: its
+/// price, a profit only admins see, and its day.
+const SALE: &[&str] = &[
+    "make:entity",
+    "Sale",
+    "--field",
+    "vehicle:reference:Vehicle",
+    "--field",
+    "price:decimal:10,2",
+    "--field",
+    "profit:decimal:10,2:optional:read(admin)",
+    "--field",
+    "sold_on:date",
+    "--read",
+    "user",
+    "--write",
+    "admin",
+    "--delete",
+    "admin",
+    "--about",
+    "A vehicle sold.",
+    "--at",
+    "2026_12_18_100100",
+];
+
+/// A sale's receipt, to print, for any signed-in user: what it shows, of the sale
+/// and of its vehicle, under labels of its own, and never the profit.
+const RECEIPT: &[&str] = &[
+    "make:page",
+    "Receipt",
+    "--path",
+    "/sales/{sale}/receipt",
+    "--layout",
+    "Print",
+    "--show",
+    "sold_on=Sold on",
+    "--show",
+    "price=Price paid",
+    "--show",
+    "vehicle.make",
+    "--show",
+    "vehicle.price=List price",
+];
+
 #[test]
 fn a_page_about_a_row_matches_its_golden() -> Result<(), String> {
     let app = support::scratch("row-golden", &support::folder("recipes/role/golden"))?;
@@ -76,6 +120,8 @@ fn a_page_about_a_row_matches_its_golden() -> Result<(), String> {
     support::done(&app, &["make:crud", "Vehicle"])?;
     support::done(&app, CAR)?;
     support::done(&app, BILL)?;
+    support::done(&app, SALE)?;
+    support::done(&app, RECEIPT)?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)
 }
@@ -232,4 +278,49 @@ fn a_unique_index_over_a_counter_is_refused() -> Result<(), String> {
         ],
     )?;
     Ok(())
+}
+
+#[test]
+fn a_row_page_that_shows_what_it_may_not_is_refused() -> Result<(), String> {
+    let app = support::scratch("row-shows", &golden())?;
+    let refusals: [(&[&str], &str); 8] = [
+        (&["profit"], "who may see `profit` is"),
+        (&["vehicle.cost"], "who may see `Vehicle`'s `cost` is"),
+        (
+            &["vehicle"],
+            "a reference: name a field of the row it refers to",
+        ),
+        (&["nothing"], "`Sale` has no field `nothing`"),
+        (&["vehicle.nothing"], "`Vehicle` has no field `nothing`"),
+        (&["price.make"], "`price` refers to no row"),
+        (&["price", "price"], "`shows` names `price` twice"),
+        (&["sold_on", "vehicle.slug=Slug"], ""),
+    ];
+    for (shows, reason) in refusals {
+        let mut arguments = vec!["make:page", "Other", "--path", "/sales/{sale}/other"];
+        for show in shows {
+            arguments.extend(["--show", show]);
+        }
+        if reason.is_empty() {
+            support::done(&app, &[arguments.as_slice(), &["--dry-run"]].concat())?;
+        } else {
+            support::refused(&app, &arguments, &[reason])?;
+        }
+    }
+    support::refused(
+        &app,
+        &[
+            "make:page",
+            "Other",
+            "--path",
+            "/sales/{sale}/other",
+            "--access",
+            "anyone",
+            "--layout",
+            "Print",
+            "--show",
+            "price",
+        ],
+        &["`shows` is for a page a user signs in for"],
+    )
 }

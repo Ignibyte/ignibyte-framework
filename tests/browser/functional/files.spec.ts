@@ -167,7 +167,7 @@ test('a file is for who may read its row, and its removal for who may write it',
   expect(taken.status()).toBe(404);
   expect(stored(id)).toHaveLength(1);
 
-  // Anyone signed in reads an announcement; an editor or an admin adds its picture.
+  // Anyone signed in reads an announcement; an admin adds its picture.
   await signOut(page);
   await signIn(page, createUser('Nora', 'admin'));
   await page.goto('/announcements/create');
@@ -188,6 +188,21 @@ test('a file is for who may read its row, and its removal for who may write it',
     maxRedirects: 0,
   });
   expect(posted.status()).toBe(403);
+
+  // An editor writes announcements, and the picture is an admin's alone.
+  await signOut(page);
+  await signIn(page, createUser('Eve', 'editor'));
+  await page.goto(notice);
+  await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(1);
+  await expect(page.getByLabel('A file to add to Picture')).toHaveCount(0);
+  const edited = await page.request.post(`${notice}/picture`, {
+    multipart: {
+      _token: await page.locator('input[name="_token"]').first().inputValue(),
+      picture: { name: 'p.png', mimeType: 'image/png', buffer: PNG },
+    },
+    maxRedirects: 0,
+  });
+  expect(edited.status()).toBe(403);
 });
 
 test('a removed file and a deleted row leave nothing on the disk', async ({ page }) => {

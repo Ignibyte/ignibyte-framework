@@ -16,6 +16,7 @@ pub mod bill;
 pub mod car;
 pub mod handover;
 pub mod incident_costs;
+pub mod receipt;
 pub mod recent_incidents;
 pub mod upkeep;
 // @generated:end

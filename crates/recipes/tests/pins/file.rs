@@ -10,20 +10,21 @@ fn golden() -> PathBuf {
     support::folder("recipes/crud/files")
 }
 
-/// A vehicle: its photos, up to twelve images of at most 8 MB, and its manual.
+/// A vehicle: its photos, up to twelve images of at most 8 MB, which admins
+/// alone add and remove of those who write a vehicle, and its manual.
 const VEHICLE: &[&str] = &[
     "make:entity",
     "Vehicle",
     "--field",
     "name:string:80",
     "--field",
-    "photos:files:jpg,png,webp:largest(8mb):most(12)",
+    "photos:files:jpg,png,webp:largest(8mb):most(12):write(admin)",
     "--field",
     "manual:file:pdf:largest(20mb)",
     "--read",
     "user",
     "--write",
-    "admin",
+    "admin,shift-lead",
     "--delete",
     "admin",
     "--about",
@@ -76,7 +77,7 @@ fn other(field: &'static str) -> Vec<&'static str> {
 #[test]
 fn a_field_of_files_the_recipes_cannot_keep_is_refused() -> Result<(), String> {
     let app = support::scratch("file-refused", &golden())?;
-    let refusals: [(&str, &str); 8] = [
+    let refusals: [(&str, &str); 10] = [
         (
             "scan:file:exe:largest(1mb)",
             "has the kind `exe`, which is not one of",
@@ -100,6 +101,14 @@ fn a_field_of_files_the_recipes_cannot_keep_is_refused() -> Result<(), String> {
             "scan:string:40:largest(1mb)",
             "`largest` belongs to a file or files",
         ),
+        (
+            "scan:string:40:write(admin)",
+            "says who may `write` it, which is a file's",
+        ),
+        (
+            "scan:file:pdf:largest(1mb):write(admin)",
+            "which is for an entity with an `[access]`",
+        ),
     ];
     for (field, reason) in refusals {
         support::refused(&app, &other(field), &[reason])?;
@@ -113,6 +122,20 @@ fn a_field_of_files_the_recipes_cannot_keep_is_refused() -> Result<(), String> {
             "scan:file:pdf:largest(1mb)",
         ],
         &["a file is added on a crud's row page"],
+    )?;
+    support::refused(
+        &app,
+        &[
+            "make:entity",
+            "Other",
+            "--field",
+            "scan:file:pdf:largest(1mb):write(admin,shift-lead)",
+            "--read",
+            "user",
+            "--write",
+            "admin",
+        ],
+        &["has `write = [\"admin\", \"shift-lead\"]`, and `access.write` is"],
     )
 }
 

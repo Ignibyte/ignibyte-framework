@@ -185,6 +185,8 @@ struct Crud {
     offers: Option<String>,
     /// Its fields of files.
     holding: Vec<Holding>,
+    /// Whether a field of files says who may write it.
+    written: bool,
 }
 
 /// A field of files of a crud's entity, as its routes and handlers take it.
@@ -203,6 +205,9 @@ struct Holding {
     megabytes: u32,
     /// How many it holds.
     most: u32,
+    /// Who may add a file and remove one, as a Rust slice, when it says so;
+    /// who may write the row when not.
+    write: Option<String>,
 }
 
 impl Holding {
@@ -221,6 +226,7 @@ impl Holding {
             kilobytes,
             megabytes: kilobytes.div_ceil(KILOBYTES).saturating_add(1),
             most: field.most.unwrap_or(1),
+            write: field.write.as_ref().and_then(Access::rust),
         })
     }
 }
@@ -1028,6 +1034,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         undeleted: guards(spec, Write::Delete),
         unedited: guards(spec, Write::Edit),
         offers: None,
+        written: holding.iter().any(|one| one.write.is_some()),
         holding,
         uniques: uniques(spec, &relation),
         relation,

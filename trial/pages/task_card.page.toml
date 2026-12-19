@@ -1,0 +1,11 @@
+name = "TaskCard"
+path = "/tasks/{task}/card"
+label = "Task card"
+access = "user"
+template = "detail"
+layout = "Print"
+shows = ["title", { field = "due", label = "Due by" }, "status", { field = "owner.name", label = "Owner" }]
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }
