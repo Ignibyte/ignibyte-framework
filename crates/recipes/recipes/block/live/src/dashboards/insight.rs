@@ -68,7 +68,7 @@ mod panel {
 
     pub(super) const CHOSEN: Panel = Panel {
         name: "chosen",
-        label: "Chosen",
+        label: "Incidents in the range",
         look: Look::Number,
         unit: Unit::Plain,
         places: 0,

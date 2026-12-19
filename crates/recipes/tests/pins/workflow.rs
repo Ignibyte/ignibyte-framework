@@ -428,3 +428,48 @@ fn a_record_that_was_edited_is_refused() -> Result<(), String> {
         &["is the record of the run `clear-the-list`"],
     )
 }
+
+#[test]
+fn notes_written_at_once_are_each_kept_on_one_chain() -> Result<(), String> {
+    /// How many write at once: enough that two meet without the lock.
+    const AT_ONCE: usize = 20;
+    let app = committed("wf-at-once")?;
+    support::done(&app, &["wf", "start", NAME])?;
+    let mut started = Vec::new();
+    for nth in 0..AT_ONCE {
+        let here = app.clone();
+        started.push(std::thread::spawn(move || {
+            Command::new(env!("CARGO_BIN_EXE_ignibyte"))
+                .args(["wf", "note", &format!("note {nth}")])
+                .current_dir(here)
+                .output()
+        }));
+    }
+    // The threads above each ran one `ignibyte`; join them all before reading.
+    let mut failed = Vec::new();
+    for handle in started {
+        let output = handle
+            .join()
+            .map_err(|_| "a note's thread did not end".to_owned())?
+            .map_err(|error| format!("cannot run ignibyte: {error}"))?;
+        if !output.status.success() {
+            failed.push(String::from_utf8_lossy(&output.stderr).into_owned());
+        }
+    }
+    if !failed.is_empty() {
+        return Err(format!("{} notes were refused: {failed:?}", failed.len()));
+    }
+    says(&app, "clear-the-list")?;
+    let record = fs::read_to_string(app.join(RECORD)).map_err(|error| error.to_string())?;
+    let notes = record
+        .lines()
+        .filter(|line| line.contains("\"note\""))
+        .count();
+    if notes == AT_ONCE {
+        Ok(())
+    } else {
+        Err(format!(
+            "{AT_ONCE} notes written at once, and the record keeps {notes}: {record}"
+        ))
+    }
+}

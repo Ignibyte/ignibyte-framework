@@ -29,7 +29,7 @@ const DASHBOARD: &[&str] = &[
     "--panel",
     "by_title average:cost of Incident by title last 5",
     "--panel",
-    "chosen count of Incident during range:created_at",
+    "chosen count of Incident during range:created_at label Incidents in the range",
     "--panel",
     "chosen_cost sum:cost of Incident by month:created_at during range:created_at",
 ];

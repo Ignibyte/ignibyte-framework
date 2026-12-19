@@ -55,8 +55,11 @@ const RANGE_FORM: &str = "RangeForm";
 
 /// What an argument for a panel looks like.
 const FORM: &str = "`<name> <show> of <Entity>`, then pairs of `by`, `during`, `as`, `only`, \
-                    `last` and `good` with what each is, and `live` last for one that is read again \
-                    as its rows are written";
+                    `last` and `good` with what each is, `label` with the words of its title, and \
+                    `live` last for one that is read again as its rows are written";
+
+/// The keys of a panel's line after its entity, which end a `label`'s words.
+const KEYS: [&str; 7] = ["by", "during", "as", "only", "last", "good", "label"];
 
 /// How a panel is drawn.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -263,14 +266,28 @@ impl Panel {
         for (key, value) in [("name", name), ("show", show), ("entity", entity)] {
             given.insert(key.to_owned(), Value::String((*value).to_owned()));
         }
-        for pair in pairs.chunks(2) {
-            let [key, value] = pair else {
+        let mut rest = pairs.iter();
+        while let Some(key) = rest.next() {
+            let value = if *key == "label" {
+                // A title is its words up to the next key.
+                let mut words = Vec::new();
+                while let Some(word) = rest.as_slice().first().filter(|word| !KEYS.contains(word)) {
+                    words.push(*word);
+                    rest.next();
+                }
+                Value::String(words.join(" "))
+            } else {
+                let Some(value) = rest.next() else {
+                    return Err(refused());
+                };
+                match value.parse::<i64>() {
+                    Ok(number) if *key == "last" => Value::Integer(number),
+                    _ => Value::String((*value).to_owned()),
+                }
+            };
+            if value.as_str() == Some("") {
                 return Err(refused());
-            };
-            let value = match value.parse::<i64>() {
-                Ok(number) if *key == "last" => Value::Integer(number),
-                _ => Value::String((*value).to_owned()),
-            };
+            }
             if given.insert((*key).to_owned(), value).is_some() {
                 return Err(format!("the panel `{text}` has two of `{key}`"));
             }

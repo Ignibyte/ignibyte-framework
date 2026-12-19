@@ -21,6 +21,8 @@ pub enum Rule {
     /// A component or a layout is given what it does not take, or not what it
     /// needs.
     Prop,
+    /// The library's form view does not send a form's keys through `form_keys`.
+    Keyless,
 }
 
 impl Rule {
@@ -35,6 +37,7 @@ impl Rule {
             Self::Loose => "loose",
             Self::Undeclared => "undeclared",
             Self::Prop => "prop",
+            Self::Keyless => "keyless",
         }
     }
 }

@@ -426,7 +426,8 @@ impl Panel {
 
     /// `value`, as this panel writes a number.
     fn said(&self, value: &Decimal) -> String {
-        self.unit.said(&value.with_scale(self.places).to_string())
+        // Rounded half away from zero to its places, never cut off.
+        self.unit.said(&value.round(self.places).to_string())
     }
 
     /// What it shows of nothing.

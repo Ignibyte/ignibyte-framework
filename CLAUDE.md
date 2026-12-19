@@ -367,7 +367,7 @@ directory, or on `--root <dir>`.
   (`--at`, or `regenerate`'s for an older app). The sign-in form shows what a redirect
   flashed as `status`.
 - `ignibyte make:dashboard <Name> --panel "<name> <show> of <Entity> [by …] [during …] [as …]
-  [only …] [last <n>] [good up|down]"…` writes a page of panels, each a `[[panels]]` of its
+  [only …] [last <n>] [good up|down] [label <words>]"…` writes a page of panels, each a `[[panels]]` of its
   spec and a `Panel` in a region (`props = { panel = { from = "panels.<name>" } }`). `show` is
   `count`, `sum:<field>`, `average:<field>`, or `days:<date>[..<date>]`, the average days to
   today or to the other date. `by` is `month:<date>` (the last `last` months, 12 unless said,
@@ -387,7 +387,7 @@ directory, or on `--root <dir>`.
   number, columns, a line or bars with no script and no style: SVG sized by attributes, one
   series, a sentence of what it shows, and the numbers in a table under `details`. A panel is
   refused that counts a module's rows, another's rows for `anyone`, rows its page's readers
-  may not read, or a field some of them may not see.
+  may not read, or a field some of them may not see. A number is shown rounded half away from zero to its places.
 - An entity's own `[list]`, in its spec with no `entity`, is its crud's list: the same
   table, and no column changes with it. Both are `crates/recipes/src/list.rs`
   (`List`, what a spec says; `Half`, what a template is given) and the two
@@ -705,7 +705,9 @@ documents the fields, and `build.rs` embeds them.
   print an attribute.
 - The `views` detector names a template that does not compile or reads what nothing gives
   it, and a call of a component with a prop it has not, without one it requires, or with a
-  value of another type. `crates/views` reads the templates.
+  value of another type, and as `keyless` a `ui/form-view.html` (an own look's) that does not
+  send a form's keys through `ui/form-keys.html`, which is generated in either look: `once`,
+  `version` and `seen`. `crates/views` reads the templates.
 - A capability in `src/` comes from its recipe. The hand-built detector
   names a Laravel mark (`#[model]`, `#[command]`, `#[middleware]`,
   `#[job]`, `#[singleton]`, …, a `with_services` call, or a function a

@@ -86,24 +86,31 @@ pub(crate) fn open(root: &Path) -> Result<Option<(Run, Log)>, Error> {
     Ok(found)
 }
 
-/// Adds `event` to `log`, the record of the run `name`, here and on disk.
+/// Adds `event` to the record of the run `name` on disk, and leaves `log` as
+/// that record then is. The record is locked while it is read again and
+/// written, so another `ignibyte wf` that wrote since `log` was read, such as a
+/// note made while a pass ran, is kept, and the event is judged by the laws
+/// against the record as it is.
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] with the law the event breaks, and [`Error::Io`] when
-/// the line cannot be written.
+/// [`Error::Refused`] with the law the event breaks, what [`load`] returns,
+/// and [`Error::Io`] when the record cannot be locked or the line written.
 pub(crate) fn add(root: &Path, name: &str, log: &mut Log, event: Event) -> Result<(), Error> {
     use std::io::Write as _;
 
-    let line = log
-        .add(&rules::moment(), event)
-        .map_err(|broken| Error::Refused(broken.to_string()))?;
     let path = path(name);
     fs::create_dir_all(root.join(RUNS)).map_err(Error::io(format!("create {RUNS}")))?;
-    OpenOptions::new()
+    let mut file = OpenOptions::new()
         .create(true)
         .append(true)
         .open(root.join(&path))
-        .and_then(|mut file| writeln!(file, "{line}"))
-        .map_err(Error::io(format!("write {path}")))
+        .map_err(Error::io(format!("open {path}")))?;
+    // Held until `file` is dropped, when the line is written.
+    file.lock().map_err(Error::io(format!("lock {path}")))?;
+    *log = load(root, name)?;
+    let line = log
+        .add(&rules::moment(), event)
+        .map_err(|broken| Error::Refused(broken.to_string()))?;
+    writeln!(file, "{line}").map_err(Error::io(format!("write {path}")))
 }

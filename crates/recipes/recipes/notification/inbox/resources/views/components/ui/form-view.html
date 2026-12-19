@@ -14,6 +14,7 @@ field, and its buttons. One that edits a row says so when the row had changed.
 {% from "components.ui.card" import card %}
 {% from "components.ui.error-summary" import error_summary %}
 {% from "components.ui.field-input" import field_input %}
+{% from "components.ui.form-keys" import form_keys %}
 {% macro form_view(form, action, submit, method="post", cancel="") -%}
 {% call card() %}
 <form data-slot="form-view" method="post" action="{{ action }}" class="flex flex-col gap-4" novalidate>
@@ -21,15 +22,7 @@ field, and its buttons. One that edits a row says so when the row had changed.
 {%- if method == "put" %}
 <input type="hidden" name="_method" value="PUT">
 {%- endif %}
-{%- if form.once %}
-<input type="hidden" name="once" value="{{ form.once }}">
-{%- endif %}
-{%- if form.version %}
-<input type="hidden" name="version" value="{{ form.version }}">
-{%- endif %}
-{%- if form.seen %}
-<input type="hidden" name="seen" value="{{ form.seen }}">
-{%- endif %}
+{{ form_keys(form) }}
 {%- if form.is_stale %}
 {%- set changed = form.fields|selectattr("is_changed")|map(attribute="label")|join(", ") %}
 <div data-slot="stale" data-error-summary role="alert" tabindex="-1" autofocus>

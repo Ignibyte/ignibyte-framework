@@ -448,6 +448,13 @@ look = true
 note = "one field's value, by what it holds"
 
 [[output]]
+id = "ui-form-keys"
+path = "resources/views/components/ui/form-keys.html"
+template = "ui-form-keys.html"
+kind = "generated"
+note = "the keys a form sends back for the server, whatever the look: once, version and seen"
+
+[[output]]
 id = "ui-form-view"
 path = "resources/views/components/ui/form-view.html"
 template = "ui-form-view.html"

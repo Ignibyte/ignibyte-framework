@@ -125,6 +125,7 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         let shared = given.is_page.then_some(&all.shared);
         named.extend(ungiven(&templates, given, shared));
     }
+    named.extend(keyless(&templates));
     findings.extend(named);
     findings.sort();
     findings.dedup();
@@ -334,6 +335,36 @@ fn unknown(
             message: says(name),
         })
         .collect()
+}
+
+/// The template a form of the library is drawn by, which an app of its own look
+/// owns.
+const FORM_VIEW: &str = "components.ui.form-view";
+
+/// A finding when the app's form view has a form that does not call
+/// `form_keys`, the generated macro that sends what the server gives a form to
+/// send back (`once`, `version` and `seen`): without them an action is refused
+/// and a stale edit cannot say what changed.
+fn keyless(templates: &Templates) -> Option<Finding> {
+    let template = templates.get(FORM_VIEW)?;
+    if template.source.contains("form_keys(") {
+        return None;
+    }
+    let (at, _) = template
+        .source
+        .lines()
+        .enumerate()
+        .find(|(_, text)| text.contains("<form"))?;
+    Some(Finding {
+        path: template.path.clone(),
+        line: at + 1,
+        rule: Rule::Keyless,
+        message: "the form does not send its keys through `form_keys`, which keeps them as the \
+                  server asks; put `{% from \"components.ui.form-keys\" import form_keys %}` at \
+                  the top and `{{ form_keys(form) }}` inside the form, after its `csrf_field()`, \
+                  in place of any hidden `once`, `version` or `seen` of its own"
+            .to_owned(),
+    })
 }
 
 /// The line of the template `source` that first reads `name`.

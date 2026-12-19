@@ -1,0 +1,14 @@
+{#
+A form of an app's own look, made before the keys were the library's.
+
+@prop form: data -- The form.
+@prop action: text -- Where it is posted.
+-#}
+{% macro form_view(form, action) -%}
+<form method="post" action="{{ action }}"> {# caught: keyless #}
+{{ csrf_field() }}
+{%- for field in form.fields %}
+<input name="{{ field.name }}" value="{{ field.value }}">
+{%- endfor %}
+</form>
+{%- endmacro %}
