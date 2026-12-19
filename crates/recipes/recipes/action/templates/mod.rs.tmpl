@@ -17,10 +17,15 @@ pub mod half {
 {% if signed %}
 use laravel::auth::Authenticate;
 {% endif %}
+{% if actions|rejectattr("signed")|list %}
+use laravel::http::middleware::Throttle;
+{% endif %}
 use laravel::prelude::*;
 
 {% if acted %}
 use crate::crud;
+{% endif %}
+{% if acted or publicly %}
 use crate::models::{ {{ models }} };
 use crate::page::fields::Offer;
 {% endif %}
@@ -31,12 +36,22 @@ use crate::roles;
 use crate::roles::only;
 {% endif %}
 
+{% if actions|rejectattr("signed")|list %}
+/// The posts of an action for anyone that one address may make in a minute.
+const POSTS: u32 = 10;
+
+{% endif %}
 /// Every action's routes: the page of one with a form, and its post. Each is held to
 /// who may run it.
 pub fn routes({% if not actions %}_{% endif %}route: &mut Router) {
 {% for action in actions if not action.signed %}
+{% if action.form %}
     route.get("{{ action.path }}", half::{{ action.file }}::show);
-    route.post("{{ action.path }}", half::{{ action.file }}::submit);
+{% endif %}
+    // Anyone may post it, so a visitor's posts are counted.
+    route
+        .post("{{ action.path }}", half::{{ action.file }}::submit)
+        .middleware(Throttle::per_minute(POSTS).bucket("actions"));
 {% endfor %}
 {% if signed %}
     route.middleware(Authenticate).group(|route| {
@@ -60,17 +75,36 @@ pub fn routes({% if not actions %}_{% endif %}route: &mut Router) {
 /// What the page of `row` offers `user` to do to it.
 #[must_use]
 pub fn on_{{ one.table }}({% if not one.asks %}_{% endif %}user: &User, row: &{{ one.model }}) -> Vec<Offer> {
-    let mut offers = Vec::new();
+    [
 {% for action in one.actions %}
-{% if action.roles or action.on.when or action.on.mine %}
-    if {% if action.roles %}roles::may(half::{{ action.file }}::ACCESS, user){% if action.on.when or action.on.mine %} && {% endif %}{% endif %}{% if action.on.when %}half::{{ action.file }}::is_for(row){% if action.on.mine %} && {% endif %}{% endif %}{% if action.on.mine %}half::{{ action.file }}::is_theirs(user, row){% endif %} {
-        offers.push(half::{{ action.file }}::offer(row));
-    }
+{% if action.offered_if %}
+        {{ action.offered_if }}.then(|| half::{{ action.file }}::offer(row)),
 {% else %}
-    offers.push(half::{{ action.file }}::offer(row));
+        Some(half::{{ action.file }}::offer(row)),
 {% endif %}
 {% endfor %}
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+{% endfor %}
+{% for one in publicly %}
 
-    offers
+/// What the page for anyone of `row` offers to do to it.
+#[must_use]
+pub fn on_public_{{ one.table }}(row: &{{ one.model }}) -> Vec<Offer> {
+    [
+{% for action in one.actions %}
+{% if action.offered_if %}
+        {{ action.offered_if }}.then(|| half::{{ action.file }}::offer(row)),
+{% else %}
+        Some(half::{{ action.file }}::offer(row)),
+{% endif %}
+{% endfor %}
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 {% endfor %}

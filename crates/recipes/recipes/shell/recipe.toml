@@ -867,11 +867,26 @@ kind = "generated"
 note = "the strict content security policy: a nonce a request, no `unsafe-inline`, no `unsafe-eval`, nothing from another origin"
 
 [[output]]
+id = "one-session"
+path = "src/http/middleware/one_session.rs"
+template = "one-session.rs"
+kind = "generated"
+note = "the requests of one session one at a time: a cache lock on the session's id, taken before the session is read and let go when it is written, as Laravel's `Route::block` does"
+
+[[output]]
+id = "one-session-wire"
+path = "src/app.rs"
+kind = "wire"
+text = "                web.prepend(crate::http::middleware::one_at_a_time);"
+after = "middleware.web(|web| {"
+note = "first in the web group, before the cookies are decrypted and the session is read"
+
+[[output]]
 id = "csp-module"
 path = "src/http/middleware/mod.rs"
 kind = "region"
 region = "middleware"
-text = "mod csp;\npub use csp::content_security_policy;\n"
+text = "mod csp;\nmod one_session;\npub use csp::content_security_policy;\npub use one_session::one_at_a_time;\n"
 note = "the middleware's module and its name in `crate::http::middleware`"
 
 [[output]]

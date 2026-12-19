@@ -8,6 +8,7 @@
 
 use laravel::prelude::*;
 
+use crate::actions;
 use crate::crud::core;
 use crate::crud::files;
 use crate::crud::vehicle;
@@ -35,7 +36,9 @@ pub async fn shown(key: u64) -> laravel::Result<Detail> {
     }
 
     // Its files are given back under the page, to anyone who may open it.
-    Ok(Detail::of(vehicle::FIELDS, &seen)?.given_at(&format!("/showroom/{key}")))
+    Ok(Detail::of(vehicle::FIELDS, &seen)?
+        .given_at(&format!("/showroom/{key}"))
+        .offering(actions::on_public_vehicles(&row)))
 }
 
 /// The row `key` names, while it is one anyone may see.

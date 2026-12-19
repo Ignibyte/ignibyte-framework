@@ -32,6 +32,16 @@ export const scenarios = {
         steps: ['run user:create with the same email'],
         outcome: 'the command fails and says the email is taken',
     },
+    'ask-about-notice/ask': {
+        starts: 'a visitor reads a notice',
+        steps: ['ask about it, with their name and address'],
+        outcome: 'they are thanked on the notice, the question is kept, and a thank-you mailed',
+    },
+    'ask-about-notice/no-address': {
+        starts: 'a visitor reads a notice',
+        steps: ['ask about it with an address that is no address'],
+        outcome: 'the form says why, keeps what was typed, and nothing is mailed',
+    },
     'change-member-role/made-an-admin': {
         starts: 'an editor is signed in, and an admin on their page',
         steps: ['the admin makes the editor an admin'],

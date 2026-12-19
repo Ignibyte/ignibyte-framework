@@ -387,7 +387,7 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
         .collect();
     let mut out = Library {
         blocks,
-        acted: action::tables(root, &entities)?,
+        acted: action::offered(root, &entities)?,
         ..Library::default()
     };
     for (path, text) in &texts {

@@ -437,16 +437,7 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
             .filter(|line| wiki::text(line, "page") == Some(page))
             .peekable();
         if page == ERROR {
-            asked.visits.push(Visit {
-                page: page.to_owned(),
-                path: NOWHERE.to_owned(),
-                signed_in: false,
-                role: None,
-                row: None,
-                key: None,
-                status: 404,
-                mailed: false,
-            });
+            asked.visits.push(nowhere(page));
         } else if let Some((_, layout)) = ERRORS.iter().find(|(name, _)| *name == page) {
             // An error of a layout no row's page stands in is never drawn.
             let missing = rowed
@@ -486,9 +477,10 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
             if let Some(table) = member(&members, mailed, path, &routes, &mut asked.rows) {
                 row = Some(table);
             } else if path.contains('{') {
-                let table = about.map_or_else(
-                    || path.split('/').nth(1).unwrap_or_default().to_owned(),
-                    |one| table_of(&one.parameter.entity, &specs),
+                let table = table_at(
+                    about.or_else(|| beneath(&rowed, &routes, path)),
+                    path,
+                    &specs,
                 );
                 let table = table.as_str();
                 let made = need(table, &specs, &routes, &mut Vec::new(), &mut asked.rows);
@@ -515,6 +507,50 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
         }
     }
     Ok((asked, faults))
+}
+
+/// The visit of the app's error page, at an address no route has, signed out.
+fn nowhere(page: &str) -> Visit {
+    Visit {
+        page: page.to_owned(),
+        path: NOWHERE.to_owned(),
+        signed_in: false,
+        role: None,
+        row: None,
+        key: None,
+        status: 404,
+        mailed: false,
+    }
+}
+
+/// The table whose row stands in for the parameter of `path`: that of the row `about` names, when
+/// the page is a row's own or stands under one (an action's form for anyone, found by `beneath`),
+/// else the table its first word names (`/tasks/{id}/edit`).
+fn table_at(about: Option<&page::Rowed>, path: &str, specs: &[(String, Spec)]) -> String {
+    about.map_or_else(
+        || path.split('/').nth(1).unwrap_or_default().to_owned(),
+        |one| table_of(&one.parameter.entity, specs),
+    )
+}
+
+/// The row's page by id whose address `path` stands under, as an action's form for anyone
+/// stands under it: `/notices/{id}/ask-about-notice` under `/notices/{id}`.
+fn beneath<'rows>(
+    rowed: &'rows [page::Rowed],
+    routes: &[&Json],
+    path: &str,
+) -> Option<&'rows page::Rowed> {
+    rowed.iter().find(|one| {
+        let uri = routes
+            .iter()
+            .find(|line| wiki::text(line, "page") == Some(one.page.as_str()))
+            .and_then(|line| wiki::text(line, "uri"));
+        one.parameter.field.is_none()
+            && uri.is_some_and(|uri| {
+                path.strip_prefix(uri)
+                    .is_some_and(|rest| rest.starts_with('/'))
+            })
+    })
 }
 
 /// The table of the members page whose member stands in for the parameter of

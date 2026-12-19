@@ -1,0 +1,18 @@
+# The page of the form of the action `AskAboutVehicle`. It composes
+# `resources/views/pages/actions/ask-about-vehicle.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+layout = "Public"
+title = "Ask about vehicle"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/showroom/{form.id}/ask-about-vehicle"
+submit = "Ask about vehicle"
+cancel = "/showroom/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

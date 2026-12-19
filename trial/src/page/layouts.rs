@@ -35,7 +35,11 @@ pub(super) fn of(view: &str) -> Layout {
     match view {
         "pages.feedback" | "pages.guide" => FOCUS,
         "pages.task-card" | "pages.task-sheet" | "pages.error-print" => PRINT,
-        "pages.bulletin" | "pages.notice" | "pages.members.invited" | "pages.error-public" => PUBLIC,
+        "pages.bulletin"
+        | "pages.notice"
+        | "pages.members.invited"
+        | "pages.error-public"
+        | "pages.actions.ask-about-notice" => PUBLIC,
         _ => APP,
     }
 }

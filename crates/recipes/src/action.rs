@@ -198,6 +198,9 @@ struct Row {
     members: bool,
     /// The rows of it a user may run the action on; only the row it is on.
     mine: Option<Theirs>,
+    /// The filter that keeps the rows anyone may see, as Rust, for one that is
+    /// for anyone: only the row it is on.
+    public: Option<String>,
 }
 
 /// What the templates are given of the entity an action is on.
@@ -213,6 +216,9 @@ struct On {
     when: Option<Fit>,
     /// The rows a user may run it on.
     mine: Option<Theirs>,
+    /// The module, under `src/rows/`, of the row's page for anyone, which the
+    /// form shows the row as, for one that is for anyone.
+    public: Option<String>,
 }
 
 /// What the templates are given of one action.
@@ -230,6 +236,9 @@ struct View {
     title: String,
     /// What its post says when it is done, as a string of Rust.
     done: String,
+    /// When the page of a row offers it, as Rust of `user` and `row` that a
+    /// method may be called on; none when it always does.
+    offered_if: Option<String>,
     /// The spec's path.
     spec: String,
     /// The page of its form, as `pages.actions.record-sale`.
@@ -294,6 +303,15 @@ struct Acted {
     actions: Vec<View>,
 }
 
+/// The row's page for anyone that an action for anyone is under.
+#[derive(Clone, Debug)]
+struct Opened {
+    /// Its path before the row's id: `/cars`.
+    under: String,
+    /// Its module under `src/rows/`: `car`.
+    file: String,
+}
+
 /// What the template that declares every action is given.
 #[derive(Debug, Serialize)]
 struct Listing {
@@ -305,8 +323,10 @@ struct Listing {
     only: bool,
     /// Whether one on a row is.
     roled: bool,
-    /// The entities with an action on their rows.
+    /// The entities with an action on their rows, for a signed-in user.
     acted: Vec<Acted>,
+    /// The same, of actions for anyone, which a row's page for anyone offers.
+    publicly: Vec<Acted>,
     /// Their models, as the items of a `use` list.
     models: String,
 }
@@ -457,8 +477,11 @@ impl Record for Action {
             (None, Some(path)) => out.extend(page::unaddressed(path)),
             (Some(_), None) => {}
         }
-        if self.on.is_some() && self.access == Access::Anyone {
-            out.push("it is for anyone, and the page of a row is for a signed-in user".to_owned());
+        if self.mine.is_some() && self.access == Access::Anyone {
+            out.push(
+                "`[mine]` holds it to the rows that name a signed-in user, and it is for anyone"
+                    .to_owned(),
+            );
         }
         if self.on.is_none() && self.when.is_some() {
             out.push("`[when]` says which rows it is for, and it is `on` none".to_owned());
@@ -602,12 +625,52 @@ impl Action {
         out
     }
 
-    /// The path of its routes, in an app where it is on `target`.
-    fn path(&self, target: Option<&entity::Spec>) -> String {
-        match (target, &self.path) {
-            (Some(target), _) => format!("/{}/{{id}}/{}", target.table, self.kebab()),
-            (None, path) => path.clone().unwrap_or_default(),
+    /// The path of its routes, in an app where it is on `target`, and for
+    /// anyone under `opened`.
+    fn path(&self, target: Option<&entity::Spec>, opened: Option<&Opened>) -> String {
+        match (target, opened, &self.path) {
+            (Some(_), Some(opened), _) => format!("{}/{{id}}/{}", opened.under, self.kebab()),
+            (Some(target), None, _) => format!("/{}/{{id}}/{}", target.table, self.kebab()),
+            (None, _, path) => path.clone().unwrap_or_default(),
         }
+    }
+
+    /// When the page of a row offers it, whose half is the module `file`: who may
+    /// run it, which rows it is for, and whose; none when it always does.
+    fn offered_if(&self, file: &str) -> Option<String> {
+        let mut tests = Vec::new();
+        if self.access.rust().is_some() {
+            tests.push(format!("roles::may(half::{file}::ACCESS, user)"));
+        }
+        if self.when.is_some() {
+            tests.push(format!("half::{file}::is_for(row)"));
+        }
+        if self.mine.is_some() {
+            tests.push(format!("half::{file}::is_theirs(user, row)"));
+        }
+        match tests.as_slice() {
+            [] => None,
+            [one] => Some(one.clone()),
+            _ => Some(format!("({})", tests.join(" && "))),
+        }
+    }
+
+    /// Whether it is for anyone, on a row of an entity's `[public]`.
+    fn is_public(&self) -> bool {
+        self.on.is_some() && self.access == Access::Anyone
+    }
+
+    /// The row's page for anyone it is under, in the app at `root`: none for one
+    /// that is not for anyone on a row, or with no such page.
+    ///
+    /// # Errors
+    ///
+    /// What [`page::opened`] returns.
+    fn opened(&self, root: &Path) -> Result<Option<Opened>, Error> {
+        let Some(on) = self.on.as_deref().filter(|_| self.is_public()) else {
+            return Ok(None);
+        };
+        Ok(page::opened_page(root, on)?.map(|(under, file)| Opened { under, file }))
     }
 
     /// What it, whose spec is at `at`, is refused for in an app with the entities
@@ -673,8 +736,16 @@ impl Action {
                 );
             }
         }
+        if let Some(target) = target.filter(|spec| self.is_public() && spec.public.is_none()) {
+            out.push(format!(
+                "it is for anyone, and `{}` has no `[public]`, whose rows alone anyone may see",
+                target.name
+            ));
+        }
         for (what, spec, when) in read {
-            if !self.access.is_within(spec.readers()) {
+            // A row anyone may see is the `[public]`'s, which the lock holds it to.
+            let is_on = what == "`[when]`";
+            if !(self.access.is_within(spec.readers()) || is_on && self.is_public()) {
                 out.push(format!(
                     "it is for {}, and shows a row of `{}`, which {} may read",
                     self.access,
@@ -776,6 +847,11 @@ impl Action {
                     when: self.when.as_ref().map(|when| when.fit(spec)),
                     members: false,
                     mine,
+                    public: spec
+                        .public
+                        .as_ref()
+                        .filter(|_| self.is_public())
+                        .and_then(|one| one.filter(spec)),
                 }
             })
             .into_iter()
@@ -802,6 +878,7 @@ impl Action {
                 column: Some(column),
                 members,
                 mine: None,
+                public: None,
                 owner,
                 shows,
                 optional,
@@ -838,12 +915,12 @@ impl Action {
 
     /// What the templates are given, when its spec is at `at`. `all` are the app's
     /// entities.
-    fn view(&self, at: &str, all: &[Listed<'_>]) -> View {
+    fn view(&self, at: &str, all: &[Listed<'_>], opened: Option<&Opened>) -> View {
         let target = self.on.as_ref();
         let target = target.and_then(|name| all.iter().find(|(_, spec)| spec.name == *name));
         let target = target.map(|(_, spec)| *spec);
         let spec = self.spec();
-        let (file, path) = (self.file(), self.path(target));
+        let (file, path) = (self.file(), self.path(target, opened));
         let rows = self.rows(target, all);
         let mut locks = rows.clone();
         locks.sort_by(|left, right| (&left.model, &left.name).cmp(&(&right.model, &right.name)));
@@ -877,11 +954,15 @@ impl Action {
         View {
             title: entity::quote(&self.label),
             done: entity::quote(self.done.as_deref().unwrap_or("Done.")),
+            offered_if: self.offered_if(&file),
             spec: at.to_owned(),
             page: format!("pages.{FOLDER}.{}", self.kebab()),
             offered: path.replace("{id}", "{}"),
             action: path.replace("{id}", "{form.id}"),
-            cancel: target.map(|spec| format!("/{}/{{form.id}}", spec.table)),
+            cancel: target.map(|spec| match opened {
+                Some(opened) => format!("{}/{{form.id}}", opened.under),
+                None => format!("/{}/{{form.id}}", spec.table),
+            }),
             signed,
             roles: self.access.rust(),
             form: self.has_form(),
@@ -904,6 +985,7 @@ impl Action {
                 table: spec.table.clone(),
                 when: self.when.as_ref().map(|when| when.fit(spec)),
                 mine: self.mine.as_ref().map(|mine| mine.theirs(spec)),
+                public: opened.map(|opened| opened.file.clone()),
             }),
             name: self.name.clone(),
             kebab: self.kebab(),
@@ -976,6 +1058,9 @@ fn models(
             held.zip(spec)
                 .map(|(when, (_, spec))| entity::enum_name(spec, &when.field)),
         );
+        // The filter of the rows anyone may see names its enum.
+        let public = spec.and_then(|(_, spec)| spec.public.as_ref().map(|one| one.kind(spec)));
+        out.extend(public.filter(|_| row.public.is_some()).flatten());
     }
     joined(out)
 }
@@ -1008,10 +1093,49 @@ pub(crate) fn tables(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<String>
         .filter(|(_, spec)| {
             actions
                 .iter()
-                .any(|(_, action)| action.on.as_ref() == Some(&spec.name))
+                .any(|(_, action)| action.on.as_ref() == Some(&spec.name) && !action.is_public())
         })
         .map(|(_, spec)| spec.table.clone())
         .collect())
+}
+
+/// The routes of the rows' pages that offer an action: each crud's row page whose
+/// entity a signed-in user's action is on, and each row's page for anyone whose
+/// entity an action for anyone is on.
+///
+/// # Errors
+///
+/// What [`all`] and [`page::opened_page`] return.
+pub(crate) fn offered(root: &Path, entities: &[Listed<'_>]) -> Result<Vec<String>, Error> {
+    let mut out: Vec<String> = tables(root, entities)?
+        .into_iter()
+        .map(|table| format!("/{table}/{{id}}"))
+        .collect();
+    for (_, action) in all(root)? {
+        if let Some(opened) = action.opened(root)? {
+            out.push(format!("{}/{{id}}", opened.under));
+        }
+    }
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
+/// The entities an action for anyone is on, whose row's page for anyone offers
+/// it.
+///
+/// # Errors
+///
+/// What [`all`] returns.
+pub(crate) fn publicly(root: &Path) -> Result<Vec<String>, Error> {
+    let mut out: Vec<String> = all(root)?
+        .into_iter()
+        .filter(|(_, action)| action.is_public())
+        .filter_map(|(_, action)| action.on)
+        .collect();
+    out.sort();
+    out.dedup();
+    Ok(out)
 }
 
 /// The path of each action that is on no row, with its spec's.
@@ -1111,6 +1235,15 @@ fn refused(root: &Path, actions: &[(String, Action)]) -> Result<Vec<String>, Err
     let mut out = Vec::new();
     for (nth, (at, action)) in actions.iter().enumerate() {
         out.extend(action.misplaced(at, &all, &with, &roles, &checks));
+        if let Some(on) = action.on.as_deref().filter(|_| action.is_public())
+            && action.opened(root)?.is_none()
+        {
+            out.push(format!(
+                "{at}: it is for anyone on a row of `{on}`, which has no page for anyone by its \
+                 id; `ignibyte make:page <Name> --path /<words>/{{{}}} --access anyone` makes one",
+                rules::snake(on)
+            ));
+        }
         let Some(path) = &action.path else {
             continue;
         };
@@ -1170,9 +1303,10 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     for (_, action) in all(root)? {
         let target = action.on.as_ref();
         let target = target.and_then(|name| specs.iter().find(|(_, spec)| spec.name == *name));
+        let opened = action.opened(root)?;
         let route = |method: &'static str, function: &str| Served {
             method,
-            uri: action.path(target.map(|(_, spec)| spec)),
+            uri: action.path(target.map(|(_, spec)| spec), opened.as_ref()),
             handler: format!("half::{}::{function}", action.file()),
             page: action.has_form().then(|| action.page()),
             action: Some(action.name.clone()),
@@ -1219,7 +1353,7 @@ pub(crate) fn framed(root: &Path, library: &Library) -> Result<Vec<Framed>, Erro
     let all_of = listed(&specs);
     let mut out = Vec::new();
     for (at, action) in all(root)?.iter().filter(|(_, action)| action.has_form()) {
-        let view = action.view(at, &all_of);
+        let view = action.view(at, &all_of, action.opened(root)?.as_ref());
         let (_, made) = composed(root, library, &view)?;
         out.extend(made.layout.map(|layout| Framed {
             view: view.page,
@@ -1258,7 +1392,7 @@ fn plan(root: &Path, actions: &[(String, Action)]) -> Result<Vec<Planned>, Error
     let mut out = Vec::new();
     let mut views = Vec::new();
     for (at, action) in actions {
-        let view = action.view(at, &all);
+        let view = action.view(at, &all, action.opened(root)?.as_ref());
         out.push(Planned {
             path: at.clone(),
             kind: recipe.output("spec")?.kind,
@@ -1297,9 +1431,15 @@ fn plan(root: &Path, actions: &[(String, Action)]) -> Result<Vec<Planned>, Error
 /// What the template that declares `actions` is given.
 fn declared(actions: Vec<View>) -> Listing {
     let mut acted: BTreeMap<String, Acted> = BTreeMap::new();
+    let mut publicly: BTreeMap<String, Acted> = BTreeMap::new();
     for view in &actions {
         if let Some(on) = &view.on {
-            let held = acted.entry(on.table.clone()).or_insert_with(|| Acted {
+            let into = if on.public.is_some() {
+                &mut publicly
+            } else {
+                &mut acted
+            };
+            let held = into.entry(on.table.clone()).or_insert_with(|| Acted {
                 table: on.table.clone(),
                 model: on.model.clone(),
                 roled: false,
@@ -1312,14 +1452,22 @@ fn declared(actions: Vec<View>) -> Listing {
         }
     }
     let acted: Vec<Acted> = acted.into_values().collect();
-    let mut models: Vec<String> = acted.iter().map(|one| one.model.clone()).collect();
-    models.push("User".to_owned());
+    let publicly: Vec<Acted> = publicly.into_values().collect();
+    let mut models: Vec<String> = acted
+        .iter()
+        .chain(&publicly)
+        .map(|one| one.model.clone())
+        .collect();
+    if !acted.is_empty() {
+        models.push("User".to_owned());
+    }
     Listing {
         signed: actions.iter().any(|one| one.signed),
         only: actions.iter().any(|one| one.roles.is_some()),
         roled: acted.iter().any(|one| one.roled),
         models: joined(models),
         acted,
+        publicly,
         actions,
     }
 }

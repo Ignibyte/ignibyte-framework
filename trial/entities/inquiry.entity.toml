@@ -1,0 +1,18 @@
+name = "Inquiry"
+table = "inquiries"
+about = "A question a visitor asked about a notice."
+
+[access]
+read = ["admin"]
+write = ["admin"]
+delete = ["admin"]
+
+[fields]
+name = { type = "string", max = 80 }
+email = { type = "string", max = 120, email = true }
+question = { type = "text" }
+announcement = { type = "reference", to = "Announcement", on_delete = "restrict" }
+
+[[index]]
+fields = ["announcement"]
+unique = false

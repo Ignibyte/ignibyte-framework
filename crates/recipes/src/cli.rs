@@ -529,6 +529,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 on: given.one("on"),
                 schedule: given.one("schedule"),
                 via: given.one("via"),
+                to: given.one("to"),
                 at: given.one("at"),
             };
             let kind = name.strip_prefix("make:").unwrap_or(name);

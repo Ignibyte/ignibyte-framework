@@ -28,6 +28,7 @@ pub fn configure() -> ApplicationBuilder {
             middleware.prepend(crate::page::tessera::tessera);
             middleware.prepend(crate::http::middleware::content_security_policy);
             middleware.web(|web| {
+                web.prepend(crate::http::middleware::one_at_a_time);
                 web.append(crate::page::draw::draw);
                 web.append(crate::http::middleware::server_timing::server_timing);
                 web.append(example_middleware);

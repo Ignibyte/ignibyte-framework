@@ -13,7 +13,7 @@ fn golden() -> PathBuf {
 }
 
 /// The parts, as the trial has them, and a middleware on every request.
-const PARTS: [&[&str]; 6] = [
+const PARTS: [&[&str]; 7] = [
     &[
         "make:service",
         "Digest",
@@ -39,6 +39,14 @@ const PARTS: [&[&str]; 6] = [
         "TaskDigest",
         "--about",
         "What a user has left to do.",
+    ],
+    &[
+        "make:notification",
+        "Welcome",
+        "--to",
+        "address",
+        "--about",
+        "Thanks someone with no account for writing.",
     ],
     &[
         "make:middleware",
@@ -69,7 +77,7 @@ fn the_five_part_recipes_match_their_golden() -> Result<(), String> {
 #[test]
 fn a_part_is_refused_for_what_its_kind_lacks() -> Result<(), String> {
     let app = support::scratch("part-refused", &golden())?;
-    let cases: [(&[&str], &[&str]); 11] = [
+    let cases: [(&[&str], &[&str]); 13] = [
         (
             &["make:service", "stripe"],
             &["`stripe` is not a part's name", "a part needs `about`"],
@@ -134,6 +142,30 @@ fn a_part_is_refused_for_what_its_kind_lacks() -> Result<(), String> {
                 "x",
             ],
             &["`src/console/mod.rs` has a `schedule` already"],
+        ),
+        (
+            &[
+                "make:notification",
+                "Other",
+                "--to",
+                "address",
+                "--via",
+                "mail,app",
+                "--about",
+                "x",
+            ],
+            &["`to = \"address\"` is someone with no account, whose notice no inbox keeps"],
+        ),
+        (
+            &[
+                "make:notification",
+                "Other",
+                "--to",
+                "someone",
+                "--about",
+                "x",
+            ],
+            &["`to = \"someone\"` is no one a notification goes to"],
         ),
     ];
     for (command, reasons) in cases {

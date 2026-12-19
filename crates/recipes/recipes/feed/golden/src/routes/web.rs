@@ -8,5 +8,6 @@ pub fn routes(route: &mut Router) {
     crate::routes::shell::routes(route);
     crate::crud::routes(route);
     crate::routes::pages::routes(route);
+    crate::actions::routes(route);
     route.fallback(async || laravel::abort(404));
 }

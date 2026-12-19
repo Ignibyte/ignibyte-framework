@@ -40,6 +40,9 @@ const KINDS: [&str; 6] = [
 /// has.
 const SCHEDULED: [&str; 3] = ["when", "runs", "schedule"];
 
+/// What `to` says of a notification to someone with no account.
+const ADDRESS: &str = "address";
+
 /// The channels a notification may name in `via`.
 const CHANNELS: [&str; 2] = ["mail", "app"];
 
@@ -64,6 +67,9 @@ struct Part {
     /// How a notification reaches its user: `mail`, `app` or `mail,app`; mail
     /// when none.
     via: Option<String>,
+    /// Whom a notification goes to: `address`, someone with no account; a user
+    /// when none.
+    to: Option<String>,
 }
 
 /// What `ignibyte make:<kind>` is given.
@@ -81,6 +87,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) schedule: Option<&'given str>,
     /// How a notification reaches its user.
     pub(crate) via: Option<&'given str>,
+    /// Whom a notification goes to: `address`, or a user when none.
+    pub(crate) to: Option<&'given str>,
     /// The version of the migration the first job on a schedule, or the first
     /// notification kept in the app, writes.
     pub(crate) at: Option<&'given str>,
@@ -113,6 +121,8 @@ struct View<'part> {
     mail: bool,
     /// Whether a notification is kept in the app.
     app: bool,
+    /// Whether a notification goes to an address, not to a user.
+    address: bool,
 }
 
 /// What the template that declares every part of a kind is given.
@@ -122,6 +132,8 @@ struct Listing<'part> {
     parts: Vec<View<'part>>,
     /// The jobs on a schedule among them.
     scheduled: Vec<View<'part>>,
+    /// Whether a notification goes to an address.
+    addressed: bool,
 }
 
 impl Record for Part {
@@ -185,6 +197,21 @@ impl Part {
             (Some(_), _) => out.push(format!("a {kind} has no `via`; a notification has")),
             (None, _) => {}
         }
+        match self.to.as_deref() {
+            Some(_) if kind != "notification" => {
+                out.push(format!("a {kind} has no `to`; a notification has"));
+            }
+            Some(ADDRESS) if self.goes("app") => out.push(
+                "`to = \"address\"` is someone with no account, whose notice no inbox keeps; \
+                 `via` is `mail`"
+                    .to_owned(),
+            ),
+            Some(ADDRESS) | None => {}
+            Some(to) => out.push(format!(
+                "`to = \"{to}\"` is no one a notification goes to: `address`, or a user when \
+                 it says none"
+            )),
+        }
         out
     }
 
@@ -207,6 +234,7 @@ impl Part {
             ("on", &self.on),
             ("schedule", &self.schedule),
             ("via", &self.via),
+            ("to", &self.to),
         ];
         for (key, value) in keys {
             if let Some(value) = value {
@@ -228,6 +256,7 @@ impl Part {
             cron: when.map(|when| when.cron).unwrap_or_default(),
             mail: self.goes("mail"),
             app: self.goes("app"),
+            address: self.to.as_deref() == Some(ADDRESS),
             name: &self.name,
             kebab: file.replace('_', "-"),
             subject: rules::sentence(&file),
@@ -268,6 +297,7 @@ pub(crate) fn make(
         on: place,
         schedule: given.schedule.map(str::to_owned),
         via: given.via.map(str::to_owned),
+        to: given.to.map(str::to_owned),
     };
     let recipe = catalog::recipe(kind)?;
     let mut problems = part.problems();
@@ -498,8 +528,13 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
                     .filter(|(_, part)| part.schedule.is_some())
                     .map(|(_, part)| part.view())
                     .collect();
-                let parts = parts.iter().map(|(_, part)| part.view()).collect();
-                let listing = Listing { parts, scheduled };
+                let parts: Vec<View<'_>> = parts.iter().map(|(_, part)| part.view()).collect();
+                let addressed = parts.iter().any(|part| part.address);
+                let listing = Listing {
+                    parts,
+                    scheduled,
+                    addressed,
+                };
                 let mut planned = outputs::rendered(recipe, output, &[], &listing)?;
                 planned.region.clone_from(&output.region);
                 out.push(planned);

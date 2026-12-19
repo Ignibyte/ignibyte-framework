@@ -12,6 +12,7 @@
 
 - `add-member`: Invite a person, who chooses their own password by the link they are mailed, and say what they may do; uses `page:staff`, `page:members/invited`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `ask-about-notice`: A visitor asks about a notice they read, and is thanked by mail; uses `action:AskAboutNotice`, `entity:Inquiry`, `page:notice`; in `product/capabilities/ask-about-notice.toml`
 - `change-member-role`: Change what a member may do; the last who may manage the staff keeps a role that may; uses `page:staff/member`; in `product/capabilities/change-member-role.toml`
 - `finish-task`: Finish a task and keep how it went, in one step; uses `action:FinishTask`, `entity:Task`, `entity:Note`, `page:tasks/show`; in `product/capabilities/finish-task.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
@@ -57,6 +58,7 @@
 ## Entities
 
 - `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`, `picture: file`, `written_by: reference to User`; in `entities/announcement.entity.toml`
+- `Inquiry`: A question a visitor asked about a notice; fields `name: string`, `email: string`, `question: text`, `announcement: reference to Announcement`; in `entities/inquiry.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
 - `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`, `task: reference to Task`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
@@ -67,6 +69,7 @@
 
 ## Actions
 
+- `AskAboutNotice`: A visitor asks about a notice, and is mailed a thank-you; writes `Inquiry`; in `actions/ask_about_notice.action.toml`
 - `FinishTask`: A task is done, and a note says how it went; writes `Task`, `Note`; in `actions/finish_task.action.toml`
 - `PassAnnouncement`: An announcement is passed to another member of the team, who looks after it; writes `Announcement`; in `actions/pass_announcement.action.toml`
 - `SendParcel`: A parcel goes out; writes `Parcel`; in `actions/send_parcel.action.toml`
@@ -92,6 +95,7 @@
 
 - `DueReminder`: The tasks a user has due by a day, not yet done; in `src/notifications/due_reminder.rs`
 - `TaskDigest`: What a user has left to do; in `src/notifications/task_digest.rs`
+- `Thanks`: A visitor is thanked for the question they asked; in `src/notifications/thanks.rs`
 
 ## Middleware
 
@@ -100,6 +104,7 @@
 ## Pages
 
 - `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
+- `actions/ask-about-notice`; template `form`; layout `Public`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/ask-about-notice.html`
 - `actions/finish-task`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/finish-task.html`
 - `actions/pass-announcement`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/pass-announcement.html`
 - `announcements/create`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/create.html`
@@ -314,6 +319,8 @@
 - GET `/tasks/{id}/attachments/{name}`: `app::crud::task::attachments_file`; serves `tasks/show`
 - POST `/tasks/{id}/attachments`: `app::crud::task::add_attachments`; serves `tasks/show`
 - DELETE `/tasks/{id}/attachments/{name}`: `app::crud::task::remove_attachments`; serves `tasks/show`
+- GET `/notices/{id}/ask-about-notice`: `app::actions::half::ask_about_notice::show`; serves `actions/ask-about-notice`
+- POST `/notices/{id}/ask-about-notice`: `app::actions::half::ask_about_notice::submit`; serves `actions/ask-about-notice`
 - GET `/tasks/{id}/finish-task`: `app::actions::half::finish_task::show`; serves `actions/finish-task`
 - POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
 - GET `/announcements/{id}/pass-announcement`: `app::actions::half::pass_announcement::show`; serves `actions/pass-announcement`

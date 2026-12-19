@@ -19,7 +19,12 @@ its template in `resources/views/`, and its fields, with `Shared`'s, are the
 names that template may read. The middleware `draw` draws it whole, or the
 regions Tessera asks for: `tessera.rs` holds the protocol, `core.rs` decides
 which regions are sent, and Kani proves it. `errors.rs` draws an error's page,
-and answers a write whose session is gone with 419.
+and answers a write whose session is gone with 419. The requests of one session run one at a time: `one_at_a_time`
+(`src/http/middleware/one_session.rs`, first in the web group) takes the cache lock
+`session:<id>` before the session is read and lets it go when it is written, as Laravel's
+`Route::block` does, so a part asked for while a form is posted cannot write its older session
+over the form's errors. One that waits 10 s is 423. Laravel Rust takes no outside pull request,
+and its maintainer closed this change upstream (#676, #684).
 
 In the browser there is Tessera, `public/tessera/tessera.js`, served as it was
 released, and `public/ignibyte/elements.js`, three elements of ours: `local-time`
@@ -463,7 +468,12 @@ directory, or on `--root <dir>`.
   is (not for anyone, nor with an `[only.<field>]`). `[mine]` (`field`, a `reference:User` of
   the row; `any`, roles; `says`) holds it to the rows that name the user: its button is on no
   other row (`is_theirs`), and a post on one is refused with `says`. A capability tells it as
-  `action:<Name>`, which tells its routes and its page. A module has none.
+  `action:<Name>`, which tells its routes and its page. One for anyone (`--access anyone`)
+  on a row is a visitor's: its entity has a `[public]` and a page for anyone by its id
+  (`/notices/{announcement}`), which offers it, and its form is under that page
+  (`/notices/{id}/ask-about-notice`) in the layout `Public`, beside what anyone sees of the
+  row. It locks only a row the `[public]` keeps (else 404), and its post is throttled to 10
+  a minute an address. A module has none.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
   read), `pattern` (the whole text; in the file alone), `lower`, `email` (a `string`'s: an
@@ -547,7 +557,8 @@ directory, or on `--root <dir>`.
   one and goes where it leads, a path of the app, and another user's is 404. Code queues a
   notification (`notification::to(&user).queue(…)`): each channel's delivery is then a job of
   Laravel's, tried three times (10 s, then a minute), then in `failed_jobs` with its error,
-  and sent again by `queue:retry`.
+  and sent again by `queue:retry`. `--to address` mails someone with no account, a
+  `Recipient { name, email }` of `src/notifications/mod.rs`, by mail alone.
 - `ignibyte make:product --promise --audience [--never]…`, `ignibyte
   make:capability <verb-noun> --about --use <kind>:<name>… [--actor
   anyone|user|system|<role>] [--rule <name>]… [--scenario <id>] --starts --step…
@@ -797,7 +808,9 @@ documents the fields, and `build.rs` embeds them.
   `/feeds/notices.xml`), whose `[public]` is their title, body and urgency; the golden's is
   a vehicle's `Stock`, in `recipes/feed/golden`, made by `tests/pins/feed.rs`.
   Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
-  too, are its actions; the golden's are in `tests/pins/action.rs`.
+  too, are its actions; the golden's are in `tests/pins/action.rs`. `AskAboutNotice` is a
+  visitor's question on a notice, kept as an `Inquiry` and thanked by the notification
+  `Thanks`, to an address; the golden's is `AskAboutVehicle` in `recipes/page/rows`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.

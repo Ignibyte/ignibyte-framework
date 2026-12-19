@@ -48,13 +48,13 @@ pub fn routes(route: &mut Router) {
 /// What the page of `row` offers `user` to do to it.
 #[must_use]
 pub fn on_assets(user: &User, row: &Asset) -> Vec<Offer> {
-    let mut offers = Vec::new();
-    if roles::may(half::hand_over::ACCESS, user) && half::hand_over::is_theirs(user, row) {
-        offers.push(half::hand_over::offer(row));
-    }
-    if roles::may(half::retire_asset::ACCESS, user) && half::retire_asset::is_for(row) {
-        offers.push(half::retire_asset::offer(row));
-    }
-
-    offers
+    [
+        (roles::may(half::hand_over::ACCESS, user) && half::hand_over::is_theirs(user, row))
+            .then(|| half::hand_over::offer(row)),
+        (roles::may(half::retire_asset::ACCESS, user) && half::retire_asset::is_for(row))
+            .then(|| half::retire_asset::offer(row)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }

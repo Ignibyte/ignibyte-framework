@@ -8,6 +8,7 @@
 
 use laravel::prelude::*;
 
+use crate::actions;
 use crate::crud::announcement;
 use crate::crud::core;
 use crate::crud::files;
@@ -35,7 +36,9 @@ pub async fn shown(key: u64) -> laravel::Result<Detail> {
     }
 
     // Its files are given back under the page, to anyone who may open it.
-    Ok(Detail::of(announcement::FIELDS, &seen)?.given_at(&format!("/notices/{key}")))
+    Ok(Detail::of(announcement::FIELDS, &seen)?
+        .given_at(&format!("/notices/{key}"))
+        .offering(actions::on_public_announcements(&row)))
 }
 
 /// The row `key` names, while it is one anyone may see.

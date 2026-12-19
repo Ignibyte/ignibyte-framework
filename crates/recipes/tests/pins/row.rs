@@ -142,6 +142,46 @@ const RECEIPT: &[&str] = &[
     "vehicle.price=List price",
 ];
 
+/// What a visitor asks about a vehicle, which only an action writes.
+const LEAD: &[&str] = &[
+    "make:entity",
+    "Lead",
+    "--field",
+    "vehicle:reference:Vehicle",
+    "--field",
+    "email:string:120:email",
+    "--read",
+    "admin",
+    "--write",
+    "admin",
+    "--delete",
+    "admin",
+    "--about",
+    "A visitor's question about a vehicle.",
+    "--at",
+    "2026_12_18_100200",
+];
+
+/// A visitor's question about a vehicle on its page for anyone, while it is one.
+const ASK: &[&str] = &[
+    "make:action",
+    "AskAboutVehicle",
+    "--about",
+    "A visitor asks about a vehicle.",
+    "--on",
+    "Vehicle",
+    "--access",
+    "anyone",
+    "--write",
+    "Lead",
+    "--field",
+    "email:string:120:email",
+    "--done",
+    "Thank you. We will be in touch.",
+    "--at",
+    "2026_12_18_100300",
+];
+
 #[test]
 fn a_page_about_a_row_matches_its_golden() -> Result<(), String> {
     let app = support::scratch("row-golden", &support::folder("recipes/role/golden"))?;
@@ -156,8 +196,37 @@ fn a_page_about_a_row_matches_its_golden() -> Result<(), String> {
     support::done(&app, BILL)?;
     support::done(&app, SALE)?;
     support::done(&app, RECEIPT)?;
+    support::done(&app, LEAD)?;
+    support::done(&app, ASK)?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)
+}
+
+#[test]
+fn an_action_for_anyone_needs_a_public_row_and_its_page() -> Result<(), String> {
+    let app = support::scratch("row-ask", &golden())?;
+    let on = |entity: &'static str| {
+        ASK.iter()
+            .map(|word| match *word {
+                "AskAboutVehicle" => "Other",
+                "Vehicle" => entity,
+                word => word,
+            })
+            .filter(|word| *word != "--at" && *word != "2026_12_18_100300")
+            .collect::<Vec<&str>>()
+    };
+    support::refused(
+        &app,
+        &on("Sale"),
+        &["it is for anyone, and `Sale` has no `[public]`, whose rows alone anyone may see"],
+    )?;
+    let page = app.join("pages/showroom.page.toml");
+    std::fs::remove_file(&page).map_err(|error| format!("{}: {error}", page.display()))?;
+    support::refused(
+        &app,
+        &on("Vehicle"),
+        &["it is for anyone on a row of `Vehicle`, which has no page for anyone by its id"],
+    )
 }
 
 /// `make:page Other` at `path`, for `access`.

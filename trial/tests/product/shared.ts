@@ -75,3 +75,30 @@ export async function announcedBy(page: Page, title: string, writer: string): Pr
     await page.getByRole('button', { name: 'Create announcement' }).click();
     await expect(page).toHaveURL(/\/announcements\/\d+$/);
 }
+
+/** The mails the queue sends now to `email`, one line each. */
+export function mailedTo(email: string): string[] {
+    const sent = run(['queue:work', '--stop-when-empty']).output;
+    return sent.split('\n').filter((line) => line.includes(`<${email}>`));
+}
+
+/** Opens the page for anyone of a notice an editor posted, titled `title`, signed out. */
+export async function noticeRead(page: Page, title: string): Promise<void> {
+    await signIn(page, createUser('Nell', 'editor'));
+    await page.goto('/announcements/create');
+    await page.getByLabel('Title').fill(title);
+    await page.getByRole('button', { name: 'Create announcement' }).click();
+    await expect(page).toHaveURL(/\/announcements\/\d+$/);
+    const id = new URL(page.url()).pathname.split('/').at(-1);
+    await page.context().clearCookies();
+    await page.goto(`/notices/${id}`);
+}
+
+/** Asks about the notice of the page as `name`, from `email`. */
+export async function askAbout(page: Page, name: string, email: string): Promise<void> {
+    await page.getByRole('link', { name: 'Ask about it' }).click();
+    await page.getByLabel('Name').fill(name);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Question').fill('Is the yard open on Sunday?');
+    await page.getByRole('button', { name: 'Ask about it' }).click();
+}

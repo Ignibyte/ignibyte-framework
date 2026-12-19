@@ -1,0 +1,7 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>Thank you for your question</h1>
+    <p>Hello {{ name }},</p>
+    <p>We have your question about “{{ title }}”, and we will be in touch.</p>
+{% endblock %}

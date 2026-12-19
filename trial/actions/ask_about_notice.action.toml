@@ -1,0 +1,12 @@
+name = "AskAboutNotice"
+about = "A visitor asks about a notice, and is mailed a thank-you."
+label = "Ask about it"
+on = "Announcement"
+access = "anyone"
+writes = ["Inquiry"]
+done = "Thank you. We will be in touch."
+
+[fields]
+name = { type = "string", max = 80 }
+email = { type = "string", max = 120, email = true }
+question = { type = "text" }

@@ -18,3 +18,21 @@ impl ReceivesMail for User {
         Some(Address::new(&self.email).with_name(&self.name))
     }
 }
+{% if addressed %}
+
+/// Someone with no account whom a notification is mailed to, as
+/// `notification::to(&recipient).queue(…)`.
+#[derive(Clone, Debug)]
+pub struct Recipient {
+    /// What they are called.
+    pub name: String,
+    /// The address it is sent to.
+    pub email: String,
+}
+
+impl ReceivesMail for Recipient {
+    fn mail_address(&self) -> Option<Address> {
+        Some(Address::new(&self.email).with_name(&self.name))
+    }
+}
+{% endif %}

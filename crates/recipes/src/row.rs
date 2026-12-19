@@ -237,6 +237,9 @@ pub(crate) struct View {
     table: String,
     /// The page's path before its parameter: `/cars/` of `/cars/{vehicle}`.
     before: String,
+    /// What offers the actions for anyone on the row, a function of
+    /// `src/actions/`: `on_public_vehicles`; none when there is none.
+    pub(crate) offers: Option<String>,
     /// The page's path after its parameter: `/sheet` of `/tasks/{task}/sheet`.
     after: String,
 }
@@ -440,6 +443,7 @@ pub(crate) fn view(
     access: &Access,
     shows: &[Show],
     all: &[Listed<'_>],
+    offered: &[String],
 ) -> Option<View> {
     let parameter = Parameter::of(path)?;
     let (_, spec) = entity(&parameter, all)?;
@@ -479,6 +483,9 @@ pub(crate) fn view(
         kind: public.and_then(|one| one.kind(spec)),
         own: (!shows.is_empty()).then(|| own(spec, shows, all)),
         files,
+        // An action for anyone is offered on its row's page for anyone, by id.
+        offers: (!signed && parameter.field.is_none() && offered.contains(&spec.name))
+            .then(|| format!("on_public_{}", spec.table)),
         table: spec.table.clone(),
         before,
         after,

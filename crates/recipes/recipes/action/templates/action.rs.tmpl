@@ -16,8 +16,11 @@ use crate::actions::posts;
 {% if needs.checks %}
 use crate::checks;
 {% endif %}
-{% if form and on %}
+{% if form and on and not on.public %}
 use crate::crud;
+{% endif %}
+{% if form and on and on.public %}
+use crate::rows;
 {% endif %}
 {% if models %}
 use crate::models::{ {{ models }} };
@@ -134,7 +137,10 @@ pub struct Given {
 
 /// The page of its form.
 pub async fn show({% if signed %}{% if not on and not scoped %}_{% endif %}user: Authenticated<User>, {% endif %}{% if on %}Params(id): Params<u64>, {% endif %}{% if fields %}Query(given): Query<Given>{% endif %}) -> laravel::Result<Drawn> {
-{% if on %}
+{% if on and on.public %}
+    // Beside the form, the row is shown as anyone sees it, while they may.
+    let row = rows::{{ on.public }}::shown(id).await?;
+{% elif on %}
     // Beside the form, the row's files are shown, and none is added or removed.
     let row = crud::{{ on.file }}::show(&user, id).await?.changing(false);
 {% endif %}
@@ -259,6 +265,9 @@ async fn lock_{{ row.name }}({% if row.owner or row.mine %}user: &User, {% endif
 {% endif %}
 {% if row.members %}
             .filter({{ row.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% endif %}
+{% if row.public %}
+            .filter({{ row.public }})
 {% endif %}
             .{% if row.written %}lock_for_update{% else %}shared_lock{% endif %}()
             .first()

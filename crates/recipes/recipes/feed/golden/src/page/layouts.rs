@@ -27,7 +27,9 @@ const PUBLIC: Layout = Layout {
 pub(super) fn of(view: &str) -> Layout {
     match view {
         "pages.bill" | "pages.receipt" | "pages.error-print" => PRINT,
-        "pages.car" | "pages.lot" | "pages.showroom" | "pages.error-public" => PUBLIC,
+        "pages.car" | "pages.lot" | "pages.showroom" | "pages.error-public" | "pages.actions.ask-about-vehicle" => {
+            PUBLIC
+        }
         _ => APP,
     }
 }

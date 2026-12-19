@@ -145,8 +145,8 @@ fn a_wire_the_app_moved_is_left_where_it_is() -> Result<(), String> {
     support::edit(
         &app,
         "src/app.rs",
-        "            middleware.prepend(crate::http::middleware::content_security_policy);\n            middleware.web(|web| {\n                web.append(crate::page::draw::draw);\n                web.append(example_middleware);\n            });\n",
-        "            middleware.web(|web| {\n                web.append(crate::page::draw::draw);\n                web.append(example_middleware);\n            });\n            middleware.prepend(crate::http::middleware::content_security_policy);\n",
+        "            middleware.prepend(crate::http::middleware::content_security_policy);\n            middleware.web(|web| {\n                web.prepend(crate::http::middleware::one_at_a_time);\n                web.append(crate::page::draw::draw);\n                web.append(example_middleware);\n            });\n",
+        "            middleware.web(|web| {\n                web.prepend(crate::http::middleware::one_at_a_time);\n                web.append(crate::page::draw::draw);\n                web.append(example_middleware);\n            });\n            middleware.prepend(crate::http::middleware::content_security_policy);\n",
     )?;
     let moved = support::tree(&app)?;
     support::done(&app, &["regenerate"])?;

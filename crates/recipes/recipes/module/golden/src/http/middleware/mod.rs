@@ -8,5 +8,7 @@ pub async fn example_middleware(request: Request, next: Next) -> Response {
 
 // @generated:begin ignibyte middleware
 mod csp;
+mod one_session;
 pub use csp::content_security_policy;
+pub use one_session::one_at_a_time;
 // @generated:end

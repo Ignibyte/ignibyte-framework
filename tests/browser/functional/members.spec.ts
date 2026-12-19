@@ -32,6 +32,9 @@ async function add(page: Page, user: User, role: string): Promise<void> {
 /** Invites `user` as `role`, and waits until the list has them. */
 async function invite(page: Page, user: User, role: string): Promise<void> {
   await add(page, user, role);
+  await expect(page.getByRole('status').filter({ hasText: `${user.name} is invited.` })).toBeVisible();
+  // Other workers add members all the while, so the new one is found by their address.
+  await page.goto(`/staff?search=${encodeURIComponent(user.email)}`);
   await expect(page.getByRole('cell', { name: user.email })).toBeVisible();
 }
 

@@ -1,6 +1,9 @@
 # The page of the form of the action `{{ name }}`. It composes
 # `resources/views/pages/actions/{{ kebab }}.html`: edit it, then `ignibyte regenerate`.
 template = "form"
+{% if on and on.public %}
+layout = "Public"
+{% endif %}
 title = {{ title }}
 
 [[regions.main]]

@@ -29,6 +29,12 @@ help = "How it reaches its user: `mail`, `app` (kept in the inbox), or `mail,app
 value_name = "CHANNELS"
 
 [[argument]]
+id = "to"
+form = "option"
+help = "Whom it goes to: `address`, someone with no account, as a `Recipient` (a name and an email) by mail alone; a user if left out"
+value_name = "WHOM"
+
+[[argument]]
 id = "at"
 form = "option"
 help = "The version of the migration the first notification kept in the app writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
@@ -38,7 +44,7 @@ value_name = "VERSION"
 id = "spec"
 path = "parts/{{ file }}.notification.toml"
 kind = "seam"
-note = "the notification's spec: its `name`, `about`, what it is for, and `via`, its channels"
+note = "the notification's spec: its `name`, `about`, what it is for, `via`, its channels, and `to = \"address\"` for one to someone with no account"
 
 [[output]]
 id = "file"

@@ -3,6 +3,7 @@
 //! The app's notifications, and where a user receives them.
 
 pub mod task_digest;
+pub mod welcome;
 
 use laravel::mail::Address;
 use laravel::notification::ReceivesMail;
@@ -10,8 +11,25 @@ use laravel::notification::ReceivesMail;
 use crate::models::User;
 
 pub use task_digest::TaskDigest;
+pub use welcome::Welcome;
 
 impl ReceivesMail for User {
+    fn mail_address(&self) -> Option<Address> {
+        Some(Address::new(&self.email).with_name(&self.name))
+    }
+}
+
+/// Someone with no account whom a notification is mailed to, as
+/// `notification::to(&recipient).queue(…)`.
+#[derive(Clone, Debug)]
+pub struct Recipient {
+    /// What they are called.
+    pub name: String,
+    /// The address it is sent to.
+    pub email: String,
+}
+
+impl ReceivesMail for Recipient {
     fn mail_address(&self) -> Option<Address> {
         Some(Address::new(&self.email).with_name(&self.name))
     }

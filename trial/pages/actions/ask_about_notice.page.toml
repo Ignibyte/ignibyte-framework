@@ -1,0 +1,18 @@
+# The page of the form of the action `AskAboutNotice`. It composes
+# `resources/views/pages/actions/ask-about-notice.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+layout = "Public"
+title = "Ask about it"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/notices/{form.id}/ask-about-notice"
+submit = "Ask about it"
+cancel = "/notices/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

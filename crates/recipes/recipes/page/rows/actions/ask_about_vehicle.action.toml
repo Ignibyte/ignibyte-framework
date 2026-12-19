@@ -1,0 +1,10 @@
+name = "AskAboutVehicle"
+about = "A visitor asks about a vehicle."
+label = "Ask about vehicle"
+on = "Vehicle"
+access = "anyone"
+writes = ["Lead"]
+done = "Thank you. We will be in touch."
+
+[fields]
+email = { type = "string", max = 120, email = true }

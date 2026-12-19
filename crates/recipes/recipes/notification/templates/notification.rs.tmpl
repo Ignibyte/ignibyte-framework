@@ -8,7 +8,11 @@ use laravel::notification;
 {% if app %}
 use crate::inbox::{Inbox, Notice};
 {% endif %}
+{% if address %}
+use super::Recipient;
+{% else %}
 use crate::models::User;
+{% endif %}
 
 /// {{ about }}
 pub struct {{ name }} {}
@@ -16,11 +20,19 @@ pub struct {{ name }} {}
 #[notification]
 impl {{ name }} {
 {% if mail %}
+{% if address %}
+    fn mail(&self, to: &Recipient) -> impl Mailable {
+        {{ name }}Mail {
+            name: to.name.clone(),
+        }
+    }
+{% else %}
     fn mail(&self, user: &User) -> impl Mailable {
         {{ name }}Mail {
             name: user.name.clone(),
         }
     }
+{% endif %}
 {% endif %}
 {% if mail and app %}
 

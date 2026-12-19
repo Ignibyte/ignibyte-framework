@@ -233,7 +233,7 @@ fn an_action_that_cannot_be_is_refused() -> Result<(), String> {
     support::refused(
         &app,
         &on("Asset", "anyone"),
-        &["the page of a row is for a signed-in user"],
+        &["it is for anyone, and `Asset` has no `[public]`, whose rows alone anyone may see"],
     )?;
     support::refused(
         &app,

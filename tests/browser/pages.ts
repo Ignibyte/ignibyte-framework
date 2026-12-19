@@ -145,6 +145,9 @@ async function invited(page: Page): Promise<string> {
   await form.getByLabel('Email').fill(grace.email);
   await form.getByLabel('Role').selectOption({ label: 'Editor' });
   await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByRole('status').filter({ hasText: `${grace.name} is invited.` })).toBeVisible();
+  // Other workers add members all the while, so the new one is found by their address.
+  await page.goto(`/staff?search=${encodeURIComponent(grace.email)}`);
   await expect(page.getByRole('cell', { name: grace.email })).toBeVisible();
   await signOut(page);
   return linkMailedTo(grace.email);
@@ -523,6 +526,18 @@ export const KINDS: readonly Kind[] = [
       const path = new URL(page.url()).pathname.replace('/announcements/', '/notices/');
       await page.context().clearCookies();
       await page.goto(path);
+    },
+  },
+  {
+    name: 'action-public', shows: 'actions/ask-about-notice',
+    // A visitor's form on a notice, signed out, in the public layout.
+    open: async (page) => {
+      await announcement(page);
+      const path = new URL(page.url()).pathname.replace('/announcements/', '/notices/');
+      await page.context().clearCookies();
+      await page.goto(path);
+      await page.getByRole('link', { name: 'Ask about it' }).click();
+      await expect(page).toHaveURL(/\/ask-about-notice$/);
     },
   },
   { name: 'public-not-found', shows: 'error-public', open: async (page) => void (await gotoExpecting(page, '/notices/0', 404)) },

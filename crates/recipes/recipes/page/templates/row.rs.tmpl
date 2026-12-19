@@ -93,6 +93,9 @@ use crate::models::{{ row.model }};
 use laravel::prelude::*;
 
 {% endif %}
+{% if row.offers %}
+use crate::actions;
+{% endif %}
 {% if not row.field %}
 use crate::crud::core;
 {% endif %}
@@ -153,7 +156,9 @@ pub async fn shown(key: {{ row.key }}) -> laravel::Result<Detail> {
 
 {% if row.files %}
     // Its files are given back under the page, to anyone who may open it.
-    Ok(Detail::of({{ row.crud }}::FIELDS, &seen)?.given_at(&format!("{{ row.before }}{key}{{ row.after }}")))
+{% endif %}
+{% if row.files or row.offers %}
+    Ok(Detail::of({{ row.crud }}::FIELDS, &seen)?{% if row.files %}.given_at(&format!("{{ row.before }}{key}{{ row.after }}")){% endif %}{% if row.offers %}.offering(actions::{{ row.offers }}(&row)){% endif %})
 {% else %}
     Detail::of({{ row.crud }}::FIELDS, &seen)
 {% endif %}

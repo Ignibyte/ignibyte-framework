@@ -1,0 +1,19 @@
+name = "ask-about-notice"
+about = "A visitor asks about a notice they read, and is thanked by mail."
+actor = "anyone"
+uses = ["action:AskAboutNotice", "entity:Inquiry", "page:notice"]
+rules = []
+
+[[scenario]]
+id = "ask"
+kind = "primary"
+starts = "a visitor reads a notice"
+steps = ["ask about it, with their name and address"]
+outcome = "they are thanked on the notice, the question is kept, and a thank-you mailed"
+
+[[scenario]]
+id = "no-address"
+kind = "refusal"
+starts = "a visitor reads a notice"
+steps = ["ask about it with an address that is no address"]
+outcome = "the form says why, keeps what was typed, and nothing is mailed"

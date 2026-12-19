@@ -22,6 +22,7 @@ use crate::engine;
 use crate::engine::Planned;
 use crate::entity;
 use crate::error::Error;
+use crate::row;
 
 /// The name of the app's own layout, which a page that names none has.
 pub(crate) const APP: &str = "App";
@@ -137,7 +138,7 @@ pub(crate) struct Library {
     pub(crate) layouts: BTreeMap<String, Part>,
     /// The app's blocks, each with its spec's path, the lightest first.
     pub(crate) blocks: Vec<(String, block::Block)>,
-    /// The tables whose rows the app has an action on.
+    /// The routes of the rows' pages that offer an action: `/vehicles/{id}`.
     pub(crate) acted: Vec<String>,
 }
 
@@ -182,10 +183,8 @@ impl Library {
         for one in regions.values().flatten() {
             one.names(&mut held);
         }
-        let is_acted = |route: &str| {
-            let mut acted = self.acted.iter();
-            acted.any(|table| route == format!("/{table}/{{id}}"))
-        };
+        // A row's page names its parameter by what it holds: `/cars/{vehicle}`.
+        let is_acted = |route: &str| self.acted.contains(&row::route(route));
         // The app may have put it in another place of the page.
         if route.is_some_and(is_acted) && !held.contains(&ACTIONS.0) {
             let placed = Block::new(ACTIONS.0, vec![("row", from("row"))]);

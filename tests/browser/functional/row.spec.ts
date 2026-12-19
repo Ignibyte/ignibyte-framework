@@ -214,3 +214,35 @@ test('an error under a page for anyone is drawn in its layout, and elsewhere as 
   await gotoExpecting(page, '/no-page-of-this-app', 404);
   await expect(page.locator('[data-region="nav"]')).toHaveCount(1);
 });
+
+test('a visitor asks about a row on its page for anyone, and is held to ten posts a minute', async ({ page }) => {
+  const { id } = await announced(page);
+  await page.goto(`/notices/${id}`);
+  await page.getByRole('link', { name: 'Ask about it' }).click();
+  await expect(page).toHaveURL(`/notices/${id}/ask-about-notice`);
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+  await expect(page.locator('[data-region="main"]')).toContainText('The gate is mended');
+  await checkRegions(page);
+  await page.getByLabel('Name').fill('Iona');
+  await page.getByLabel('Email').fill('iona@visitor.example');
+  await page.getByLabel('Question').fill('Is it mended for good?');
+  await page.getByRole('button', { name: 'Ask about it' }).click();
+  await expect(page).toHaveURL(`/notices/${id}`);
+  await expect(page.getByRole('status')).toContainText('Thank you. We will be in touch.');
+  await gotoExpecting(page, '/notices/987654321/ask-about-notice', 404);
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+  // A script that sends what the form carries is counted with the form's own post, by
+  // address; one with no token is refused before it is counted.
+  await page.goto(`/notices/${id}/ask-about-notice`);
+  const form: Record<string, string> = { name: 'Bot', email: 'bot', question: 'x' };
+  for (const hidden of await page.locator('form input[type="hidden"]').all()) {
+    form[(await hidden.getAttribute('name')) ?? ''] = (await hidden.inputValue()) ?? '';
+  }
+  const statuses: number[] = [];
+  for (let post = 0; post < 10; post += 1) {
+    const answer = await page.request.post(`/notices/${id}/ask-about-notice`, { form, maxRedirects: 0 });
+    statuses.push(answer.status());
+  }
+  expect(statuses.at(-1), statuses.join(' ')).toBe(429);
+  expect(statuses.filter((status) => status === 429).length, statuses.join(' ')).toBeLessThan(10);
+});

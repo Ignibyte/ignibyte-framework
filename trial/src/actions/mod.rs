@@ -2,6 +2,7 @@
 
 //! The app's actions: the body of each, its generated half, and their routes.
 
+pub mod ask_about_notice;
 pub mod finish_task;
 pub mod pass_announcement;
 pub mod posts;
@@ -9,12 +10,14 @@ pub mod send_parcel;
 
 /// The generated half of each.
 pub mod half {
+    pub mod ask_about_notice;
     pub mod finish_task;
     pub mod pass_announcement;
     pub mod send_parcel;
 }
 
 use laravel::auth::Authenticate;
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::crud;
@@ -23,9 +26,17 @@ use crate::page::fields::Offer;
 use crate::roles;
 use crate::roles::only;
 
+/// The posts of an action for anyone that one address may make in a minute.
+const POSTS: u32 = 10;
+
 /// Every action's routes: the page of one with a form, and its post. Each is held to
 /// who may run it.
 pub fn routes(route: &mut Router) {
+    route.get("/notices/{id}/ask-about-notice", half::ask_about_notice::show);
+    // Anyone may post it, so a visitor's posts are counted.
+    route
+        .post("/notices/{id}/ask-about-notice", half::ask_about_notice::submit)
+        .middleware(Throttle::per_minute(POSTS).bucket("actions"));
     route.middleware(Authenticate).group(|route| {
         route.get("/tasks/{id}/finish-task", half::finish_task::show);
         route
@@ -46,32 +57,38 @@ pub fn routes(route: &mut Router) {
 /// What the page of `row` offers `user` to do to it.
 #[must_use]
 pub fn on_announcements(user: &User, row: &Announcement) -> Vec<Offer> {
-    let mut offers = Vec::new();
-    if roles::may(half::pass_announcement::ACCESS, user) && half::pass_announcement::is_theirs(user, row) {
-        offers.push(half::pass_announcement::offer(row));
-    }
-
-    offers
+    [
+        (roles::may(half::pass_announcement::ACCESS, user) && half::pass_announcement::is_theirs(user, row))
+            .then(|| half::pass_announcement::offer(row)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// What the page of `row` offers `user` to do to it.
 #[must_use]
 pub fn on_parcels(_user: &User, row: &Parcel) -> Vec<Offer> {
-    let mut offers = Vec::new();
-    if half::send_parcel::is_for(row) {
-        offers.push(half::send_parcel::offer(row));
-    }
-
-    offers
+    [half::send_parcel::is_for(row).then(|| half::send_parcel::offer(row))]
+        .into_iter()
+        .flatten()
+        .collect()
 }
 
 /// What the page of `row` offers `user` to do to it.
 #[must_use]
 pub fn on_tasks(_user: &User, row: &Task) -> Vec<Offer> {
-    let mut offers = Vec::new();
-    if half::finish_task::is_for(row) {
-        offers.push(half::finish_task::offer(row));
-    }
+    [half::finish_task::is_for(row).then(|| half::finish_task::offer(row))]
+        .into_iter()
+        .flatten()
+        .collect()
+}
 
-    offers
+/// What the page for anyone of `row` offers to do to it.
+#[must_use]
+pub fn on_public_announcements(row: &Announcement) -> Vec<Offer> {
+    [Some(half::ask_about_notice::offer(row))]
+        .into_iter()
+        .flatten()
+        .collect()
 }
