@@ -66,3 +66,12 @@ export async function choosePassword(page: Page, link: string, password: string)
     await page.getByRole('button', { name: 'Set the password' }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
 }
+
+/** Adds an announcement `title`, written by the member `writer`, and lands on its page. */
+export async function announcedBy(page: Page, title: string, writer: string): Promise<void> {
+    await page.goto('/announcements/create');
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('Written by').selectOption({ label: writer });
+    await page.getByRole('button', { name: 'Create announcement' }).click();
+    await expect(page).toHaveURL(/\/announcements\/\d+$/);
+}

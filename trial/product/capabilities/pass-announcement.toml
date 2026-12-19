@@ -1,0 +1,19 @@
+name = "pass-announcement"
+about = "Hand an announcement to another member of the team to look after."
+actor = "editor"
+uses = ["action:PassAnnouncement", "entity:Announcement", "page:announcements/show"]
+rules = []
+
+[[scenario]]
+id = "pass-it-on"
+kind = "primary"
+starts = "an editor has written an announcement, and an admin is on the team"
+steps = ["pass it on to the admin"]
+outcome = "the admin is named as its writer, and the page says it was passed on"
+
+[[scenario]]
+id = "another-s"
+kind = "refusal"
+starts = "an editor reads an announcement another editor wrote"
+steps = ["open it"]
+outcome = "it offers no way to pass it on"

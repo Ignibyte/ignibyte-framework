@@ -24,6 +24,7 @@
 - `mail-digest`: Mail each user what they have left to do; uses `command:digests:send`, `job:SendDigest`; in `product/capabilities/mail-digest.toml`
 - `open-home`: See what the app is before signing in; uses `page:welcome`; in `product/capabilities/open-home.toml`
 - `open-session`: Sign in, see whose account it is, and sign out; uses `page:sign-in`, `page:account`, `route:POST /sign-out`; in `product/capabilities/open-session.toml`
+- `pass-announcement`: Hand an announcement to another member of the team to look after; uses `action:PassAnnouncement`, `entity:Announcement`, `page:announcements/show`; in `product/capabilities/pass-announcement.toml`
 - `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`, `page:urgent-announcements`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
 - `read-inbox`: Read what the app kept for you, and open it where it leads; uses `page:inbox/index`, `route:POST /inbox/{id}`; in `product/capabilities/read-inbox.toml`
@@ -57,7 +58,7 @@
 
 - `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`, `picture: file`, `written_by: reference to User`; in `entities/announcement.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
-- `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`; in `entities/parcel.entity.toml`
+- `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`, `task: reference to Task`; in `entities/parcel.entity.toml`
 - `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
 - `Setting`: The business's own settings; fields `name: string`, `currency: enum`, `opens: string`; in `entities/setting.entity.toml`
 - `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`, `attachments: files`; in `entities/task.entity.toml`
@@ -67,6 +68,7 @@
 ## Actions
 
 - `FinishTask`: A task is done, and a note says how it went; writes `Task`, `Note`; in `actions/finish_task.action.toml`
+- `PassAnnouncement`: An announcement is passed to another member of the team, who looks after it; writes `Announcement`; in `actions/pass_announcement.action.toml`
 - `SendParcel`: A parcel goes out; writes `Parcel`; in `actions/send_parcel.action.toml`
 
 ## Feeds
@@ -99,6 +101,7 @@
 
 - `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
 - `actions/finish-task`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/finish-task.html`
+- `actions/pass-announcement`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/pass-announcement.html`
 - `announcements/create`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/create.html`
 - `announcements/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/edit.html`
 - `announcements/index`; template `list`; regions `actions: Allowed, Button`, `main: ListView`; in `resources/views/pages/announcements/index.html`
@@ -313,6 +316,8 @@
 - DELETE `/tasks/{id}/attachments/{name}`: `app::crud::task::remove_attachments`; serves `tasks/show`
 - GET `/tasks/{id}/finish-task`: `app::actions::half::finish_task::show`; serves `actions/finish-task`
 - POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
+- GET `/announcements/{id}/pass-announcement`: `app::actions::half::pass_announcement::show`; serves `actions/pass-announcement`
+- POST `/announcements/{id}/pass-announcement`: `app::actions::half::pass_announcement::submit`; serves `actions/pass-announcement`
 - POST `/parcels/{id}/send-parcel`: `app::actions::half::send_parcel::submit`
 - GET `/inbox`: `app::inbox::index`; serves `inbox/index`
 - POST `/inbox/{id}`: `app::inbox::open`; serves `inbox/index`

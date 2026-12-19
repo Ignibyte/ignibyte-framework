@@ -3,7 +3,7 @@
  * refuses, the same form sent twice, two who do it at once, and who may.
  */
 
-import { createUser, signIn } from '../account';
+import { createUser, signIn, signOut } from '../account';
 import { expect, expectAnswer, test, type Page } from '../guard';
 
 /** Signs `name` in, who adds a task, and gives its path. */
@@ -128,4 +128,54 @@ test('a form opens with what its address says, and offers the rows it is for alo
   await expect(page.locator('[data-field="state"]')).toHaveText('Sent');
   await page.goto(`${path}/finish-task`);
   await expect(choices).toHaveCount(2);
+});
+
+/** Signs `writer` in, who adds an announcement written by themselves, and gives its path. */
+async function announced(page: Page, writer: string, title: string): Promise<string> {
+  await signIn(page, createUser(writer, 'editor'));
+  await page.goto('/announcements/create');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Written by').selectOption({ label: writer });
+  await page.getByRole('button', { name: 'Create announcement' }).click();
+  await expect(page).toHaveURL(/\/announcements\/\d+$/);
+  return new URL(page.url()).pathname;
+}
+
+test('an action held to whose rows is offered on theirs alone, and a post on another’s is refused', async ({ page }) => {
+  const stamp = Date.now().toString(36);
+  const [lin, ada, grace, zed] = ['Lin', 'Ada', 'Grace', 'Zed'].map((name) => `${name}-${stamp}`);
+  const admin = createUser(grace, 'admin');
+  createUser(zed);
+  const theirs = await announced(page, lin, `The van ${stamp}`);
+  await signOut(page);
+  const own = await announced(page, ada, `The gate ${stamp}`);
+
+  await page.goto(theirs);
+  await expect(page.getByRole('link', { name: 'Pass on' })).toHaveCount(0);
+  // Its form opens, and its post writes nothing and says why.
+  await page.goto(`${theirs}/pass-announcement`);
+  await page.getByLabel('To', { exact: true }).selectOption({ label: grace });
+  await page.getByRole('button', { name: 'Pass on' }).click();
+  await expect(page.getByText("It is another's to pass on.")).toBeVisible();
+  await page.goto(theirs);
+  await expect(page.locator('[data-field="written_by_id"]')).toHaveText(lin);
+
+  await page.goto(own);
+  await page.getByRole('link', { name: 'Pass on' }).click();
+  await expect(page).toHaveURL(`${own}/pass-announcement`);
+  await expect(page.getByLabel('To', { exact: true }).locator('option', { hasText: grace })).toHaveCount(1);
+  // Its choices are the members of the staff: a user with no role is none.
+  const choices = await page.getByLabel('To', { exact: true }).locator('option').allTextContents();
+  expect(choices).toContain(grace);
+  expect(choices).not.toContain(zed);
+  await page.getByLabel('To', { exact: true }).selectOption({ label: grace });
+  await page.getByRole('button', { name: 'Pass on' }).click();
+  await expect(page).toHaveURL(own);
+  await expect(page.getByRole('status')).toContainText('Passed on.');
+  await expect(page.locator('[data-field="written_by_id"]')).toHaveText(grace);
+
+  await signOut(page);
+  await signIn(page, admin);
+  await page.goto(theirs);
+  await expect(page.getByRole('link', { name: 'Pass on' })).toHaveCount(1);
 });

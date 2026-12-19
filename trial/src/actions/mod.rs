@@ -3,12 +3,14 @@
 //! The app's actions: the body of each, its generated half, and their routes.
 
 pub mod finish_task;
+pub mod pass_announcement;
 pub mod posts;
 pub mod send_parcel;
 
 /// The generated half of each.
 pub mod half {
     pub mod finish_task;
+    pub mod pass_announcement;
     pub mod send_parcel;
 }
 
@@ -16,8 +18,10 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::crud;
-use crate::models::{Parcel, Task, User};
+use crate::models::{Announcement, Parcel, Task, User};
 use crate::page::fields::Offer;
+use crate::roles;
+use crate::roles::only;
 
 /// Every action's routes: the page of one with a form, and its post. Each is held to
 /// who may run it.
@@ -27,10 +31,27 @@ pub fn routes(route: &mut Router) {
         route
             .post("/tasks/{id}/finish-task", half::finish_task::submit)
             .middleware(crud::task::there);
+        route.middleware(only(half::pass_announcement::ACCESS)).group(|route| {
+            route.get("/announcements/{id}/pass-announcement", half::pass_announcement::show);
+            route
+                .post("/announcements/{id}/pass-announcement", half::pass_announcement::submit)
+                .middleware(crud::announcement::there);
+        });
         route
             .post("/parcels/{id}/send-parcel", half::send_parcel::submit)
             .middleware(crud::parcel::there);
     });
+}
+
+/// What the page of `row` offers `user` to do to it.
+#[must_use]
+pub fn on_announcements(user: &User, row: &Announcement) -> Vec<Offer> {
+    let mut offers = Vec::new();
+    if roles::may(half::pass_announcement::ACCESS, user) && half::pass_announcement::is_theirs(user, row) {
+        offers.push(half::pass_announcement::offer(row));
+    }
+
+    offers
 }
 
 /// What the page of `row` offers `user` to do to it.

@@ -1,0 +1,15 @@
+name = "PassAnnouncement"
+about = "An announcement is passed to another member of the team, who looks after it."
+label = "Pass on"
+on = "Announcement"
+access = ["admin", "editor"]
+writes = ["Announcement"]
+done = "Passed on."
+
+[fields]
+to = { type = "reference", to = "User", on_delete = "restrict" }
+
+[mine]
+field = "written_by"
+any = ["admin"]
+says = "It is another's to pass on."

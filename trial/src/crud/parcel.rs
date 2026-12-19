@@ -16,6 +16,7 @@ use laravel::time::Timestamp;
 use laravel::validation::Rule;
 use laravel::validation::invalid;
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::actions;
 use crate::checks;
@@ -95,6 +96,7 @@ pub(crate) const FIELDS: &[Field] = &[
     field::WEIGHT,
     field::STATE,
     field::SENT_AT,
+    field::TASK_ID,
 ];
 
 /// Each field, as the spec says it.
@@ -150,6 +152,17 @@ mod field {
         is_posted: false,
         ..Field::new("sent_at", "Sent at", Kind::Moment)
     };
+    pub(super) const TASK_ID: Field = Field {
+        is_posted: false,
+        ..Field::new(
+            "task_id",
+            "For task",
+            Kind::Row {
+                relation: "task",
+                shows: "title",
+            },
+        )
+    };
 }
 
 /// What the list is made of.
@@ -164,6 +177,7 @@ const SHAPE: Shape = Shape {
         field::WEIGHT,
         field::STATE,
         field::SENT_AT,
+        field::TASK_ID,
     ],
     filters: &[],
     sorts: &[],
@@ -236,6 +250,9 @@ struct Row {
     weight: Decimal,
     state: ParcelState,
     sent_at: Option<Timestamp>,
+    task_id: Option<u64>,
+    /// The name of the row `task_id` points at.
+    task: Value,
 }
 
 impl From<Parcel> for Row {
@@ -251,6 +268,8 @@ impl From<Parcel> for Row {
             weight: row.weight,
             state: row.state,
             sent_at: row.sent_at,
+            task_id: row.task_id,
+            task: json!(row.task.as_ref().map(|named| json!({ "title": named.title }))),
         }
     }
 }
@@ -291,6 +310,7 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
     };
     // Rows that are alike keep their places from page to page.
     let sorted = query.order_by(Parcel::created_at.desc()).order_by(Parcel::id.desc());
+    let sorted = sorted.with(Parcel::task);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
@@ -331,7 +351,8 @@ pub async fn find(user: &User, id: u64) -> laravel::Result<Parcel> {
 ///
 /// What [`find`] returns, and when a row cannot be read.
 pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
-    let row = find(user, id).await?;
+    let mut row = find(user, id).await?;
+    row.load(Parcel::task).await?;
 
     let detail = Detail::of(FIELDS, &row)?;
 

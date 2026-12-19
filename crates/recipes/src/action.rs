@@ -48,6 +48,9 @@ use crate::surface::Served;
 /// The folder of the specs.
 const FOLDER: &str = "actions";
 
+/// The model of a user, which is no entity of the app's.
+const USER: &str = "User";
+
 /// What a spec's file name ends in.
 const SUFFIX: &str = ".action.toml";
 
@@ -89,6 +92,35 @@ pub(crate) struct Action {
     /// The same as `when`, of the rows a reference may be set to.
     #[serde(default)]
     only: BTreeMap<String, When>,
+    /// What its post says when it is done; "Done." when the spec says nothing.
+    done: Option<String>,
+    /// The rows a user may run it on: those a field names them in.
+    mine: Option<Mine>,
+}
+
+/// The rows of the entity an action is on that a user may run it on: those whose
+/// `field` names them, or any, for a role of `any`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Mine {
+    /// The field of the row, a `reference` to `User`.
+    field: String,
+    /// The roles that may run it on any row.
+    #[serde(default)]
+    any: Vec<String>,
+    /// Why another's row will not do, as a sentence.
+    says: String,
+}
+
+/// What the templates are given of [`Mine`].
+#[derive(Clone, Debug, Serialize)]
+struct Theirs {
+    /// Whether `row` is one the field names `user` in, as Rust.
+    names: String,
+    /// The roles that may run it on any row, as a Rust slice.
+    any: String,
+    /// Why another's row will not do, as a Rust string.
+    says: String,
 }
 
 /// The rows a thing is for: those whose field has one of these values.
@@ -118,6 +150,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) label: Option<&'given str>,
     /// `--access`; a signed-in user when left out.
     pub(crate) access: Option<&'given str>,
+    /// `--done`; "Done." when left out.
+    pub(crate) done: Option<&'given str>,
     /// Each `--write`.
     pub(crate) writes: Vec<String>,
     /// Each `--field`.
@@ -160,6 +194,10 @@ struct Row {
     written: bool,
     /// The rows that will do.
     when: Option<Fit>,
+    /// Whether it is a member of the staff: a user with a role of the app.
+    members: bool,
+    /// The rows of it a user may run the action on; only the row it is on.
+    mine: Option<Theirs>,
 }
 
 /// What the templates are given of the entity an action is on.
@@ -173,6 +211,8 @@ struct On {
     table: String,
     /// The rows the action is for.
     when: Option<Fit>,
+    /// The rows a user may run it on.
+    mine: Option<Theirs>,
 }
 
 /// What the templates are given of one action.
@@ -188,6 +228,8 @@ struct View {
     about: String,
     /// What its button says, as a string of Rust and of TOML.
     title: String,
+    /// What its post says when it is done, as a string of Rust.
+    done: String,
     /// The spec's path.
     spec: String,
     /// The page of its form, as `pages.actions.record-sale`.
@@ -245,6 +287,9 @@ struct Acted {
     model: String,
     /// Whether one of them is for some roles.
     roled: bool,
+    /// Whether what it offers depends on who asks: one is for some roles, or for
+    /// the rows a field names the user in.
+    asks: bool,
     /// The actions.
     actions: Vec<View>,
 }
@@ -326,6 +371,62 @@ impl When {
     }
 }
 
+impl Mine {
+    /// Why it says nothing of the rows of `spec`, in an app with the `roles`, one
+    /// line each.
+    fn problems(&self, spec: &entity::Spec, roles: &[String]) -> Vec<String> {
+        let name = &self.field;
+        let mut out = Vec::new();
+        let names_user = spec
+            .field(name)
+            .is_some_and(|field| field.ty == Type::Reference && field.to.as_deref() == Some(USER));
+        if !names_user {
+            out.push(format!(
+                "`[mine]` is by `{name}`, which is no `reference` to `User` of `{}`",
+                spec.name
+            ));
+        }
+        for role in self.any.iter().filter(|role| !roles.contains(role)) {
+            out.push(format!(
+                "`[mine]` names `{role}` in `any`, which is no role of the app"
+            ));
+        }
+        if self.says.trim().is_empty() || self.says.chars().any(char::is_control) {
+            out.push(
+                "`[mine]` does not say in `says`, on one line, why another's row will not do"
+                    .to_owned(),
+            );
+        }
+        out
+    }
+
+    /// What the templates are given of it, when it is of the rows of `spec`.
+    fn theirs(&self, spec: &entity::Spec) -> Theirs {
+        let field = spec.field(&self.field);
+        let column = field.map_or_else(String::new, |field| field.column(&self.field));
+        let names = if field.is_some_and(|field| field.optional) {
+            format!("row.{column} == Some(user.id)")
+        } else {
+            format!("row.{column} == user.id")
+        };
+        Theirs {
+            names,
+            any: Access::Roles(self.any.clone()).rust().unwrap_or_default(),
+            says: entity::quote(&self.says),
+        }
+    }
+
+    /// Its table in a spec.
+    fn text(&self) -> String {
+        format!(
+            "\n[mine]\nfield = {}\nany = {}\nsays = {}\n",
+            entity::quote(&self.field),
+            entity::list(&self.any),
+            entity::quote(&self.says)
+        )
+    }
+}
+
 impl Record for Action {
     fn name(&self) -> &str {
         &self.name
@@ -361,6 +462,14 @@ impl Record for Action {
         }
         if self.on.is_none() && self.when.is_some() {
             out.push("`[when]` says which rows it is for, and it is `on` none".to_owned());
+        }
+        if self.on.is_none() && self.mine.is_some() {
+            out.push("`[mine]` says whose rows it is for, and it is `on` none".to_owned());
+        }
+        if let Some(done) = &self.done
+            && (done.trim().is_empty() || done.chars().any(char::is_control))
+        {
+            out.push("`done` says nothing, on one line, of what was done".to_owned());
         }
         if self.writes.is_empty() {
             out.push("`writes` names no entity; an action writes at least one".to_owned());
@@ -453,6 +562,46 @@ impl Action {
         out
     }
 
+    /// Why its `[mine]` says nothing of the rows of `target`, in an app with the
+    /// `roles`, one line each.
+    fn mined(&self, target: Option<&entity::Spec>, roles: &[String]) -> Vec<String> {
+        let (Some(mine), Some(target)) = (&self.mine, target) else {
+            return Vec::new();
+        };
+        if target.owner.is_some() {
+            return vec![format!(
+                "`[mine]`: `{}` has an `owner`, whose rows are theirs alone already",
+                target.name
+            )];
+        }
+        mine.problems(target, roles)
+    }
+
+    /// Why its field `name`, a member of the staff, cannot be, in an app with the
+    /// `roles`, one line each.
+    fn staffed(&self, name: &str, roles: &[String]) -> Vec<String> {
+        let what = format!("field `{name}` is a member of the staff");
+        let mut out = Vec::new();
+        if self.access == Access::Anyone {
+            out.push(format!(
+                "{what}, whose names an action for anyone would show to anyone"
+            ));
+        }
+        if roles.is_empty() {
+            out.push(format!(
+                "{what}, a user with a role, and the app has no role; `ignibyte make:role` makes \
+                 one"
+            ));
+        }
+        if self.only.contains_key(name) {
+            out.push(format!(
+                "`[only.{name}]` is of a member of the staff, whom the body refuses with \
+                 `invalid!`"
+            ));
+        }
+        out
+    }
+
     /// The path of its routes, in an app where it is on `target`.
     fn path(&self, target: Option<&entity::Spec>) -> String {
         match (target, &self.path) {
@@ -473,6 +622,18 @@ impl Action {
     ) -> Vec<String> {
         let mut out = self.access.problems("access", roles);
         out.extend(part::unchecked(&self.fields, checks));
+        let has_user = all.iter().any(|(_, spec)| spec.name == USER);
+        let staff: Vec<&String> = self
+            .fields
+            .iter()
+            .filter(|(_, field)| {
+                field.ty == Type::Reference && field.to.as_deref() == Some(USER) && !has_user
+            })
+            .map(|(name, _)| name)
+            .collect();
+        for name in &staff {
+            out.extend(self.staffed(name, roles));
+        }
         let found = |name: &str| all.iter().find(|(_, spec)| spec.name == name);
         let mut known = |what: &str, name: &str| match found(name) {
             Some((path, _)) if module::of(path).is_some() => {
@@ -504,7 +665,7 @@ impl Action {
         let mut read: Vec<(String, &entity::Spec, Option<&When>)> = Vec::new();
         read.extend(target.map(|spec| ("`[when]`".to_owned(), spec, self.when.as_ref())));
         for (name, field) in &self.fields {
-            if field.ty == Type::Reference {
+            if field.ty == Type::Reference && !staff.contains(&name) {
                 let to = field.to.as_deref().unwrap_or_default();
                 let spec = known(&format!("field `{name}`:"), to);
                 read.extend(
@@ -539,6 +700,7 @@ impl Action {
                 ));
             }
         }
+        out.extend(self.mined(target, roles));
         if let Some(target) = target
             && !with.iter().any(|(_, spec)| spec.name == target.name)
         {
@@ -574,8 +736,14 @@ impl Action {
         if self.is_destructive {
             out.push_str("is_destructive = true\n");
         }
+        if let Some(done) = &self.done {
+            out.push_str(&format!("done = {}\n", entity::quote(done)));
+        }
         if let Some(when) = &self.when {
             out.push_str(&when.text("when"));
+        }
+        if let Some(mine) = &self.mine {
+            out.push_str(&mine.text());
         }
         if !self.fields.is_empty() {
             out.push_str(&format!(
@@ -593,16 +761,22 @@ impl Action {
     fn rows(&self, target: Option<&entity::Spec>, all: &[Listed<'_>]) -> Vec<Row> {
         let written = |model: &str| self.writes.iter().any(|one| one == model);
         let mut out: Vec<Row> = target
-            .map(|spec| Row {
-                name: spec.file(),
-                model: spec.name.clone(),
-                column: None,
-                owner: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
-                shows: String::new(),
-                optional: false,
-                lower: spec.file().replace('_', " "),
-                written: written(&spec.name),
-                when: self.when.as_ref().map(|when| when.fit(spec)),
+            .map(|spec| {
+                let owner = spec.owner.as_ref().map(|owner| format!("{owner}_id"));
+                let mine = self.mine.as_ref().map(|mine| mine.theirs(spec));
+                Row {
+                    name: spec.file(),
+                    model: spec.name.clone(),
+                    column: None,
+                    owner,
+                    shows: String::new(),
+                    optional: false,
+                    lower: spec.file().replace('_', " "),
+                    written: written(&spec.name),
+                    when: self.when.as_ref().map(|when| when.fit(spec)),
+                    members: false,
+                    mine,
+                }
             })
             .into_iter()
             .collect();
@@ -620,11 +794,14 @@ impl Action {
                 owner,
                 optional,
                 lower,
+                members,
                 ..
             } = reference;
             out.push(Row {
                 name: relation,
                 column: Some(column),
+                members,
+                mine: None,
                 owner,
                 shows,
                 optional,
@@ -699,6 +876,7 @@ impl Action {
         let about = self.about.trim_end_matches('.');
         View {
             title: entity::quote(&self.label),
+            done: entity::quote(self.done.as_deref().unwrap_or("Done.")),
             spec: at.to_owned(),
             page: format!("pages.{FOLDER}.{}", self.kebab()),
             offered: path.replace("{id}", "{}"),
@@ -725,6 +903,7 @@ impl Action {
                 file: spec.file(),
                 table: spec.table.clone(),
                 when: self.when.as_ref().map(|when| when.fit(spec)),
+                mine: self.mine.as_ref().map(|mine| mine.theirs(spec)),
             }),
             name: self.name.clone(),
             kebab: self.kebab(),
@@ -754,7 +933,7 @@ impl Action {
         }
         let refuses = rows
             .iter()
-            .any(|row| row.column.is_some() || row.when.is_some());
+            .any(|row| row.column.is_some() || row.when.is_some() || row.mine.is_some());
         if refuses || has_uniques {
             out.push("use laravel::validation::invalid;");
         }
@@ -884,6 +1063,8 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         when: None,
         fields,
         only: BTreeMap::new(),
+        done: given.done.map(str::to_owned),
+        mine: None,
     };
     problems.extend(action.problems());
     if !problems.is_empty() {
@@ -1122,9 +1303,11 @@ fn declared(actions: Vec<View>) -> Listing {
                 table: on.table.clone(),
                 model: on.model.clone(),
                 roled: false,
+                asks: false,
                 actions: Vec::new(),
             });
             held.roled |= view.roles.is_some();
+            held.asks |= view.roles.is_some() || on.mine.is_some();
             held.actions.push(view.clone());
         }
     }

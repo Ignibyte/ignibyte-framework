@@ -2,12 +2,14 @@
 
 //! The app's actions: the body of each, its generated half, and their routes.
 
+pub mod hand_over;
 pub mod posts;
 pub mod report_fault;
 pub mod retire_asset;
 
 /// The generated half of each.
 pub mod half {
+    pub mod hand_over;
     pub mod report_fault;
     pub mod retire_asset;
 }
@@ -25,6 +27,12 @@ use crate::roles::only;
 /// who may run it.
 pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
+        route.middleware(only(half::hand_over::ACCESS)).group(|route| {
+            route.get("/assets/{id}/hand-over", half::hand_over::show);
+            route
+                .post("/assets/{id}/hand-over", half::hand_over::submit)
+                .middleware(crud::asset::there);
+        });
         route.middleware(only(half::report_fault::ACCESS)).group(|route| {
             route.get("/report-fault", half::report_fault::show);
             route.post("/report-fault", half::report_fault::submit);
@@ -41,6 +49,9 @@ pub fn routes(route: &mut Router) {
 #[must_use]
 pub fn on_assets(user: &User, row: &Asset) -> Vec<Offer> {
     let mut offers = Vec::new();
+    if roles::may(half::hand_over::ACCESS, user) && half::hand_over::is_theirs(user, row) {
+        offers.push(half::hand_over::offer(row));
+    }
     if roles::may(half::retire_asset::ACCESS, user) && half::retire_asset::is_for(row) {
         offers.push(half::retire_asset::offer(row));
     }

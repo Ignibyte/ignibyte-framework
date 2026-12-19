@@ -59,19 +59,11 @@ pub fn routes({% if not actions %}_{% endif %}route: &mut Router) {
 
 /// What the page of `row` offers `user` to do to it.
 #[must_use]
-pub fn on_{{ one.table }}({% if not one.roled %}_{% endif %}user: &User, row: &{{ one.model }}) -> Vec<Offer> {
+pub fn on_{{ one.table }}({% if not one.asks %}_{% endif %}user: &User, row: &{{ one.model }}) -> Vec<Offer> {
     let mut offers = Vec::new();
 {% for action in one.actions %}
-{% if action.roles and action.on.when %}
-    if roles::may(half::{{ action.file }}::ACCESS, user) && half::{{ action.file }}::is_for(row) {
-        offers.push(half::{{ action.file }}::offer(row));
-    }
-{% elif action.roles %}
-    if roles::may(half::{{ action.file }}::ACCESS, user) {
-        offers.push(half::{{ action.file }}::offer(row));
-    }
-{% elif action.on.when %}
-    if half::{{ action.file }}::is_for(row) {
+{% if action.roles or action.on.when or action.on.mine %}
+    if {% if action.roles %}roles::may(half::{{ action.file }}::ACCESS, user){% if action.on.when or action.on.mine %} && {% endif %}{% endif %}{% if action.on.when %}half::{{ action.file }}::is_for(row){% if action.on.mine %} && {% endif %}{% endif %}{% if action.on.mine %}half::{{ action.file }}::is_theirs(user, row){% endif %} {
         offers.push(half::{{ action.file }}::offer(row));
     }
 {% else %}

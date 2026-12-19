@@ -458,8 +458,12 @@ directory, or on `--root <dir>`.
   `[only.<field>]` which a reference may be set to: the page reads it to offer, and the lock to
   refuse. `invalid!(<field> => …)` in the body writes nothing. Each drawing of a form has a key,
   a row of `action_posts` written in the same transaction, so the same form sent twice is done
-  once and both lead to the same page. A capability tells it as `action:<Name>`, which tells its
-  routes and its page. A module has none.
+  once and both lead to the same page. What its post says when done is its `done` (`--done`),
+  or "Done.". A field `reference:User` is a member of the staff, offered and locked as a crud's
+  is (not for anyone, nor with an `[only.<field>]`). `[mine]` (`field`, a `reference:User` of
+  the row; `any`, roles; `says`) holds it to the rows that name the user: its button is on no
+  other row (`is_theirs`), and a post on one is refused with `says`. A capability tells it as
+  `action:<Name>`, which tells its routes and its page. A module has none.
 - A field's spec says what its values may be, in `--field` or in the file:
   `min` and `max` (a number, or `"this_year+1"`, the year in UTC as the post is
   read), `pattern` (the whole text; in the file alone), `lower`, `email` (a `string`'s: an

@@ -302,16 +302,16 @@ fn a_reference_to_a_member_is_refused_where_it_cannot_be() -> Result<(), String>
             "Assign",
             "--about",
             "Is refused.",
-            "--on",
-            "Incident",
+            "--path",
+            "/assign",
             "--access",
-            "admin",
+            "anyone",
             "--write",
             "Incident",
             "--field",
             "to:reference:User",
         ],
-        &["refers to a user, whom an action is given as who posted it"],
+        &["field `to` is a member of the staff, whose names an action for anyone would show"],
     )
 }
 

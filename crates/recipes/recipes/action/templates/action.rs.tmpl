@@ -2,7 +2,7 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 {% set scoped = chosen|selectattr("owner")|list %}
-{% set row_scoped = rows|selectattr("owner")|list %}
+{% set row_scoped = rows|selectattr("owner")|list + rows|selectattr("mine")|list %}
 //! The generated half of the action `{{ name }}`: what its form posts, who may run
 //! it, the rows it is given, and the transaction its body runs in. The body is
 //! `src/actions/{{ file }}.rs`.
@@ -30,11 +30,20 @@ use crate::page::{Drawn, Page, page};
 use crate::page::fields::Offer;
 {% endif %}
 use crate::page::messages::Message;
-{% if roles %}
+{% if on and on.mine %}
+use crate::roles::{self, Role};
+{% elif roles %}
 use crate::roles::Role;
+{% endif %}
+{% if roles %}
 
 /// Who may run it.
 pub const ACCESS: &[Role] = {{ roles }};
+{% endif %}
+{% if on and on.mine %}
+
+/// Who may run it on any row, and not only on one that names them.
+pub const ANY: &[Role] = {{ on.mine.any }};
 {% endif %}
 {% for enum in enums %}
 
@@ -161,6 +170,15 @@ pub const fn is_for(row: &{{ on.model }}) -> bool {
     matches!({{ on.when.kept }})
 }
 {% endif %}
+{% if on.mine %}
+
+/// Whether `user` may run it on `row`: one that names them, or any for a role of
+/// [`ANY`].
+#[must_use]
+pub fn is_theirs(user: &User, row: &{{ on.model }}) -> bool {
+    roles::may(ANY, user) || {{ on.mine.names }}
+}
+{% endif %}
 {% endif %}
 
 /// Takes a post of its form, and does it once: its body, and the record that this
@@ -206,7 +224,7 @@ pub async fn submit({% if signed %}user: Authenticated<User>, {% endif %}{% if o
 {% endif %}
     };
 
-    Ok(Message::done("Done.").after(Redirect::to(went)))
+    Ok(Message::done({{ done }}).after(Redirect::to(went)))
 }
 {% if rows %}
 
@@ -215,14 +233,14 @@ pub async fn submit({% if signed %}user: Authenticated<User>, {% endif %}{% if o
 async fn locked({% if row_scoped %}user: &User, {% endif %}{% if on %}id: u64, {% endif %}{% if chosen %}input: &Input{% endif %}) -> laravel::Result<Rows> {
 {% for row in locks %}
 {% if not row.column %}
-    let {{ row.name }} = lock_{{ row.name }}({% if row.owner %}user, {% endif %}id).await?;
+    let {{ row.name }} = lock_{{ row.name }}({% if row.owner or row.mine %}user, {% endif %}id).await?;
 {% elif row.optional %}
     let {{ row.name }} = match input.{{ row.column }} {
-        Some(id) => Some(lock_{{ row.name }}({% if row.owner %}user, {% endif %}id).await?),
+        Some(id) => Some(lock_{{ row.name }}({% if row.owner or row.mine %}user, {% endif %}id).await?),
         None => None,
     };
 {% else %}
-    let {{ row.name }} = lock_{{ row.name }}({% if row.owner %}user, {% endif %}input.{{ row.column }}).await?;
+    let {{ row.name }} = lock_{{ row.name }}({% if row.owner or row.mine %}user, {% endif %}input.{{ row.column }}).await?;
 {% endif %}
 {% endfor %}
 
@@ -230,14 +248,17 @@ async fn locked({% if row_scoped %}user: &User, {% endif %}{% if on %}id: u64, {
 }
 {% for row in rows %}
 
-/// The `{{ row.model }}` `id`{% if row.owner %}, which is `user`'s{% endif %}, locked{% if row.written %}, for it may be written{% else %} as it is{% endif %}.
-async fn lock_{{ row.name }}({% if row.owner %}user: &User, {% endif %}id: u64) -> laravel::Result<{{ row.model }}> {
+/// The `{{ row.model }}` `id`{% if row.owner %}, which is `user`'s{% elif row.members %}, a member of the staff{% elif row.mine %}, which `user` may run it on{% endif %}, locked{% if row.written %}, for it may be written{% else %} as it is{% endif %}.
+async fn lock_{{ row.name }}({% if row.owner or row.mine %}user: &User, {% endif %}id: u64) -> laravel::Result<{{ row.model }}> {
     // The database's ids are signed, so one past half of a `u64` is no row's.
     let row = if i64::try_from(id).is_ok() {
         {{ row.model }}::query()
             .filter({{ row.model }}::id.eq(id))
 {% if row.owner %}
             .filter({{ row.model }}::{{ row.owner }}.eq(user.id))
+{% endif %}
+{% if row.members %}
+            .filter({{ row.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
 {% endif %}
             .{% if row.written %}lock_for_update{% else %}shared_lock{% endif %}()
             .first()
@@ -257,6 +278,11 @@ async fn lock_{{ row.name }}({% if row.owner %}user: &User, {% endif %}id: u64) 
         invalid!({{ row.column or file }} => {{ row.when.says }});
     }
 {% endif %}
+{% if row.mine %}
+    if !is_theirs(user, &row) {
+        invalid!({{ file }} => {{ row.mine.says }});
+    }
+{% endif %}
 
     Ok(row)
 }
@@ -271,6 +297,9 @@ async fn choices({% if scoped %}user: &User{% endif %}) -> laravel::Result<Choic
     let rows: Vec<(u64, String)> = {{ row.model }}::query()
 {% if row.owner %}
         .filter({{ row.model }}::{{ row.owner }}.eq(user.id))
+{% endif %}
+{% if row.members %}
+        .filter({{ row.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
 {% endif %}
 {% if row.when %}
         .filter({{ row.model }}::{{ row.when.field }}.is_in([{{ row.when.values }}]))

@@ -23,7 +23,12 @@ state = { labels = { waiting = "Not sent yet" }, type = "enum", set_by = "app", 
 ], default = "waiting" }
 sent_at = { type = "datetime", set_by = "app", optional = true }
 owner = { type = "reference", to = "User", on_delete = "cascade" }
+task = { type = "reference", to = "Task", on_delete = "set_null", optional = true, set_by = "app", label = "For task" }
 
 [[index]]
 fields = ["owner", "created_at"]
+unique = false
+
+[[index]]
+fields = ["task"]
 unique = false

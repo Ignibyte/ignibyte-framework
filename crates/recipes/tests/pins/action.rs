@@ -17,6 +17,8 @@ const ASSET: &[&str] = &[
     "name:string:80",
     "--field",
     "state:enum:in_use,in_repair,retired:app=in_use",
+    "--field",
+    "keeper:reference:User:optional",
     "--read",
     "user",
     "--write",
@@ -67,6 +69,32 @@ const FAULT: &[&str] = &[
     "urgency:enum:low,high=low",
 ];
 
+/// One on a row that asks for a member of the staff, says its own words, and is
+/// held to the rows that name its user by `MINE`.
+const HAND: &[&str] = &[
+    "make:action",
+    "HandOver",
+    "--about",
+    "An asset is handed to another member of the shift.",
+    "--on",
+    "Asset",
+    "--access",
+    "admin,shift-lead",
+    "--write",
+    "Asset",
+    "--field",
+    "to:reference:User",
+    "--done",
+    "Handed over.",
+];
+
+/// The rows a user may hand over: those that name them, or any for an admin.
+const MINE: &str = "\n[mine]\nfield = \"keeper\"\nany = [\"admin\"]\nsays = \"It is another's \
+                    to hand over.\"\n";
+
+/// The spec of the one held to them.
+const HANDED: &str = "actions/hand_over.action.toml";
+
 /// The rows each is for, as an app then writes them in the specs.
 const WHEN: &str = "\n[when]\nfield = \"state\"\nis = [\"in_use\", \"in_repair\"]\nsays = \"It is \
                     retired already.\"\n";
@@ -107,6 +135,8 @@ fn the_action_recipe_matches_its_golden() -> Result<(), String> {
     support::done(&app, &["make:crud", "Asset"])?;
     support::done(&app, RETIRE)?;
     support::done(&app, FAULT)?;
+    support::done(&app, HAND)?;
+    say(&app, HANDED, MINE)?;
     support::edit(
         &app,
         SPEC,
@@ -225,6 +255,63 @@ fn an_action_that_cannot_be_is_refused() -> Result<(), String> {
         &app,
         &["make:page", "Faults", "--path", "/report-fault"],
         &["the path `/report-fault` is actions/report_fault.action.toml's"],
+    )?;
+    whose_rows_are_held(&app)
+}
+
+/// What a member of the staff and `[mine]` are refused for, in `app`, the golden's
+/// copy, and in an app with no role.
+fn whose_rows_are_held(app: &Path) -> Result<(), String> {
+    support::refused(
+        app,
+        &other(&[
+            ("notice:reference:Notice:optional", "who:reference:User"),
+            ("admin,shift-lead", "anyone"),
+        ]),
+        &["field `who` is a member of the staff, whose names an action for anyone would show"],
+    )?;
+    for (from, to, wanted) in [
+        (
+            "field = \"keeper\"",
+            "field = \"name\"",
+            "`[mine]` is by `name`, which is no `reference` to `User` of `Asset`",
+        ),
+        (
+            "any = [\"admin\"]",
+            "any = [\"boss\"]",
+            "`[mine]` names `boss` in `any`, which is no role of the app",
+        ),
+    ] {
+        support::edit(app, HANDED, from, to)?;
+        support::refused(app, &["regenerate"], &[wanted])?;
+        support::edit(app, HANDED, to, from)?;
+    }
+    say(
+        app,
+        HANDED,
+        "\n[only.to]\nfield = \"state\"\nis = [\"in_use\"]\nsays = \"No.\"\n",
+    )?;
+    support::refused(
+        app,
+        &["regenerate"],
+        &["`[only.to]` is of a member of the staff, whom the body refuses with `invalid!`"],
+    )?;
+    let roleless = support::scratch("action-roleless", &support::folder("recipes/crud/golden"))?;
+    support::refused(
+        &roleless,
+        &[
+            "make:action",
+            "PassTask",
+            "--about",
+            "A task is passed on.",
+            "--on",
+            "Task",
+            "--write",
+            "Task",
+            "--field",
+            "to:reference:User",
+        ],
+        &["a user with a role, and the app has no role"],
     )
 }
 
@@ -253,6 +340,9 @@ fn an_action_is_where_its_spec_says() -> Result<(), String> {
         BODY,
         "src/actions/report_fault.rs",
         "pages/actions/report_fault.page.toml",
+        HANDED,
+        "src/actions/hand_over.rs",
+        "pages/actions/hand_over.page.toml",
     ] {
         fs::remove_file(app.join(path)).map_err(|error| format!("{path}: {error}"))?;
     }

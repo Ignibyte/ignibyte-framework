@@ -142,6 +142,16 @@ export const scenarios = {
         steps: ['sign in with a wrong password'],
         outcome: 'the form says the credentials match no account, and no session starts',
     },
+    'pass-announcement/pass-it-on': {
+        starts: 'an editor has written an announcement, and an admin is on the team',
+        steps: ['pass it on to the admin'],
+        outcome: 'the admin is named as its writer, and the page says it was passed on',
+    },
+    'pass-announcement/another-s': {
+        starts: 'an editor reads an announcement another editor wrote',
+        steps: ['open it'],
+        outcome: 'it offers no way to pass it on',
+    },
     'post-announcement/an-urgent-one': {
         starts: 'an editor is signed in',
         steps: ['post an announcement as urgent', 'mend its title'],

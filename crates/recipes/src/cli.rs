@@ -587,6 +587,7 @@ fn make_action(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>
         path: given.one("path"),
         label: given.one("label"),
         access: given.one("access"),
+        done: given.one("done"),
         writes: given.many("write"),
         fields: given.many("field"),
         at: given.one("at"),

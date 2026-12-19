@@ -21,6 +21,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::actions;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
 use crate::crud::files;
@@ -407,7 +408,7 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     let detail = detail.changing(may(user).write);
     let detail = detail.changing_one("picture", roles::may(PICTURE_WRITE, user));
 
-    Ok(detail)
+    Ok(detail.offering(actions::on_announcements(user, &row)))
 }
 
 /// An empty form for `user`.

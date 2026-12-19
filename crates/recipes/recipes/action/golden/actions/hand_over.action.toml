@@ -1,0 +1,15 @@
+name = "HandOver"
+about = "An asset is handed to another member of the shift."
+label = "Hand over"
+on = "Asset"
+access = ["admin", "shift-lead"]
+writes = ["Asset"]
+done = "Handed over."
+
+[fields]
+to = { type = "reference", to = "User", on_delete = "restrict" }
+
+[mine]
+field = "keeper"
+any = ["admin"]
+says = "It is another's to hand over."

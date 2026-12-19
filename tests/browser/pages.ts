@@ -493,6 +493,17 @@ export const KINDS: readonly Kind[] = [
   },
   { name: 'show-shared', shows: 'announcements/show', open: (page) => announcement(page) },
   {
+    name: 'action-staff', shows: 'actions/pass-announcement',
+    // Its choices are every member the suite has made, so the control is masked.
+    open: async (page) => {
+      await announcement(page);
+      await page.getByRole('link', { name: 'Pass on' }).click();
+      await expect(page).toHaveURL(/\/pass-announcement$/);
+      await expect(page.getByLabel('To', { exact: true })).toBeVisible();
+    },
+    masked: (page) => [page.getByLabel('To', { exact: true })],
+  },
+  {
     name: 'public-list', shows: 'bulletin',
     // The announcements for anyone, signed out, with the one posted for it alone.
     open: async (page) => {

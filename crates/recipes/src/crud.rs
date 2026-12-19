@@ -1012,7 +1012,9 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     let [reads, writes, deletes] = roles(spec);
     uses.sort();
     uses.dedup();
-    models.extend(references.iter().map(|reference| reference.model.clone()));
+    // A reference the app sets is on no form, so its model is never named.
+    let chosen = references.iter().filter(|reference| reference.posted);
+    models.extend(chosen.map(|reference| reference.model.clone()));
     let file = spec.file();
     let lower = file.replace('_', " ");
     let lower_list = spec.table.replace('_', " ");

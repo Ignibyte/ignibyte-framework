@@ -10,6 +10,11 @@ delete = ["admin", "shift-lead"]
 [fields]
 name = { type = "string", max = 80 }
 state = { type = "enum", set_by = "app", values = ["in_use", "in_repair", "retired"], default = "in_use" }
+keeper = { type = "reference", to = "User", on_delete = "restrict", optional = true }
+
+[[index]]
+fields = ["keeper"]
+unique = false
 
 [[index]]
 fields = ["name"]

@@ -11,8 +11,14 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table
                 .enumeration("state", ["in_use", "in_repair", "retired"])
                 .default("in_use");
+            table
+                .foreign_id("keeper_id")
+                .nullable()
+                .references("users")
+                .restrict_on_delete();
             table.timestamps();
 
+            table.index(["keeper_id"]);
             table.unique(["name"]);
         })
         .await

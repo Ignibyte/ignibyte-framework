@@ -1,0 +1,17 @@
+# The page of the form of the action `PassAnnouncement`. It composes
+# `resources/views/pages/actions/pass-announcement.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Pass on"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/announcements/{form.id}/pass-announcement"
+submit = "Pass on"
+cancel = "/announcements/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

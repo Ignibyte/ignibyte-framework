@@ -14,12 +14,13 @@ use laravel::pagination::Paginator;
 use laravel::routing::Params;
 use laravel::validation::invalid;
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::actions;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
 use crate::models::{Asset, AssetState, User};
-use crate::page::fields::{Choices, Detail, Field, Form};
+use crate::page::fields::{Choice, Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
 use crate::roles::{self, Role};
 
@@ -35,6 +36,8 @@ pub const DELETE: &[Role] = &[Role::Admin, Role::ShiftLead];
 pub struct Create {
     #[validate(required, max_length(80), not_regex(r"\x00"))]
     pub name: String,
+    #[validate(label = "keeper")]
+    pub keeper_id: Option<u64>,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -48,10 +51,12 @@ pub struct Edit {
     pub seen: Option<String>,
     #[validate(required, max_length(80), not_regex(r"\x00"))]
     pub name: String,
+    #[validate(label = "keeper")]
+    pub keeper_id: Option<u64>,
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-pub(crate) const FIELDS: &[Field] = &[field::NAME, field::STATE];
+pub(crate) const FIELDS: &[Field] = &[field::NAME, field::STATE, field::KEEPER_ID];
 
 /// Each field, as the spec says it.
 mod field {
@@ -71,11 +76,19 @@ mod field {
             Kind::Choice(&[("in_use", "In use"), ("in_repair", "In repair"), ("retired", "Retired")]),
         )
     };
+    pub(super) const KEEPER_ID: Field = Field::new(
+        "keeper_id",
+        "Keeper",
+        Kind::Row {
+            relation: "keeper",
+            shows: "name",
+        },
+    );
 }
 
 /// What the list is made of.
 const SHAPE: Shape = Shape {
-    columns: &[field::NAME, field::STATE],
+    columns: &[field::NAME, field::STATE, field::KEEPER_ID],
     filters: &[],
     sorts: &[],
     totals: &[],
@@ -140,6 +153,9 @@ struct Row {
     id: u64,
     name: String,
     state: AssetState,
+    keeper_id: Option<u64>,
+    /// The name of the row `keeper_id` points at.
+    keeper: Value,
 }
 
 impl From<Asset> for Row {
@@ -148,6 +164,8 @@ impl From<Asset> for Row {
             id: row.id,
             name: row.name,
             state: row.state,
+            keeper_id: row.keeper_id,
+            keeper: json!(row.keeper.as_ref().map(|named| json!({ "name": named.name }))),
         }
     }
 }
@@ -206,6 +224,7 @@ pub async fn index(_user: &User, asked: Search) -> laravel::Result<List> {
     };
     // Rows that are alike keep their places from page to page.
     let sorted = query.order_by(Asset::created_at.desc()).order_by(Asset::id.desc());
+    let sorted = sorted.with(Asset::keeper);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
@@ -243,7 +262,8 @@ pub async fn find(_user: &User, id: u64) -> laravel::Result<Asset> {
 ///
 /// What [`find`] returns, and when a row cannot be read.
 pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
-    let row = find(user, id).await?;
+    let mut row = find(user, id).await?;
+    row.load(Asset::keeper).await?;
 
     let detail = Detail::of(FIELDS, &row)?;
 
@@ -255,17 +275,19 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn blank(_user: &User) -> laravel::Result<Form> {
-    Ok(Form::blank(FIELDS, Choices::new()))
+pub async fn blank(user: &User) -> laravel::Result<Form> {
+    Ok(Form::blank(FIELDS, choices(user).await?))
 }
 
 /// Creates a row.
 ///
 /// # Errors
 ///
+/// The form's error when a reference is not one of `user`'s choices.
 /// The form's error when another row has what must be unique.
 /// When the row cannot be written.
-pub async fn store(_user: &User, input: Create) -> laravel::Result<Asset> {
+pub async fn store(user: &User, input: Create) -> laravel::Result<Asset> {
+    chosen(user, input.keeper_id).await?;
     taken(create!(Asset { ..input }).await)
 }
 
@@ -275,7 +297,8 @@ pub async fn store(_user: &User, input: Create) -> laravel::Result<Asset> {
 ///
 /// What [`find`] returns.
 pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
-    form(&find(user, id).await?)
+    let row = find(user, id).await?;
+    form(user, &row).await
 }
 
 /// Writes an edit to the row `id`, unless the row changed after the
@@ -289,14 +312,15 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
     let row = find(user, id).await?;
     let seen = input.seen.take();
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form(user, &row).await?.stale(seen.as_deref())));
     }
+    chosen(user, input.keeper_id).await?;
     let read = Asset::query().filter(Asset::id.eq(row.id) & Asset::updated_at.eq(row.updated_at));
     let written = taken(update!(read { ..input }).await)?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale(seen.as_deref()))
+        Saved::Stale(form(user, &row).await?.stale(seen.as_deref()))
     } else {
         Saved::Written(Box::new(row))
     })
@@ -344,8 +368,49 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
     }
 }
 
-/// The edit form of `row`.
-fn form(row: &Asset) -> laravel::Result<Form> {
+/// The edit form of `row`, which is `user`'s.
+async fn form(user: &User, row: &Asset) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
-    Form::of(FIELDS, row, version, Choices::new())
+    Form::of(FIELDS, row, version, choices(user).await?)
+}
+
+/// What `user` may set each reference to, by name.
+async fn choices(_user: &User) -> laravel::Result<Choices> {
+    let mut choices = Choices::new();
+    let rows: Vec<(u64, String)> = User::query()
+        .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+        .order_by(User::name.asc())
+        .order_by(User::id.asc())
+        .select_column(User::id)
+        .add_select(["name"])
+        .get()
+        .await?;
+    choices.insert(
+        "keeper_id",
+        rows.into_iter()
+            .map(|(id, label)| Choice {
+                value: id.to_string(),
+                label,
+            })
+            .collect(),
+    );
+
+    Ok(choices)
+}
+
+/// Refuses a post that sets a reference to none of `user`'s choices. The
+/// form offers no other, and a post need not come from the form.
+async fn chosen(_user: &User, keeper_id: Option<u64>) -> laravel::Result<()> {
+    if let Some(keeper_id) = keeper_id
+        && !(core::held(keeper_id)
+            && User::query()
+                .filter(User::id.eq(keeper_id))
+                .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                .exists()
+                .await?)
+    {
+        invalid!(keeper_id => "The selected keeper is invalid.");
+    }
+
+    Ok(())
 }

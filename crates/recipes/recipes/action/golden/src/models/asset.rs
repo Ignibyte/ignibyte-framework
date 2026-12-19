@@ -2,9 +2,11 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 use laravel::Enum;
-use laravel::model::model;
+use laravel::model::{BelongsTo, model};
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::models::User;
 
 /// The values of `Asset`'s `state`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -24,6 +26,10 @@ pub struct Asset {
     pub name: String,
     #[default]
     pub state: AssetState,
+    pub keeper_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub keeper: BelongsTo<Option<User>>,
 }

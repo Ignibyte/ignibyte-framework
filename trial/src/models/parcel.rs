@@ -7,6 +7,7 @@ use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::models::Task;
 use crate::models::User;
 
 /// The values of `Parcel`'s `handover`.
@@ -45,9 +46,12 @@ pub struct Parcel {
     pub state: ParcelState,
     pub sent_at: Option<Timestamp>,
     pub owner_id: u64,
+    pub task_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub owner: BelongsTo<User>,
+    #[belongs_to]
+    pub task: BelongsTo<Option<Task>>,
 }
