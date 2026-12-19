@@ -31,6 +31,14 @@ mod field {
             shows: "title",
         },
     );
+    pub(super) const REPORTED_BY_ID: Field = Field::new(
+        "reported_by_id",
+        "Reported by",
+        Kind::Row {
+            relation: "reported_by",
+            shows: "name",
+        },
+    );
     pub(super) const INSURER: Field = Field::new("insurer", "Insurer", Kind::Text);
 }
 
@@ -44,8 +52,8 @@ const PRIVATE: &[(&str, &[Role])] = &[
 
 /// What the list is made of.
 const SHAPE: Shape = Shape {
-    columns: &[field::TITLE, field::COST, field::CAUSE_ID],
-    filters: &[field::COST, field::CAUSE_ID, field::INSURER],
+    columns: &[field::TITLE, field::COST, field::CAUSE_ID, field::REPORTED_BY_ID],
+    filters: &[field::COST, field::REPORTED_BY_ID, field::CAUSE_ID, field::INSURER],
     sorts: &["title", "cost"],
     totals: &[Field::new("count", "Count", Kind::Whole(Unit::Plain)), field::COST],
 };
@@ -60,6 +68,7 @@ pub struct Asked {
     pub search: Option<String>,
     pub cost_from: Option<Decimal>,
     pub cost_to: Option<Decimal>,
+    pub reported_by_id: Option<u64>,
     pub cause_id: Option<u64>,
     pub insurer: Option<String>,
     pub sort: Option<String>,
@@ -73,6 +82,7 @@ struct Filters {
     cost_from: Option<Option<Decimal>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cost_to: Option<Option<Decimal>>,
+    reported_by_id: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cause_id: Option<Option<u64>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -83,6 +93,7 @@ struct Filters {
 /// rows have, or the rows they refer to, each with its name.
 #[derive(Serialize)]
 struct Offered {
+    reported_by_id: Vec<(u64, String)>,
     cause_id: Vec<(u64, String)>,
     insurer: Vec<String>,
 }
@@ -133,9 +144,12 @@ struct Row {
     cost: Option<Option<Decimal>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cause_id: Option<Option<u64>>,
+    reported_by_id: Option<u64>,
     /// The name of the row `cause_id` points at.
     #[serde(skip_serializing_if = "Option::is_none")]
     cause: Option<Value>,
+    /// The name of the row `reported_by_id` points at.
+    reported_by: Value,
 }
 
 impl Row {
@@ -146,8 +160,10 @@ impl Row {
             title: row.title,
             cost: roles::sees(PRIVATE, user, "cost").then_some(row.cost),
             cause_id: roles::sees(PRIVATE, user, "cause_id").then_some(row.cause_id),
+            reported_by_id: row.reported_by_id,
             cause: roles::sees(PRIVATE, user, "cause")
                 .then(|| json!(row.cause.as_ref().map(|named| json!({ "title": named.title })))),
+            reported_by: json!(row.reported_by.as_ref().map(|named| json!({ "name": named.name }))),
         }
     }
 }
@@ -167,6 +183,7 @@ pub async fn index(user: &User, asked: Asked) -> laravel::Result<List> {
     let filters = Filters {
         cost_from: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_from),
         cost_to: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_to),
+        reported_by_id: asked.reported_by_id.filter(|id| i64::try_from(*id).is_ok()),
         cause_id: roles::sees(PRIVATE, user, "cause_id")
             .then_some(asked.cause_id.filter(|id| i64::try_from(*id).is_ok())),
         insurer: roles::sees(PRIVATE, user, "insurer").then_some(asked.insurer.filter(|value| !value.contains('\0'))),
@@ -176,6 +193,9 @@ pub async fn index(user: &User, asked: Asked) -> laravel::Result<List> {
     }
     if let Some(Some(value)) = &filters.cost_to {
         query = query.filter(Incident::cost.le(value.clone()));
+    }
+    if let Some(value) = &filters.reported_by_id {
+        query = query.filter(Incident::reported_by_id.eq(*value));
     }
     if let Some(Some(value)) = &filters.cause_id {
         query = query.filter(Incident::cause_id.eq(*value));
@@ -209,7 +229,7 @@ pub async fn index(user: &User, asked: Asked) -> laravel::Result<List> {
         Incident::id.asc()
     };
     let sorted = query.clone().order_by(ordered).order_by(last);
-    let sorted = sorted.with(Incident::cause);
+    let sorted = sorted.with(Incident::cause).with(Incident::reported_by);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
@@ -230,6 +250,14 @@ pub async fn index(user: &User, asked: Asked) -> laravel::Result<List> {
             search: Some(term),
             filters,
             options: Offered {
+                reported_by_id: User::query()
+                    .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                    .order_by(User::name.asc())
+                    .order_by(User::id.asc())
+                    .select_column(User::id)
+                    .add_select(["name"])
+                    .get()
+                    .await?,
                 cause_id: if roles::sees(PRIVATE, user, "cause_id") {
                     Notice::query()
                         .order_by(Notice::title.asc())

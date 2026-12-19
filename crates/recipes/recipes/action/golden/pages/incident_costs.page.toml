@@ -13,8 +13,8 @@ props = { list = { from = "list" }, path = "/incident-costs", item = "/incidents
 
 [list]
 entity = "Incident"
-columns = ["title", "cost", "cause"]
-filters = ["cost", "cause", "insurer"]
+columns = ["title", "cost", "cause", "reported_by"]
+filters = ["cost", "reported_by", "cause", "insurer"]
 sort = ["title", "cost"]
 totals = ["count", "sum:cost"]
 order = "created_at:desc"

@@ -27,6 +27,10 @@ impl Role {
     /// Every role, by its name.
     pub const ALL: &[Self] = &[Self::Admin, Self::ShiftLead];
 
+    /// Every role's name: a user who has one is a member, whom a field that
+    /// refers to a user offers.
+    pub const NAMES: &[&str] = &["admin", "shift-lead"];
+
     /// Every role's name, with the one a person reads: what a form offers.
     pub const CHOICES: &[(&str, &str)] = &[("admin", "Admin"), ("shift-lead", "Shift lead")];
 

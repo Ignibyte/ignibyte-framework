@@ -19,13 +19,13 @@ use laravel::routing::Params;
 use laravel::validation::Valid;
 use laravel::validation::invalid;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::crud::core::{self, Save};
 use crate::crud::database;
 use crate::crud::files;
 use crate::models::{Announcement, User};
-use crate::page::fields::{Choices, Detail, Field, Form, Kind, Unit};
+use crate::page::fields::{Choice, Choices, Detail, Field, Form, Kind, Unit};
 use crate::page::list::{List, Shape};
 use crate::page::messages::Message;
 use crate::roles::{self, Role};
@@ -48,6 +48,8 @@ pub struct Create {
     pub urgent: bool,
     #[validate(decimal(0, 2), between(-99999999.99, 99999999.99), min_value(0))]
     pub cost: Option<Decimal>,
+    #[validate(label = "written by")]
+    pub written_by_id: Option<u64>,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -67,10 +69,19 @@ pub struct Edit {
     pub urgent: bool,
     #[validate(decimal(0, 2), between(-99999999.99, 99999999.99), min_value(0))]
     pub cost: Option<Decimal>,
+    #[validate(label = "written by")]
+    pub written_by_id: Option<u64>,
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-pub(crate) const FIELDS: &[Field] = &[field::TITLE, field::BODY, field::URGENT, field::COST, field::PICTURE];
+pub(crate) const FIELDS: &[Field] = &[
+    field::TITLE,
+    field::BODY,
+    field::URGENT,
+    field::COST,
+    field::PICTURE,
+    field::WRITTEN_BY_ID,
+];
 
 /// Each field, as the spec says it.
 mod field {
@@ -99,6 +110,14 @@ mod field {
             },
         )
     };
+    pub(super) const WRITTEN_BY_ID: Field = Field::new(
+        "written_by_id",
+        "Written by",
+        Kind::Row {
+            relation: "written_by",
+            shows: "name",
+        },
+    );
 }
 
 /// Who may see each field that not everyone who reads the rows may.
@@ -106,8 +125,8 @@ const PRIVATE: &[(&str, &[Role])] = &[("cost", &[Role::Admin])];
 
 /// What the list is made of.
 const SHAPE: Shape = Shape {
-    columns: &[field::TITLE, field::URGENT, field::COST],
-    filters: &[field::URGENT, field::COST],
+    columns: &[field::TITLE, field::URGENT, field::COST, field::WRITTEN_BY_ID],
+    filters: &[field::URGENT, field::COST, field::WRITTEN_BY_ID],
     sorts: &["title", "cost"],
     totals: &[Field::new("count", "Count", Kind::Whole(Unit::Plain)), field::COST],
 };
@@ -123,6 +142,7 @@ pub struct Search {
     pub urgent: Option<bool>,
     pub cost_from: Option<Decimal>,
     pub cost_to: Option<Decimal>,
+    pub written_by_id: Option<u64>,
     pub sort: Option<String>,
     pub order: Option<String>,
 }
@@ -135,12 +155,15 @@ struct Filters {
     cost_from: Option<Option<Decimal>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cost_to: Option<Option<Decimal>>,
+    written_by_id: Option<u64>,
 }
 
 /// What the filters with no values of their own may be set to: the values the
 /// rows have, or the rows they refer to, each with its name.
 #[derive(Serialize)]
-struct Offered {}
+struct Offered {
+    written_by_id: Vec<(u64, String)>,
+}
 
 /// What the rows are ordered by.
 #[derive(Serialize)]
@@ -187,6 +210,9 @@ struct Row {
     urgent: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     cost: Option<Option<Decimal>>,
+    written_by_id: Option<u64>,
+    /// The name of the row `written_by_id` points at.
+    written_by: Value,
 }
 
 impl Row {
@@ -197,6 +223,8 @@ impl Row {
             title: row.title,
             urgent: row.urgent,
             cost: roles::sees(PRIVATE, user, "cost").then_some(row.cost),
+            written_by_id: row.written_by_id,
+            written_by: json!(row.written_by.as_ref().map(|named| json!({ "name": named.name }))),
         }
     }
 }
@@ -270,6 +298,7 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
         urgent: asked.urgent,
         cost_from: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_from),
         cost_to: roles::sees(PRIVATE, user, "cost").then_some(asked.cost_to),
+        written_by_id: asked.written_by_id.filter(|id| i64::try_from(*id).is_ok()),
     };
     if let Some(value) = &filters.urgent {
         query = query.filter(Announcement::urgent.eq(*value));
@@ -279,6 +308,9 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
     }
     if let Some(Some(value)) = &filters.cost_to {
         query = query.filter(Announcement::cost.le(value.clone()));
+    }
+    if let Some(value) = &filters.written_by_id {
+        query = query.filter(Announcement::written_by_id.eq(*value));
     }
     let by = match asked.sort.as_deref() {
         Some("title") => Some("title"),
@@ -306,6 +338,7 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
         Announcement::id.asc()
     };
     let sorted = query.clone().order_by(ordered).order_by(last);
+    let sorted = sorted.with(Announcement::written_by);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
@@ -325,7 +358,16 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
             rows: rows.with_query_string().map(|row| Row::of(row, user)),
             search: Some(term),
             filters,
-            options: Offered {},
+            options: Offered {
+                written_by_id: User::query()
+                    .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                    .order_by(User::name.asc())
+                    .order_by(User::id.asc())
+                    .select_column(User::id)
+                    .add_select(["name"])
+                    .get()
+                    .await?,
+            },
             order,
         },
     )
@@ -350,7 +392,8 @@ pub async fn find(_user: &User, id: u64) -> laravel::Result<Announcement> {
 ///
 /// What [`find`] returns, and when a row cannot be read.
 pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
-    let row = find(user, id).await?;
+    let mut row = find(user, id).await?;
+    row.load(Announcement::written_by).await?;
 
     let detail = Detail::of(FIELDS, &seen(&row, user)?)?;
     // Who may not write the row is offered no file to add or remove.
@@ -365,18 +408,20 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
 ///
 /// When the database cannot be read.
 pub async fn blank(user: &User) -> laravel::Result<Form> {
-    Ok(Form::blank(FIELDS, Choices::new()).without(&hidden(user)))
+    Ok(Form::blank(FIELDS, choices(user).await?).without(&hidden(user)))
 }
 
 /// Creates a row.
 ///
 /// # Errors
 ///
+/// The form's error when a reference is not one of `user`'s choices.
 /// When the row cannot be written.
 pub async fn store(user: &User, mut input: Create) -> laravel::Result<Announcement> {
     if !roles::sees(PRIVATE, user, "cost") {
         input.cost = None;
     }
+    chosen(user, input.written_by_id).await?;
     create!(Announcement { ..input }).await
 }
 
@@ -386,7 +431,8 @@ pub async fn store(user: &User, mut input: Create) -> laravel::Result<Announceme
 ///
 /// What [`find`] returns.
 pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
-    form(user, &find(user, id).await?)
+    let row = find(user, id).await?;
+    form(user, &row).await
 }
 
 /// Writes an edit to the row `id`, unless the row changed after the
@@ -400,17 +446,18 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
     let row = find(user, id).await?;
     let seen = input.seen.take();
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(user, &row)?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form(user, &row).await?.stale(seen.as_deref())));
     }
     if !roles::sees(PRIVATE, user, "cost") {
         input.cost.clone_from(&row.cost);
     }
+    chosen(user, input.written_by_id).await?;
     let read = Announcement::query().filter(Announcement::id.eq(row.id) & Announcement::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(user, &row)?.stale(seen.as_deref()))
+        Saved::Stale(form(user, &row).await?.stale(seen.as_deref()))
     } else {
         Saved::Written(Box::new(row))
     })
@@ -447,12 +494,54 @@ pub async fn there(
     Ok(next.run(request).await)
 }
 
-/// The edit form of `row`.
-fn form(user: &User, row: &Announcement) -> laravel::Result<Form> {
+/// The edit form of `row`, which is `user`'s.
+async fn form(user: &User, row: &Announcement) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
-    let form = Form::of(FIELDS, &seen(row, user)?, version, Choices::new())?;
+    let form = Form::of(FIELDS, &seen(row, user)?, version, choices(user).await?)?;
 
     Ok(form.without(&hidden(user)))
+}
+
+/// What `user` may set each reference to, by name.
+async fn choices(user: &User) -> laravel::Result<Choices> {
+    let mut choices = Choices::new();
+    let rows: Vec<(u64, String)> = User::query()
+        .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+        .order_by(User::name.asc())
+        .order_by(User::id.asc())
+        .select_column(User::id)
+        .add_select(["name"])
+        .get()
+        .await?;
+    choices.insert(
+        "written_by_id",
+        rows.into_iter()
+            .map(|(id, label)| Choice {
+                value: id.to_string(),
+                label,
+            })
+            .collect(),
+    );
+    choices.retain(|name, _| roles::sees(PRIVATE, user, name));
+
+    Ok(choices)
+}
+
+/// Refuses a post that sets a reference to none of `user`'s choices. The
+/// form offers no other, and a post need not come from the form.
+async fn chosen(_user: &User, written_by_id: Option<u64>) -> laravel::Result<()> {
+    if let Some(written_by_id) = written_by_id
+        && !(core::held(written_by_id)
+            && User::query()
+                .filter(User::id.eq(written_by_id))
+                .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                .exists()
+                .await?)
+    {
+        invalid!(written_by_id => "The selected written by is invalid.");
+    }
+
+    Ok(())
 }
 
 /// The folder of the files the row `id` keeps in its `field`.

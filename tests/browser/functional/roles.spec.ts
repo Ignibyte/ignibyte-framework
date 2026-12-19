@@ -64,3 +64,26 @@ for (const { role, label, links, refused, actions } of ROLES) {
     }
   });
 }
+
+test('a field that refers to a member offers the users with a role, and the list names and filters by them', async ({ page }) => {
+  const stamp = Date.now().toString(36);
+  const writer = createUser(`Writer${stamp}`, 'editor');
+  createUser(`Nobody${stamp}`);
+  await signIn(page, createUser('Ada', 'admin'));
+  await page.goto('/announcements/create');
+  const written = page.getByLabel('Written by');
+  await expect(written.getByRole('option', { name: writer.name })).toHaveCount(1);
+  await expect(written.getByRole('option', { name: `Nobody${stamp}` })).toHaveCount(0);
+  await page.getByLabel('Title').fill(`Signed ${stamp}`);
+  await written.selectOption({ label: writer.name });
+  await page.getByRole('button', { name: 'Create announcement' }).click();
+  await expect(page).toHaveURL(/\/announcements\/\d+$/);
+  await expect(page.getByText(writer.name)).toBeVisible();
+  await page.goto('/announcements');
+  await page.getByLabel('Written by').selectOption({ label: writer.name });
+  await page.getByRole('button', { name: 'Search' }).click();
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText(`Signed ${stamp}`);
+  await expect(rows.first()).toContainText(writer.name);
+});

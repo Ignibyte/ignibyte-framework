@@ -6,6 +6,7 @@ use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 
 use crate::models::Notice;
+use crate::models::User;
 
 #[model(table = "incidents")]
 pub struct Incident {
@@ -15,6 +16,7 @@ pub struct Incident {
     pub cost: Option<Decimal>,
     pub cause_id: Option<u64>,
     pub insurer: Option<String>,
+    pub reported_by_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -22,4 +24,6 @@ pub struct Incident {
     pub notice: BelongsTo<Option<Notice>>,
     #[belongs_to]
     pub cause: BelongsTo<Option<Notice>>,
+    #[belongs_to]
+    pub reported_by: BelongsTo<Option<User>>,
 }

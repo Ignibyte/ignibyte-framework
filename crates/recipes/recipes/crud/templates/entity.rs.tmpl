@@ -439,6 +439,9 @@ async fn choices({% if not scoped and not list.private %}_{% endif %}user: &{% i
 {% if reference.owner %}
         .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
 {% endif %}
+{% if reference.members %}
+        .filter({{ reference.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% endif %}
         .order_by({{ reference.model }}::{{ reference.shows }}.asc())
         .order_by({{ reference.model }}::id.asc())
         .select_column({{ reference.model }}::id)
@@ -479,6 +482,9 @@ async fn chosen(
 {% if reference.owner %}
                 .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
 {% endif %}
+{% if reference.members %}
+                .filter({{ reference.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% endif %}
                 .exists()
                 .await?)
     {
@@ -489,6 +495,9 @@ async fn chosen(
         .filter({{ reference.model }}::id.eq({{ reference.column }}))
 {% if reference.owner %}
         .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
+{% endif %}
+{% if reference.members %}
+        .filter({{ reference.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
 {% endif %}
         .exists()
         .await?;

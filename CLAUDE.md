@@ -667,6 +667,11 @@ documents the fields, and `build.rs` embeds them.
   layout or components in its spec, `pages/<table>/<page>.page.toml`.
 - A reference's choices are the target's rows the user owns, or all of them
   when the target has no owner; the server holds a post to the same rows.
+  A reference to `User` (`--field "salesperson:reference:User"`) names a member of the
+  staff: no entity, it is named by the user's `name`, and its choices are the users whose
+  role is one of `Role::NAMES` (a member turned off stays one, so a row keeps them). A crud,
+  a list's column and filter and a dashboard's group take it (`crud::reference`); it is
+  refused in an app with no role, and as an action's field, whose body is given `user`.
   A row others refer to is kept on delete, and its page says why.
 - An edit is put to `/<table>/{id}/edit`, the form's own address, so a stale
   answer (409) and any later error stay on the form. The form posts `seen`, a mark of

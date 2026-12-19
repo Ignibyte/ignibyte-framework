@@ -47,6 +47,8 @@ pub struct Create {
     pub cause_id: Option<u64>,
     #[validate(max_length(60), not_regex(r"\x00"))]
     pub insurer: Option<String>,
+    #[validate(label = "reported by")]
+    pub reported_by_id: Option<u64>,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -68,6 +70,8 @@ pub struct Edit {
     pub cause_id: Option<u64>,
     #[validate(max_length(60), not_regex(r"\x00"))]
     pub insurer: Option<String>,
+    #[validate(label = "reported by")]
+    pub reported_by_id: Option<u64>,
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
@@ -77,6 +81,7 @@ pub(crate) const FIELDS: &[Field] = &[
     field::COST,
     field::CAUSE_ID,
     field::INSURER,
+    field::REPORTED_BY_ID,
 ];
 
 /// Each field, as the spec says it.
@@ -105,6 +110,14 @@ mod field {
         },
     );
     pub(super) const INSURER: Field = Field::new("insurer", "Insurer", Kind::Text);
+    pub(super) const REPORTED_BY_ID: Field = Field::new(
+        "reported_by_id",
+        "Reported by",
+        Kind::Row {
+            relation: "reported_by",
+            shows: "name",
+        },
+    );
 }
 
 /// Who may see each field that not everyone who reads the rows may.
@@ -123,6 +136,7 @@ const SHAPE: Shape = Shape {
         field::COST,
         field::CAUSE_ID,
         field::INSURER,
+        field::REPORTED_BY_ID,
     ],
     filters: &[],
     sorts: &[],
@@ -191,11 +205,14 @@ struct Row {
     cause_id: Option<Option<u64>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     insurer: Option<Option<String>>,
+    reported_by_id: Option<u64>,
     /// The name of the row `notice_id` points at.
     notice: Value,
     /// The name of the row `cause_id` points at.
     #[serde(skip_serializing_if = "Option::is_none")]
     cause: Option<Value>,
+    /// The name of the row `reported_by_id` points at.
+    reported_by: Value,
 }
 
 impl Row {
@@ -208,9 +225,11 @@ impl Row {
             cost: roles::sees(PRIVATE, user, "cost").then_some(row.cost),
             cause_id: roles::sees(PRIVATE, user, "cause_id").then_some(row.cause_id),
             insurer: roles::sees(PRIVATE, user, "insurer").then_some(row.insurer),
+            reported_by_id: row.reported_by_id,
             notice: json!(row.notice.as_ref().map(|named| json!({ "title": named.title }))),
             cause: roles::sees(PRIVATE, user, "cause")
                 .then(|| json!(row.cause.as_ref().map(|named| json!({ "title": named.title })))),
+            reported_by: json!(row.reported_by.as_ref().map(|named| json!({ "name": named.name }))),
         }
     }
 }
@@ -289,7 +308,10 @@ pub async fn index(user: &User, asked: Search) -> laravel::Result<List> {
     let sorted = query
         .order_by(Incident::created_at.desc())
         .order_by(Incident::id.desc());
-    let sorted = sorted.with(Incident::notice).with(Incident::cause);
+    let sorted = sorted
+        .with(Incident::notice)
+        .with(Incident::cause)
+        .with(Incident::reported_by);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
@@ -330,6 +352,7 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     let mut row = find(user, id).await?;
     row.load(Incident::notice).await?;
     row.load(Incident::cause).await?;
+    row.load(Incident::reported_by).await?;
 
     Detail::of(FIELDS, &seen(&row, user)?)
 }
@@ -359,7 +382,7 @@ pub async fn store(user: &User, mut input: Create) -> laravel::Result<Incident> 
     if !roles::sees(PRIVATE, user, "insurer") {
         input.insurer = None;
     }
-    chosen(user, input.notice_id, input.cause_id).await?;
+    chosen(user, input.notice_id, input.cause_id, input.reported_by_id).await?;
     create!(Incident { ..input }).await
 }
 
@@ -395,7 +418,7 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
     if !roles::sees(PRIVATE, user, "insurer") {
         input.insurer.clone_from(&row.insurer);
     }
-    chosen(user, input.notice_id, input.cause_id).await?;
+    chosen(user, input.notice_id, input.cause_id, input.reported_by_id).await?;
     let read = Incident::query().filter(Incident::id.eq(row.id) & Incident::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
@@ -478,6 +501,23 @@ async fn choices(user: &User) -> laravel::Result<Choices> {
             })
             .collect(),
     );
+    let rows: Vec<(u64, String)> = User::query()
+        .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+        .order_by(User::name.asc())
+        .order_by(User::id.asc())
+        .select_column(User::id)
+        .add_select(["name"])
+        .get()
+        .await?;
+    choices.insert(
+        "reported_by_id",
+        rows.into_iter()
+            .map(|(id, label)| Choice {
+                value: id.to_string(),
+                label,
+            })
+            .collect(),
+    );
     choices.retain(|name, _| roles::sees(PRIVATE, user, name));
 
     Ok(choices)
@@ -485,7 +525,12 @@ async fn choices(user: &User) -> laravel::Result<Choices> {
 
 /// Refuses a post that sets a reference to none of `user`'s choices. The
 /// form offers no other, and a post need not come from the form.
-async fn chosen(_user: &User, notice_id: Option<u64>, cause_id: Option<u64>) -> laravel::Result<()> {
+async fn chosen(
+    _user: &User,
+    notice_id: Option<u64>,
+    cause_id: Option<u64>,
+    reported_by_id: Option<u64>,
+) -> laravel::Result<()> {
     if let Some(notice_id) = notice_id
         && !(core::held(notice_id) && Notice::query().filter(Notice::id.eq(notice_id)).exists().await?)
     {
@@ -495,6 +540,16 @@ async fn chosen(_user: &User, notice_id: Option<u64>, cause_id: Option<u64>) -> 
         && !(core::held(cause_id) && Notice::query().filter(Notice::id.eq(cause_id)).exists().await?)
     {
         invalid!(cause_id => "The selected cause is invalid.");
+    }
+    if let Some(reported_by_id) = reported_by_id
+        && !(core::held(reported_by_id)
+            && User::query()
+                .filter(User::id.eq(reported_by_id))
+                .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                .exists()
+                .await?)
+    {
+        invalid!(reported_by_id => "The selected reported by is invalid.");
     }
 
     Ok(())

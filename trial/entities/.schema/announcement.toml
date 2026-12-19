@@ -16,13 +16,18 @@ body = { type = "text", optional = true }
 urgent = { type = "bool", default = false }
 cost = { type = "decimal", min = 0, read = ["admin"], currency = "USD", precision = 10, scale = 2, optional = true }
 picture = { type = "file", kinds = ["jpg", "png", "webp"], largest = "1mb" }
+written_by = { type = "reference", to = "User", on_delete = "restrict", optional = true }
+
+[[index]]
+fields = ["written_by"]
+unique = false
 
 [public]
 fields = ["title", "body", "urgent"]
 
 [list]
-columns = ["title", "urgent", "cost"]
-filters = ["urgent", "cost"]
+columns = ["title", "urgent", "cost", "written_by"]
+filters = ["urgent", "cost", "written_by"]
 sort = ["title", "cost"]
 totals = ["count", "sum:cost"]
 order = "created_at:desc"

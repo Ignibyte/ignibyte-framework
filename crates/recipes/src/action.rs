@@ -482,6 +482,13 @@ impl Action {
                 None
             }
             Some((_, spec)) => Some(*spec),
+            None if name == "User" && what != "`writes`:" => {
+                out.push(format!(
+                    "{what} refers to a user, whom an action is given as who posted it: the body \
+                     has them as `user`, so take the field out"
+                ));
+                None
+            }
             None => {
                 out.push(format!(
                     "{what} `{name}` is no entity of the app; `ignibyte make:entity {name} …` \

@@ -125,6 +125,9 @@ pub async fn index({% if list.owned or shared or list.private %}{% if not list.o
 {% if filter.chosen.owner %}
                 .filter({{ filter.chosen.model }}::{{ filter.chosen.owner }}.eq(user.id))
 {% endif %}
+{% if filter.chosen.members %}
+                .filter({{ filter.chosen.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% endif %}
                 .order_by({{ filter.chosen.model }}::{{ filter.chosen.shows }}.asc())
                 .order_by({{ filter.chosen.model }}::id.asc())
                 .select_column({{ filter.chosen.model }}::id)

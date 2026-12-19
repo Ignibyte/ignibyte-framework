@@ -708,9 +708,15 @@ fn need(
             }
             let to = field.to.as_deref().unwrap_or_default();
             let target = specs.iter().find(|(_, spec)| spec.name == to);
-            let (_, target) = target.ok_or_else(|| format!("`{to}` is no entity of the app"))?;
-            need(&target.table, specs, routes, within, rows)?;
-            row.needs.push(target.table.clone());
+            match target {
+                Some((_, target)) => {
+                    need(&target.table, specs, routes, within, rows)?;
+                    row.needs.push(target.table.clone());
+                }
+                // A member of the staff: who signs in to make the row is one.
+                None if to == "User" => {}
+                None => return Err(format!("`{to}` is no entity of the app")),
+            }
         }
         row.values.extend(given(name, field));
     }

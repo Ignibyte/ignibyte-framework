@@ -406,6 +406,16 @@ off, which signs them out of every session at once, or on again with a new invit
 changes their role. The last who may open the page stays on, with a role that may. Whoever may open the page may give any role, so
 it is for named roles alone.
 
+A field may name a member of the staff, such as the salesperson of a sale:
+
+```sh
+ignibyte make:entity Sale --field "salesperson:reference:User" --field "price:decimal:10,2" \
+    --read user --write sales-manager --delete admin
+```
+
+Its form offers the users who have one of the app's roles, by name; a list shows the name and
+filters by it. A member turned off stays on the rows that name them.
+
 A dashboard is a page of panels, each a number or a chart over one entity's rows:
 
 ```sh

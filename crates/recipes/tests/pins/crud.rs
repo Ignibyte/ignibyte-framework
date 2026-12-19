@@ -206,7 +206,8 @@ fn make_crud_refuses_a_reference_whose_choices_have_no_name() -> Result<(), Stri
         &["make:crud", "Meeting"],
         &[
             "field `day` is a `reference`, which a crud cannot take",
-            "field `guest` is a `reference`, which a crud cannot take",
+            // A user is a member of the staff, which an app with no role has none of.
+            "field `guest` refers to a member of the staff, a user with a role, and the app has no role",
         ],
     )
 }

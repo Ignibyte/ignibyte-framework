@@ -53,7 +53,7 @@ const NOTICE: &[&str] = &[
     "2026_12_16_100100",
 ];
 
-/// What two roles alone may open.
+/// What two roles alone may open, and the member of the staff who reported it.
 const INCIDENT: &[&str] = &[
     "make:entity",
     "Incident",
@@ -67,6 +67,8 @@ const INCIDENT: &[&str] = &[
     "cause:reference:Notice:optional:read(admin)",
     "--field",
     "insurer:string:60:optional:read(admin)",
+    "--field",
+    "reported_by:reference:User:optional",
     "--read",
     "admin,shift-lead",
     "--at",
@@ -97,8 +99,12 @@ const COSTS: &[&str] = &[
     "cost",
     "--column",
     "cause",
+    "--column",
+    "reported_by",
     "--filter",
     "cost",
+    "--filter",
+    "reported_by",
     "--filter",
     "cause",
     "--filter",
@@ -258,6 +264,54 @@ fn a_reference_shows_no_row_its_reader_may_not_read() -> Result<(), String> {
         &app,
         &["regenerate"],
         &["its field `notice` shows a row of `Notice` by name"],
+    )
+}
+
+#[test]
+fn a_reference_to_a_member_is_refused_where_it_cannot_be() -> Result<(), String> {
+    let bare = support::scratch("role-member-bare", &support::folder("recipes/crud/golden"))?;
+    support::done(
+        &bare,
+        &[
+            "make:entity",
+            "Shift",
+            "--field",
+            "name:string:40",
+            "--field",
+            "lead:reference:User:optional",
+            "--read",
+            "user",
+            "--write",
+            "user",
+            "--delete",
+            "user",
+        ],
+    )?;
+    support::refused(
+        &bare,
+        &["make:crud", "Shift"],
+        &[
+            "field `lead` refers to a member of the staff, a user with a role, and the app has no role",
+        ],
+    )?;
+    let app = support::scratch("role-member", &golden())?;
+    support::refused(
+        &app,
+        &[
+            "make:action",
+            "Assign",
+            "--about",
+            "Is refused.",
+            "--on",
+            "Incident",
+            "--access",
+            "admin",
+            "--write",
+            "Incident",
+            "--field",
+            "to:reference:User",
+        ],
+        &["refers to a user, whom an action is given as who posted it"],
     )
 }
 

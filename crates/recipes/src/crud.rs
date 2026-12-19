@@ -62,6 +62,9 @@ const SHARED: [&str; 2] = ["core", "database"];
 /// The model a crud's owner is.
 const USER: &str = "User";
 
+/// The field of a user that names them: Laravel's starter gives every user one.
+const MEMBER_NAME: &str = "name";
+
 /// The largest whole number the database and a browser's script hold alike,
 /// 2^53 - 1.
 const SAFE_INTEGER: i64 = 9_007_199_254_740_991;
@@ -279,6 +282,9 @@ pub(crate) struct Reference {
     pub(crate) lower: String,
     /// What a list is sent of the row it points at, as Rust: its name alone.
     named: String,
+    /// Whether it refers to a member of the app's staff: a user with one of its
+    /// roles, whom alone it offers.
+    pub(crate) members: bool,
 }
 
 /// One field of a crud, or of a form.
@@ -600,8 +606,7 @@ fn problems(
                 "a module's crud keeps no file"
             }
             Type::Reference
-                if Some(name.as_str()) != owner
-                    && named(field.to.as_deref().unwrap_or_default(), all).is_none() =>
+                if Some(name.as_str()) != owner && reference(name, field, all).is_none() =>
             {
                 "its choices are named by a `string` field that every row of an entity has and \
                  everyone who reads it sees, and what it references has none or is no entity"
@@ -639,8 +644,27 @@ pub(crate) fn strangers(path: &str, spec: &Spec, roles: &[String]) -> Vec<String
         let read = field.read.as_ref()?;
         Some(read.problems(&format!("fields.{name}.read"), roles))
     });
-    named
-        .flatten()
+    let mut out: Vec<String> = named.flatten().collect();
+    let members = spec.fields.iter().filter(|(name, field)| {
+        field.ty == Type::Reference
+            && field.to.as_deref() == Some(USER)
+            && spec.owner.as_ref() != Some(name)
+    });
+    for (name, _) in members {
+        if roles.is_empty() {
+            out.push(format!(
+                "field `{name}` refers to a member of the staff, a user with a role, and the app \
+                 has no role: `ignibyte make:role` makes one"
+            ));
+        }
+        if module::of(path).is_some() {
+            out.push(format!(
+                "field `{name}` refers to a user, and a module knows a user as its rows' owner \
+                 alone"
+            ));
+        }
+    }
+    out.into_iter()
         .map(|line| format!("{path}: {line}"))
         .collect()
 }
@@ -895,13 +919,27 @@ fn half(
 /// The reference `name` of an entity, which is `field`; none for a field
 /// that is no reference to one of `all`.
 pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option<Reference> {
-    let (spec, shows) = named(field.to.as_deref()?, all)?;
+    let to = field.to.as_deref()?;
+    let (model, shows, owner, members) = match named(to, all) {
+        Some((spec, shows)) => (
+            spec.name.clone(),
+            shows,
+            spec.owner.as_ref().map(|owner| format!("{owner}_id")),
+            false,
+        ),
+        // A user is no entity of the app's: they are named by their name, and
+        // a member of its staff is one with a role.
+        None if to == USER && !all.iter().any(|(_, spec)| spec.name == USER) => {
+            (USER.to_owned(), MEMBER_NAME, None, true)
+        }
+        None => return None,
+    };
     Some(Reference {
         relation: name.to_owned(),
         column: field.column(name),
-        model: spec.name.clone(),
+        model,
         shows: shows.to_owned(),
-        owner: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
+        owner,
         optional: field.optional,
         posted: field.is_posted(),
         lower: name.replace('_', " "),
@@ -910,6 +948,7 @@ pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option
         } else {
             format!("json!({{ {shows:?}: row.{name}.{shows} }})")
         },
+        members,
     })
 }
 

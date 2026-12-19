@@ -13,6 +13,6 @@ props = { list = { from = "list" }, path = "/recent-incidents", item = "/inciden
 
 [list]
 entity = "Incident"
-columns = ["title", "notice", "cost", "cause", "insurer"]
+columns = ["title", "notice", "cost", "cause", "insurer", "reported_by"]
 order = "created_at:desc"
 per_page = 20

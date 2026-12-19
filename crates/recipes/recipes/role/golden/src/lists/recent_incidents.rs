@@ -38,6 +38,14 @@ mod field {
         },
     );
     pub(super) const INSURER: Field = Field::new("insurer", "Insurer", Kind::Text);
+    pub(super) const REPORTED_BY_ID: Field = Field::new(
+        "reported_by_id",
+        "Reported by",
+        Kind::Row {
+            relation: "reported_by",
+            shows: "name",
+        },
+    );
 }
 
 /// What the list is made of.
@@ -48,6 +56,7 @@ const SHAPE: Shape = Shape {
         field::COST,
         field::CAUSE_ID,
         field::INSURER,
+        field::REPORTED_BY_ID,
     ],
     filters: &[],
     sorts: &[],
@@ -113,10 +122,13 @@ struct Row {
     cost: Option<Decimal>,
     cause_id: Option<u64>,
     insurer: Option<String>,
+    reported_by_id: Option<u64>,
     /// The name of the row `notice_id` points at.
     notice: Value,
     /// The name of the row `cause_id` points at.
     cause: Value,
+    /// The name of the row `reported_by_id` points at.
+    reported_by: Value,
 }
 
 impl From<Incident> for Row {
@@ -128,8 +140,10 @@ impl From<Incident> for Row {
             cost: row.cost,
             cause_id: row.cause_id,
             insurer: row.insurer,
+            reported_by_id: row.reported_by_id,
             notice: json!(row.notice.as_ref().map(|named| json!({ "title": named.title }))),
             cause: json!(row.cause.as_ref().map(|named| json!({ "title": named.title }))),
+            reported_by: json!(row.reported_by.as_ref().map(|named| json!({ "name": named.name }))),
         }
     }
 }
@@ -155,7 +169,10 @@ pub async fn index(asked: Asked) -> laravel::Result<List> {
     let sorted = query
         .order_by(Incident::created_at.desc())
         .order_by(Incident::id.desc());
-    let sorted = sorted.with(Incident::notice).with(Incident::cause);
+    let sorted = sorted
+        .with(Incident::notice)
+        .with(Incident::cause)
+        .with(Incident::reported_by);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {
         rows = sorted.paginate(PER_PAGE).page(rows.last_page()).await?;
