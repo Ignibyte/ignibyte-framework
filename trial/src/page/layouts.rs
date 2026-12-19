@@ -41,11 +41,19 @@ pub(super) fn of(view: &str) -> Layout {
 }
 
 /// The layout the page at `path` stands in when it is `Public` or `Print`, in
-/// which an error there is drawn; none for any other.
+/// which an error there is drawn: the page whose route it is, or else the one
+/// with the longest route it is under, such as a file given back under a page;
+/// none for any other.
 pub(super) fn at(path: &str) -> Option<&'static str> {
     PLACED
         .iter()
-        .find(|(pattern, _)| fits(pattern, path))
+        .find(|(pattern, _)| under(pattern, path) == Some(true))
+        .or_else(|| {
+            PLACED
+                .iter()
+                .filter(|(pattern, _)| under(pattern, path).is_some())
+                .max_by_key(|(pattern, _)| pattern.split('/').count())
+        })
         .map(|(_, layout)| *layout)
 }
 
@@ -58,14 +66,15 @@ const PLACED: &[(&str, &str)] = &[
     ("/invited/{id}/{version}", "public"),
 ];
 
-/// Whether `path` is one the route `pattern` answers: each segment the same,
-/// or any for a parameter.
-fn fits(pattern: &str, path: &str) -> bool {
+/// Whether `path` is under the route `pattern`, each segment of the route the
+/// same or any for a parameter: whether it is the route itself, or none when it
+/// is not under it.
+fn under(pattern: &str, path: &str) -> Option<bool> {
     let mut given = path.split('/');
     let fits = pattern.split('/').all(|part| {
         given
             .next()
             .is_some_and(|one| part == one || part.starts_with('{') && !one.is_empty())
     });
-    fits && given.next().is_none()
+    fits.then(|| given.next().is_none())
 }

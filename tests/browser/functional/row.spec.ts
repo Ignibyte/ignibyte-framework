@@ -203,3 +203,14 @@ test('a list for anyone shows the public rows, and opens each on its page for an
   const searched = await (await page.request.get(`/bulletin?search=${body}`)).text();
   expect(searched).toContain(`/notices/${id}"`);
 });
+
+test('an error under a page for anyone is drawn in its layout, and elsewhere as before', async ({ page }) => {
+  const { id } = await announced(page);
+  for (const path of [`/notices/${id}/picture/none.png`, `/notices/${id}/x/y`]) {
+    await gotoExpecting(page, path, 404);
+    await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
+    await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+  }
+  await gotoExpecting(page, '/no-page-of-this-app', 404);
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(1);
+});

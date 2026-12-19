@@ -323,8 +323,8 @@ directory, or on `--root <dir>`.
 - The shell has two layouts more: `Public`, the app's name and the theme's menu, and
   `Print`, the page's title and what it holds. `draw` draws a page in `Public` as a guest's,
   so it carries nothing of a signed-in user's, not even who they are in `tessera-layout`.
-  An error on a page in either is drawn in that layout (`error-public`, `error-print`,
-  and `layouts::at`). Printed, any page is black on white with no nav, header, aside,
+  An error on a page in either, or at an address under one (a file it gives back), is
+  drawn in that layout (`error-public`, `error-print`, and `layouts::at`). Printed, any page is black on white with no nav, header, aside,
   footer or control (`print.css`, generated in either look).
 - `ignibyte make:vibe <Name> [--from <file>]` begins a draft of a page,
   `vibe/<Name>.html`, plain HTML with any markup and no script; `ignibyte vibe check
