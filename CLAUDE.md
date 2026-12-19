@@ -446,7 +446,7 @@ directory, or on `--root <dir>`.
   address, and `draw` answers that stream (`Tessera-Request: stream`): each second it reads the
   versions, and for a part whose entity changed appends an element with `data-lazy`, so
   Tessera asks the page's handler for the part again; nothing of a row is in the stream. The
-  event id is the versions (`3.0.7`), so a stream that comes back sends what changed once. Each
+  event id is the versions (`3.0.7`), on the last event of a tick alone, so a stream that comes back sends what changed once, and one that dropped within a tick asks for each of its parts again. Each
   tick reads the user again, and a part they may no longer see is dropped; with none left it
   sends `tessera-close`. A stream lasts a minute and then ends, so Tessera opens it again
   through the middleware: a user signed out is not answered with one. Which parts are asked for
@@ -516,6 +516,18 @@ directory, or on `--root <dir>`.
   bytes, and `If-None-Match` with it is 304. XML is written by `src/feeds/core.rs`, whose
   text is proved by Kani (`crates/proofs/src/feeds.rs`). A capability tells it as
   `feed:<Name>`, which tells its routes.
+- `ignibyte make:export <Name> --about --from <dashboard> [--panel <name>]… [--label <text>]
+  [--keep <days>]` writes an export: a dashboard's panels as a CSV, for a spreadsheet. Its spec
+  (`exports/<name>.export.toml`) is a seam; `src/exports/` is generated, with the table `exports`
+  (the first one's migration, `--at`). The dashboard's page gets `ui/export-forms.html` in
+  `actions`, a button that posts the days the page shows to `/exports/<name>`, held to the
+  page's roles; a job (`export_<name>`) reads the panels as the page does (`Asked::over`,
+  `Panels::rows`), writes the CSV (`csv.rs`, pure: each cell quoted, and one that begins `=`,
+  `+`, `-`, `@` begun with `'`), keeps it on the default disk and tells the user in the inbox,
+  which it needs. `/exports/{id}` gives the file to who asked for it alone, until `keep` days
+  (7 unless said, 1 to 365) are gone, else 404; `exports:prune [--at]`, and a daily task at
+  03:15, delete what is out of date. A capability tells its button by the dashboard's page and
+  its file as `route:GET /exports/{id}`. A module has none.
 - How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
   `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
@@ -581,7 +593,7 @@ directory, or on `--root <dir>`.
   capability's file, `ignibyte regenerate`, then write the spec; rename a
   step in both. The rest of `tests/product/` is generated: `app.ts` has
   `createUser` (with a role), `signIn`, `signOut` and `run` (a command of the app's), and
-  `guard.ts` `expectAnswer` for an error answer a step asks for. `shared.ts` is the app's
+  `guard.ts` `expectAnswer` for an error answer a step asks for, and `offline(context, during)` for a browser a step takes offline, whose failed loads are then no fault. `shared.ts` is the app's
   (a seam): what more than one scenario does is a function there, and an outcome may `expect` in one
   (`crates/recipes/src/proof.rs`). No line of
   a scenario is over 90 characters.
@@ -795,6 +807,8 @@ documents the fields, and `build.rs` embeds them.
   and on, and make one an admin.
   Its `Dashboard` is `make:dashboard`, over its tasks and parcels; the golden's is over
   `Incident`, for admins (`tests/pins/dashboard.rs`).
+  Its `DashboardReport` exports that dashboard; the golden's `InsightReport` two panels of
+  `Insight`, in `recipes/export/golden` (`tests/pins/export.rs`).
   Its block `YourTasks` and its dashboard's `open` panel are live over `Task`; the golden's
   are a block and a panel over `Incident`, in `recipes/block/live` (`tests/pins/live.rs`).
   Its row pages are `Notice` (`/notices/{announcement}`, for anyone, over the

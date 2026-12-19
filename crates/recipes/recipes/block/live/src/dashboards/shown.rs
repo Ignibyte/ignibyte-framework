@@ -128,6 +128,18 @@ impl Range {
         }
     }
 
+    /// It as a query string asks for it: `from=2026-12-01&to=2026-12-31`.
+    #[must_use]
+    pub fn query(&self) -> String {
+        format!("from={}&to={}", self.from, self.to)
+    }
+
+    /// It in a file's name: `2026-12-01-2026-12-31`.
+    #[must_use]
+    pub fn name(&self) -> String {
+        format!("{}-{}", self.from, self.to)
+    }
+
     /// The month of the day `day`, from its first day to its last.
     fn month(day: Date) -> Self {
         Self {
@@ -180,6 +192,17 @@ pub struct Asked {
 }
 
 impl Asked {
+    /// Every panel, over `range`, as a job asks for them, with no page.
+    #[must_use]
+    pub fn over(range: Range) -> Self {
+        Self {
+            target: None,
+            whose: String::new(),
+            address: String::new(),
+            range,
+        }
+    }
+
     /// What `request` asks for.
     #[must_use]
     pub fn of(request: &Request) -> Self {
@@ -227,6 +250,18 @@ pub struct Panels {
     /// page's stream watches.
     #[serde(rename = "_live", skip_serializing_if = "Vec::is_empty")]
     live: Vec<[&'static str; 2]>,
+    /// The page's exports, each a button that asks for its panels as a CSV.
+    #[serde(rename = "_exports", skip_serializing_if = "Vec::is_empty")]
+    exports: Vec<Exported>,
+}
+
+/// One of a dashboard's exports, as its button is drawn.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Exported {
+    /// What the button says.
+    label: &'static str,
+    /// Where it posts.
+    address: &'static str,
 }
 
 impl Panels {
@@ -249,7 +284,31 @@ impl Panels {
             address: asked.address,
             shown: BTreeMap::new(),
             live: Vec::new(),
+            exports: Vec::new(),
         }
+    }
+
+    /// Offers the export whose button says `label`, and posts to `address`.
+    pub fn offer(&mut self, label: &'static str, address: &'static str) {
+        self.exports.push(Exported { label, address });
+    }
+
+    /// What the panels called `names` show, in that order, a row each of their
+    /// months or groups (one of a number alone): the panel's title, the month or
+    /// group, and its number, as the page writes them.
+    #[must_use]
+    pub fn rows(&self, names: &[&str]) -> Vec<[String; 3]> {
+        let mut out = Vec::new();
+        for shown in names.iter().filter_map(|name| self.shown.get(name)) {
+            let title = || shown.label.to_owned();
+            if shown.parts.is_empty() {
+                out.push([title(), String::new(), shown.text.clone()]);
+            }
+            for part in &shown.parts {
+                out.push([title(), part.label.clone(), part.text.clone()]);
+            }
+        }
+        out
     }
 
     /// Says that the panel `name` is live, read again when a row of `entity` is

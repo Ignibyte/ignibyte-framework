@@ -24,6 +24,7 @@ use crate::engine::Mode;
 use crate::engine::Planned;
 use crate::entity;
 use crate::error::Error;
+use crate::export;
 use crate::outputs;
 use crate::record;
 use crate::record::Record;
@@ -388,6 +389,7 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
     let mut out = Library {
         blocks,
         acted: action::offered(root, &entities)?,
+        exported: export::exported(root)?,
         ..Library::default()
     };
     for (path, text) in &texts {

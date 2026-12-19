@@ -1,0 +1,6 @@
+name = "InsightReport"
+about = "The incidents and their cost, for a spreadsheet."
+from = "insight"
+panels = ["incidents", "chosen_cost"]
+label = "Download CSV"
+keep = 30

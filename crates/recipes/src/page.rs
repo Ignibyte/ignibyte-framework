@@ -36,6 +36,7 @@ use crate::dashboard::Panel;
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
 use crate::error::Error;
+use crate::export;
 use crate::form::Form;
 use crate::frame;
 use crate::frame::Framed;
@@ -659,6 +660,46 @@ pub(crate) fn make(
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
+/// A dashboard, as an export reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct Dashboard {
+    /// Its page's name, as its file has it: `dashboard`.
+    pub(crate) file: String,
+    /// Its path.
+    pub(crate) path: String,
+    /// Who may open it.
+    pub(crate) access: Access,
+    /// Its panels' names, in their order.
+    pub(crate) panels: Vec<String>,
+    /// Whether one of them counts the rows of who opens it alone.
+    pub(crate) owned: bool,
+}
+
+/// Each of the app's dashboards.
+///
+/// # Errors
+///
+/// What [`record::load`] and [`entity::specs`] return.
+pub(crate) fn dashboards(root: &Path) -> Result<Vec<Dashboard>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let specs = entity::specs(root)?;
+    let all: Vec<Listed<'_>> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
+    Ok(pages
+        .into_iter()
+        .filter(|(_, spec)| !spec.panels.is_empty())
+        .map(|(_, spec)| Dashboard {
+            file: spec.file(),
+            owned: dashboard::is_owned(&spec.panels, &all),
+            panels: dashboard::names(&spec.panels),
+            path: spec.path,
+            access: spec.access,
+        })
+        .collect())
+}
+
 /// A page that was made from a draft, and is held to it.
 #[derive(Clone, Debug)]
 pub(crate) struct Drafted {
@@ -1175,7 +1216,8 @@ fn plan(
             region: None,
             anchor: None,
         });
-        out.extend(halves(&recipe, spec, &page, all, &publicly)?);
+        let offers = export::offered(root, &spec.file())?;
+        out.extend(halves(&recipe, spec, &page, all, &publicly, offers)?);
         if spec.members.is_some() {
             let (spec, made) = member(root, &recipe, &page, &spec.kebab(), library)?;
             out.extend([spec, made.planned]);
@@ -1232,13 +1274,14 @@ fn plan(
 
 /// The handler of `page`, whose spec is `spec`, and its generated half, when it
 /// has one. `publicly` are the entities an action for anyone is on, which a
-/// row's page for anyone offers.
+/// row's page for anyone offers, and `offers` the exports a dashboard offers.
 fn halves(
     recipe: &Recipe,
     spec: &Spec,
     page: &Page,
     all: &[Listed<'_>],
     publicly: &[String],
+    offers: Vec<export::Offered>,
 ) -> Result<Vec<Planned>, Error> {
     let list = spec.list.as_ref();
     if let Some(view) = list.and_then(|list| list.view(page, &spec.access, all)) {
@@ -1251,7 +1294,7 @@ fn halves(
         .and_then(|list| members::view(list, page))
     {
         written(recipe, &["handler", "half"], page, &view)
-    } else if let Some(view) = dashboard::view(&spec.panels, page, all) {
+    } else if let Some(view) = dashboard::view(&spec.panels, page, all, offers) {
         written(recipe, &["handler", "half"], page, &view)
     } else if let Some(row) = row::view(&spec.path, &spec.access, &spec.shows, all, publicly) {
         written(

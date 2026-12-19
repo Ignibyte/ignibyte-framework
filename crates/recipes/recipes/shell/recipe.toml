@@ -327,6 +327,14 @@ look = true
 note = "a button for each of the app's actions on a row, and why one was refused"
 
 [[output]]
+id = "ui-export-forms"
+path = "resources/views/components/ui/export-forms.html"
+template = "ui-export-forms.html"
+kind = "generated"
+look = true
+note = "a button for each of a dashboard's exports, which asks for its panels as a CSV of the days the page shows"
+
+[[output]]
 id = "ui-avatar"
 path = "resources/views/components/ui/avatar.html"
 template = "ui-avatar.html"

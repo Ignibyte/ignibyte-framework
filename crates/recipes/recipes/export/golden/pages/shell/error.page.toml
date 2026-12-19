@@ -1,0 +1,14 @@
+# The page of an error status. It composes `resources/views/pages/error.html`:
+# edit it, then `ignibyte regenerate`. It is given `status` and `message`.
+template = "plain"
+title = "{status}"
+
+[[regions.main]]
+component = "Text"
+props = { size = "lg" }
+text = "{message}"
+
+[[regions.main]]
+component = "Button"
+props = { variant = "outline", href = "/" }
+text = "Home"

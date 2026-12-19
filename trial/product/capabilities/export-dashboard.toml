@@ -1,0 +1,26 @@
+name = "export-dashboard"
+about = "Take the dashboard's numbers away as a CSV, for a spreadsheet."
+actor = "user"
+uses = ["page:dashboard", "route:GET /exports/{id}"]
+rules = []
+
+[[scenario]]
+id = "made"
+kind = "primary"
+starts = "the user has tasks due this month"
+steps = ["export the dashboard as a CSV", "open what the inbox says is ready"]
+outcome = "the file holds each panel's numbers, as the dashboard shows them"
+
+[[scenario]]
+id = "theirs"
+kind = "refusal"
+starts = "Ada made an export of her dashboard"
+steps = ["Bo opens its address"]
+outcome = "Bo is told there is no such page, and sees none of it"
+
+[[scenario]]
+id = "out-of-date"
+kind = "edge"
+starts = "Ada made an export of her dashboard"
+steps = ["the exports out of date in eight days are deleted"]
+outcome = "her link to it is not found any more"

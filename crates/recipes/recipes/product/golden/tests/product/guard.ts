@@ -20,6 +20,26 @@ const checks: Promise<void>[] = [];
 /** The error answers the running scenario asked for, each dropped once. */
 const expected: { url: string; status: number }[] = [];
 
+/** The browsers a scenario took offline, whose failed loads are then no fault. */
+const cut = new Set<BrowserContext>();
+
+/** What a browser reports of a load it could not make while it is offline. */
+const DISCONNECTED = 'net::ERR_INTERNET_DISCONNECTED';
+
+/**
+ * Takes `context` offline, does `during`, and brings it back. What it reports of
+ * a load it could not make, then and after, is no fault; anything else still is.
+ */
+export async function offline(context: BrowserContext, during: () => Promise<void>): Promise<void> {
+    cut.add(context);
+    await context.setOffline(true);
+    try {
+        await during();
+    } finally {
+        await context.setOffline(false);
+    }
+}
+
 /**
  * Declares that a request to `url` is about to answer `status` on purpose: a
  * page that is not there, or a form that is refused. The browser's report of
@@ -43,6 +63,9 @@ async function checkPolicy(response: Response): Promise<void> {
 function watch(context: BrowserContext): void {
     context.on('console', (message) => {
         if (message.type() !== 'error') {
+            return;
+        }
+        if (cut.has(context) && message.text().includes(DISCONNECTED)) {
             return;
         }
         const asked = expected.findIndex(
@@ -71,6 +94,7 @@ export const test = base.extend<{ guard: void }>({
             faults.length = 0;
             checks.length = 0;
             expected.length = 0;
+            cut.clear();
             watch(context);
             const open = browser.newContext.bind(browser);
             browser.newContext = async (options) => {

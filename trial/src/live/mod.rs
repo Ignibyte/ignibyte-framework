@@ -196,23 +196,30 @@ pub fn stream(
         for tick in 0..LASTS {
             let now = versions(&topics).await?;
             let id = written(&now);
-            for (nth, part) in parts.iter().enumerate() {
-                let reads: Vec<usize> = part
-                    .topics
-                    .iter()
-                    .filter_map(|topic| topics.iter().position(|one| one == topic))
-                    .collect();
-                if core::is_asked(&reads, &had, &now) {
-                    let patch = Patch {
-                        target: part.target.clone(),
-                        address: address.clone(),
-                        id: format!("{id}-{tick}-{nth}"),
-                    };
-                    let text = drawn(patch)?;
-                    sender
-                        .send(Event::new("tessera-patch-elements", text).id(id.clone()))
-                        .await?;
-                }
+            let asked: Vec<(usize, &Part)> = parts
+                .iter()
+                .enumerate()
+                .filter(|(_, part)| {
+                    let reads: Vec<usize> = part
+                        .topics
+                        .iter()
+                        .filter_map(|topic| topics.iter().position(|one| one == topic))
+                        .collect();
+                    core::is_asked(&reads, &had, &now)
+                })
+                .collect();
+            let last = asked.len().saturating_sub(1);
+            for (at, (nth, part)) in asked.into_iter().enumerate() {
+                let patch = Patch {
+                    target: part.target.clone(),
+                    address: address.clone(),
+                    id: format!("{id}-{tick}-{nth}"),
+                };
+                let event = Event::new("tessera-patch-elements", drawn(patch)?);
+                // The tick's id goes with its last event alone: a stream that ends
+                // before it resumes from the tick before, and asks for each part again.
+                let event = if at == last { event.id(id.clone()) } else { event };
+                sender.send(event).await?;
             }
             had = now;
             let seen = match user {

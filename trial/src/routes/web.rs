@@ -11,5 +11,6 @@ pub fn routes(route: &mut Router) {
     crate::actions::routes(route);
     crate::inbox::routes(route);
     crate::members::invitation::routes(route);
+    crate::exports::routes(route);
     route.fallback(async || laravel::abort(404));
 }

@@ -47,6 +47,21 @@ export const scenarios = {
         steps: ['the admin makes the editor an admin'],
         outcome: 'the editor may open the staff page',
     },
+    'export-dashboard/made': {
+        starts: 'the user has tasks due this month',
+        steps: ['export the dashboard as a CSV', 'open what the inbox says is ready'],
+        outcome: "the file holds each panel's numbers, as the dashboard shows them",
+    },
+    'export-dashboard/theirs': {
+        starts: 'Ada made an export of her dashboard',
+        steps: ['Bo opens its address'],
+        outcome: 'Bo is told there is no such page, and sees none of it',
+    },
+    'export-dashboard/out-of-date': {
+        starts: 'Ada made an export of her dashboard',
+        steps: ['the exports out of date in eight days are deleted'],
+        outcome: 'her link to it is not found any more',
+    },
     'finish-task/finish-task': {
         starts: 'a user has a task to do',
         steps: ['finish it, saying how it went'],

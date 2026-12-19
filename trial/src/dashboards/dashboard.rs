@@ -132,6 +132,8 @@ pub async fn read(user: &User, asked: Asked) -> laravel::Result<Panels> {
     })
     .await?;
     panels.watch(panel::OPEN.name, "Task");
+    panels.watch(panel::BUDGET.name, "Task");
+    panels.offer("Export CSV", "/exports/dashboard-report");
     Ok(panels)
 }
 

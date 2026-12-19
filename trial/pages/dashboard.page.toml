@@ -58,6 +58,7 @@ entity = "Task"
 show = "sum:budget"
 by = "month:due"
 as = "line"
+live = true
 
 [[panels]]
 name = "waiting"

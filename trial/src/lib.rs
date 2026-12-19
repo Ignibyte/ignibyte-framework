@@ -7,6 +7,7 @@ mod console;
 pub mod crud;
 pub mod dashboards;
 pub mod events;
+pub mod exports;
 pub mod feeds;
 pub mod forms;
 pub mod http;

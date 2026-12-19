@@ -102,3 +102,30 @@ export async function askAbout(page: Page, name: string, email: string): Promise
     await page.getByLabel('Question').fill('Is the yard open on Sunday?');
     await page.getByRole('button', { name: 'Ask about it' }).click();
 }
+
+/** Exports the dashboard as the signed-in `page`, lets the queue make it, and gives the
+ * address of its file, which the notice in the inbox leads to. */
+export async function exportMade(page: Page): Promise<string> {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+    await expect(page.getByText('The export is being made')).toBeVisible();
+    const worked = run(['queue:work', '--stop-when-empty']);
+    expect(worked.status, worked.output).toBe(0);
+    await page.goto('/inbox');
+    const ready = { hasText: 'Export CSV is ready' };
+    const notice = page.locator('[data-slot="inbox-list"] li', ready);
+    const address = (await notice.first().locator('form').getAttribute('action')) ?? '';
+    const token = await page.locator('input[name="_token"]').first().inputValue();
+    const form = { _token: token };
+    const answer = await page.request.post(address, { form, maxRedirects: 0 });
+    const went = new URL(answer.headers()['location'] ?? '', page.url()).pathname;
+    expect(went).toMatch(/^\/exports\/\d+$/);
+    return went;
+}
+
+/** The first day of this month, in UTC, as a date field takes it. */
+export function thisMonth(): string {
+    const now = new Date();
+    const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    return first.toISOString().slice(0, 10);
+}

@@ -18,6 +18,7 @@ use crate::entity;
 use crate::entity::Field;
 use crate::entity::Spec;
 use crate::entity::Type;
+use crate::export::Offered;
 use crate::module;
 use crate::page::Page;
 use crate::role::Access;
@@ -179,6 +180,8 @@ pub(crate) struct View<'page> {
     shown: String,
     /// The models it names, as a `use` list.
     models: String,
+    /// The exports it offers, a button each.
+    exports: Vec<Offered>,
 }
 
 /// One panel, as its template is given it.
@@ -951,12 +954,27 @@ pub(crate) fn text(panels: &[Panel]) -> String {
     panels.iter().map(Panel::text).collect()
 }
 
+/// Whether one of `panels` counts the rows of who opens its page alone, among the
+/// entities `all`.
+pub(crate) fn is_owned(panels: &[Panel], all: &[Listed<'_>]) -> bool {
+    panels.iter().any(|panel| {
+        all.iter()
+            .any(|(_, spec)| spec.name == panel.entity && spec.owner.is_some())
+    })
+}
+
+/// The names of `panels`, in their order.
+pub(crate) fn names(panels: &[Panel]) -> Vec<String> {
+    panels.iter().map(|panel| panel.name.clone()).collect()
+}
+
 /// What the templates are given for the `panels` of `page`; none when there are
 /// none, or one names what is not among `all`.
 pub(crate) fn view<'page>(
     panels: &[Panel],
     page: &'page Page,
     all: &[Listed<'_>],
+    exports: Vec<Offered>,
 ) -> Option<View<'page>> {
     if panels.is_empty() {
         return None;
@@ -1026,5 +1044,6 @@ pub(crate) fn view<'page>(
             [model] => model.clone(),
             models => format!("{{{}}}", models.join(", ")),
         },
+        exports,
     })
 }

@@ -24,6 +24,7 @@ use crate::crud;
 use crate::engine::{self, Mode};
 use crate::entity;
 use crate::error::Error;
+use crate::export;
 use crate::feed;
 use crate::inbox;
 use crate::library;
@@ -262,6 +263,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     things.extend(block::items(root)?);
     things.extend(action::items(root)?);
     things.extend(feed::items(root)?);
+    things.extend(export::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell
@@ -306,6 +308,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     out.extend(page::served(root)?);
     out.extend(action::served(root)?);
     out.extend(feed::served(root)?);
+    out.extend(export::served(root)?);
     out.extend(inbox::served(root)?);
     Ok(out)
 }

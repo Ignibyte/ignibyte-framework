@@ -864,7 +864,8 @@ fn half(
         .collect();
     let mut out = Vec::new();
     let mut composed = Cruds::default();
-    let mut modules = String::new();
+    // rustfmt sorts a run of `mod` lines, so they are written in its order.
+    let mut tables: Vec<&str> = Vec::new();
     for crud in &cruds {
         let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
         for id in [MARK, "handlers"] {
@@ -873,8 +874,13 @@ fn half(
         let pages = pages(root, recipe, library, within, crud)?;
         composed.plan.extend(pages.plan);
         composed.framed.extend(pages.framed);
-        modules.push_str(&format!("pub mod {};\n", crud.table));
+        tables.push(&crud.table);
     }
+    tables.sort_unstable();
+    let modules: String = tables
+        .iter()
+        .map(|table| format!("pub mod {table};\n"))
+        .collect();
     for id in SHARED {
         out.push(outputs::planned(recipe, recipe.output(id)?)?);
     }

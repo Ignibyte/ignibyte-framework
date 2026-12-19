@@ -14,6 +14,7 @@
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
 - `ask-about-notice`: A visitor asks about a notice they read, and is thanked by mail; uses `action:AskAboutNotice`, `entity:Inquiry`, `page:notice`; in `product/capabilities/ask-about-notice.toml`
 - `change-member-role`: Change what a member may do; the last who may manage the staff keeps a role that may; uses `page:staff/member`; in `product/capabilities/change-member-role.toml`
+- `export-dashboard`: Take the dashboard's numbers away as a CSV, for a spreadsheet; uses `page:dashboard`, `route:GET /exports/{id}`; in `product/capabilities/export-dashboard.toml`
 - `finish-task`: Finish a task and keep how it went, in one step; uses `action:FinishTask`, `entity:Task`, `entity:Note`, `page:tasks/show`; in `product/capabilities/finish-task.toml`
 - `give-feedback`: Say what is wrong without an account; uses `page:feedback`; in `product/capabilities/give-feedback.toml`
 - `hand-over`: Say what the next editor must go on with; uses `page:handover`; in `product/capabilities/hand-over.toml`
@@ -77,6 +78,10 @@
 ## Feeds
 
 - `Notices`: The team's announcements, for the noticeboard by the door; in `feeds/notices.feed.toml`
+
+## Exports
+
+- `DashboardReport`: The dashboard's numbers as a CSV, for a spreadsheet; in `exports/dashboard_report.export.toml`
 
 ## Services
 
@@ -187,6 +192,7 @@
 - `Dialog`: A button, and what it opens over the page: something to read or to fill in before going on. Escape, its own button and a press beside it close it; fields `opens: text`, `title: text`, `name: text`, `about: text = ""`, `variant: default|secondary|outline|ghost|destructive = outline`; in `resources/views/components/ui/dialog.html`
 - `EmptyState`: What stands in place of things when there are none; fields `title: text`, `text: text = ""`, `icon: icon = ""`; in `resources/views/components/ui/empty-state.html`
 - `ErrorSummary`: What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn; fields `fields: list = []`; in `resources/views/components/ui/error-summary.html`
+- `ExportForms`: A button for each of a dashboard's exports, beside its heading: pressed, it asks for the panels as a CSV of the days the page shows, which the inbox says when it is ready; fields `panels: data`; in `resources/views/components/ui/export-forms.html`
 - `Facts`: What a thing is, a name and a value to a line; fields `items: list`; in `resources/views/components/ui/facts.html`
 - `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url|date = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `digits: no|whole|decimal = no`, `optional: flag = false`; in `resources/views/components/ui/field.html`
 - `FieldFrame`: A control with its label over it, or beside it, and under it what helps and what is wrong; fields `label: text`, `name: text`, `help: text = ""`, `optional: flag = false`, `beside: flag = false`; in `resources/views/components/ui/field-frame.html`
@@ -236,7 +242,7 @@
 
 - `digests:send`: Queue a digest for each user with an open task, and no more than one a day; in `src/console/send_digests.rs`
 - `user:create`: Create a user. The password is the first line of standard input; in `src/console/user_create.rs`
-- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `event:list`, `feature:purge`, `help`, `inspire`, `jobs:run`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
+- Laravel's and the shell's: `cache:clear`, `cache:prune`, `db:seed`, `event:list`, `exports:prune`, `feature:purge`, `help`, `inspire`, `jobs:run`, `key:generate`, `list`, `make:migration`, `migrate`, `migrate:fresh`, `migrate:status`, `queue:clear`, `queue:continue`, `queue:failed`, `queue:flush`, `queue:forget`, `queue:pause`, `queue:prune-batches`, `queue:restart`, `queue:retry`, `queue:retry-batch`, `queue:work`, `route:list`, `schedule:clear-cache`, `schedule:interrupt`, `schedule:list`, `schedule:run`, `schedule:work`, `schema:dump`, `serve`, `workflow:cancel`, `workflow:list`, `workflow:prune`, `workflow:recover`, `workflow:retry`, `workflow:show`
 
 ## Routes
 
@@ -330,6 +336,8 @@
 - POST `/inbox/{id}`: `app::inbox::open`; serves `inbox/index`
 - GET `/invited/{id}/{version}`: `app::members::invitation::show`; serves `members/invited`
 - POST `/invited/{id}/{version}`: `app::members::invitation::accept`; serves `members/invited`
+- GET `/exports/{id}`: `app::exports::download`
+- POST `/exports/dashboard-report`: `app::exports::dashboard_report::start`; serves `dashboard`
 - GET `/api/version`: `app::routes::api::routes::{{closure}}`
 - GET `/api/v1/notices`: `app::feeds::notices::json`
 - GET `/api/v1/notices/{id}`: `app::feeds::notices::row`

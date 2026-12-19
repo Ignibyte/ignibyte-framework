@@ -19,6 +19,7 @@ use crate::entity::diff::Drops;
 use crate::entity::emit::{self, Tables};
 use crate::entity::spec::{Arguments, Spec};
 use crate::error::Error;
+use crate::export;
 use crate::feed;
 use crate::framework;
 use crate::icons;
@@ -291,6 +292,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(live::current(root)?);
     plan.extend(action::current(root)?);
     plan.extend(feed::current(root)?);
+    plan.extend(export::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);

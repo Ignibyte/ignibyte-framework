@@ -1,0 +1,103 @@
+# The `export` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents the
+# fields.
+
+id = "export"
+goal = "build"
+marks = ["handler", "model", "job", "notification", "command", "schedule", "input"]
+beside = ["handler", "model", "job", "notification", "command", "schedule", "input"]
+capability = "An export: a dashboard's panels as a CSV, asked for by a button beside its heading with the days the page shows, made by a job, kept a while on the default disk, and given to the user who asked for it alone, whom the inbox tells when it is ready"
+command = "ignibyte make:export <Name> --from <dashboard> [--panel <name>]… [--keep <days>]"
+about = "Make an export: a dashboard's panels as a CSV, made by a job and given to its owner"
+golden = "crates/recipes/recipes/export/golden"
+pin = "crates/recipes/tests/pins/export.rs::the_export_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The export, in Pascal case: `SalesReport`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for"
+value_name = "TEXT"
+
+[[argument]]
+id = "from"
+form = "option"
+help = "The dashboard whose panels it holds, by its page's name: `dashboard`"
+value_name = "PAGE"
+
+[[argument]]
+id = "panel"
+form = "many"
+help = "A panel of the dashboard it holds, in this order; every panel if left out"
+value_name = "NAME"
+
+[[argument]]
+id = "label"
+form = "option"
+help = "What its button says; `Export CSV` if left out"
+value_name = "TEXT"
+
+[[argument]]
+id = "keep"
+form = "option"
+help = "The days its file is kept, 1 to 365; 7 if left out"
+value_name = "DAYS"
+
+[[argument]]
+id = "at"
+form = "option"
+help = "The version of the migration the first export writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
+value_name = "VERSION"
+
+[[output]]
+id = "spec"
+path = "exports/{{ file }}.export.toml"
+kind = "seam"
+note = "the export's spec: its `name`, `about`, the dashboard it is `from`, its `panels`, its button's `label` and the days it is kept, `keep`"
+
+[[output]]
+id = "half"
+path = "src/exports/{{ file }}.rs"
+template = "export.rs.tmpl"
+kind = "generated"
+note = "what its button posts, and the job that reads the dashboard's panels as the page does, writes the CSV, keeps it and tells the user"
+
+[[output]]
+id = "module"
+path = "src/exports/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the record of each export made, its routes, the file given to its owner alone, the inbox's notice, and the daily task that deletes what is out of date"
+
+[[output]]
+id = "csv"
+path = "src/exports/csv.rs"
+template = "csv.rs"
+kind = "generated"
+note = "a CSV of rows, pure: each cell quoted, and one that begins as a formula begins with a `'`, so a spreadsheet does not run it"
+
+[[output]]
+id = "migration"
+path = "database/migrations/{{ version }}_create_exports_table.rs"
+template = "migration.rs"
+kind = "once"
+note = "the table of the exports made, written with the first export"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod exports;"
+after = "mod app;"
+note = "the app declares the generated module"
+
+[[output]]
+id = "routes-wire"
+path = "src/routes/web.rs"
+kind = "wire"
+text = "    crate::exports::routes(route);"
+before = "route.fallback("
+note = "the exports' routes, in the web group"

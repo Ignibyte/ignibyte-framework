@@ -36,6 +36,9 @@ const TEXT: &str = "text";
 /// What offers the actions on a row, and the region of the row's page it stands in.
 const ACTIONS: (&str, &str) = ("RowActions", "actions");
 
+/// The component that offers a dashboard's exports, and the region it stands in.
+const EXPORTS: (&str, &str) = ("ExportForms", "actions");
+
 /// The folder of the pages' templates.
 pub(crate) const PAGES: &str = "resources/views/pages";
 
@@ -140,6 +143,8 @@ pub(crate) struct Library {
     pub(crate) blocks: Vec<(String, block::Block)>,
     /// The routes of the rows' pages that offer an action: `/vehicles/{id}`.
     pub(crate) acted: Vec<String>,
+    /// The paths of the dashboards that offer an export: `/dashboard`.
+    pub(crate) exported: Vec<String>,
 }
 
 impl Library {
@@ -191,6 +196,11 @@ impl Library {
             out.entry(ACTIONS.1.to_owned())
                 .or_default()
                 .insert(0, placed);
+        }
+        let is_exported = |route: &str| self.exported.iter().any(|one| one == route);
+        if route.is_some_and(is_exported) && !held.contains(&EXPORTS.0) {
+            let placed = Block::new(EXPORTS.0, vec![("panels", from("panels"))]);
+            out.entry(EXPORTS.1.to_owned()).or_default().push(placed);
         }
         for (spec, block) in &self.blocks {
             let name = block.component();

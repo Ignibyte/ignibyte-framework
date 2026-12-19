@@ -66,6 +66,9 @@ pub async fn read({% if owned %}user: &User, {% endif %}asked: Asked) -> laravel
     panels.watch(panel::{{ panel.constant }}.name, "{{ panel.model }}");
 {% endif %}
 {% endfor %}
+{% for one in exports %}
+    panels.offer({{ one.label }}, "{{ one.address }}");
+{% endfor %}
     Ok(panels)
 }
 {% for panel in panels %}

@@ -1,0 +1,3 @@
+name = "DashboardReport"
+about = "The dashboard's numbers as a CSV, for a spreadsheet"
+from = "dashboard"
