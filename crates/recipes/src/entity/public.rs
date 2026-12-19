@@ -51,11 +51,6 @@ impl Public {
                 Some(field) if field.ty == Type::Json => out.push(format!(
                     "its `[public]` names `{name}`, a `json`, which no page shows"
                 )),
-                Some(field) if entity::is_files(field.ty) => out.push(format!(
-                    "its `[public]` names `{name}`, a {}, which is given back to whoever may \
-                     read the row alone",
-                    field.ty.name()
-                )),
                 Some(field) if field.ty == Type::Reference => out.push(format!(
                     "its `[public]` names `{name}`, a reference, which would show a row of \
                      another entity's"

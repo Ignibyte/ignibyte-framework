@@ -16,7 +16,7 @@ picture = { type = "file", kinds = ["jpg", "png", "webp"], largest = "1mb", writ
 written_by = { type = "reference", to = "User", on_delete = "restrict", optional = true }
 
 [public]
-fields = ["title", "body", "urgent"]
+fields = ["title", "body", "urgent", "picture"]
 
 [list]
 columns = ["title", "urgent", "cost", "written_by"]

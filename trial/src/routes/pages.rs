@@ -6,19 +6,22 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, feedback, guide, handover, notice, open_tasks, overview, parcel_label, reports, staff, task_card,
-    task_sheet, upkeep, urgent_announcements,
+    bulletin, dashboard, feedback, guide, handover, notice, open_tasks, overview, parcel_label, reports, staff,
+    task_card, task_sheet, upkeep, urgent_announcements,
 };
 use crate::members;
 use crate::roles::{Role, only};
+use crate::rows;
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
 /// user or for those of some roles.
 pub fn routes(route: &mut Router) {
+    route.get("/bulletin", bulletin::show);
     route.get("/feedback", feedback::show);
     route.post("/feedback", feedback::submit);
     route.get("/guide", guide::show);
     route.get("/notices/{id}", notice::show);
+    route.get("/notices/{id}/picture/{name}", rows::notice::picture_file);
     route.get("/overview", overview::show);
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);

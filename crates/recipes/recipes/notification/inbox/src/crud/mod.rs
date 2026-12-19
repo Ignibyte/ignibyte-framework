@@ -5,11 +5,13 @@
 
 pub mod core;
 pub mod database;
+pub mod files;
 pub mod incident;
 pub mod notice;
 pub mod vehicle;
 
 use laravel::auth::Authenticate;
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers;
@@ -49,6 +51,7 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/vehicles", handlers::vehicles::index);
         route.get("/vehicles/{id}", handlers::vehicles::show);
+        route.get("/vehicles/{id}/photos/{name}", vehicle::photos_file);
         route.middleware(only(vehicle::WRITE)).group(|route| {
             route.get("/vehicles/create", handlers::vehicles::create);
             route.post("/vehicles", handlers::vehicles::store);
@@ -56,6 +59,11 @@ pub fn routes(route: &mut Router) {
             route
                 .put("/vehicles/{id}/edit", handlers::vehicles::update)
                 .middleware(vehicle::there);
+            route
+                .post("/vehicles/{id}/photos", vehicle::add_photos)
+                .middleware(vehicle::there)
+                .middleware(LimitUploads::megabytes(3));
+            route.delete("/vehicles/{id}/photos/{name}", vehicle::remove_photos);
         });
         route.middleware(only(vehicle::DELETE)).group(|route| {
             route.delete("/vehicles/{id}", handlers::vehicles::destroy);

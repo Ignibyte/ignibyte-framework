@@ -231,6 +231,14 @@ pub(crate) struct View {
     kind: Option<String>,
     /// What the page shows when it says so itself, rather than the crud.
     own: Option<Own>,
+    /// The fields of files anyone may see, given back under the page.
+    pub(crate) files: Vec<String>,
+    /// The entity's table, whose folder keeps its files.
+    table: String,
+    /// The page's path before its parameter: `/cars/` of `/cars/{vehicle}`.
+    before: String,
+    /// The page's path after its parameter: `/sheet` of `/tasks/{task}/sheet`.
+    after: String,
 }
 
 /// What a page that says what it shows reads, and how it calls each field.
@@ -439,6 +447,23 @@ pub(crate) fn view(
     let seen: Vec<String> = public
         .map(|one| one.fields.iter().map(|name| entity::quote(name)).collect())
         .unwrap_or_default();
+    let signed = *access != Access::Anyone;
+    // The files anyone may see are given back under their page, for no other
+    // route is open to them.
+    let files: Vec<String> = public
+        .filter(|_| !signed)
+        .map(|one| {
+            one.fields
+                .iter()
+                .filter(|name| {
+                    spec.field(name)
+                        .is_some_and(|field| entity::is_files(field.ty))
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let (before, after) = around(path);
     Some(View {
         model: spec.name.clone(),
         crud: rules::snake(&spec.name),
@@ -448,12 +473,27 @@ pub(crate) fn view(
         } else {
             "u64"
         },
-        signed: *access != Access::Anyone,
+        signed,
         seen: seen.join(", "),
         filter: public.and_then(|one| one.filter(spec)),
         kind: public.and_then(|one| one.kind(spec)),
         own: (!shows.is_empty()).then(|| own(spec, shows, all)),
+        files,
+        table: spec.table.clone(),
+        before,
+        after,
     })
+}
+
+/// The path `path` before its parameter, and after it: `/tasks/` and `/sheet`
+/// of `/tasks/{task}/sheet`.
+fn around(path: &str) -> (String, String) {
+    let at = path.find('{').unwrap_or(path.len());
+    let (before, rest) = path.split_at_checked(at).unwrap_or((path, ""));
+    let after = rest
+        .find('}')
+        .map_or("", |end| rest.get(end + 1..).unwrap_or_default());
+    (before.to_owned(), after.to_owned())
 }
 
 /// What a page that shows `shows` of a row of `spec` reads, and how it calls

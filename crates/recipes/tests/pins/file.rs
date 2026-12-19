@@ -140,14 +140,10 @@ fn a_field_of_files_the_recipes_cannot_keep_is_refused() -> Result<(), String> {
 }
 
 #[test]
-fn a_field_of_files_is_in_no_public_part_index_or_list() -> Result<(), String> {
+fn a_field_of_files_is_in_no_index_or_list() -> Result<(), String> {
     let spec = "entities/vehicle.entity.toml";
     let last = "manual = { type = \"file\", kinds = [\"pdf\"], largest = \"20mb\" }";
-    let cases: [(&str, &str); 3] = [
-        (
-            "\n\n[public]\nfields = [\"name\", \"photos\"]",
-            "its `[public]` names `photos`, a files",
-        ),
+    let cases: [(&str, &str); 2] = [
         (
             "\n\n[[index]]\nfields = [\"manual\"]\nunique = false",
             "an index names `manual`, which holds files",

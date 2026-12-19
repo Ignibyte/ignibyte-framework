@@ -1,6 +1,7 @@
 //! A page about one row: its golden, a vehicle's page for anyone by its slug and
-//! a bill to print for admins by its id, and what is refused of a parameter, of
-//! an entity's `[public]` and of who may open such a page.
+//! by its id, with the photos anyone may see, the vehicles for anyone, a bill to
+//! print for admins by its id, and what is refused of a parameter, of an
+//! entity's `[public]` and of who may open such a page or list.
 
 use std::path::PathBuf;
 
@@ -12,7 +13,7 @@ fn golden() -> PathBuf {
 }
 
 /// A vehicle for sale: a slug its page is found by, a price and a cost only
-/// admins see, and whether it is still for sale.
+/// admins see, whether it is still for sale, and its photos.
 const VEHICLE: &[&str] = &[
     "make:entity",
     "Vehicle",
@@ -26,6 +27,8 @@ const VEHICLE: &[&str] = &[
     "cost:decimal:10,2:optional:read(admin)",
     "--field",
     "status:enum:available,held,sold=available",
+    "--field",
+    "photos:files:jpg,png:largest(2mb):most(4)",
     "--read",
     "user",
     "--write",
@@ -41,8 +44,7 @@ const VEHICLE: &[&str] = &[
 ];
 
 /// What anyone may see of a vehicle, and of which.
-const PUBLIC: &str =
-    "\n[public]\nfields = [\"make\", \"price\"]\nwhen = \"status\"\nis = [\"available\"]\n";
+const PUBLIC: &str = "\n[public]\nfields = [\"make\", \"price\", \"photos\"]\nwhen = \"status\"\nis = [\"available\"]\n";
 
 /// The page of a vehicle for anyone, by its slug.
 const CAR: &[&str] = &[
@@ -52,6 +54,36 @@ const CAR: &[&str] = &[
     "/cars/{vehicle:slug}",
     "--access",
     "anyone",
+];
+
+/// The page of a vehicle for anyone, by its id, under which a list's rows open.
+const SHOWROOM: &[&str] = &[
+    "make:page",
+    "Showroom",
+    "--path",
+    "/showroom/{vehicle}",
+    "--access",
+    "anyone",
+];
+
+/// The vehicles for sale, for anyone, by make and price.
+const LOT: &[&str] = &[
+    "make:list",
+    "Lot",
+    "--entity",
+    "Vehicle",
+    "--access",
+    "anyone",
+    "--column",
+    "make",
+    "--column",
+    "price",
+    "--filter",
+    "make",
+    "--filter",
+    "price",
+    "--sort",
+    "price",
 ];
 
 /// A vehicle's bill, to print, for admins, by its id.
@@ -119,6 +151,8 @@ fn a_page_about_a_row_matches_its_golden() -> Result<(), String> {
     support::done(&app, &["regenerate"])?;
     support::done(&app, &["make:crud", "Vehicle"])?;
     support::done(&app, CAR)?;
+    support::done(&app, SHOWROOM)?;
+    support::done(&app, LOT)?;
     support::done(&app, BILL)?;
     support::done(&app, SALE)?;
     support::done(&app, RECEIPT)?;
@@ -209,12 +243,15 @@ fn a_public_part_that_would_tell_too_much_is_refused() -> Result<(), String> {
     let spec = "entities/vehicle.entity.toml";
     let cases: [(&str, &str); 5] = [
         (
-            "fields = [\"make\", \"price\"]",
+            "fields = [\"make\", \"price\", \"photos\"]",
             "its `[public]` names `cost`, which is for some roles alone",
         ),
         ("when = \"status\"", "is no `enum` of the entity"),
         ("is = [\"available\"]", "which is none of its `values`"),
-        ("fields = [\"make\", \"price\"]", "names `make` twice"),
+        (
+            "fields = [\"make\", \"price\", \"photos\"]",
+            "names `make` twice",
+        ),
         ("when = \"status\"", "has `is`, and no `when`"),
     ];
     let edits: [&str; 5] = [
@@ -230,6 +267,73 @@ fn a_public_part_that_would_tell_too_much_is_refused() -> Result<(), String> {
         support::refused(&app, &["regenerate"], &[reason])?;
     }
     Ok(())
+}
+
+/// `make:list Other` of vehicles for anyone, with `more`.
+fn listed(more: &[&'static str]) -> Vec<&'static str> {
+    let mut out = vec![
+        "make:list",
+        "Other",
+        "--entity",
+        "Vehicle",
+        "--access",
+        "anyone",
+        "--column",
+        "make",
+    ];
+    out.extend(more);
+    out
+}
+
+#[test]
+fn a_list_or_feed_for_anyone_that_would_tell_too_much_is_refused() -> Result<(), String> {
+    let app = support::scratch("row-anyone", &golden())?;
+    let not = "is not in `Vehicle`'s `[public]`";
+    let refusals: [(&[&str], String); 5] = [
+        (&["--column", "slug"], format!("`slug` {not}")),
+        (&["--search", "slug"], format!("`slug` {not}")),
+        (&["--filter", "status"], format!("`status` {not}")),
+        (&["--order", "slug"], format!("`slug` {not}")),
+        (
+            &["--total", "sum:price", "--column", "cost"],
+            format!("`cost` {not}"),
+        ),
+    ];
+    for (more, reason) in refusals {
+        support::refused(&app, &listed(more), &[reason.as_str()])?;
+    }
+    support::refused(
+        &app,
+        &[
+            "make:list",
+            "Other",
+            "--entity",
+            "Sale",
+            "--access",
+            "anyone",
+            "--column",
+            "price",
+        ],
+        &["`Sale` has no `[public]`"],
+    )?;
+    support::refused(
+        &app,
+        &[
+            "make:feed",
+            "Other",
+            "--about",
+            "The vehicles.",
+            "--entity",
+            "Vehicle",
+            "--field",
+            "make",
+            "--field",
+            "photos",
+            "--json-path",
+            "/api/v1/others",
+        ],
+        &["`fields` names `photos`, which keeps files"],
+    )
 }
 
 #[test]

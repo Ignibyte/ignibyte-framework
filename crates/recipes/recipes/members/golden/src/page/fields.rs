@@ -425,6 +425,21 @@ impl Detail {
         self
     }
 
+    /// It for anyone, on the page at `page`: no file is added or removed, and
+    /// each is given back under the page, at `<page>/<field>/<name>`.
+    #[must_use]
+    pub fn given_at(mut self, page: &str) -> Self {
+        for field in &mut self.fields {
+            field.unchanged();
+            let of = field.name;
+            for file in &mut field.files {
+                let name = file.address.rsplit_once('/').map_or("", |(_, name)| name);
+                file.address = format!("{page}/{of}/{name}");
+            }
+        }
+        self
+    }
+
     /// It for one who may add and remove the files of the field `name` when
     /// `may` holds, and else for one who may not, whatever they may do with the
     /// rest of the row.

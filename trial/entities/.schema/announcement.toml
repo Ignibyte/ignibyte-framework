@@ -23,7 +23,7 @@ fields = ["written_by"]
 unique = false
 
 [public]
-fields = ["title", "body", "urgent"]
+fields = ["title", "body", "urgent", "picture"]
 
 [list]
 columns = ["title", "urgent", "cost", "written_by"]

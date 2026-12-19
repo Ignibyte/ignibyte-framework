@@ -28,6 +28,8 @@ pub struct Vehicle {
     pub cost: Option<Decimal>,
     #[default]
     pub status: VehicleStatus,
+    #[default]
+    pub photos: serde_json::Value,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

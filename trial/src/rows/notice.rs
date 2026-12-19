@@ -6,13 +6,16 @@
 //! Its path names it by its id.
 //! Anyone sees the fields `Announcement`'s `[public]` names.
 
+use laravel::prelude::*;
+
 use crate::crud::announcement;
 use crate::crud::core;
+use crate::crud::files;
 use crate::models::Announcement;
 use crate::page::fields::Detail;
 
 /// The fields anyone may see, as the entity's `[public]` names them.
-const SEEN: &[&str] = &["title", "body", "urgent"];
+const SEEN: &[&str] = &["title", "body", "urgent", "picture"];
 
 /// The row `key` names, with the fields anyone may see.
 ///
@@ -25,15 +28,49 @@ pub async fn shown(key: u64) -> laravel::Result<Detail> {
         return Err(laravel::abort(404));
     }
 
-    let row = Announcement::query()
-        .filter(Announcement::id.eq(key))
-        .first()
-        .await?
-        .ok_or_else(|| laravel::abort(404))?;
+    let row = found(key).await?;
     let mut seen = serde_json::to_value(&row)?;
     if let Some(fields) = seen.as_object_mut() {
         fields.retain(|name, _| name == "id" || SEEN.contains(&name.as_str()));
     }
 
-    Detail::of(announcement::FIELDS, &seen)
+    // Its files are given back under the page, to anyone who may open it.
+    Ok(Detail::of(announcement::FIELDS, &seen)?.given_at(&format!("/notices/{key}")))
+}
+
+/// The row `key` names, while it is one anyone may see.
+///
+/// # Errors
+///
+/// A 404 when there is no such row, or it is not one anyone may see, and when
+/// it cannot be read.
+async fn found(key: u64) -> laravel::Result<Announcement> {
+    Announcement::query()
+        .filter(Announcement::id.eq(key))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))
+}
+
+/// The file `name` of the row `key` names, kept in its `picture`, to anyone,
+/// while the row is one anyone may see.
+///
+/// # Errors
+///
+/// A 404 when there is no such row or file, or the row is not one anyone may
+/// see, and when it cannot be read.
+pub async fn picture_file(Params((key, name)): Params<(u64, String)>, request: Request) -> laravel::Result<Response> {
+    if !core::held(key) {
+        return Err(laravel::abort(404));
+    }
+    let row = found(key).await?;
+    if !files::holds(&row.picture, &name) {
+        return Err(laravel::abort(404));
+    }
+
+    files::given(
+        &format!("announcements/{}/picture", row.id),
+        &name,
+        request.header("if-none-match"),
+    )
 }

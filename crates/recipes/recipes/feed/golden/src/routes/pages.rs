@@ -5,13 +5,18 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{bill, car, handover, incident_costs, receipt, recent_incidents, upkeep};
+use crate::http::handlers::{bill, car, handover, incident_costs, lot, receipt, recent_incidents, showroom, upkeep};
 use crate::roles::{Role, only};
+use crate::rows;
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
 /// user or for those of some roles.
 pub fn routes(route: &mut Router) {
     route.get("/cars/{slug}", car::show);
+    route.get("/cars/{slug}/photos/{name}", rows::car::photos_file);
+    route.get("/lot", lot::show);
+    route.get("/showroom/{id}", showroom::show);
+    route.get("/showroom/{id}/photos/{name}", rows::showroom::photos_file);
     route.middleware(Authenticate).group(|route| {
         route.middleware(only(&[Role::Admin])).group(|route| {
             route.get("/vehicles/{id}/bill", bill::show);

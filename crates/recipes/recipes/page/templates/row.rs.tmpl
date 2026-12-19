@@ -89,8 +89,15 @@ use crate::models::User;
 use crate::models::{{ row.model }};
 {% endif %}
 {% else %}
+{% if row.files %}
+use laravel::prelude::*;
+
+{% endif %}
 {% if not row.field %}
 use crate::crud::core;
+{% endif %}
+{% if row.files %}
+use crate::crud::files;
 {% endif %}
 use crate::crud::{{ row.crud }};
 use crate::models::{ {{ row.model }}{% if row.kind %}, {{ row.kind }}{% endif %} };
@@ -138,20 +145,65 @@ pub async fn shown(key: {{ row.key }}) -> laravel::Result<Detail> {
     }
 
 {% endif %}
-    let row = {{ row.model }}::query()
+    let row = found(key{% if row.files and row.field %}.clone(){% endif %}).await?;
+    let mut seen = serde_json::to_value(&row)?;
+    if let Some(fields) = seen.as_object_mut() {
+        fields.retain(|name, _| name == "id" || SEEN.contains(&name.as_str()));
+    }
+
+{% if row.files %}
+    // Its files are given back under the page, to anyone who may open it.
+    Ok(Detail::of({{ row.crud }}::FIELDS, &seen)?.given_at(&format!("{{ row.before }}{key}{{ row.after }}")))
+{% else %}
+    Detail::of({{ row.crud }}::FIELDS, &seen)
+{% endif %}
+}
+
+/// The row `key` names, while it is one anyone may see.
+///
+/// # Errors
+///
+/// A 404 when there is no such row, or it is not one anyone may see, and when
+/// it cannot be read.
+async fn found(key: {{ row.key }}) -> laravel::Result<{{ row.model }}> {
+    {{ row.model }}::query()
         .filter({{ row.model }}::{% if row.field %}{{ row.field }}{% else %}id{% endif %}.eq(key))
 {% if row.filter %}
         .filter({{ row.filter }})
 {% endif %}
         .first()
         .await?
-        .ok_or_else(|| laravel::abort(404))?;
-    let mut seen = serde_json::to_value(&row)?;
-    if let Some(fields) = seen.as_object_mut() {
-        fields.retain(|name, _| name == "id" || SEEN.contains(&name.as_str()));
+        .ok_or_else(|| laravel::abort(404))
+}
+{% for file in row.files %}
+
+/// The file `name` of the row `key` names, kept in its `{{ file }}`, to anyone,
+/// while the row is one anyone may see.
+///
+/// # Errors
+///
+/// A 404 when there is no such row or file, or the row is not one anyone may
+/// see, and when it cannot be read.
+pub async fn {{ file }}_file(
+    Params((key, name)): Params<({{ row.key }}, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+{% if not row.field %}
+    if !core::held(key) {
+        return Err(laravel::abort(404));
+    }
+{% endif %}
+    let row = found(key).await?;
+    if !files::holds(&row.{{ file }}, &name) {
+        return Err(laravel::abort(404));
     }
 
-    Detail::of({{ row.crud }}::FIELDS, &seen)
+    files::given(
+        &format!("{{ row.table }}/{}/{{ file }}", row.id),
+        &name,
+        request.header("if-none-match"),
+    )
 }
+{% endfor %}
 {% endif %}
 {% endif %}

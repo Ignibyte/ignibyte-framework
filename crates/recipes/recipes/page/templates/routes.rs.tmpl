@@ -13,6 +13,9 @@ use crate::http::handlers::{ {{ handlers }} };
 {% if members %}
 use crate::members;
 {% endif %}
+{% if rows %}
+use crate::rows;
+{% endif %}
 {% if only %}
 use crate::roles::{Role, only};
 {% endif %}
@@ -22,6 +25,9 @@ use crate::roles::{Role, only};
 pub fn routes({% if not handlers %}_{% endif %}route: &mut Router) {
 {% for page in open %}
     route.get("{{ page.path }}", {{ page.file }}::show);
+{% for field in page.files %}
+    route.get("{{ page.path }}/{{ field }}/{name}", rows::{{ page.file }}::{{ field }}_file);
+{% endfor %}
 {% if page.form %}
     route.post("{{ page.path }}", {{ page.file }}::submit);
 {% endif %}

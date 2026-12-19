@@ -327,6 +327,14 @@ impl Feed {
                      to see",
                     spec.name
                 ));
+            } else if spec
+                .field(name)
+                .is_some_and(|field| entity::is_files(field.ty))
+            {
+                out.push(format!(
+                    "`fields` names `{name}`, which keeps files: a feed gives no file, which a \
+                     row's page for anyone shows"
+                ));
             }
         }
         for name in &self.filters {

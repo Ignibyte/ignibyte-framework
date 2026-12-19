@@ -1,0 +1,21 @@
+name = "Lot"
+path = "/lot"
+label = "Lot"
+access = "anyone"
+template = "list"
+layout = "Public"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/lot", item = "/showroom", empty = "There is nothing here yet." }
+
+[list]
+entity = "Vehicle"
+columns = ["make", "price"]
+filters = ["make", "price"]
+sort = ["price"]
+order = "created_at:desc"
+per_page = 20

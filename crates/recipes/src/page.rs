@@ -182,6 +182,8 @@ pub(crate) struct Page {
     /// What is posted to it: its form, or a members page's, beside which its
     /// members' pages are routed; none when nothing is.
     form: Option<Posted>,
+    /// The fields of files a row's page for anyone gives back under itself.
+    files: Vec<String>,
 }
 
 /// What a page with a form is posted.
@@ -208,6 +210,8 @@ struct Routes<'pages> {
     /// Whether one of them is a members page, whose members' pages are routed
     /// to its generated half.
     members: bool,
+    /// Whether one of them gives files back, from its generated half.
+    rows: bool,
 }
 
 /// What the template of the module of the lists, the forms or the members is
@@ -233,11 +237,11 @@ impl Spec {
         let lists = arguments.list.is_some() || arguments.members.is_some();
         let access = arguments.access.map_or(Access::User, Access::parse);
         let is_row = row::Parameter::of(&path).is_some();
-        // A row's page for anyone shows nothing of a signed-in user's.
-        let layout = arguments
-            .layout
-            .map(str::to_owned)
-            .or_else(|| (is_row && access == Access::Anyone).then(|| PUBLIC.to_owned()));
+        // A row's page or a list for anyone shows nothing of a signed-in user's.
+        let layout = arguments.layout.map(str::to_owned).or_else(|| {
+            ((is_row || arguments.list.is_some()) && access == Access::Anyone)
+                .then(|| PUBLIC.to_owned())
+        });
         let spec = Self {
             name: arguments.name.to_owned(),
             label: arguments
@@ -844,6 +848,25 @@ pub(crate) fn beside(
     plan(root, &pages, all, cruds, &library::shelf(root)?)
 }
 
+/// The address under which the app's row page for anyone of `entity` is,
+/// by the row's id: `/notices` of `/notices/{announcement}`; none when the app
+/// has no such page.
+///
+/// # Errors
+///
+/// [`Error::Io`] when a page's spec cannot be read, and [`Error::Specs`] when
+/// one is refused.
+pub(crate) fn opened(root: &Path, entity: &str) -> Result<Option<String>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let entity = rules::snake(entity);
+    Ok(pages.iter().find_map(|(_, spec)| {
+        let parameter = row::Parameter::of(&spec.path)?;
+        let under = spec.path.strip_suffix(&format!("/{{{entity}}}"))?;
+        (spec.access == Access::Anyone && parameter.entity == entity && parameter.field.is_none())
+            .then(|| under.to_owned())
+    }))
+}
+
 /// The routes of the app's own pages: each is shown at its path, and one with a
 /// form is posted to it.
 ///
@@ -852,6 +875,11 @@ pub(crate) fn beside(
 /// [`Error::Specs`] naming each spec that is refused.
 pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let specs = entity::specs(root)?;
+    let all: Vec<Listed<'_>> = specs
+        .iter()
+        .map(|(path, spec)| (path.as_str(), spec))
+        .collect();
     let mut out = Vec::new();
     for (_, spec) in &pages {
         let route = |method: &'static str, function: &str| Served {
@@ -865,6 +893,14 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             uri: row::route(&spec.path),
         };
         out.push(route("GET", "show"));
+        let given = row::view(&spec.path, &spec.access, &spec.shows, &all);
+        for field in given.map(|view| view.files).unwrap_or_default() {
+            out.push(Served {
+                uri: format!("{}/{field}/{{name}}", row::route(&spec.path)),
+                files: Some(field.clone()),
+                ..route("GET", &format!("{field}_file"))
+            });
+        }
         if spec.form.is_some() || spec.members.is_some() {
             out.push(route("POST", "submit"));
         }
@@ -1116,6 +1152,9 @@ fn plan(
             } else {
                 spec.form.is_some().then_some(Posted::Form)
             },
+            files: row::view(&spec.path, &spec.access, &spec.shows, all)
+                .map(|view| view.files)
+                .unwrap_or_default(),
         };
         out.push(Planned {
             path: at.clone(),
@@ -1291,6 +1330,7 @@ fn listing(shown: &[Page]) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("page")?;
     let files: Vec<&str> = shown.iter().map(|page| page.file.as_str()).collect();
     let (signed, open): (Vec<&Page>, Vec<&Page>) = shown.iter().partition(|page| page.signed);
+    let rows = open.iter().any(|page| !page.files.is_empty());
     let mut out = vec![outputs::rendered(
         &recipe,
         recipe.output("routes")?,
@@ -1299,6 +1339,7 @@ fn listing(shown: &[Page]) -> Result<Vec<Planned>, Error> {
             open,
             only: signed.iter().any(|page| page.named.is_some()),
             members: shown.iter().any(|page| page.form == Some(Posted::Members)),
+            rows,
             signed,
             handlers: files.join(", "),
         },

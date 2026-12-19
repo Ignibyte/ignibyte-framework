@@ -234,13 +234,13 @@ fn a_list_is_open_to_no_one_its_entity_is_not() -> Result<(), String> {
             who,
         ]
     };
-    for who in ["user", "anyone"] {
-        support::refused(
-            &app,
-            &list(who),
-            &["the page would show its rows to others"],
-        )?;
-    }
+    support::refused(
+        &app,
+        &list("user"),
+        &["the page would show its rows to others"],
+    )?;
+    // For anyone, a list shows what the entity's `[public]` names, and it has none.
+    support::refused(&app, &list("anyone"), &["`Incident` has no `[public]`"])?;
     support::done(&app, &list("shift-lead")).map(|_| ())
 }
 

@@ -6,12 +6,15 @@
 //! Its path names it by its `slug`.
 //! Anyone sees the fields `Vehicle`'s `[public]` names.
 
+use laravel::prelude::*;
+
+use crate::crud::files;
 use crate::crud::vehicle;
 use crate::models::{Vehicle, VehicleStatus};
 use crate::page::fields::Detail;
 
 /// The fields anyone may see, as the entity's `[public]` names them.
-const SEEN: &[&str] = &["make", "price"];
+const SEEN: &[&str] = &["make", "price", "photos"];
 
 /// The row `key` names, with the fields anyone may see.
 ///
@@ -20,16 +23,47 @@ const SEEN: &[&str] = &["make", "price"];
 /// A 404 when there is no such row, or it is not one anyone may see, and when
 /// it cannot be read.
 pub async fn shown(key: String) -> laravel::Result<Detail> {
-    let row = Vehicle::query()
-        .filter(Vehicle::slug.eq(key))
-        .filter(Vehicle::status.is_in([VehicleStatus::Available]))
-        .first()
-        .await?
-        .ok_or_else(|| laravel::abort(404))?;
+    let row = found(key.clone()).await?;
     let mut seen = serde_json::to_value(&row)?;
     if let Some(fields) = seen.as_object_mut() {
         fields.retain(|name, _| name == "id" || SEEN.contains(&name.as_str()));
     }
 
-    Detail::of(vehicle::FIELDS, &seen)
+    // Its files are given back under the page, to anyone who may open it.
+    Ok(Detail::of(vehicle::FIELDS, &seen)?.given_at(&format!("/cars/{key}")))
+}
+
+/// The row `key` names, while it is one anyone may see.
+///
+/// # Errors
+///
+/// A 404 when there is no such row, or it is not one anyone may see, and when
+/// it cannot be read.
+async fn found(key: String) -> laravel::Result<Vehicle> {
+    Vehicle::query()
+        .filter(Vehicle::slug.eq(key))
+        .filter(Vehicle::status.is_in([VehicleStatus::Available]))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))
+}
+
+/// The file `name` of the row `key` names, kept in its `photos`, to anyone,
+/// while the row is one anyone may see.
+///
+/// # Errors
+///
+/// A 404 when there is no such row or file, or the row is not one anyone may
+/// see, and when it cannot be read.
+pub async fn photos_file(Params((key, name)): Params<(String, String)>, request: Request) -> laravel::Result<Response> {
+    let row = found(key).await?;
+    if !files::holds(&row.photos, &name) {
+        return Err(laravel::abort(404));
+    }
+
+    files::given(
+        &format!("vehicles/{}/photos", row.id),
+        &name,
+        request.header("if-none-match"),
+    )
 }

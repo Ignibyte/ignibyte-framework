@@ -27,7 +27,7 @@ const PUBLIC: Layout = Layout {
 pub(super) fn of(view: &str) -> Layout {
     match view {
         "pages.bill" | "pages.receipt" | "pages.error-print" => PRINT,
-        "pages.car" | "pages.error-public" => PUBLIC,
+        "pages.car" | "pages.lot" | "pages.showroom" | "pages.error-public" => PUBLIC,
         _ => APP,
     }
 }
@@ -45,7 +45,9 @@ pub(super) fn at(path: &str) -> Option<&'static str> {
 const PLACED: &[(&str, &str)] = &[
     ("/vehicles/{id}/bill", "print"),
     ("/cars/{slug}", "public"),
+    ("/lot", "public"),
     ("/sales/{id}/receipt", "print"),
+    ("/showroom/{id}", "public"),
 ];
 
 /// Whether `path` is one the route `pattern` answers: each segment the same,

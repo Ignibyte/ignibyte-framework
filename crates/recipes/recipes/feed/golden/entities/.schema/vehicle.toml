@@ -16,12 +16,13 @@ make = { type = "string", max = 40 }
 price = { type = "decimal", precision = 10, scale = 2 }
 cost = { type = "decimal", read = ["admin"], precision = 10, scale = 2, optional = true }
 status = { type = "enum", values = ["available", "held", "sold"], default = "available" }
+photos = { type = "files", kinds = ["jpg", "png"], largest = "2mb", most = 4 }
 
 [[index]]
 fields = ["slug"]
 unique = true
 
 [public]
-fields = ["make", "price"]
+fields = ["make", "price", "photos"]
 when = "status"
 is = ["available"]

@@ -493,6 +493,18 @@ export const KINDS: readonly Kind[] = [
   },
   { name: 'show-shared', shows: 'announcements/show', open: (page) => announcement(page) },
   {
+    name: 'public-list', shows: 'bulletin',
+    // The announcements for anyone, signed out, with the one posted for it alone.
+    open: async (page) => {
+      const tag = randomBytes(6).toString('hex');
+      await announcement(page, tag);
+      await page.context().clearCookies();
+      await page.goto(`/bulletin?search=${tag}`);
+      await expect(page.getByText('The yard floods')).toBeVisible();
+    },
+    masked: searched,
+  },
+  {
     name: 'public-row', shows: 'notice',
     // What anyone sees of the announcement, signed out.
     open: async (page) => {

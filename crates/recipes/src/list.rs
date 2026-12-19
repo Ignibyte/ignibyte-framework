@@ -159,6 +159,11 @@ pub(crate) struct Half {
     /// The column naming a row's owner, whose rows alone are listed; none
     /// when every row is.
     owned: Option<String>,
+    /// The filter that keeps the rows anyone may see, of a list for anyone;
+    /// none when it lists every row.
+    public: Option<String>,
+    /// The `enum` that filter names.
+    kept: Option<String>,
     /// The condition a search adds; none when there is nothing to search.
     searched: Option<String>,
     /// The columns.
@@ -423,7 +428,9 @@ impl List {
                 "the rows of `{entity}` are their owners', so `access` is `user`: not anyone may list them"
             ));
         }
-        if let Some(shared) = spec.access.as_ref()
+        if *access == Access::Anyone {
+            out.extend(self.unpublic(spec));
+        } else if let Some(shared) = spec.access.as_ref()
             && !access.is_within(&shared.read)
         {
             out.push(format!(
@@ -443,6 +450,41 @@ impl List {
                  has none of",
                 are(&private)
             ));
+        }
+        out
+    }
+
+    /// Why a list for anyone of `spec`'s rows would show what anyone may not
+    /// see: it lists only what the entity's `[public]` names, of the rows it
+    /// keeps, and is searched, narrowed, ordered and added up by no other field.
+    fn unpublic(&self, spec: &Spec) -> Vec<String> {
+        let name = &spec.name;
+        let Some(public) = spec.public.as_ref() else {
+            return vec![format!(
+                "`access` is \"anyone\", and `{name}` has no `[public]` to say what of a row \
+                 anyone may see"
+            )];
+        };
+        let ordered = self.ordered().map(|(field, _)| field);
+        let ordered = ordered.filter(|field| !matches!(*field, "created_at" | "updated_at"));
+        let used = self
+            .columns
+            .iter()
+            .chain(self.search.iter().flatten())
+            .chain(&self.filters)
+            .chain(&self.sort)
+            .map(String::as_str)
+            .chain(self.totals.iter().filter_map(|one| one.strip_prefix(SUM)))
+            .chain(ordered);
+        let mut out: Vec<String> = Vec::new();
+        for field in used {
+            let line = format!(
+                "`access` is \"anyone\", and `{field}` is not in `{name}`'s `[public]`: a list \
+                 for anyone uses only what anyone may see"
+            );
+            if !public.fields.iter().any(|one| one == field) && !out.contains(&line) {
+                out.push(line);
+            }
         }
         out
     }
@@ -684,6 +726,10 @@ impl List {
     /// for `audience`; none when a field it names is none of them.
     pub(crate) fn half(&self, spec: &Spec, all: &[Listed<'_>], audience: &Access) -> Option<Half> {
         let hidden = crud::private(spec, audience);
+        // A list for anyone shows and searches what the entity's `[public]` names alone.
+        let public = spec.public.as_ref().filter(|_| *audience == Access::Anyone);
+        let seen =
+            |name: &str| public.is_none_or(|one| one.fields.iter().any(|field| field == name));
         let (by, descending) = self.ordered()?;
         let columns = if self.columns.is_empty() {
             shown(spec)
@@ -723,7 +769,9 @@ impl List {
             None => spec
                 .fields
                 .iter()
-                .filter(|(name, field)| text(field) && !hidden.iter().any(|one| one.name == *name))
+                .filter(|(name, field)| {
+                    text(field) && seen(name) && !hidden.iter().any(|one| one.name == *name)
+                })
                 .map(|(name, _)| name.clone())
                 .collect(),
         };
@@ -737,6 +785,8 @@ impl List {
         Some(Half {
             model: spec.name.clone(),
             owned: spec.owner.as_ref().map(|owner| format!("{owner}_id")),
+            public: public.and_then(|one| one.filter(spec)),
+            kept: public.and_then(|one| one.kind(spec)),
             searched: (!searched.is_empty()).then(|| searched.join(" | ")),
             hides,
             columns: inputs,
@@ -793,6 +843,7 @@ impl List {
         if spec.owner.is_some() || !half.private.is_empty() {
             models.push("User".to_owned());
         }
+        models.extend(half.kept.clone());
         models.sort();
         models.dedup();
         let units = half.inputs().any(Input::is_number);

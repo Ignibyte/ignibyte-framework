@@ -645,10 +645,18 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
         order: given.one("order"),
         per_page: given.one("per-page"),
     };
-    let item = crud::with(root, &all)?
-        .iter()
-        .find(|(_, spec)| list.entity == Some(spec.name.as_str()))
-        .map(|(_, spec)| format!("/{}", spec.table));
+    // A row of a list for anyone opens its page for anyone, never the crud's.
+    let item = if given.one("access") == Some("anyone") {
+        list.entity
+            .map(|entity| page::opened(root, entity))
+            .transpose()?
+            .flatten()
+    } else {
+        crud::with(root, &all)?
+            .iter()
+            .find(|(_, spec)| list.entity == Some(spec.name.as_str()))
+            .map(|(_, spec)| format!("/{}", spec.table))
+    };
     let arguments = page::Arguments {
         name: given.required("name"),
         path: given.one("path"),

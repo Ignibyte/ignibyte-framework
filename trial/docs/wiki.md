@@ -27,7 +27,7 @@
 - `post-announcement`: Tell everyone on the team what they must know; uses `entity:Announcement`, `page:announcements/index`, `page:announcements/create`, `page:announcements/show`, `page:announcements/edit`, `page:urgent-announcements`; in `product/capabilities/post-announcement.toml`
 - `read-guide`: See how the app works, and what is said of it today; uses `page:guide`, `block:Notice`; in `product/capabilities/read-guide.toml`
 - `read-inbox`: Read what the app kept for you, and open it where it leads; uses `page:inbox/index`, `route:POST /inbox/{id}`; in `product/capabilities/read-inbox.toml`
-- `read-notice`: Read an announcement without signing in; uses `page:notice`; in `product/capabilities/read-notice.toml`
+- `read-notice`: Read an announcement without signing in; uses `page:notice`, `page:bulletin`; in `product/capabilities/read-notice.toml`
 - `read-noticeboard`: Read the announcements as data, for a board by the door; uses `feed:Notices`; in `product/capabilities/read-noticeboard.toml`
 - `read-reports`: Open the reports; uses `page:reports`; in `product/capabilities/read-reports.toml`
 - `remind-due-tasks`: Remind each user, each morning, of their tasks due by that day; uses `job:SendReminders`, `command:jobs:run`; in `product/capabilities/remind-due-tasks.toml`
@@ -107,6 +107,7 @@
 - `books/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/books/edit.html`
 - `books/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/books/index.html`
 - `books/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/books/show.html`
+- `bulletin`; template `list`; layout `Public`; regions `main: ListView`; in `resources/views/pages/bulletin.html`
 - `dashboard`; template `plain`; regions `main: RangeForm, Grid, Panel`; in `resources/views/pages/dashboard.html`
 - `error-print`; template `plain`; layout `Print`; regions `main: Text`; in `resources/views/pages/error-print.html`
 - `error-public`; template `plain`; layout `Public`; regions `main: Text, Button`; in `resources/views/pages/error-public.html`
@@ -250,10 +251,12 @@
 - POST `/sign-in`: `app::http::handlers::auth::store`; serves `sign-in`
 - POST `/sign-out`: `app::http::handlers::auth::destroy`
 - GET `/account`: `app::http::handlers::account::show`; serves `account`
+- GET `/bulletin`: `app::http::handlers::bulletin::show`; serves `bulletin`
 - GET `/feedback`: `app::http::handlers::feedback::show`; serves `feedback`
 - POST `/feedback`: `app::http::handlers::feedback::submit`; serves `feedback`
 - GET `/guide`: `app::http::handlers::guide::show`; serves `guide`
 - GET `/notices/{id}`: `app::http::handlers::notice::show`; serves `notice`
+- GET `/notices/{id}/picture/{name}`: `app::rows::notice::picture_file`; serves `notice`
 - GET `/overview`: `app::http::handlers::overview::show`; serves `overview`
 - GET `/dashboard`: `app::http::handlers::dashboard::show`; serves `dashboard`
 - GET `/handover`: `app::http::handlers::handover::show`; serves `handover`

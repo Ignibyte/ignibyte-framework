@@ -1,0 +1,10 @@
+name = "Showroom"
+path = "/showroom/{vehicle}"
+label = "Showroom"
+access = "anyone"
+template = "detail"
+layout = "Public"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

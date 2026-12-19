@@ -316,7 +316,10 @@ directory, or on `--root <dir>`.
 - An entity with no `owner` may have a `[public]`: `fields`, what anyone may see, and
   `when` and `is`, the values of an `enum` that keep a row to them (`entity/public.rs`). No
   field for some roles, no reference and no `json` is public. A row's page for anyone
-  stands in the layout `Public` (the default) or `Print`.
+  stands in the layout `Public` (the default) or `Print`. A public `file` or `files` field
+  is shown there, and each file is given back under the page, `<page>/<field>/<name>`, by a
+  handler of `src/rows/<page>.rs`, while the row is one the `[public]` keeps; a feed gives
+  none.
 - The shell has two layouts more: `Public`, the app's name and the theme's menu, and
   `Print`, the page's title and what it holds. `draw` draws a page in `Public` as a guest's,
   so it carries nothing of a signed-in user's, not even who they are in `tessera-layout`.
@@ -348,7 +351,11 @@ directory, or on `--root <dir>`.
   [--search <field>]… [--filter <field>]… [--sort <field>]…
   [--total count|sum:<field>]… [--order <field>[:desc]] [--per-page <n>]` writes a
   page that lists an entity's rows: the user's own, or all of them when the
-  entity has no owner. `ignibyte make:form <Name> --field …` writes a page
+  entity has no owner. With `--access anyone`, it lists the rows the entity's `[public]`
+  keeps, in the layout `Public`, and uses no field outside it: a column, a search (by default
+  the public text alone), a filter, a sort, a total and an order (but for `created_at` and
+  `updated_at`). Its rows open the app's row page for anyone of the entity, by its id, when
+  there is one (`item` in its spec). `ignibyte make:form <Name> --field …` writes a page
   with a form of its own fields. Both take `make:page`'s options. Each is a
   `[list]` or `[form.fields]` table in the page's spec: edit it, then
   regenerate. `src/lists/` and `src/forms/` are generated; the handler (a form's is `submit`)
@@ -479,7 +486,7 @@ directory, or on `--root <dir>`.
   (`storage/app/scenarios`): the scenarios, the audit and the browser suite store files
   there, and empty it with their database. A row's own page and an action's show the files,
   and add or remove none.
-  No module, `[public]`, `read`, index, rule, list, form or action has one.
+  No module, `read`, index, rule, list, form or action has one.
 - `ignibyte make:feed <Name> --about --entity <Entity> --field <field>… [--filter <field>]…
   [--order <field>[:desc]] [--when <enum>:<value>,…] [--json-path <path>] [--xml-path <path>]
   [--per-page <n>]` writes a feed: an entity's rows as JSON or XML for another system, to

@@ -1,0 +1,20 @@
+name = "Bulletin"
+path = "/bulletin"
+label = "Bulletin"
+access = "anyone"
+template = "list"
+layout = "Public"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/bulletin", item = "/notices", empty = "There is nothing here yet." }
+
+[list]
+entity = "Announcement"
+columns = ["title", "urgent"]
+filters = ["urgent"]
+order = "created_at:desc"
+per_page = 20

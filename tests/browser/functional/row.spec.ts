@@ -148,3 +148,58 @@ test('a page that says what it shows shows that, under its labels, and no more',
   await signIn(page, createUser('Dee'));
   await gotoExpecting(page, `/tasks/${id}/card`, 404);
 });
+
+/** A one-pixel PNG. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('a row’s page for anyone shows the files anyone may see, under itself', async ({ page }) => {
+  await signIn(page, createUser('Nora', 'admin'));
+  await page.goto('/announcements/create');
+  await page.getByLabel('Title').fill('The wash bay is open');
+  await page.getByRole('button', { name: 'Create announcement' }).click();
+  await expect(page).toHaveURL(/\/announcements\/\d+$/);
+  const id = new URL(page.url()).pathname.split('/').pop() ?? '';
+  await page.getByLabel('A file to add to Picture').setInputFiles({
+    name: 'bay.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('[data-slot="files"] img')).toHaveCount(1);
+  await signOut(page);
+
+  await page.goto(`/notices/${id}`);
+  const image = page.locator('main [data-slot="files"] img');
+  await expect(image).toHaveCount(1);
+  const address = (await image.getAttribute('src')) ?? '';
+  expect(address).toMatch(new RegExp(`^/notices/${id}/picture/[^/]+$`));
+  await expect(page.getByLabel('A file to add to Picture')).toHaveCount(0);
+  const given = await page.request.get(address);
+  expect(given.status()).toBe(200);
+  expect(given.headers()['content-type']).toContain('image/png');
+  expect((await page.request.get(`/notices/${id}/picture/nothing.png`)).status()).toBe(404);
+  expect((await page.request.get(`/notices/987654321/picture/nothing.png`)).status()).toBe(404);
+  // The crud's own address still asks who reads it to sign in.
+  const crud = await page.request.get(address.replace('/notices/', '/announcements/'), {
+    maxRedirects: 0,
+  });
+  expect(crud.status()).toBe(302);
+});
+
+test('a list for anyone shows the public rows, and opens each on its page for anyone', async ({ page }) => {
+  const { id, body } = await announced(page);
+  await page.goto('/bulletin');
+  await checkRegions(page);
+  await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
+  const main = page.locator('main');
+  await expect(main.locator(`a[href="/notices/${id}"]`)).toHaveCount(1);
+  const html = await (await page.request.get('/bulletin')).text();
+  expect(html).not.toContain('4321');
+  expect(html).not.toContain(body);
+  // A search reads the public text, the body too, which is not a column.
+  const searched = await (await page.request.get(`/bulletin?search=${body}`)).text();
+  expect(searched).toContain(`/notices/${id}"`);
+});

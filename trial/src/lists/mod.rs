@@ -2,5 +2,6 @@
 
 //! The generated halves of the app's lists, one module each.
 
+pub mod bulletin;
 pub mod open_tasks;
 pub mod urgent_announcements;

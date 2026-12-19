@@ -6,7 +6,7 @@
 ///
 /// When the database cannot be read.
 pub async fn index({% if list.owned or shared or list.private %}{% if not list.owned and not list.private %}_{% endif %}user: &{{ user }}, {% endif %}{% if not list.searched and not list.filters and not list.sorts %}_{% endif %}asked: {{ asked }}) -> laravel::Result<List> {
-    let {% if list.searched or list.filters %}mut {% endif %}query = {{ list.model }}::query(){% if list.owned %}.filter({{ list.model }}::{{ list.owned }}.eq(user.id)){% endif %};
+    let {% if list.searched or list.filters %}mut {% endif %}query = {{ list.model }}::query(){% if list.owned %}.filter({{ list.model }}::{{ list.owned }}.eq(user.id)){% endif %}{% if list.public %}.filter({{ list.public }}){% endif %};
 {% if list.searched %}
     let term = {% if asked == 'Search' %}core::term(asked.search){% else %}asked.search.unwrap_or_default().replace('\0', ""){% endif %};
     if !term.is_empty() {
@@ -113,6 +113,9 @@ pub async fn index({% if list.owned or shared or list.private %}{% if not list.o
             {{ filter.name }}: {% if filter.name in hidden %}if roles::sees(PRIVATE, user, "{{ filter.name }}") { {% endif %}{{ list.model }}::query()
 {% if list.owned %}
                 .filter({{ list.model }}::{{ list.owned }}.eq(user.id))
+{% endif %}
+{% if list.public %}
+                .filter({{ list.public }})
 {% endif %}
                 .distinct()
                 .order_by({{ list.model }}::{{ filter.name }}.asc())
