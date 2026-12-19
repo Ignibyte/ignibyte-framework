@@ -4,8 +4,9 @@
 > section.
 
 **Start every session with `docs/planning/handoff.md`**, then `roadmap.md`
-and `plan.md`. `docs/planning` is a git repository of its own, which this
-one ignores. It has no remote yet.
+and `plan.md`. `docs/planning` is a folder this repository ignores, with a
+git history of its own and no remote. It is backed up to the NAS,
+`/mnt/nas/backups/ignibyte-planning/` (a bundle of its history, and a copy).
 
 The repository is `Ignibyte/ignibyte_framework` (`git@github.com:Ignibyte/ignibyte_framework.git`).
 Its working checkout is `/srv/stacks/ignibyte_framework` on the desktop server.
