@@ -6,8 +6,8 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    bulletin, dashboard, feedback, guide, handover, notice, open_tasks, overview, parcel_label, reports, staff,
-    task_card, task_sheet, upkeep, urgent_announcements,
+    bulletin, dashboard, feedback, guide, handover, loan_calculator, notice, open_tasks, overview, parcel_label,
+    reports, staff, task_card, task_sheet, upkeep, urgent_announcements,
 };
 use crate::members;
 use crate::roles::{Role, only};
@@ -20,6 +20,7 @@ pub fn routes(route: &mut Router) {
     route.get("/feedback", feedback::show);
     route.post("/feedback", feedback::submit);
     route.get("/guide", guide::show);
+    route.get("/loan", loan_calculator::show);
     route.get("/notices/{id}", notice::show);
     route.get("/notices/{id}/picture/{name}", rows::notice::picture_file);
     route.get("/overview", overview::show);

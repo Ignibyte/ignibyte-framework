@@ -11,6 +11,7 @@ use crate::action;
 use crate::app;
 use crate::audit;
 use crate::block;
+use crate::calculator;
 use crate::catalog::{self, Form, Recipe};
 use crate::check;
 use crate::crud;
@@ -540,6 +541,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         "make:block" => make_block(root, given, mode),
         "make:feed" => make_feed(root, given, mode),
         "make:export" => make_export(root, given, mode),
+        "make:calculator" => make_calculator(root, given, mode),
         "make:layout" => library::layout(
             root,
             given.required("name"),
@@ -613,6 +615,18 @@ fn make_feed(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, 
         per_page: given.one("per-page"),
     };
     feed::make(root, arguments, mode)
+}
+
+/// Runs `make:calculator` in the app at `root`.
+fn make_calculator(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let arguments = calculator::Arguments {
+        name: given.required("name"),
+        about: given.required("about"),
+        inputs: given.many("input"),
+        outputs: given.many("output"),
+        says: given.many("says"),
+    };
+    calculator::make(root, &arguments, mode)
 }
 
 /// Runs `make:export` in the app at `root`.

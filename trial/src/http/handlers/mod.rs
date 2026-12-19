@@ -11,6 +11,7 @@ pub mod dashboard;
 pub mod feedback;
 pub mod guide;
 pub mod handover;
+pub mod loan_calculator;
 pub mod notice;
 pub mod open_tasks;
 pub mod overview;

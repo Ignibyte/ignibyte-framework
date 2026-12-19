@@ -1,0 +1,13 @@
+name = "LoanCalculator"
+path = "/loan"
+label = "Loan calculator"
+access = "anyone"
+template = "plain"
+layout = "Public"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "LoanPayment"
+props = { calculator = { from = "calculator" } }

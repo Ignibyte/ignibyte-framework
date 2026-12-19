@@ -1,0 +1,76 @@
+# The `calculator` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "calculator"
+goal = "build"
+marks = ["input"]
+beside = ["input"]
+capability = "A calculator: a form of numbers whose outputs formulas work out, in the browser as an input changes, with no request, and on the server from the form's query for a page with no script, the two saying the same"
+command = "ignibyte make:calculator <Name> --about <text> --input <name>:<kind>[=<default>]… --output \"<name>:<kind> = <formula>\"… [--says \"<condition> => <text>\"]…"
+about = "Make a calculator: a form of numbers worked out in the browser, and on the server without a script"
+golden = "crates/recipes/recipes/calculator/golden"
+pin = "crates/recipes/tests/pins/calculator.rs::the_calculator_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The calculator, in Pascal case: `LoanPayment`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it works out"
+value_name = "TEXT"
+
+[[argument]]
+id = "input"
+form = "many"
+help = "A number the form asks for, in this order: `<name>:<kind>[=<default>]`, the kind `money`, `number` or `percent`; its default 0 if left out"
+value_name = "INPUT"
+
+[[argument]]
+id = "output"
+form = "many"
+help = "A number it works out, in this order: `<name>:<kind> = <formula>`. A formula has numbers, the inputs and the outputs before it, `+ - * /`, `pow(a, b)`, `min(a, b)`, `max(a, b)`, `round(a)`, `abs(a)`, and `if <comparison> then <a> else <b>`; a comparison is `< <= > >= =`, joined by `and`, `or` and `not`"
+value_name = "OUTPUT"
+
+[[argument]]
+id = "says"
+form = "many"
+help = "A sentence shown while a comparison holds: `<comparison> => <text>`"
+value_name = "SAYS"
+
+[[output]]
+id = "spec"
+path = "calculators/{{ file }}.calculator.toml"
+kind = "seam"
+note = "the calculator's spec: each input's `label`, `kind` and `default`, each output's `label`, `kind` and `formula`, each sentence's `when` and `text`; `ignibyte regenerate` then rewrites its Rust and its component"
+
+[[output]]
+id = "rust"
+path = "src/calculators/{{ file }}.rs"
+template = "calculator.rs.tmpl"
+kind = "generated"
+note = "what the form's query gives (`Given`), each input's value when it gives none (`Defaults`, which a handler may set from a row), and what the component is given (`Shown`), worked out by the formulas in Rust"
+
+[[output]]
+id = "module"
+path = "src/calculators/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the calculators, and how a value is read from a query and a number shown, as the browser shows it"
+
+[[output]]
+id = "component"
+path = "resources/views/components/calculators/{{ kebab }}.html"
+template = "component.html.tmpl"
+kind = "generated"
+note = "the form: a GET to the page itself, each input bound to a signal, each output a computed signal of the same formula, each sentence shown while it holds"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod calculators;"
+after = "mod app;"
+note = "the app declares the generated module"

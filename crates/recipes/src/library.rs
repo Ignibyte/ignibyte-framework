@@ -43,7 +43,7 @@ const KEPT: [&str; 6] = ["body", "frame", "only", "regions", "self", "title"];
 pub(crate) const VIEWS: &str = "resources/views/";
 
 /// The folders of the components a page may have, the shell's and the app's own.
-const COMPONENTS: [&str; 2] = ["components/ui", "components/app"];
+const COMPONENTS: [&str; 3] = ["components/ui", "components/app", "components/calculators"];
 
 /// The folder of the layouts.
 const LAYOUTS: &str = "layouts";
@@ -368,7 +368,7 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
             held.unwrap_or_else(|| planned.text.clone()),
         ));
     }
-    for folder in [COMPONENTS[1], LAYOUTS] {
+    for folder in [COMPONENTS[1], COMPONENTS[2], LAYOUTS] {
         for stem in engine::stems(&root.join(VIEWS).join(folder), SUFFIX)? {
             let path = format!("{VIEWS}{folder}/{stem}{SUFFIX}");
             if !texts.iter().any(|(other, _)| *other == path) {

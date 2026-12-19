@@ -36,6 +36,7 @@ pub(super) fn of(view: &str) -> Layout {
         "pages.feedback" | "pages.guide" => FOCUS,
         "pages.task-card" | "pages.task-sheet" | "pages.error-print" => PRINT,
         "pages.bulletin"
+        | "pages.loan-calculator"
         | "pages.notice"
         | "pages.members.invited"
         | "pages.error-public"
@@ -64,6 +65,7 @@ pub(super) fn at(path: &str) -> Option<&'static str> {
 /// Each page's route in the layout `Public` or `Print`, with the layout.
 const PLACED: &[(&str, &str)] = &[
     ("/bulletin", "public"),
+    ("/loan", "public"),
     ("/notices/{id}", "public"),
     ("/tasks/{id}/card", "print"),
     ("/tasks/{id}/sheet", "print"),

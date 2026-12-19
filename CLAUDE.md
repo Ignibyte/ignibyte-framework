@@ -446,7 +446,9 @@ directory, or on `--root <dir>`.
   address, and `draw` answers that stream (`Tessera-Request: stream`): each second it reads the
   versions, and for a part whose entity changed appends an element with `data-lazy`, so
   Tessera asks the page's handler for the part again; nothing of a row is in the stream. The
-  event id is the versions (`3.0.7`), on the last event of a tick alone, so a stream that comes back sends what changed once, and one that dropped within a tick asks for each of its parts again. Each
+  event id is the versions (`3.0.7`), on the last event of a tick alone, so a stream that comes back sends what changed once, and one that dropped within a tick asks for each of its parts again. A browser that comes back online opens each stream again without its last event id
+  (`elements.js`): a stream can stay open offline and send a tick whose part could not be fetched,
+  so it asks again for each part changed since the page was drawn. Each
   tick reads the user again, and a part they may no longer see is dropped; with none left it
   sends `tessera-close`. A stream lasts a minute and then ends, so Tessera opens it again
   through the middleware: a user signed out is not answered with one. Which parts are asked for
@@ -528,6 +530,22 @@ directory, or on `--root <dir>`.
   (7 unless said, 1 to 365) are gone, else 404; `exports:prune [--at]`, and a daily task at
   03:15, delete what is out of date. A capability tells its button by the dashboard's page and
   its file as `route:GET /exports/{id}`. A module has none.
+- `ignibyte make:calculator <Name> --about --input <name>:<kind>[=<default>]… --output "<name>:<kind>
+  = <formula>"… [--says "<comparison> => <text>"]…` writes a calculator: a form of numbers whose
+  outputs formulas work out. The kinds are `money` (`$355.57`, not grouped), `number` and `percent`.
+  A formula has numbers, the inputs and the outputs before it, `+ - * /`, `pow`, `min`, `max`,
+  `round` (half away from zero) and `abs`, and `if <comparison> then <a> else <b>`; a comparison is
+  `< <= > >= =`, joined by `and`, `or` and `not`. `crates/recipes/src/calculator/formula.rs` reads it
+  into one tree and writes it twice, as an expression of Tessera's no-eval engine and as Rust, with
+  the same parentheses. Its spec (`calculators/<name>.calculator.toml`, with each number's `label`) is
+  a seam; `src/calculators/` and its component, `components/calculators/<name>.html`, are generated.
+  The component is a GET to the page itself: in the browser each output is a `data-computed`
+  signal, worked out as an input changes with no request, and with no script the handler draws the
+  outputs from the query (`Query(given): Query<<name>::Given>`, then `given.shown(Defaults::default())`
+  as a field of its page, `calculator` in its spec's props). A field that is empty or does not read
+  is its default, in both. A `says` is drawn `hidden` by the server, and `data-attr:hidden` turns it
+  in the browser. No word of the no-eval engine's own (`default`, `if`, `in`, …) may stand in an
+  expression it is given: `docs/decisions.md` of Tessera lists them.
 - How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
   `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
@@ -738,7 +756,7 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `actions/`, `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `src/{actions,checks,crud,dashboards,lists,forms,members,rows,services,jobs,notifications}/`, `tests/product/` or
+  `calculators/`, `exports/`, `src/{actions,calculators,checks,crud,dashboards,exports,lists,forms,members,rows,services,jobs,notifications}/`, `tests/product/` or
   `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   whose declared region has no block, or that sends a region it does not mark, is
@@ -818,6 +836,7 @@ documents the fields, and `build.rs` embeds them.
   Its tasks keep up to three `attachments` and its announcements a `picture`; the golden's
   are a vehicle's photos and manual and a receipt's scan, in `recipes/crud/files`, made by
   `tests/pins/file.rs`.
+  Its `LoanPayment` is a calculator, on the page `LoanCalculator` (`/loan`, for anyone, `Public`).
   Its `Notices` is a feed of the announcements (`/api/v1/notices`, two to a page, and
   `/feeds/notices.xml`), whose `[public]` is their title, body and urgency; the golden's is
   a vehicle's `Stock`, in `recipes/feed/golden`, made by `tests/pins/feed.rs`.

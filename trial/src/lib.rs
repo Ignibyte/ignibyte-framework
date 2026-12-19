@@ -1,6 +1,7 @@
 pub mod actions;
 mod app;
 pub mod blocks;
+pub mod calculators;
 pub mod checks;
 pub mod config;
 mod console;

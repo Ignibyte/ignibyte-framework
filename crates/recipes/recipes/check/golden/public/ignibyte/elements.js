@@ -148,6 +148,24 @@
         event.preventDefault();
     });
 
+    // A browser that was offline may have been sent a part it could not fetch, and a
+    // stream resumes after the last event it was sent. So each stream is opened again
+    // without it, once the last holder has let it go (a task later): it asks again for
+    // each part changed since the page was drawn.
+    addEventListener('online', () => {
+        const held = [...document.querySelectorAll('[data-stream]')].map((element) => {
+            const place = [element, element.parentNode, element.nextSibling];
+            element.remove();
+            return place;
+        });
+        setTimeout(() => {
+            for (const [element, parent, next] of held) {
+                if (!parent?.isConnected) continue;
+                parent.insertBefore(element.cloneNode(true), next?.parentNode === parent ? next : null);
+            }
+        }, 100);
+    });
+
     customElements.define('local-time', LocalTime);
     customElements.define('local-input', LocalInput);
     customElements.define('live-form', LiveForm);

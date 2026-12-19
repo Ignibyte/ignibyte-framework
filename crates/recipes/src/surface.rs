@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use crate::action;
 use crate::block;
+use crate::calculator;
 use crate::compose;
 use crate::compose::Told;
 use crate::crud;
@@ -264,6 +265,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     things.extend(action::items(root)?);
     things.extend(feed::items(root)?);
     things.extend(export::items(root)?);
+    things.extend(calculator::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell

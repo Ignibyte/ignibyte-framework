@@ -529,6 +529,14 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
+    name: 'calculator', shows: 'loan-calculator',
+    // A loan's payment, for anyone, worked out from the defaults the server drew.
+    open: async (page) => {
+      await page.goto('/loan');
+      await expect(page.locator('output').last()).toHaveText('$355.57');
+    },
+  },
+  {
     name: 'action-public', shows: 'actions/ask-about-notice',
     // A visitor's form on a notice, signed out, in the public layout.
     open: async (page) => {

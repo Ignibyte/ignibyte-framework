@@ -282,4 +282,20 @@ export const scenarios = {
         steps: ['an admin turns them on', 'they choose a password by the new link'],
         outcome: 'they sign in again',
     },
+    'work-out-loan/worked-out': {
+        starts: 'a visitor has the loan calculator open',
+        steps: [
+            'type the price, the down payment, the rate and the months',
+            'make the down payment and the trade-in cover the price',
+        ],
+        outcome: 'each payment shows as it is typed, with no request; a loan of nothing says so',
+    },
+    'work-out-loan/without-script': {
+        starts: "a visitor's browser runs no script",
+        steps: [
+            'send the form with the price, the down payment, the rate and the months',
+            'ask for a rate that is no number',
+        ],
+        outcome: 'the server works the payment out, and a rate that is no number is the default',
+    },
 } as const;

@@ -43,6 +43,7 @@
 - `set-business`: Say what the business is called, for every page that names it; uses `entity:Setting`, `page:settings/show`, `page:settings/edit`; in `product/capabilities/set-business.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`, `page:task-card`; in `product/capabilities/track-tasks.toml`
 - `turn-off-member`: Turn a member off, who is signed out at once and cannot sign in, and on again by a new invitation; uses `page:staff/member`; in `product/capabilities/turn-off-member.toml`
+- `work-out-loan`: Work out what a loan for a car costs a month, before asking about one; uses `page:loan-calculator`; in `product/capabilities/work-out-loan.toml`
 
 ## The rules it keeps
 
@@ -82,6 +83,10 @@
 ## Exports
 
 - `DashboardReport`: The dashboard's numbers as a CSV, for a spreadsheet; in `exports/dashboard_report.export.toml`
+
+## Calculators
+
+- `LoanPayment`: What a loan costs a month; in `calculators/loan_payment.calculator.toml`
 
 ## Services
 
@@ -129,6 +134,7 @@
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
 - `handover`; template `form`; regions `main: FormView`; in `resources/views/pages/handover.html`
 - `inbox/index`; template `plain`; regions `main: InboxList`; in `resources/views/pages/inbox/index.html`
+- `loan-calculator`; template `plain`; layout `Public`; regions `main: Card, LoanPayment`; in `resources/views/pages/loan-calculator.html`
 - `loans/create`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/create.html`
 - `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
 - `loans/index`; template `list`; regions `actions: Button`, `main: ListView`; in `resources/views/pages/loans/index.html`
@@ -207,6 +213,7 @@
 - `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
 - `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`
+- `LoanPayment`: What a loan costs a month. A form of its numbers: each output is worked out in the browser as an input changes, with no request, and by the server from the form's query when there is no script; fields `calculator: data`; in `resources/views/components/calculators/loan-payment.html`
 - `Logo`: The app's logo, or its name when it has none; in `resources/views/components/ui/logo.html`
 - `MemberActions`: What may be done to a member of the app from the members page: turn them off, which asks first, or turn them on again, which mails them a new invitation; and why it was refused; fields `member: data`; in `resources/views/components/ui/member-actions.html`
 - `Menu`: A button that opens a short list of links and of things to do; fields `label: text`, `name: text`, `items: list`, `icon: icon = ""`, `hidden_text: flag = false`; in `resources/views/components/ui/menu.html`
@@ -269,6 +276,7 @@
 - GET `/feedback`: `app::http::handlers::feedback::show`; serves `feedback`
 - POST `/feedback`: `app::http::handlers::feedback::submit`; serves `feedback`
 - GET `/guide`: `app::http::handlers::guide::show`; serves `guide`
+- GET `/loan`: `app::http::handlers::loan_calculator::show`; serves `loan-calculator`
 - GET `/notices/{id}`: `app::http::handlers::notice::show`; serves `notice`
 - GET `/notices/{id}/picture/{name}`: `app::rows::notice::picture_file`; serves `notice`
 - GET `/overview`: `app::http::handlers::overview::show`; serves `overview`

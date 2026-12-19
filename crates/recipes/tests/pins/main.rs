@@ -6,6 +6,7 @@ mod action;
 mod app;
 mod audit;
 mod block;
+mod calculator;
 mod catalog;
 mod compose;
 mod crud;

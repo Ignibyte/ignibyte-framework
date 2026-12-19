@@ -11,6 +11,7 @@ mod action;
 mod app;
 pub mod audit;
 mod block;
+mod calculator;
 mod catalog;
 mod check;
 mod cli;

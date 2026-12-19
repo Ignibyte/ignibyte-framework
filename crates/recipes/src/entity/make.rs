@@ -11,6 +11,7 @@ use std::path::Path;
 
 use crate::action;
 use crate::block;
+use crate::calculator;
 use crate::catalog::{self, Kind, Recipe};
 use crate::crud;
 use crate::engine::{self, Mode, Planned};
@@ -293,6 +294,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(action::current(root)?);
     plan.extend(feed::current(root)?);
     plan.extend(export::current(root)?);
+    plan.extend(calculator::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);

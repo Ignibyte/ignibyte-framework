@@ -1,0 +1,48 @@
+name = "LoanPayment"
+about = "What a loan costs a month."
+
+[[inputs]]
+name = "price"
+label = "Price"
+kind = "money"
+default = 20000.0
+
+[[inputs]]
+name = "down"
+label = "Down payment"
+kind = "money"
+default = 2000.0
+
+[[inputs]]
+name = "trade_in"
+label = "Trade-in"
+kind = "money"
+default = 0.0
+
+[[inputs]]
+name = "rate"
+label = "Rate, % a year"
+kind = "percent"
+default = 6.9
+
+[[inputs]]
+name = "months"
+label = "Term in months"
+kind = "number"
+default = 60.0
+
+[[outputs]]
+name = "principal"
+label = "Borrowed"
+kind = "money"
+formula = "max(price - down - trade_in, 0)"
+
+[[outputs]]
+name = "payment"
+label = "Monthly payment"
+kind = "money"
+formula = "if principal = 0 then 0 else if rate = 0 then principal / months else principal * (rate / 1200) / (1 - pow(1 + rate / 1200, 0 - months))"
+
+[[says]]
+when = "down + trade_in >= price"
+text = "The down payment and the trade-in cover the price."

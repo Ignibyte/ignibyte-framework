@@ -1,0 +1,22 @@
+name = "work-out-loan"
+about = "Work out what a loan for a car costs a month, before asking about one."
+actor = "anyone"
+uses = ["page:loan-calculator"]
+rules = []
+
+[[scenario]]
+id = "worked-out"
+kind = "primary"
+starts = "a visitor has the loan calculator open"
+steps = [
+    "type the price, the down payment, the rate and the months",
+    "make the down payment and the trade-in cover the price",
+]
+outcome = "each payment shows as it is typed, with no request; a loan of nothing says so"
+
+[[scenario]]
+id = "without-script"
+kind = "edge"
+starts = "a visitor's browser runs no script"
+steps = ["send the form with the price, the down payment, the rate and the months", "ask for a rate that is no number"]
+outcome = "the server works the payment out, and a rate that is no number is the default"
