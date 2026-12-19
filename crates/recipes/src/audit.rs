@@ -243,7 +243,7 @@ pub fn judge(asked: &Asked, seen: &Seen) -> Vec<String> {
                 row.table, row.spec
             ),
             None => format!(
-                "`{}`: `{}`, the `example` of `{}`, made no row: {refused}",
+                "`{}`: `{}`, the `example` of `{}`, gave no row to open: {refused}",
                 row.table,
                 row.command.join(" "),
                 row.spec

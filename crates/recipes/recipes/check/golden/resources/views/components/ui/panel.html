@@ -71,7 +71,7 @@ its title, its axes, a sentence that says what it shows, and the same as a table
 <div class="absolute inset-0 flex">
 {%- for part in panel.parts %}
 <div class="flex min-w-0 flex-1 items-end justify-center px-px">
-{%- if panel.look == "columns" %}<svg width="100%" height="{{ part.share * 160 / 1000 }}" class="block max-w-6 text-primary"><title>{{ part.label }}: {{ part.text }}</title><rect width="100%" height="200" rx="4" class="fill-current" /></svg>{% endif %}
+{%- if panel.look == "columns" %}<svg width="100%" height="{{ part.share * 160 / 1000 }}" class="block max-w-6 text-primary"><title>{{ part.label }}: {{ part.text }}</title><rect width="100%" height="{{ part.share * 160 / 1000 + 4 }}" rx="4" class="fill-current" /></svg>{% endif %}
 
 </div>
 {%- endfor %}

@@ -309,8 +309,10 @@ directory, or on `--root <dir>`.
   user's `name`), under the page's labels, read by the page itself, so the entity needs no crud
   and the page shows nothing else (a bill of sale, never the margin); and with no `shows`, as the
   crud's `show` does. `shows` refuses a field some of the page's readers may not see, a file, a
-  bare reference, and a referred entity they may not read. A row there is not, or not the
-  reader's, is 404 in the page's own layout. A row's page has no nav link.
+  bare reference, and a referred entity they may not read. With no crud, the audit makes a row
+  by the entity's `example` command, and opens the one its list links to, or the one whose id
+  the command prints last. A row there is not, or not the reader's, is 404 in the page's own
+  layout. A row's page has no nav link.
 - An entity with no `owner` may have a `[public]`: `fields`, what anyone may see, and
   `when` and `is`, the values of an `enum` that keep a row to them (`entity/public.rs`). No
   field for some roles, no reference and no `json` is public. A row's page for anyone
@@ -320,7 +322,7 @@ directory, or on `--root <dir>`.
   so it carries nothing of a signed-in user's, not even who they are in `tessera-layout`.
   An error on a page in either is drawn in that layout (`error-public`, `error-print`,
   and `layouts::at`). Printed, any page is black on white with no nav, header, aside,
-  footer or control (`ignibyte.css`).
+  footer or control (`print.css`, generated in either look).
 - `ignibyte make:vibe <Name> [--from <file>]` begins a draft of a page,
   `vibe/<Name>.html`, plain HTML with any markup and no script; `ignibyte vibe check
   [<Name>]` names what of it cannot be rebuilt; `ignibyte make:page <Name> --vibe` makes

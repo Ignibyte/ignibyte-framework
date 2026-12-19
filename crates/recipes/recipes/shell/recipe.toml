@@ -41,6 +41,21 @@ after = "@import 'tailwindcss'"
 note = "the app's stylesheet takes in the look"
 
 [[output]]
+id = "print"
+path = "resources/css/print.css"
+template = "print.css"
+kind = "generated"
+note = "how a page is printed, in either look: black on white, with no nav, header, aside, footer or control"
+
+[[output]]
+id = "print-wire"
+path = "resources/css/app.css"
+kind = "wire"
+text = "@import './print.css';"
+after = "@import './ignibyte.css';"
+note = "the app's stylesheet takes in how a page is printed"
+
+[[output]]
 id = "view-look"
 path = "resources/views/page/look.html"
 template = "look.html"

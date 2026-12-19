@@ -114,12 +114,21 @@ await served(async () => {
 async function made(page: Page, row: Row, ids: Map<string, string>): Promise<string[]> {
     if (row.form === null) {
         const ran = spawnSync(binary, row.command, { encoding: 'utf8' });
-        const id = ran.status === 0 ? await listed(page, row.table) : undefined;
-        if (id !== undefined) {
-            ids.set(row.table, id);
+        if (ran.status !== 0) {
+            await page.close();
+            return [`\`${row.command.join(' ')}\` failed: ${ran.stdout}${ran.stderr}`.trim()];
         }
+        // The list's first row, or the row the command says it made, by its last line.
+        const id = (await listed(page, row.table)) ?? printed(ran.stdout);
         await page.close();
-        return ran.status === 0 ? [] : [`\`${row.command.join(' ')}\` failed: ${ran.stdout}${ran.stderr}`.trim()];
+        if (id === undefined) {
+            return [
+                `\`/${row.table}\` links to no row, and the command's last line is no id; ` +
+                    'have it print the id of a row it made, last',
+            ];
+        }
+        ids.set(row.table, id);
+        return [];
     }
     try {
         await page.goto(row.form);
@@ -187,6 +196,12 @@ function mailed(path: string): string | undefined {
     const links = `${ran.stdout}${ran.stderr}`.match(/https?:\/\/[^\s"\\]+/g) ?? [];
     const link = links.filter((one) => new URL(one).pathname.startsWith(start)).at(-1);
     return link === undefined ? undefined : `${new URL(link).pathname}${new URL(link).search}`;
+}
+
+/** The id a command printed as its last line, when that line is a whole number and no more. */
+function printed(out: string): string | undefined {
+    const last = out.trim().split('\n').at(-1)?.trim() ?? '';
+    return /^\d+$/.test(last) ? last : undefined;
 }
 
 /** The id of the first row the list of `table` links to, unless a form refused it. */

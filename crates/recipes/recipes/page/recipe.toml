@@ -54,7 +54,7 @@ value_name = "LAYOUT"
 [[argument]]
 id = "show"
 form = "many"
-help = "On a row's page for a signed-in user, a field it shows, given once for each in order: one of the row's, or of a row it refers to, `vehicle.make`, with the label the page gives it after `=`, `price=Price paid`. The page then reads the row itself and needs no crud; with none, it shows what the crud shows"
+help = "On a row's page for a signed-in user, a field it shows, given once for each in order: one of the row's, or of a row it refers to, `vehicle.make`, with the label the page gives it after `=`, `price=Price paid`. The page then reads the row itself and needs no crud; with none, it shows what the crud shows. With no crud, the audit makes a row by the entity's `example`, a command of the app's, and opens the row its list links to, or the one whose id the command prints last"
 value_name = "FIELD[=LABEL]"
 
 [[argument]]
