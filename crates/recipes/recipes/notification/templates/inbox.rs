@@ -157,5 +157,7 @@ pub async fn open(user: Authenticated<User>, Params(id): Params<u64>) -> laravel
         update!(row { read_at: Some(laravel::now().timestamp()) }).await?;
     }
 
-    Ok(Redirect::to(link))
+    // Tessera leaves the visit to the browser, for a notice may lead to a file,
+    // which is no page it can draw.
+    Ok(Redirect::to(link.clone()).with_header("tessera-full-visit", link))
 }

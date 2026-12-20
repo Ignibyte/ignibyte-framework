@@ -586,7 +586,7 @@ directory, or on `--root <dir>`.
   writes: `src/inbox/mod.rs` (the channel `app`, the model `InboxItem`, the routes),
   `pages/inbox/index.page.toml` (a seam), its migration, and the nav's link. `/inbox` lists
   a user's own, the newest first, with `ui/inbox-list.html`; a post to `/inbox/{id}` reads
-  one and goes where it leads, a path of the app, and another user's is 404. Code queues a
+  one and goes where it leads, a path of the app, as a full visit (`Tessera-Full-Visit`), for it may be a file, and another user's is 404. Code queues a
   notification (`notification::to(&user).queue(…)`): each channel's delivery is then a job of
   Laravel's, tried three times (10 s, then a minute), then in `failed_jobs` with its error,
   and sent again by `queue:retry`. `--to address` mails someone with no account, a
@@ -663,7 +663,7 @@ directory, or on `--root <dir>`.
   spec names it (`make:spec --ruler <path>`), which the code phase checks too.
   `GAPS.md`, where an agent says what `ignibyte` lacks, may be written at any time, and is no
   document of a run's.
-  A run starts beside a changed `GAPS.md`.
+  A run starts beside a changed `GAPS.md`, and beside what `regenerate` writes on the last commit.
   Codex ignores the hooks of a project its user has not trusted.
 - `ignibyte wf wall [<commit>] [--since <commit>]` holds commits to the
   records they carry, from git alone and never from the working tree. Its
@@ -873,7 +873,8 @@ documents the fields, and `build.rs` embeds them.
   `ui/messages.html`, an `Alert` of its tone (`done`, `info`, `warning`, `error`), once. The
   crud, its files, an action and the members page say theirs. A write Tessera sent that no
   answer came back to is said in the same place by `elements.js`, which takes
-  `tessera:indeterminate` from Tessera; a visit that fails is left to the browser.
+  `tessera:indeterminate` from Tessera; a visit that fails is left to the browser. A part dropped because
+  its page was left is no fault: `elements.js` cancels Tessera's `tessera:error` for it alone.
 - A page's title is `title` in its spec, or its `label`, which is also the nav
   link's text.
 

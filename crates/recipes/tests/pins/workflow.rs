@@ -316,6 +316,41 @@ fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), St
     says(&app, "at `code`")
 }
 
+#[test]
+fn a_run_starts_beside_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), String> {
+    const SCRIPT: &str = "src/http/middleware/csp.rs";
+    let app = support::scratch("wf-start-newer", &support::seed())?;
+    support::done(&app, &["make:shell"])?;
+    for command in product::MODEL {
+        support::done(&app, command)?;
+    }
+    let read =
+        |path: &str| fs::read_to_string(app.join(path)).map_err(|error| format!("{path}: {error}"));
+    let put = |path: &str, text: &str| {
+        fs::write(app.join(path), text).map_err(|error| format!("{path}: {error}"))
+    };
+    // As an older `ignibyte` wrote it, committed; then written anew.
+    put(
+        SCRIPT,
+        &read(SCRIPT)?.replace("img-src 'self' data:", "img-src 'self'"),
+    )?;
+    git(&app, &["init", "--quiet", "--initial-branch", "main"])?;
+    git(&app, &["add", "--all"])?;
+    git(&app, &["commit", "--quiet", "--message", "as it was"])?;
+    support::done(&app, &["regenerate"])?;
+    // A hand's edit of a generated file is still a change of the app's.
+    let written = read(SCRIPT)?;
+    put(SCRIPT, &format!("{written}\n"))?;
+    support::refused(
+        &app,
+        &["wf", "start", NAME],
+        &["differs from its last commit", SCRIPT],
+    )?;
+    put(SCRIPT, &written)?;
+    support::done(&app, &["wf", "start", NAME])?;
+    says(&app, "run `clear-the-list`, at `plan`")
+}
+
 /// A record of `events`, each the JSON of its own fields, hashed and chained
 /// as the engine does it, whatever they say.
 pub(crate) fn forged(events: &[&str]) -> String {

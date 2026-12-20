@@ -28,9 +28,14 @@ scenario('export-dashboard/made', {
         [
             'open what the inbox says is ready',
             async ({ page }) => {
+                await page.goto('/inbox');
+                const ready = { hasText: 'Export CSV is ready' };
+                const notice = page.locator('[data-slot="inbox-list"] li', ready).first();
+                const downloaded = page.waitForEvent('download');
+                await notice.getByRole('button', { name: 'Open' }).click();
+                const download = await downloaded;
+                expect(new URL(download.url()).pathname).toBe(address);
                 const answer = await page.request.get(address);
-                expect(answer.status()).toBe(200);
-                expect(answer.headers()['content-disposition']).toContain('attachment');
                 expect(answer.headers()['content-type']).toContain('text/csv');
                 file = await answer.text();
             },

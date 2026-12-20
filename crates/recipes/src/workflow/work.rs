@@ -37,11 +37,16 @@ pub(crate) fn start(root: &Path, name: &str) -> Result<Vec<String>, Error> {
         )));
     }
     let base = git::head(root)?;
-    // What an agent says `ignibyte` lacks may be written at any time, and is no
-    // change of a run's.
+    // What an agent says `ignibyte` lacks may be written at any time, and what a
+    // newer `ignibyte` writes on the last commit is no change of a run's.
     let changed: Vec<String> = git::changed(root, &base)?
         .into_iter()
         .filter(|path| path != GAPS)
+        .collect();
+    let regenerated = phases::regenerated(root, &base, &changed)?;
+    let changed: Vec<String> = changed
+        .into_iter()
+        .filter(|path| !regenerated.contains(path))
         .collect();
     if !changed.is_empty() {
         return Err(Error::Refused(format!(

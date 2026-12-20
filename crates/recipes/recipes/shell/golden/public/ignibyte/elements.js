@@ -148,6 +148,16 @@
         event.preventDefault();
     });
 
+    // A part asked for by a page the visitor has since left has nowhere to stand: Tessera
+    // drops it, as it should, and reports it, which is no fault of the page's.
+    const LEFT = 'left the page while its request was in flight; its fragment is dropped.';
+    document.addEventListener('tessera:error', (event) => {
+        const { error } = event.detail ?? {};
+        if (error?.name === 'TransportError' && String(error.message).endsWith(LEFT)) {
+            event.preventDefault();
+        }
+    });
+
     // A browser that was offline may have been sent a part it could not fetch, and a
     // stream resumes after the last event it was sent. So each stream is opened again
     // without it, once the last holder has let it go (a task later): it asks again for

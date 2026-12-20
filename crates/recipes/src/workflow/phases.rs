@@ -165,7 +165,11 @@ fn untold(root: &Path, base: &str) -> Result<Vec<String>, Error> {
 ///
 /// What git and the files return. An app that cannot be regenerated at `base`
 /// has none.
-fn regenerated(root: &Path, base: &str, paths: &[String]) -> Result<BTreeSet<String>, Error> {
+pub(crate) fn regenerated(
+    root: &Path,
+    base: &str,
+    paths: &[String],
+) -> Result<BTreeSet<String>, Error> {
     if paths.is_empty() {
         return Ok(BTreeSet::new());
     }
