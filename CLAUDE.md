@@ -21,7 +21,8 @@ regions Tessera asks for: `tessera.rs` holds the protocol, `core.rs` decides
 which regions are sent, and Kani proves it. `errors.rs` draws an error's page,
 and answers a write whose session is gone with 419. The requests of one session run one at a time: `one_at_a_time`
 (`src/http/middleware/one_session.rs`, first in the web group) takes the cache lock
-`session:<id>` before the session is read and lets it go when it is written, as Laravel's
+`session:<id>` before the session is read and lets it go when it is written, in a task of its own that a
+browser gone away does not cut short, as Laravel's
 `Route::block` does, so a part asked for while a form is posted cannot write its older session
 over the form's errors. One that waits 10 s is 423. Laravel Rust takes no outside pull request,
 and its maintainer closed this change upstream (#676, #684).

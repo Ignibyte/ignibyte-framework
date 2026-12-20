@@ -16,7 +16,8 @@ const WAIT: i64 = 10;
 /// that overlap, such as a part asked for while a form is posted, the later to answer
 /// would write its older copy over the other's errors or message. Each takes the
 /// cache lock `session:<id>` first, waits for it up to [`WAIT`] seconds, then runs,
-/// and lets it go when its session is written, on an error too.
+/// and lets it go when its session is written, on an error too, and when the browser
+/// has gone.
 ///
 /// It stands first in the web group, before the cookies are decrypted, so it reads
 /// the session's id from its cookie itself. A request with no session, or one whose
@@ -30,9 +31,16 @@ pub async fn one_at_a_time(request: Request, next: Next) -> laravel::Result<Resp
     };
     let lock = laravel::cache::lock(&format!("session:{id}"), HOLD.seconds())?;
 
-    lock.block(WAIT.seconds())
-        .get(|| async { Ok(next.run(request).await) })
-        .await
+    // In a task of its own, which a browser that goes away does not cut short: a
+    // request dropped while the store is taking the lock would leave it taken, with
+    // no one to let it go, until its hold is over. So it runs to its end, as
+    // Laravel's PHP finishes a request whose client has gone.
+    laravel::task::spawn(async move {
+        lock.block(WAIT.seconds())
+            .get(|| async { Ok(next.run(request).await) })
+            .await
+    })
+    .await?
 }
 
 /// The id a session's cookie holds. Decrypted, its value is a MAC of the cookie's
