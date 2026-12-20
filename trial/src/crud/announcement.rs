@@ -430,7 +430,7 @@ pub async fn store(user: &User, mut input: Create) -> laravel::Result<Announceme
     if !roles::sees(PRIVATE, user, "cost") {
         input.cost = None;
     }
-    chosen(user, input.written_by_id).await?;
+    chosen(user, None, input.written_by_id).await?;
     create!(Announcement { ..input }).await
 }
 
@@ -460,7 +460,7 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
     if !roles::sees(PRIVATE, user, "cost") {
         input.cost.clone_from(&row.cost);
     }
-    chosen(user, input.written_by_id).await?;
+    chosen(user, Some(&row), input.written_by_id).await?;
     let read = Announcement::query().filter(Announcement::id.eq(row.id) & Announcement::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
@@ -506,9 +506,47 @@ pub async fn there(
 /// The edit form of `row`, which is `user`'s.
 async fn form(user: &User, row: &Announcement) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
-    let form = Form::of(FIELDS, &seen(row, user)?, version, choices(user).await?)?;
+    let form = Form::of(FIELDS, &seen(row, user)?, version, kept(user, row).await?)?;
 
     Ok(form.without(&hidden(user)))
+}
+
+/// `user`'s choices, and beside them the member each reference of `row` names
+/// though they were turned off: a row keeps who it names.
+async fn kept(user: &User, row: &Announcement) -> laravel::Result<Choices> {
+    let mut choices = choices(user).await?;
+    if let Some(id) = row.written_by_id {
+        keep(&mut choices, "written_by_id", "name", id).await?;
+    }
+
+    Ok(choices)
+}
+
+/// Adds the user `id`, by their `shows`, to the choices of `column`, unless they
+/// are among them.
+async fn keep(choices: &mut Choices, column: &'static str, shows: &str, id: u64) -> laravel::Result<()> {
+    let wanted = id.to_string();
+    if choices
+        .get(column)
+        .is_some_and(|offered| offered.iter().any(|choice| choice.value == wanted))
+    {
+        return Ok(());
+    }
+    let rows: Vec<(u64, String)> = User::query()
+        .filter(User::id.eq(id))
+        .select_column(User::id)
+        .add_select([shows])
+        .get()
+        .await?;
+    choices
+        .entry(column)
+        .or_default()
+        .extend(rows.into_iter().map(|(id, label)| Choice {
+            value: id.to_string(),
+            label,
+        }));
+
+    Ok(())
 }
 
 /// What `user` may set each reference to, by name.
@@ -516,6 +554,7 @@ async fn choices(user: &User) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
     let rows: Vec<(u64, String)> = User::query()
         .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+        .filter(User::deactivated_at.is_null())
         .order_by(User::name.asc())
         .order_by(User::id.asc())
         .select_column(User::id)
@@ -538,14 +577,16 @@ async fn choices(user: &User) -> laravel::Result<Choices> {
 
 /// Refuses a post that sets a reference to none of `user`'s choices. The
 /// form offers no other, and a post need not come from the form.
-async fn chosen(_user: &User, written_by_id: Option<u64>) -> laravel::Result<()> {
+async fn chosen(_user: &User, kept: Option<&Announcement>, written_by_id: Option<u64>) -> laravel::Result<()> {
     if let Some(written_by_id) = written_by_id
         && !(core::held(written_by_id)
-            && User::query()
-                .filter(User::id.eq(written_by_id))
-                .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
-                .exists()
-                .await?)
+            && (kept.is_some_and(|row| row.written_by_id == Some(written_by_id))
+                || User::query()
+                    .filter(User::id.eq(written_by_id))
+                    .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                    .filter(User::deactivated_at.is_null())
+                    .exists()
+                    .await?))
     {
         invalid!(written_by_id => "The selected written by is invalid.");
     }

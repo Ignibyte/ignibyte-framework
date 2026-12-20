@@ -282,6 +282,15 @@ export const scenarios = {
         steps: ['an admin turns them on', 'they choose a password by the new link'],
         outcome: 'they sign in again',
     },
+    'turn-off-member/off-not-offered': {
+        starts: 'an editor wrote an announcement, and an admin turned the editor off',
+        steps: [
+            'the admin opens a new announcement',
+            'the admin opens the pass-on form',
+            "the admin saves the editor's announcement",
+        ],
+        outcome: 'no new choice offers the editor, and the announcement keeps them as its writer',
+    },
     'work-out-loan/worked-out': {
         starts: 'a visitor has the loan calculator open',
         steps: [

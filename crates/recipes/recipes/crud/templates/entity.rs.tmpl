@@ -283,7 +283,7 @@ pub async fn store({% if shared and not chosen and not kept %}_{% endif %}user: 
     }
 {% endfor %}
 {% if chosen %}
-    chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
+    chosen(user{% if off %}, None{% endif %}{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
     {% if uniques %}taken({% endif %}create!({{ name }} { {% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await{% if uniques %}){% endif %}
 
@@ -326,7 +326,7 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
     }
 {% endfor %}
 {% if chosen %}
-    chosen(user{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
+    chosen(user{% if off %}, Some(&row){% endif %}{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
 {% if unedited %}
     unedited(&row)?;
@@ -436,11 +436,56 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
 /// The edit form of `row`{% if chosen %}, which is `user`'s{% endif %}.
 {% if chosen %}async {% endif %}fn form({% if chosen or list.private %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: &{{ name }}) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
-    {% if list.private %}let form = {% endif %}Form::of(FIELDS, {% if list.private %}&seen(row, user)?{% else %}row{% endif %}, version, {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %}){% if list.private %}?;
+    {% if list.private %}let form = {% endif %}Form::of(FIELDS, {% if list.private %}&seen(row, user)?{% else %}row{% endif %}, version, {% if off %}kept(user, row).await?{% elif chosen %}choices(user).await?{% else %}Choices::new(){% endif %}){% if list.private %}?;
 
     Ok(form.without(&hidden(user))){% endif %}
 
 }
+{% if off %}
+
+/// `user`'s choices, and beside them the member each reference of `row` names
+/// though they were turned off: a row keeps who it names.
+async fn kept(user: &User, row: &{{ name }}) -> laravel::Result<Choices> {
+    let mut choices = choices(user).await?;
+{% for reference in chosen %}
+{% if reference.members %}
+{% if reference.optional %}
+    if let Some(id) = row.{{ reference.column }} {
+        keep(&mut choices, "{{ reference.column }}", "{{ reference.shows }}", id).await?;
+    }
+{% else %}
+    keep(&mut choices, "{{ reference.column }}", "{{ reference.shows }}", row.{{ reference.column }}).await?;
+{% endif %}
+{% endif %}
+{% endfor %}
+
+    Ok(choices)
+}
+
+/// Adds the user `id`, by their `shows`, to the choices of `column`, unless they
+/// are among them.
+async fn keep(choices: &mut Choices, column: &'static str, shows: &str, id: u64) -> laravel::Result<()> {
+    let wanted = id.to_string();
+    if choices
+        .get(column)
+        .is_some_and(|offered| offered.iter().any(|choice| choice.value == wanted))
+    {
+        return Ok(());
+    }
+    let rows: Vec<(u64, String)> = User::query()
+        .filter(User::id.eq(id))
+        .select_column(User::id)
+        .add_select([shows])
+        .get()
+        .await?;
+    choices.entry(column).or_default().extend(rows.into_iter().map(|(id, label)| Choice {
+        value: id.to_string(),
+        label,
+    }));
+
+    Ok(())
+}
+{% endif %}
 {% if chosen %}
 
 /// What `user` may set each reference to, by name.
@@ -453,6 +498,9 @@ async fn choices({% if not scoped and not list.private %}_{% endif %}user: &{% i
 {% endif %}
 {% if reference.members %}
         .filter({{ reference.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% if off %}
+        .filter({{ reference.model }}::{{ off }}.is_null())
+{% endif %}
 {% endif %}
         .order_by({{ reference.model }}::{{ reference.shows }}.asc())
         .order_by({{ reference.model }}::id.asc())
@@ -481,6 +529,9 @@ async fn choices({% if not scoped and not list.private %}_{% endif %}user: &{% i
 /// form offers no other, and a post need not come from the form.
 async fn chosen(
     {% if not scoped %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %},
+{% if off %}
+    kept: Option<&{{ name }}>,
+{% endif %}
 {% for reference in chosen %}
     {{ reference.column }}: {% if reference.optional %}Option<u64>{% else %}u64{% endif %},
 {% endfor %}
@@ -489,6 +540,15 @@ async fn chosen(
 {% if reference.optional %}
     if let Some({{ reference.column }}) = {{ reference.column }}
         && !(core::held({{ reference.column }})
+{% if off and reference.members %}
+            && (kept.is_some_and(|row| row.{{ reference.column }} == Some({{ reference.column }}))
+                || {{ reference.model }}::query()
+                    .filter({{ reference.model }}::id.eq({{ reference.column }}))
+                    .filter({{ reference.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                    .filter({{ reference.model }}::{{ off }}.is_null())
+                    .exists()
+                    .await?))
+{% else %}
             && {{ reference.model }}::query()
                 .filter({{ reference.model }}::id.eq({{ reference.column }}))
 {% if reference.owner %}
@@ -499,9 +559,20 @@ async fn chosen(
 {% endif %}
                 .exists()
                 .await?)
+{% endif %}
     {
         invalid!({{ reference.column }} => "The selected {{ reference.lower }} is invalid.");
     }
+{% else %}
+{% if off and reference.members %}
+    let found = core::held({{ reference.column }})
+        && (kept.is_some_and(|row| row.{{ reference.column }} == {{ reference.column }})
+            || {{ reference.model }}::query()
+                .filter({{ reference.model }}::id.eq({{ reference.column }}))
+                .filter({{ reference.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+                .filter({{ reference.model }}::{{ off }}.is_null())
+                .exists()
+                .await?);
 {% else %}
     let found = core::held({{ reference.column }}) && {{ reference.model }}::query()
         .filter({{ reference.model }}::id.eq({{ reference.column }}))
@@ -513,6 +584,7 @@ async fn chosen(
 {% endif %}
         .exists()
         .await?;
+{% endif %}
     if !found {
         invalid!({{ reference.column }} => "The selected {{ reference.lower }} is invalid.");
     }

@@ -33,6 +33,7 @@ use crate::frame::Link;
 use crate::icons;
 use crate::library;
 use crate::list::Half;
+use crate::members;
 use crate::module;
 use crate::outputs;
 use crate::page;
@@ -187,6 +188,10 @@ struct Crud {
     holding: Vec<Holding>,
     /// Whether a field of files says who may write it.
     written: bool,
+    /// The column of a turned-off member, when it names a member of the staff
+    /// in an app whose members may be turned off: a new choice is then an
+    /// active member, and a row keeps the one it names.
+    off: Option<&'static str>,
 }
 
 /// A field of files of a crud's entity, as its routes and handlers take it.
@@ -852,6 +857,7 @@ fn half(
     all: &[Listed<'_>],
 ) -> Result<Cruds, Error> {
     let acted = action::tables(root, all)?;
+    let off = page::has_members(root)?.then_some(members::OFF);
     let cruds: Vec<Crud> = with
         .iter()
         .filter_map(|(path, spec)| crud(path, spec, all))
@@ -859,6 +865,7 @@ fn half(
             offers: acted
                 .contains(&crud.table)
                 .then(|| format!("on_{}", crud.table)),
+            off: off.filter(|_| crud.chosen.iter().any(|reference| reference.members)),
             ..crud
         })
         .collect();
@@ -1044,6 +1051,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         offers: None,
         written: holding.iter().any(|one| one.write.is_some()),
         holding,
+        off: None,
         uniques: uniques(spec, &relation),
         relation,
         uses,

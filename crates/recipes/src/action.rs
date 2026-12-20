@@ -31,6 +31,7 @@ use crate::entity::Type;
 use crate::error::Error;
 use crate::frame::Framed;
 use crate::library;
+use crate::members;
 use crate::module;
 use crate::outputs;
 use crate::page;
@@ -285,6 +286,9 @@ struct View {
     chosen: Vec<Row>,
     /// The unique indexes of what it writes.
     uniques: Vec<Unique>,
+    /// The column of a turned-off member, in an app whose members may be
+    /// turned off: a member of the staff it takes is then an active one.
+    off: Option<&'static str>,
 }
 
 /// The actions on the rows of one entity.
@@ -952,6 +956,7 @@ impl Action {
         let uniques = self.uniques(all);
         let about = self.about.trim_end_matches('.');
         View {
+            off: None,
             title: entity::quote(&self.label),
             done: entity::quote(self.done.as_deref().unwrap_or("Done.")),
             offered_if: self.offered_if(&file),
@@ -1391,8 +1396,12 @@ fn plan(root: &Path, actions: &[(String, Action)]) -> Result<Vec<Planned>, Error
     let all = listed(&specs);
     let mut out = Vec::new();
     let mut views = Vec::new();
+    let off = page::has_members(root)?.then_some(members::OFF);
     for (at, action) in actions {
-        let view = action.view(at, &all, action.opened(root)?.as_ref());
+        let view = View {
+            off,
+            ..action.view(at, &all, action.opened(root)?.as_ref())
+        };
         out.push(Planned {
             path: at.clone(),
             kind: recipe.output("spec")?.kind,

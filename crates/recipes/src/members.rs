@@ -27,7 +27,7 @@ use crate::surface::Served;
 pub(crate) const ROLE: &str = "role";
 
 /// The field of a user that holds when they were turned off.
-const OFF: &str = "deactivated_at";
+pub(crate) const OFF: &str = "deactivated_at";
 
 /// The fields of a user the page may show, as `--field` writes one.
 const FIELDS: [&str; 4] = [

@@ -748,7 +748,9 @@ documents the fields, and `build.rs` embeds them.
   when the target has no owner; the server holds a post to the same rows.
   A reference to `User` (`--field "salesperson:reference:User"`) names a member of the
   staff: no entity, it is named by the user's `name`, and its choices are the users whose
-  role is one of `Role::NAMES` (a member turned off stays one, so a row keeps them). A crud,
+  role is one of `Role::NAMES`. In an app with a members page, a new choice is an active member alone,
+  in a crud's form and an action's, and the server holds a post to them; a row keeps a member turned off, whom its
+  edit form offers beside them. A crud,
   a list's column and filter and a dashboard's group take it (`crud::reference`); it is
   refused in an app with no role, and as an action's field, whose body is given `user`.
   A row others refer to is kept on delete, and its page says why.

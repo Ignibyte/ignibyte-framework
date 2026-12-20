@@ -191,6 +191,7 @@ async fn lock_to(id: u64) -> laravel::Result<User> {
         User::query()
             .filter(User::id.eq(id))
             .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+            .filter(User::deactivated_at.is_null())
             .shared_lock()
             .first()
             .await?
@@ -209,6 +210,7 @@ async fn choices() -> laravel::Result<Choices> {
     let mut choices = Choices::new();
     let rows: Vec<(u64, String)> = User::query()
         .filter(User::role.is_in(crate::roles::Role::NAMES.to_vec()))
+        .filter(User::deactivated_at.is_null())
         .order_by(User::name.asc())
         .order_by(User::id.asc())
         .select_column(User::id)

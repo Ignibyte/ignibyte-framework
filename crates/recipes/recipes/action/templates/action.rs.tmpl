@@ -265,6 +265,9 @@ async fn lock_{{ row.name }}({% if row.owner or row.mine %}user: &User, {% endif
 {% endif %}
 {% if row.members %}
             .filter({{ row.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% if off %}
+            .filter({{ row.model }}::{{ off }}.is_null())
+{% endif %}
 {% endif %}
 {% if row.public %}
             .filter({{ row.public }})
@@ -309,6 +312,9 @@ async fn choices({% if scoped %}user: &User{% endif %}) -> laravel::Result<Choic
 {% endif %}
 {% if row.members %}
         .filter({{ row.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+{% if off %}
+        .filter({{ row.model }}::{{ off }}.is_null())
+{% endif %}
 {% endif %}
 {% if row.when %}
         .filter({{ row.model }}::{{ row.when.field }}.is_in([{{ row.when.values }}]))
