@@ -30,6 +30,7 @@ mod part;
 mod product;
 mod recheck;
 mod regenerate;
+mod remove;
 mod role;
 mod row;
 mod rule;

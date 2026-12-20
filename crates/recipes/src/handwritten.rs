@@ -122,7 +122,7 @@ fn counted(seams: usize) -> String {
 
 /// How many lines of `now` are not lines of `planned`, each line of `planned`
 /// matching once, wherever it stands. Blank lines are not counted.
-fn added(planned: &str, now: &str) -> usize {
+pub(crate) fn added(planned: &str, now: &str) -> usize {
     let mut left: BTreeMap<&str, usize> = BTreeMap::new();
     for line in planned.lines().filter(|line| !line.trim().is_empty()) {
         *left.entry(line).or_default() += 1;

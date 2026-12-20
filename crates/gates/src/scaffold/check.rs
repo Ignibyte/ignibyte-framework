@@ -16,58 +16,6 @@ use super::finding::Rule;
 use crate::error::Error;
 use crate::files;
 
-/// The folders the detector judges, relative to the root: the ones in which
-/// every file is a recipe's output.
-const FOLDERS: [&str; 37] = [
-    "actions",
-    "blocks",
-    "calculators",
-    "components",
-    "entities",
-    "exports",
-    "feeds",
-    "layouts",
-    "pages",
-    "parts",
-    "product",
-    "resources/views/components",
-    "resources/views/errors",
-    "resources/views/layouts",
-    "resources/views/page",
-    "resources/views/pages",
-    "roles",
-    "specs",
-    "src/actions",
-    "src/blocks",
-    "src/calculators",
-    "src/checks",
-    "src/crud",
-    "src/exports",
-    "src/feeds",
-    "src/forms",
-    "src/inbox",
-    "src/live",
-    "src/jobs",
-    "src/lists",
-    "src/members",
-    "src/dashboards",
-    "src/rows",
-    "src/notifications",
-    "src/roles",
-    "src/services",
-    "tests/product",
-];
-
-/// What in a module's folder the detector judges, relative to it.
-const MODULE: [&str; 6] = [
-    "Cargo.toml",
-    "build.rs",
-    "entities",
-    "pages",
-    "src/crud",
-    "src/provider.rs",
-];
-
 /// The folder of the layouts, relative to the root.
 const LAYOUTS: &str = "resources/views/layouts";
 
@@ -98,9 +46,16 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         .iter()
         .map(|file| (file.path.as_path(), file))
         .collect();
-    let mut folders: Vec<String> = FOLDERS.iter().map(ToString::to_string).collect();
+    let mut folders: Vec<String> = ignibyte_recipes::FOLDERS
+        .iter()
+        .map(ToString::to_string)
+        .collect();
     for module in files::modules(root)? {
-        folders.extend(MODULE.iter().map(|part| format!("modules/{module}/{part}")));
+        folders.extend(
+            ignibyte_recipes::MODULE
+                .iter()
+                .map(|part| format!("modules/{module}/{part}")),
+        );
     }
     let mut findings = Vec::new();
     for folder in folders {

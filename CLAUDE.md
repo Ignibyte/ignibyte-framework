@@ -692,7 +692,13 @@ directory, or on `--root <dir>`.
   included once the layout exists, each crud's once its
   `src/crud/<name>.rs` exists, and the pages' once `pages/` holds a
   spec. `--check` writes nothing and exits 1,
-  naming what is behind.
+  naming what is behind. It deletes, first, each file headed `@generated` in the folders only recipes write
+  (`ignibyte_recipes::FOLDERS`, which the scaffold detector reads too) that no recipe plans now, as when its spec
+  was deleted; a seam and a hand file are never deleted (`written::orphans`).
+- `ignibyte remove:page <Name>` lets a page of the app's own go: its spec and its handler are deleted, the
+  handler's lines written by hand counted, then `regenerate` (`src/remove.rs`). It refuses a crud's page or the
+  shell's, a members page, and one a capability uses (tell the model first); what `regenerate` then refuses, such
+  as a block placed on its path, puts both files back.
 - `ignibyte surface [--check] [--bin <path>]` writes the app's surface,
   `surface.jsonl`: one JSON line for each route (from the app's own
   `route:list --json`), each console command (from its `list`) and each

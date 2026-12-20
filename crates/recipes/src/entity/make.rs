@@ -7,6 +7,8 @@
 //! whole state.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::fs;
 use std::path::Path;
 
 use crate::action;
@@ -37,6 +39,7 @@ use crate::rules;
 use crate::shell;
 use crate::specs;
 use crate::workflow;
+use crate::written;
 
 /// The folder of the specs.
 const SPECS: &str = "entities";
@@ -191,6 +194,13 @@ pub(crate) fn regenerate(
     if !problems.is_empty() {
         return Err(Error::Specs(problems));
     }
+    // What no recipe writes now goes first, so nothing planned is read from it:
+    // the icons a deleted page's template named.
+    let gone = if mode == Mode::Write {
+        pruned(root)?
+    } else {
+        Vec::new()
+    };
     let moved = framework::moved(root)?;
     let mut plan = Vec::new();
     let mut newest = newest(root)?;
@@ -223,8 +233,21 @@ pub(crate) fn regenerate(
     plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
+        lines.extend(gone);
         lines.extend(moved);
         lines.push(format!("ignibyte regenerate: {}", current(entities.len())));
+    }
+    Ok(lines)
+}
+
+/// Deletes each generated file of the app at `root` that no recipe writes
+/// now, as when its spec was deleted, and says so, a line each.
+fn pruned(root: &Path) -> Result<Vec<String>, Error> {
+    let written: BTreeSet<String> = planned(root)?.into_iter().map(|one| one.path).collect();
+    let mut lines = Vec::new();
+    for path in written::orphans(root, &written)? {
+        fs::remove_file(root.join(&path)).map_err(Error::io(format!("delete {path}")))?;
+        lines.push(format!("deleted {path}: no recipe writes it now"));
     }
     Ok(lines)
 }
@@ -259,6 +282,10 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
     if page::has_members(root)? {
         lines.extend(members::missing(root)?);
     }
+    let written: BTreeSet<String> = planned(root)?.into_iter().map(|one| one.path).collect();
+    lines.extend(written::orphans(root, &written)?.into_iter().map(|path| {
+        format!("behind {path}: no recipe writes it now; `ignibyte regenerate` deletes it")
+    }));
     let plan = everything(root, recipe, entities)?;
     match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}

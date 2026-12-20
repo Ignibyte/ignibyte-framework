@@ -34,6 +34,7 @@ use crate::module;
 use crate::page;
 use crate::part;
 use crate::product;
+use crate::remove;
 use crate::role;
 use crate::role::Access;
 use crate::row::Show;
@@ -126,6 +127,16 @@ fn command() -> Result<Command, Error> {
                         .long("repeat")
                         .value_name("N")
                         .help("Run each scenario N times, 1 to 100, to find one that passes only sometimes"),
+                ),
+        )
+        .subcommand(
+            Command::new("remove:page")
+                .about("Remove a page of the app's own: its spec and handler, then what was generated for it")
+                .arg(
+                    Arg::new("name")
+                        .required(true)
+                        .value_name("NAME")
+                        .help("The page's name, as `make:page` was given it"),
                 ),
         )
         .subcommand(Command::new("handwritten").about(
@@ -443,6 +454,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "scenarios" => scenarios::run(&root, &given.many("name"), given.one("repeat")),
         "audit" => audit::run(&root),
         "handwritten" => handwritten::run(&root),
+        "remove:page" => remove::page(&root, given.required("name")),
         // `own` is the one thing the subcommand takes.
         "look" => look::own(
             &root,

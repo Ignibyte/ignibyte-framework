@@ -660,6 +660,23 @@ pub(crate) fn make(
     engine::apply(root, &icons::with(root, plan)?, mode)
 }
 
+/// The app's own page named `name`, as `make:page` was given it: the path of
+/// its spec, its template's stem, and whether it lists the app's members.
+/// `None` when the app has no page of its own by that name, as for a crud's
+/// page or the shell's.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn own(root: &Path, name: &str) -> Result<Option<(String, String, bool)>, Error> {
+    let at = format!("{SPECS}/{}{SUFFIX}", rules::snake(name));
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages
+        .into_iter()
+        .find(|(path, _)| *path == at)
+        .map(|(path, spec)| (path, spec.kebab(), spec.members.is_some())))
+}
+
 /// A dashboard, as an export reads it.
 #[derive(Clone, Debug)]
 pub(crate) struct Dashboard {
