@@ -614,7 +614,7 @@ directory, or on `--root <dir>`.
   capability's file, `ignibyte regenerate`, then write the spec; rename a
   step in both. The rest of `tests/product/` is generated: `app.ts` has
   `createUser` (with a role), `signIn`, `signOut` and `run` (a command of the app's), and
-  `guard.ts` `expectAnswer` for an error answer a step asks for, and `offline(context, during)` for a browser a step takes offline, whose failed loads are then no fault. `shared.ts` is the app's
+  `guard.ts` `expectAnswer` for an error answer a step asks for, and `offline(context, during)` for a browser a step takes offline, whose failed loads are then no fault. Chromium's `net::ERR_NETWORK_CHANGED` is the host's, not a page's (another stack's containers join and leave `docker0`): the scenarios' guard and the suite's count no fault for it and annotate the test `network-changed`, and they, the audit and the likeness open a page once more when it breaks a `page.goto` (Ubuntu's AppArmor refuses the browser a network namespace of its own). `shared.ts` is the app's
   (a seam): what more than one scenario does is a function there, and an outcome may `expect` in one
   (`crates/recipes/src/proof.rs`). No line of
   a scenario is over 90 characters.

@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, Response } from '@playwright/test';
 
 import { binary, origin, served, signIn } from './app.ts';
 
@@ -110,6 +110,23 @@ await served(async () => {
     }
 });
 
+/**
+ * Opens `at` in `page`, once more when the host's network broke the first load: a
+ * container joined or left a bridge, and Chromium failed the load in flight with
+ * `net::ERR_NETWORK_CHANGED`, even to the loopback. A second failure, or any other, is
+ * thrown as it was.
+ */
+async function visit(page: Page, at: string): Promise<Response | null> {
+    try {
+        return await page.goto(at);
+    } catch (error) {
+        if (!String(error).includes('net::ERR_NETWORK_CHANGED')) {
+            throw error;
+        }
+        return page.goto(at);
+    }
+}
+
 /** Makes `row`, and returns why it was refused, a line for each reason. */
 async function made(page: Page, row: Row, ids: Map<string, string>): Promise<string[]> {
     if (row.form === null) {
@@ -131,7 +148,7 @@ async function made(page: Page, row: Row, ids: Map<string, string>): Promise<str
         return [];
     }
     try {
-        await page.goto(row.form);
+        await visit(page, row.form);
         for (const { name, kind, value } of row.values) {
             const control = page.locator(`#field-${name}`);
             if (kind === 'tick') {
@@ -167,7 +184,7 @@ async function made(page: Page, row: Row, ids: Map<string, string>): Promise<str
         if (id !== undefined) {
             ids.set(row.table, id);
             if (row.keys.length > 0 && landed() === undefined) {
-                await page.goto(`/${row.table}/${id}`);
+                await visit(page, `/${row.table}/${id}`);
             }
             for (const key of row.keys) {
                 const shown = await page.locator(`[data-field="${key}"]`).innerText();
@@ -209,7 +226,7 @@ async function listed(page: Page, table: string): Promise<string | undefined> {
     if ((await page.locator('[aria-invalid="true"]').count()) > 0) {
         return undefined;
     }
-    await page.goto(`/${table}`);
+    await visit(page, `/${table}`);
     const links = await page.locator('a').evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? ''));
     return links.map((link) => new RegExp(`^/${table}/(\\d+)$`).exec(link)?.[1]).find((id) => id !== undefined);
 }
@@ -218,7 +235,7 @@ async function listed(page: Page, table: string): Promise<string | undefined> {
 async function seen(page: Page, at: string) {
     const thrown: string[] = [];
     page.on('pageerror', (error) => thrown.push(error.message));
-    const answer = await page.goto(at);
+    const answer = await visit(page, at);
     // A block that comes after its page is a part of what is judged.
     // One that waits until it is seen is brought into view.
     await page.waitForFunction(() => {

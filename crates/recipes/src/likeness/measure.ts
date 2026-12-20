@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { chromium, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, type BrowserContext, type Page, type Response } from '@playwright/test';
 
 import { origin, served, signIn } from './app.ts';
 
@@ -98,6 +98,23 @@ function documented(body: string): string {
 <link rel="stylesheet" href="/draw.css"></head>${body}</html>`;
 }
 
+/**
+ * Opens `at` in `page`, once more when the host's network broke the first load: a
+ * container joined or left a bridge, and Chromium failed the load in flight with
+ * `net::ERR_NETWORK_CHANGED`, even to the loopback. A second failure, or any other, is
+ * thrown as it was.
+ */
+async function visit(page: Page, at: string): Promise<Response | null> {
+    try {
+        return await page.goto(at);
+    } catch (error) {
+        if (!String(error).includes('net::ERR_NETWORK_CHANGED')) {
+            throw error;
+        }
+        return page.goto(at);
+    }
+}
+
 /** The `side` of `name` at `address`, whose content is in the element `root`. */
 async function drawn(
     context: BrowserContext,
@@ -110,7 +127,7 @@ async function drawn(
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     try {
-        const answer = await page.goto(address);
+        const answer = await visit(page, address);
         if (!answer?.ok()) {
             return { ...NONE, failed: `${address} is answered with ${answer?.status() ?? 'nothing'}` };
         }

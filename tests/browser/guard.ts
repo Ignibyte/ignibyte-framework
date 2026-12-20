@@ -31,6 +31,12 @@
  * purpose opens it with `gotoExpecting(page, url, status)`, and the guard
  * drops exactly that one report, for that URL and that status.
  *
+ * One more is the host's, not the page's: another stack's containers join
+ * and leave `docker0`, and Chromium fails a load in flight with
+ * `net::ERR_NETWORK_CHANGED`, even to the loopback. Its report is no fault, a
+ * `page.goto` it breaks is opened once more (`steady`), and the test carries
+ * an annotation, `network-changed`, with how many it saw.
+ *
  * Specs import `test` and `expect` from here instead of `@playwright/test`
  * (everything else is re-exported unchanged). The guard covers the test's own
  * context and every context the test opens with `browser.newContext`. Its own
@@ -153,6 +159,44 @@ function refusedBy(text: string): string {
 /** The error answers the running test opened on purpose, each dropped once. */
 const expectedAnswers: { url: string; status: number }[] = [];
 
+/**
+ * What Chromium says of a load the host's network broke: another stack's
+ * containers joined or left `docker0` while it was in flight.
+ */
+const NETWORK_CHANGED = 'net::ERR_NETWORK_CHANGED';
+
+/** How many loads the host's network broke in the running test. */
+let networkChanges = 0;
+
+/** Whether `text` is Chromium's console report of a load the host's network broke, and nothing else. */
+function hostChanged(text: string): boolean {
+  return text === `Failed to load resource: ${NETWORK_CHANGED}`;
+}
+
+/** How many loads the host's network broke so far, taken as `takeViolations` takes. */
+export function takeNetworkChanges(): number {
+  const seen = networkChanges;
+  networkChanges = 0;
+  return seen;
+}
+
+/**
+ * Makes `page.goto` open its page once more when the host's network broke
+ * the first load. A second such failure, or any other, is thrown as it was.
+ */
+export function steady(page: Pick<Page, 'goto'>): void {
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    try {
+      return await goto(url, options);
+    } catch (error) {
+      if (!String(error).includes(NETWORK_CHANGED)) throw error;
+      networkChanges += 1;
+      return goto(url, options);
+    }
+  };
+}
+
 /** The contexts already reporting, so none reports twice. */
 const guarded = new WeakSet<BrowserContext>();
 
@@ -168,8 +212,14 @@ async function guardContext(context: BrowserContext): Promise<void> {
     return;
   }
   guarded.add(context);
+  context.on('page', steady);
+  for (const open of context.pages()) steady(open);
   context.on('console', (message) => {
     if (message.type() === 'error') {
+      if (hostChanged(message.text())) {
+        networkChanges += 1;
+        return;
+      }
       const expected = expectedAnswers.findIndex(
         ({ url, status }) =>
           message.location().url === url &&
@@ -284,6 +334,7 @@ export const test = base.extend<{ guard: void }, { guardedBrowser: Browser }>({
       void guardedBrowser;
       violations.length = 0;
       consoleErrors.length = 0;
+      networkChanges = 0;
       expectedAnswers.length = 0;
       policyFaults.length = 0;
       policyChecks.length = 0;
@@ -295,6 +346,12 @@ export const test = base.extend<{ guard: void }, { guardedBrowser: Browser }>({
         await checkRegions(open);
       }
       const faults = await takePolicyFaults();
+      if (networkChanges > 0) {
+        test.info().annotations.push({
+          type: 'network-changed',
+          description: `${networkChanges} load(s) broken by the host's network, opened again or not the page's`,
+        });
+      }
       expect(violations, 'the pages this test opened reported content security policy violations').toEqual([]);
       expect(consoleErrors, 'the pages this test opened reported console errors or uncaught errors').toEqual([]);
       expect(faults, 'the documents this test opened did not carry a strict content security policy').toEqual([]);

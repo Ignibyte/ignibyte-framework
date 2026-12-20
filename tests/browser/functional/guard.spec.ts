@@ -14,7 +14,9 @@ import {
   expect,
   gotoExpecting,
   pendingAnswers,
+  steady,
   takeConsoleErrors,
+  takeNetworkChanges,
   takePolicyFaults,
   takeRegionFaults,
   takeViolations,
@@ -78,6 +80,45 @@ test('a console error is caught', async ({ page }) => {
   await plant(page, 'console', '<!doctype html><title>console</title><script>console.error("planted console error");</script>');
   await caught(takeConsoleErrors, 'console error: planted console error');
   await policyFault('console', 'no content-security-policy header');
+});
+
+test("the host's network change is no fault, and another load's failure is", async ({ page }) => {
+  const changed = 'Failed to load resource: net::ERR_NETWORK_CHANGED';
+  const refused = 'Failed to load resource: net::ERR_CONNECTION_REFUSED';
+  const script = `console.error(${JSON.stringify(changed)}); console.error(${JSON.stringify(refused)});`;
+  await plant(page, 'changed', `<!doctype html><title>changed</title><script>${script}</script>`);
+  const seen = await caught(takeConsoleErrors, refused);
+  expect(seen.join('\n')).not.toContain('ERR_NETWORK_CHANGED');
+  expect(takeNetworkChanges()).toBe(1);
+  await policyFault('changed', 'no content-security-policy header');
+});
+
+test("a page the host's network broke is opened once more, and only once", async () => {
+  /** A stand-in page whose `goto` throws each of `errors` in turn, then opens. */
+  function failing(...errors: string[]): { page: Pick<Page, 'goto'>; calls: () => number } {
+    let calls = 0;
+    const page: Pick<Page, 'goto'> = {
+      goto: async () => {
+        const error = errors[calls];
+        calls += 1;
+        if (error !== undefined) throw new Error(`page.goto: ${error} at http://127.0.0.1/`);
+        return null;
+      },
+    };
+    steady(page);
+    return { page, calls: () => calls };
+  }
+  const once = failing('net::ERR_NETWORK_CHANGED');
+  await once.page.goto('/');
+  expect(once.calls()).toBe(2);
+  expect(takeNetworkChanges()).toBe(1);
+  const twice = failing('net::ERR_NETWORK_CHANGED', 'net::ERR_NETWORK_CHANGED');
+  await expect(twice.page.goto('/')).rejects.toThrow('ERR_NETWORK_CHANGED');
+  expect(twice.calls()).toBe(2);
+  const other = failing('net::ERR_CONNECTION_REFUSED');
+  await expect(other.page.goto('/')).rejects.toThrow('ERR_CONNECTION_REFUSED');
+  expect(other.calls()).toBe(1);
+  takeNetworkChanges();
 });
 
 test('an uncaught error is caught', async ({ page }) => {
