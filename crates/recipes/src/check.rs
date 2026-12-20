@@ -140,7 +140,7 @@ pub(crate) fn judged(root: &Path, scope: Scope) -> Judged {
     }
     judge("likeness", &|| likeness::run(root, None));
     if scope == Scope::All {
-        judge("scenarios", &|| scenarios::run(root));
+        judge("scenarios", &|| scenarios::run(root, &[], None));
         judge("audit", &|| audit::run(root));
     }
     out

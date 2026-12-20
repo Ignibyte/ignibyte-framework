@@ -620,7 +620,9 @@ directory, or on `--root <dir>`.
   a scenario is over 90 characters.
 - `ignibyte scenarios` builds the app, empties and migrates the database
   `SCENARIO_DATABASE_URL` names (the environment's or `.env`'s; refused when
-  it has the name of `DATABASE_URL`'s), and runs the specs on a free port.
+  it has the name of `DATABASE_URL`'s), and runs the specs on a free port. `ignibyte scenarios <capability>[/<scenario>]… [--repeat <n>]`
+  runs those alone, each 1 to 100 times; a name the model has not is refused before anything is built. `check`
+  and `wf pass` run them all, once. A scenario that needs more than 30 s says so in its spec (`test.setTimeout`).
   On the trial: `bash bin/trial.sh scenarios`.
 - `ignibyte audit` opens each page of the committed surface, light and dark, with
   axe (WCAG 2.1 A and AA) and the region census, on the scenarios' database.

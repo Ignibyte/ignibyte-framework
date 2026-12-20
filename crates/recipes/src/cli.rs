@@ -109,9 +109,24 @@ fn command() -> Result<Command, Error> {
         .subcommand(Command::new("trace").about(
             "Hold the product model in `product/` to the app's surface, both ways",
         ))
-        .subcommand(Command::new("scenarios").about(
-            "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
-        ))
+        .subcommand(
+            Command::new("scenarios")
+                .about(
+                    "Build the app and run its product's scenarios, on the database `SCENARIO_DATABASE_URL` names, which it empties",
+                )
+                .arg(
+                    Arg::new("name")
+                        .value_name("CAPABILITY[/SCENARIO]")
+                        .action(ArgAction::Append)
+                        .help("Run these alone: every scenario of a capability, or one by its id; with none, all of them"),
+                )
+                .arg(
+                    Arg::new("repeat")
+                        .long("repeat")
+                        .value_name("N")
+                        .help("Run each scenario N times, 1 to 100, to find one that passes only sometimes"),
+                ),
+        )
         .subcommand(Command::new("audit").about(
             "Open each page of the app's surface in a browser, light and dark, and hold it to WCAG 2.1 A and AA and to its layout's regions, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
@@ -421,7 +436,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "check" => check::run(&root),
         "wf" => work(&root, &given),
         "trace" => trace::run(&root),
-        "scenarios" => scenarios::run(&root),
+        "scenarios" => scenarios::run(&root, &given.many("name"), given.one("repeat")),
         "audit" => audit::run(&root),
         // `own` is the one thing the subcommand takes.
         "look" => look::own(

@@ -228,7 +228,7 @@ fn code(root: &Path, reasons: &mut Vec<String>) -> Vec<String> {
 /// app's pages. They prove each
 /// requirement the checks of code did not.
 fn test(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>, Error> {
-    match scenarios::run(root) {
+    match scenarios::run(root, &[], None) {
         Ok(lines) => {
             for line in lines {
                 println!("{line}");

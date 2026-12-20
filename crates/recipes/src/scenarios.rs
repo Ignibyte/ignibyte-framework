@@ -245,28 +245,108 @@ pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
     })
 }
 
+/// The most times `--repeat` runs each scenario.
+const MOST_REPEATS: usize = 100;
+
 /// `ignibyte scenarios`: builds the app at `root`, empties and migrates the
-/// scenarios' database, and runs every spec on it.
+/// scenarios' database, and runs the specs of `names` on it, each `repeat`
+/// times. A name is a capability, every scenario of it, or
+/// `<capability>/<scenario>`; with none, every scenario runs, once unless said.
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] when the app has no product model and when a scenario
-/// fails, and what [`ready`] returns.
-pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
+/// [`Error::Refused`] before anything is built when the app has no product
+/// model, a name is no capability or scenario of it, or `repeat` is not 1 to
+/// [`MOST_REPEATS`]; when a scenario fails; and what [`ready`] returns.
+pub(crate) fn run(
+    root: &Path,
+    names: &[String],
+    repeat: Option<&str>,
+) -> Result<Vec<String>, Error> {
     let model = product::model(root)?;
+    let (filters, count) = chosen(&model, names)?;
+    let times = repeats(repeat)?;
     let ready = ready(root)?;
-    tool::run(
-        root,
-        "npx",
-        &["--no-install", "playwright", "test", "--config", FOLDER],
-        &ready.environment(),
-    )?;
-    let count: usize = model
+    let times_text = times.to_string();
+    let mut arguments = vec!["--no-install", "playwright", "test", "--config", FOLDER];
+    if times > 1 {
+        arguments.extend(["--repeat-each", times_text.as_str()]);
+    }
+    arguments.extend(filters.iter().map(String::as_str));
+    tool::run(root, "npx", &arguments, &ready.environment())?;
+    let ran = count.saturating_mul(times);
+    Ok(vec![format!("ignibyte scenarios: {ran} passed")])
+}
+
+/// What Playwright is given to run `names` of `model`, a folder or a spec each,
+/// and how many scenarios that is. No name is every scenario.
+fn chosen(model: &product::Model, names: &[String]) -> Result<(Vec<String>, usize), Error> {
+    let every: usize = model
         .capabilities
         .iter()
         .map(|(_, one)| one.scenarios.len())
         .sum();
-    Ok(vec![format!("ignibyte scenarios: {count} passed")])
+    if names.is_empty() {
+        return Ok((Vec::new(), every));
+    }
+    let mut filters = Vec::new();
+    let mut count = 0;
+    for name in names {
+        let (wanted, scenario) = name
+            .split_once('/')
+            .map_or((name.as_str(), None), |(one, id)| (one, Some(id)));
+        let Some(capability) = model
+            .capabilities
+            .iter()
+            .map(|(_, one)| one)
+            .find(|one| one.name == wanted)
+        else {
+            let known: Vec<&str> = model
+                .capabilities
+                .iter()
+                .map(|(_, one)| one.name.as_str())
+                .collect();
+            return Err(Error::Refused(format!(
+                "`{name}`: the product model has no capability `{wanted}`; it has {}",
+                known.join(", ")
+            )));
+        };
+        match scenario {
+            None => {
+                filters.push(format!("{FOLDER}/{wanted}/"));
+                count += capability.scenarios.len();
+            }
+            Some(id) if capability.scenarios.iter().any(|one| one.id == id) => {
+                filters.push(format!("{FOLDER}/{wanted}/{id}.spec.ts"));
+                count += 1;
+            }
+            Some(id) => {
+                let known: Vec<&str> = capability
+                    .scenarios
+                    .iter()
+                    .map(|one| one.id.as_str())
+                    .collect();
+                return Err(Error::Refused(format!(
+                    "`{name}`: the capability `{wanted}` has no scenario `{id}`; it has {}",
+                    known.join(", ")
+                )));
+            }
+        }
+    }
+    Ok((filters, count))
+}
+
+/// How many times each scenario runs: `repeat`, 1 to [`MOST_REPEATS`], or once.
+fn repeats(repeat: Option<&str>) -> Result<usize, Error> {
+    let Some(given) = repeat else {
+        return Ok(1);
+    };
+    match given.parse::<usize>() {
+        Ok(times) if (1..=MOST_REPEATS).contains(&times) => Ok(times),
+        _ => Err(Error::Refused(format!(
+            "`--repeat {given}`: a scenario runs 1 to {MOST_REPEATS} times"
+        ))),
+    }
 }
 
 /// The address of a port nothing listens on.

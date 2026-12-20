@@ -174,6 +174,38 @@ fn the_scenarios_are_refused_a_database_that_is_not_their_own() -> Result<(), St
 }
 
 #[test]
+fn scenarios_by_name_refuse_a_name_the_model_has_not() -> Result<(), String> {
+    let app = support::scratch("scenarios-named", &golden())?;
+    support::refused(
+        &app,
+        &["scenarios", "no-such-thing"],
+        &[
+            "`no-such-thing`: the product model has no capability `no-such-thing`; it has finish-task, send-digest",
+        ],
+    )?;
+    support::refused(
+        &app,
+        &["scenarios", "send-digest/no-such"],
+        &["`send-digest/no-such`: the capability `send-digest` has no scenario `no-such`; it has"],
+    )?;
+    for times in ["0", "101", "many"] {
+        support::refused(
+            &app,
+            &["scenarios", "send-digest", "--repeat", times],
+            &[&format!(
+                "`--repeat {times}`: a scenario runs 1 to 100 times"
+            )],
+        )?;
+    }
+    // Every name the model has passes on to the database, which this app has not.
+    support::refused(
+        &app,
+        &["scenarios", "send-digest", "--repeat", "3"],
+        &["`SCENARIO_DATABASE_URL` is not set"],
+    )
+}
+
+#[test]
 fn a_scenario_added_to_a_capability_gets_its_spec_once() -> Result<(), String> {
     let app = support::scratch("scenario-added", &golden())?;
     let spec = "tests/product/send-digest/nothing-left.spec.ts";
