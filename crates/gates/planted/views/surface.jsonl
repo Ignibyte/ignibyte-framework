@@ -1,0 +1,5 @@
+{"kind":"route","methods":["GET","HEAD"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::show"}
+{"kind":"route","methods":["DELETE"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::destroy"}
+{"kind":"route","methods":["POST"],"uri":"/notes/{note}/archive","handler":"app::http::handlers::notes::archive"}
+{"kind":"route","methods":["POST"],"uri":"/sign-out","handler":"app::http::handlers::session::destroy"}
+{"kind":"route","methods":["POST"],"uri":"/notes","handler":"app::http::handlers::notes::store"}

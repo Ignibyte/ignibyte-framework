@@ -23,6 +23,8 @@ pub enum Rule {
     Prop,
     /// The library's form view does not send a form's keys through `form_keys`.
     Keyless,
+    /// A form posts, or a cancel link goes, to an address no route answers.
+    Nowhere,
 }
 
 impl Rule {
@@ -38,6 +40,7 @@ impl Rule {
             Self::Undeclared => "undeclared",
             Self::Prop => "prop",
             Self::Keyless => "keyless",
+            Self::Nowhere => "nowhere",
         }
     }
 }

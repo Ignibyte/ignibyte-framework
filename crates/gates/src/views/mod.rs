@@ -10,7 +10,11 @@
 //! - `taken`: a page's field with a name every page is given, which it would
 //!   hide from the layout;
 //! - `loose`: a call of `view` outside `src/page/`, whose values nothing holds
-//!   to its template.
+//!   to its template;
+//! - `nowhere`: a form that posts, or a cancel link that goes, to a written
+//!   address that no route of the committed `surface.jsonl` answers. A value in
+//!   it stands for one segment, and an address that is wholly a value is not
+//!   judged: a recipe builds it from the routes it writes.
 //!
 //! What a page is given is the fields of the struct its handler answers with
 //! (`impl Page for …`, whose `VIEW` names the template), and those of `Shared`,
@@ -19,6 +23,7 @@
 //! macro's names are its own parameters. The planted cases are
 //! `planted/views/`.
 
+mod address;
 mod check;
 mod finding;
 mod given;

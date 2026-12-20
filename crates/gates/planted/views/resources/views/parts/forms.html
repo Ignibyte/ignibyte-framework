@@ -1,0 +1,12 @@
+{% from "components.ui.form-view" import form_view %}
+{% from "components.back" import back %}
+{{ form_view(form=note, action="/notes/" ~ note.id ~ "/archive") }}
+{{ form_view(form=note, action="/notes/" ~ note.id ~ "/burn") }} {# caught: nowhere #}
+{{ form_view(form=note, action=note.address) }}
+{{ back(cancel="/notes/" ~ note.id) }}
+{{ back(cancel="/notes") }} {# caught: nowhere #}
+<form method="post" action="/notes/{{ note.id }}"><input type="hidden" name="_method" value="DELETE"></form>
+<form method="POST" action="/sign-out?next=/"></form>
+<form method="post" action="/signout"></form> {# caught: nowhere #}
+<form method="get" action="/search"></form>
+<form method="post" action="/notes/{% if note.id %}{{ note.id }}{% endif %}/archive"></form>

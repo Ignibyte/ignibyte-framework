@@ -785,7 +785,9 @@ documents the fields, and `build.rs` embeds them.
   value with no quotes around it, and one printed into what the browser runs. No macro may
   print an attribute.
 - The `views` detector names a template that does not compile or reads what nothing gives
-  it, and a call of a component with a prop it has not, without one it requires, or with a
+  it, as `nowhere` a form that posts (a call's `action`, a `<form method="post">`) or a cancel link that goes to
+  a written address no route of `surface.jsonl` answers (a value in it stands for one segment; one wholly a value
+  is not judged), and a call of a component with a prop it has not, without one it requires, or with a
   value of another type, and as `keyless` a `ui/form-view.html` (an own look's) that does not
   send a form's keys through `ui/form-keys.html`, which is generated in either look: `once`,
   `version` and `seen`. `crates/views` reads the templates.

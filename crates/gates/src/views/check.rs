@@ -12,6 +12,10 @@ use ignibyte_views::template;
 use ignibyte_views::template::Shape;
 use minijinja::Environment;
 
+use super::address;
+use super::address::Address;
+use super::address::Goes;
+use super::address::Route;
 use super::finding::Finding;
 use super::finding::Rule;
 use super::given;
@@ -126,6 +130,11 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         named.extend(ungiven(&templates, given, shared));
     }
     named.extend(keyless(&templates));
+    if let Some(routes) = address::routes(root)? {
+        for template in templates.values() {
+            named.extend(nowhere(template, &routes));
+        }
+    }
     findings.extend(named);
     findings.sort();
     findings.dedup();
@@ -365,6 +374,46 @@ fn keyless(templates: &Templates) -> Option<Finding> {
                   in place of any hidden `once`, `version` or `seen` of its own"
             .to_owned(),
     })
+}
+
+/// A finding for each address `template` sends a form or a cancel link to that
+/// no one of `routes` answers.
+fn nowhere(template: &Template, routes: &[Route]) -> Vec<Finding> {
+    let mut sent: Vec<(usize, Option<Address>, Goes)> = Vec::new();
+    for called in call::calls(&template.source) {
+        for (name, value) in &called.given {
+            let goes = match name.as_deref() {
+                Some("action") => Goes::Write,
+                Some("cancel") => Goes::Read,
+                _ => continue,
+            };
+            sent.push((called.line, Address::of_expression(value), goes));
+        }
+    }
+    for (line, action) in address::posted(&template.source) {
+        sent.push((line, Address::of_attribute(&action), Goes::Write));
+    }
+    sent.into_iter()
+        .filter_map(|(line, address, goes)| address.map(|address| (line, address, goes)))
+        .filter(|(_, address, goes)| !address.is_routed(routes, *goes))
+        .map(|(line, address, goes)| Finding {
+            path: template.path.clone(),
+            line,
+            rule: Rule::Nowhere,
+            message: match goes {
+                Goes::Write => format!(
+                    "a form posts to `{address}`, and no route of `surface.jsonl` takes a write \
+                     there; change the address where it is written (a page's spec, for a \
+                     composed page), or `ignibyte surface` when the route is new"
+                ),
+                Goes::Read => format!(
+                    "a cancel link goes to `{address}`, and no route of `surface.jsonl` answers \
+                     it; change the address where it is written (a page's spec, for a composed \
+                     page)"
+                ),
+            },
+        })
+        .collect()
 }
 
 /// The line of the template `source` that first reads `name`.
