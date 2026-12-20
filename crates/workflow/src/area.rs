@@ -81,7 +81,7 @@ impl Area {
             Self::Ruler
         } else if within(&[RECORD]) {
             Self::Record
-        } else if path == PROSE.1 || path == GAPS || within(&[PROSE.0]) {
+        } else if prose(path) || within(&[PROSE.0]) {
             Self::Prose
         } else if within(&[DRAFT]) {
             Self::Draft
@@ -115,4 +115,14 @@ impl Area {
             Self::Ruler | Self::App => matches!(phase, Phase::Code),
         }
     }
+}
+
+/// Whether `path` is a Markdown file at the app's top, `README.md`, `GAPS.md`
+/// or any other a reader reads. The clients' rules there, `AGENTS.md` and
+/// `CLAUDE.md`, are rulers, and [`Area::of`] asks of them first.
+fn prose(path: &str) -> bool {
+    let markdown = path
+        .rsplit_once('.')
+        .is_some_and(|(_, extension)| extension.eq_ignore_ascii_case("md"));
+    path == PROSE.1 || path == GAPS || (!path.contains('/') && markdown)
 }

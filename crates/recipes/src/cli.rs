@@ -23,6 +23,7 @@ use crate::export;
 use crate::feed;
 use crate::find;
 use crate::form;
+use crate::handwritten;
 use crate::library;
 use crate::likeness;
 use crate::list::{self, List};
@@ -127,6 +128,9 @@ fn command() -> Result<Command, Error> {
                         .help("Run each scenario N times, 1 to 100, to find one that passes only sometimes"),
                 ),
         )
+        .subcommand(Command::new("handwritten").about(
+            "Say what was written into each of the app's seams beyond what its recipe writes, as Markdown",
+        ))
         .subcommand(Command::new("audit").about(
             "Open each page of the app's surface in a browser, light and dark, and hold it to WCAG 2.1 A and AA and to its layout's regions, on the database `SCENARIO_DATABASE_URL` names, which it empties",
         ))
@@ -438,6 +442,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root, &given.many("name"), given.one("repeat")),
         "audit" => audit::run(&root),
+        "handwritten" => handwritten::run(&root),
         // `own` is the one thing the subcommand takes.
         "look" => look::own(
             &root,

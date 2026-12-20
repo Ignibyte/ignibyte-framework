@@ -665,7 +665,8 @@ directory, or on `--root <dir>`.
   A **ruler** is a file that measures the app: a run changes one only when its
   spec names it (`make:spec --ruler <path>`), which the code phase checks too.
   `GAPS.md`, where an agent says what `ignibyte` lacks, may be written at any time, and is no
-  document of a run's.
+  document of a run's; nor is any other Markdown file at the app's top but `AGENTS.md` and `CLAUDE.md`
+  (`Area::of`).
   A run starts beside a changed `GAPS.md`, and beside what `regenerate` writes on the last commit.
   Codex ignores the hooks of a project its user has not trusted.
 - `ignibyte wf wall [<commit>] [--since <commit>]` holds commits to the
@@ -700,6 +701,10 @@ directory, or on `--root <dir>`.
   it the command writes `docs/wiki.md`, the same for a reader; `--check`
   holds both. It runs the app's built binary, `target/debug/<package>` unless `--bin`
   names it, and needs no database.
+- `ignibyte handwritten` prints, as Markdown, each seam that is there held to what its recipe would write
+  now (`entity::planned`, as `regenerate` plans): the code's, the scenarios' (`tests/product/`) and the specs'
+  (`.toml`) apart, each filled one with the lines written into it beyond the recipe's, blank lines aside, and the
+  totals (`src/handwritten.rs`). A file no recipe wrote is the scaffold detector's.
 - `ignibyte find <text> [--kind <kind>]` says what the app has of a thing,
   with its file, and which recipe makes one. It reads the committed surface
   and the recipes, and needs no build. Run it before building: exit 1 means

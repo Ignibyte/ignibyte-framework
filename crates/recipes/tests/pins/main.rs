@@ -18,6 +18,7 @@ mod file;
 mod form;
 mod golden;
 mod guard;
+mod handwritten;
 mod icon;
 mod list;
 mod live;
