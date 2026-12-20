@@ -21,6 +21,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::actions;
+use crate::checks;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
 use crate::crud::files;
@@ -45,7 +46,7 @@ pub struct Create {
     pub budget: Option<Decimal>,
     #[serde(default)]
     pub done: bool,
-    #[validate(date)]
+    #[validate(date, checks::ThisCentury)]
     pub due: Option<Date>,
     #[validate(required)]
     pub status: TaskStatus,
@@ -72,7 +73,7 @@ pub struct Edit {
     pub budget: Option<Decimal>,
     #[serde(default)]
     pub done: bool,
-    #[validate(date)]
+    #[validate(date, checks::ThisCentury)]
     pub due: Option<Date>,
     #[validate(required)]
     pub status: TaskStatus,

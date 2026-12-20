@@ -11,7 +11,7 @@ priority = { type = "int", default = 0 }
 estimate = { type = "bigint", optional = true }
 budget = { type = "decimal", precision = 8, scale = 2, optional = true }
 done = { type = "bool", default = false }
-due = { type = "date", optional = true }
+due = { type = "date", optional = true, check = "ThisCentury" }
 status = { type = "enum", values = ["todo", "doing", "done"], default = "todo" }
 owner = { type = "reference", to = "User", on_delete = "restrict" }
 attachments = { type = "files", kinds = ["pdf", "png"], largest = "1mb", most = 3 }

@@ -3,6 +3,7 @@
 //! The app's checks, each as a rule a form's input names.
 
 pub mod check_digit;
+pub mod this_century;
 
 use laravel::validation::{Field, RuleError, ValidationRule};
 
@@ -15,6 +16,21 @@ impl ValidationRule for CheckDigit {
         let text = field.value.and_then(|value| value.as_str());
 
         text.map_or(Ok(()), check_digit::check)
+            .map_err(|reason| field.reject(reason))
+    }
+}
+
+/// A task is due in this century: an earlier year is a slip of the keyboard.
+#[derive(Clone, Copy, Debug)]
+pub struct ThisCentury;
+
+impl ValidationRule for ThisCentury {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let text = field.value.and_then(|value| value.as_str());
+        // A date that does not read is the field's date rule's to refuse.
+        let date = text.and_then(|text| text.parse::<laravel::time::civil::Date>().ok());
+
+        date.map_or(Ok(()), this_century::check)
             .map_err(|reason| field.reject(reason))
     }
 }

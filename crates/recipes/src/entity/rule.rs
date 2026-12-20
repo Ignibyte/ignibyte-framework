@@ -525,11 +525,13 @@ impl Field {
         if ty != Type::String && least.zip(most).is_some_and(|(least, most)| least > most) {
             out.push("has a `min` above its `max`".to_owned());
         }
-        for (key, given) in [
-            ("pattern", self.pattern.is_some()),
-            ("lower", self.lower),
-            ("check", self.check.is_some()),
-        ] {
+        if self.check.is_some() && !is_text && ty != Type::Date {
+            out.push(format!(
+                "is a {}, and `check` belongs to a string, a text or a date",
+                ty.name()
+            ));
+        }
+        for (key, given) in [("pattern", self.pattern.is_some()), ("lower", self.lower)] {
             if given && !is_text {
                 out.push(format!(
                     "is a {}, and `{key}` belongs to a string or a text",

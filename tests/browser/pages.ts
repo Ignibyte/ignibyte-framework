@@ -223,8 +223,8 @@ function command(args: string[]): string {
  */
 async function reminded(page: Page): Promise<void> {
   await signedIn(page);
-  await taskDue(page, 'Renew the lease', '1999-12-31', 'todo');
-  const day = new Date(Date.UTC(2000, 0, 1) + randomInt(0, 7300) * 86_400_000);
+  await taskDue(page, 'Renew the lease', '2000-01-01', 'todo');
+  const day = new Date(Date.UTC(2000, 0, 2) + randomInt(0, 7300) * 86_400_000);
   command(['jobs:run', 'send_reminders', '--for', day.toISOString().replace(/\.\d+Z$/, 'Z')]);
   command(['queue:work', '--stop-when-empty']);
   await page.goto('/inbox');

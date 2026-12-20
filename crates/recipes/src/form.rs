@@ -95,7 +95,7 @@ impl Form {
     }
 
     /// A line for each field that names a check that is none of `checks`.
-    pub(crate) fn unchecked(&self, checks: &[String]) -> Vec<String> {
+    pub(crate) fn unchecked(&self, checks: &[part::Check]) -> Vec<String> {
         part::unchecked(&self.fields, checks)
     }
 

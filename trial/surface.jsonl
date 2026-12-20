@@ -208,6 +208,7 @@
 {"kind":"entity","name":"Loan","about":"A book a user lent, and to whom.","table":"loans","module":"library","fields":["borrower: string","book: reference to Book","due_at: datetime","returned_at: datetime","owner: reference to User"],"path":"modules/library/entities/loan.entity.toml"}
 {"kind":"service","name":"Digest","about":"Finds what a user has left to do.","path":"src/services/digest.rs"}
 {"kind":"check","name":"CheckDigit","about":"The last digit is the last one of the sum of the others.","path":"src/checks/check_digit.rs"}
+{"kind":"check","name":"ThisCentury","about":"A task is due in this century: an earlier year is a slip of the keyboard.","path":"src/checks/this_century.rs"}
 {"kind":"job","name":"SendDigest","about":"Sends one user their digest.","path":"src/jobs/send_digest.rs"}
 {"kind":"job","name":"SendReminders","about":"Reminds each user of their tasks due by the day it runs for.","schedule":"daily at 07:00","path":"src/jobs/send_reminders.rs"}
 {"kind":"notification","name":"DueReminder","about":"The tasks a user has due by a day, not yet done.","path":"src/notifications/due_reminder.rs"}

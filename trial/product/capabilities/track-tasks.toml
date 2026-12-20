@@ -26,3 +26,10 @@ kind = "refusal"
 starts = "/tasks/create"
 steps = ["save the form with no title"]
 outcome = "the form says the title is missing, and no task is added"
+
+[[scenario]]
+id = "last-century"
+kind = "refusal"
+starts = "/tasks/create"
+steps = ["save a task due in 1927"]
+outcome = "the form says the due date is too early, and no task is added"

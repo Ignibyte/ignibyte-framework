@@ -15,8 +15,15 @@ pub struct {{ part.name }};
 impl ValidationRule for {{ part.name }} {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         let text = field.value.and_then(|value| value.as_str());
+{% if part.of == "date" %}
+        // A date that does not read is the field's date rule's to refuse.
+        let date = text.and_then(|text| text.parse::<laravel::time::civil::Date>().ok());
+
+        date.map_or(Ok(()), {{ part.file }}::check)
+{% else %}
 
         text.map_or(Ok(()), {{ part.file }}::check)
+{% endif %}
             .map_err(|reason| field.reject(reason))
     }
 }

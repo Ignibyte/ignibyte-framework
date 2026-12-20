@@ -550,7 +550,7 @@ directory, or on `--root <dir>`.
   in the browser. No word of the no-eval engine's own (`default`, `if`, `in`, …) may stand in an
   expression it is given: `docs/decisions.md` of Tessera lists them.
 - How a field is called and shown is its spec's too (`crates/recipes/src/entity/shown.rs`):
-  `label`, an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
+  `label` (which may hold `:`, in a `--field` line's `label(…)` too), an enum's `labels` (in the file alone), and a number's `currency` (`USD`) or `unit`
   (`mi`), which also groups it in thousands. A number with neither is shown as it is. None
   changes a column. The shell's `src/page/fields.rs` says them.
 - An entity's `[[guard]]`, written in its spec, keeps a row as it is: `on` (`"delete"`,
@@ -558,9 +558,11 @@ directory, or on `--root <dir>`.
   It is in the `WHERE` of the statement that writes, and the reason is read after, when
   nothing was written. The crud's middleware `there` answers an edit of a row that is gone
   with 404 before the form is read.
-- `ignibyte make:check <Name> --about <text>` writes a check: one function of a
-  text, `src/checks/<name>.rs` (a seam), named by an entity's field or a form's.
-  It refuses every text until it is written. A module has none.
+- `ignibyte make:check <Name> --about <text> [--of date]` writes a check: one function of a
+  text, or with `--of date` of a `Date` (`of = "date"` in its spec), `src/checks/<name>.rs` (a seam),
+  named by an entity's field or a form's: a string's or a text's of a text, a date's of a date, held
+  when a form or a crud is made. A date that does not read is the date rule's, never the check's.
+  It refuses every value until it is written. A module has none.
 - `ignibyte make:service`, `make:command` (`--command <name>`), `make:job`,
   `make:notification` and `make:middleware` (`--on web|all`) each take
   `<Name> --about <text>` and write a part: its spec in

@@ -13,6 +13,7 @@ use crate::engine::{self, Mode, Planned};
 use crate::entity;
 use crate::entity::Drops;
 use crate::entity::Field;
+use crate::entity::Type;
 use crate::error::Error;
 use crate::inbox;
 use crate::library;
@@ -43,6 +44,9 @@ const SCHEDULED: [&str; 3] = ["when", "runs", "schedule"];
 /// What `to` says of a notification to someone with no account.
 const ADDRESS: &str = "address";
 
+/// The kind of check that is of a date.
+const OF_DATE: &str = "date";
+
 /// The channels a notification may name in `via`.
 const CHANNELS: [&str; 2] = ["mail", "app"];
 
@@ -70,6 +74,17 @@ struct Part {
     /// Whom a notification goes to: `address`, someone with no account; a user
     /// when none.
     to: Option<String>,
+    /// What a check is of: `date`, or a text when none.
+    of: Option<String>,
+}
+
+/// A check of the app's, as a field names it.
+#[derive(Debug, Clone)]
+pub(crate) struct Check {
+    /// Its name: `CheckDigit`.
+    pub(crate) name: String,
+    /// Whether it is of a date, not of a text.
+    pub(crate) is_of_date: bool,
 }
 
 /// What `ignibyte make:<kind>` is given.
@@ -89,6 +104,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) via: Option<&'given str>,
     /// Whom a notification goes to: `address`, or a user when none.
     pub(crate) to: Option<&'given str>,
+    /// What a check is of: `text` or `date`.
+    pub(crate) of: Option<&'given str>,
     /// The version of the migration the first job on a schedule, or the first
     /// notification kept in the app, writes.
     pub(crate) at: Option<&'given str>,
@@ -123,6 +140,8 @@ struct View<'part> {
     app: bool,
     /// Whether a notification goes to an address, not to a user.
     address: bool,
+    /// What a check is of: `date`, or `text`.
+    of: &'part str,
 }
 
 /// What the template that declares every part of a kind is given.
@@ -197,6 +216,14 @@ impl Part {
             (Some(_), _) => out.push(format!("a {kind} has no `via`; a notification has")),
             (None, _) => {}
         }
+        match (self.of.as_deref(), kind) {
+            (Some(OF_DATE), "check") | (None, _) => {}
+            (Some(_), "check") => out.push(format!(
+                "`of = \"{}\"` is no kind of check: `{OF_DATE}`, or a text when it says none",
+                self.of.as_deref().unwrap_or_default()
+            )),
+            (Some(_), _) => out.push(format!("a {kind} has no `of`; a check has")),
+        }
         match self.to.as_deref() {
             Some(_) if kind != "notification" => {
                 out.push(format!("a {kind} has no `to`; a notification has"));
@@ -235,6 +262,7 @@ impl Part {
             ("schedule", &self.schedule),
             ("via", &self.via),
             ("to", &self.to),
+            ("of", &self.of),
         ];
         for (key, value) in keys {
             if let Some(value) = value {
@@ -257,6 +285,7 @@ impl Part {
             mail: self.goes("mail"),
             app: self.goes("app"),
             address: self.to.as_deref() == Some(ADDRESS),
+            of: self.of.as_deref().unwrap_or("text"),
             name: &self.name,
             kebab: file.replace('_', "-"),
             subject: rules::sentence(&file),
@@ -298,6 +327,8 @@ pub(crate) fn make(
         schedule: given.schedule.map(str::to_owned),
         via: given.via.map(str::to_owned),
         to: given.to.map(str::to_owned),
+        // A check of a text says none: its spec is as it was.
+        of: given.of.filter(|of| *of != "text").map(str::to_owned),
     };
     let recipe = catalog::recipe(kind)?;
     let mut problems = part.problems();
@@ -572,24 +603,40 @@ pub(crate) fn kept(root: &Path) -> Result<bool, Error> {
 /// # Errors
 ///
 /// [`Error::Specs`] naming each spec that is refused.
-pub(crate) fn checks(root: &Path) -> Result<Vec<String>, Error> {
+pub(crate) fn checks(root: &Path) -> Result<Vec<Check>, Error> {
     let all = parts(root, "check")?;
-    Ok(all.into_iter().map(|(_, part)| part.name).collect())
+    Ok(all
+        .into_iter()
+        .map(|(_, part)| Check {
+            is_of_date: part.of.as_deref() == Some(OF_DATE),
+            name: part.name,
+        })
+        .collect())
 }
 
 /// A line for each of `fields` that names a check that is none of the app's
-/// `checks`.
-pub(crate) fn unchecked(fields: &[(String, Field)], checks: &[String]) -> Vec<String> {
-    let named = fields
-        .iter()
-        .filter_map(|(name, field)| Some((name, field.check.as_ref()?)));
-    named
-        .filter(|(_, check)| !checks.contains(check))
-        .map(|(name, check)| {
-            format!(
+/// `checks`, or one of another kind than the field: a date's check is of a
+/// date, and a text's of a text.
+pub(crate) fn unchecked(fields: &[(String, Field)], checks: &[Check]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (name, field) in fields {
+        let Some(check) = field.check.as_ref() else {
+            continue;
+        };
+        let is_date = field.ty == Type::Date;
+        match checks.iter().find(|known| known.name == *check) {
+            None => out.push(format!(
                 "field `{name}` names the check `{check}`, and the app has none of that name; \
-                 `ignibyte make:check {check} --about …` makes it"
-            )
-        })
-        .collect()
+                 `ignibyte make:check {check} --about …{}` makes it",
+                if is_date { " --of date" } else { "" }
+            )),
+            Some(known) if known.is_of_date != is_date => out.push(format!(
+                "field `{name}` is a {}, and names the check `{check}`, which is of {}",
+                field.ty.name(),
+                if known.is_of_date { "a date" } else { "a text" }
+            )),
+            Some(_) => {}
+        }
+    }
+    out
 }

@@ -14,7 +14,7 @@ const LONGEST: usize = 60;
 /// Whether `text` can be a label: letters, digits, spaces and the marks one
 /// has, none of which ends a string in the generated code.
 fn is_said(text: &str) -> bool {
-    let plain = |c: char| c.is_alphanumeric() || " -_./%&()+#,".contains(c);
+    let plain = |c: char| c.is_alphanumeric() || " -_./%&()+#,:".contains(c);
     !text.trim().is_empty() && text.chars().count() <= LONGEST && text.chars().all(plain)
 }
 
@@ -90,7 +90,7 @@ impl Field {
             if !is_said(text) {
                 out.push(format!(
                     "has the `{key}` `{text}`, which is not letters, digits, spaces and \
-                     `-_./%&()+#,`, {LONGEST} at most"
+                     `-_./%&()+#,:`, {LONGEST} at most"
                 ));
             }
         }

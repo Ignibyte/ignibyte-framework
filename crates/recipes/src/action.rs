@@ -685,7 +685,7 @@ impl Action {
         all: &[Listed<'_>],
         with: &[Listed<'_>],
         roles: &[String],
-        checks: &[String],
+        checks: &[part::Check],
     ) -> Vec<String> {
         let mut out = self.access.problems("access", roles);
         out.extend(part::unchecked(&self.fields, checks));

@@ -1063,6 +1063,25 @@ pub(crate) fn field_lines(lines: &[String]) -> (Vec<(String, Field)>, Vec<String
     (fields, problems)
 }
 
+/// The words of a `--field` line, parted by each `:` outside brackets, so that
+/// a label may hold one: `opens:string:label(Time, 09:00 to 18:00)`.
+fn words(line: &str) -> Vec<&str> {
+    let (mut out, mut start, mut depth) = (Vec::new(), 0, 0_usize);
+    for (at, letter) in line.char_indices() {
+        match letter {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ':' if depth == 0 => {
+                out.push(line.get(start..at).unwrap_or_default());
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(line.get(start..).unwrap_or_default());
+    out
+}
+
 /// The field a `--field` line describes:
 /// `<name>:<type>[:<arg>][:<rule>]…[:optional][=<default>]`.
 fn field_line(line: &str) -> Result<(String, Field), String> {
@@ -1070,7 +1089,7 @@ fn field_line(line: &str) -> Result<(String, Field), String> {
         Some((line, default)) => (line, Some(default)),
         None => (line, None),
     };
-    let mut parts: Vec<&str> = line.split(':').collect();
+    let mut parts = words(line);
     let mut said = Field::of(Type::Text);
     while let Some(word) = parts.last().filter(|_| parts.len() > 2) {
         if !said.say(word)? {

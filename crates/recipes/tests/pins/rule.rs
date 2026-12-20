@@ -123,8 +123,8 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
         ("a:int:min(5):max(4)", "has a `min` above its `max`"),
         ("a:int:lower", "`lower` belongs to a string or a text"),
         (
-            "a:date:check(CheckDigit)",
-            "`check` belongs to a string or a text",
+            "a:bool:check(CheckDigit)",
+            "`check` belongs to a string, a text or a date",
         ),
         (
             "a:string:check(Missing)",
@@ -262,4 +262,56 @@ fn a_counter_is_not_given_to_a_column_that_is_there() -> Result<(), String> {
         &["regenerate"],
         &["gains, loses or changes its `counter`"],
     )
+}
+
+#[test]
+fn a_date_names_a_check_of_a_date_and_a_label_holds_a_colon() -> Result<(), String> {
+    let app = support::scratch("rule-date-check", &support::folder("recipes/page/golden"))?;
+    let about = "Not on a Sunday.";
+    support::refused(
+        &app,
+        &["make:check", "Weekday", "--of", "hours", "--about", about],
+        &["`of = \"hours\"` is no kind of check"],
+    )?;
+    support::done(
+        &app,
+        &["make:check", "Weekday", "--of", "date", "--about", about],
+    )?;
+    let check = std::fs::read_to_string(app.join("src/checks/weekday.rs"))
+        .map_err(|error| format!("src/checks/weekday.rs: {error}"))?;
+    if !check.contains("pub fn check(date: Date) -> Result<(), String>") {
+        return Err(format!(
+            "the check of a date does not take a `Date`:\n{check}"
+        ));
+    }
+    support::refused(
+        &app,
+        &[
+            "make:form",
+            "Visit",
+            "--field",
+            "note:string:check(Weekday)",
+        ],
+        &["field `note` is a string, and names the check `Weekday`, which is of a date"],
+    )?;
+    let label = "opens:string:label(Time, 09:00 to 18:00)";
+    support::done(
+        &app,
+        &[
+            "make:entity",
+            "Visit",
+            "--field",
+            "on:date:check(Weekday)",
+            "--field",
+            label,
+        ],
+    )?;
+    let spec = std::fs::read_to_string(app.join("entities/visit.entity.toml"))
+        .map_err(|error| format!("entities/visit.entity.toml: {error}"))?;
+    for wanted in ["check = \"Weekday\"", "label = \"Time, 09:00 to 18:00\""] {
+        if !spec.contains(wanted) {
+            return Err(format!("the spec has no `{wanted}`:\n{spec}"));
+        }
+    }
+    support::done(&app, &["regenerate", "--check"]).map(|_| ())
 }

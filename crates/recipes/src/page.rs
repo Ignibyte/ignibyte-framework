@@ -1105,7 +1105,7 @@ struct Known {
     /// Its roles.
     roles: Vec<String>,
     /// Its checks.
-    checks: Vec<String>,
+    checks: Vec<part::Check>,
     /// The path of each action that is on no row, with its spec's.
     actions: Vec<(String, String)>,
     /// The entities with a crud.

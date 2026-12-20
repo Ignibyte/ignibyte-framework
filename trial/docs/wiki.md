@@ -95,6 +95,7 @@
 ## Checks
 
 - `CheckDigit`: The last digit is the last one of the sum of the others; in `src/checks/check_digit.rs`
+- `ThisCentury`: A task is due in this century: an earlier year is a slip of the keyboard; in `src/checks/this_century.rs`
 
 ## Jobs
 

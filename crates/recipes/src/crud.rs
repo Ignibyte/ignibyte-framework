@@ -557,7 +557,7 @@ fn problems(
     spec: &Spec,
     all: &[Listed<'_>],
     roles: &[String],
-    checks: &[String],
+    checks: &[part::Check],
 ) -> Vec<String> {
     let mut out = part::unchecked(&spec.fields, checks);
     if module::of(path).is_some() && spec.fields.iter().any(|(_, field)| field.check.is_some()) {

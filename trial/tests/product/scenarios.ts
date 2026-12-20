@@ -272,6 +272,11 @@ export const scenarios = {
         steps: ['save the form with no title'],
         outcome: 'the form says the title is missing, and no task is added',
     },
+    'track-tasks/last-century': {
+        starts: '/tasks/create',
+        steps: ['save a task due in 1927'],
+        outcome: 'the form says the due date is too early, and no task is added',
+    },
     'turn-off-member/turned-off': {
         starts: 'an editor is signed in, and an admin on their page',
         steps: ['the admin turns the editor off'],
