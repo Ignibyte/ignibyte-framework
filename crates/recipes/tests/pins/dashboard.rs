@@ -12,7 +12,8 @@ fn golden() -> PathBuf {
 
 /// A dashboard of the incidents: how many this month, by the notice they are
 /// about, what they cost each month, the average cost by title, and how many and
-/// what they cost each month of the range the reader chooses.
+/// what they cost each month of the range the reader chooses, and the days from a
+/// notice to the incidents about it, in that range.
 const DASHBOARD: &[&str] = &[
     "make:dashboard",
     "Insight",
@@ -32,6 +33,8 @@ const DASHBOARD: &[&str] = &[
     "chosen count of Incident during range:created_at label Incidents in the range",
     "--panel",
     "chosen_cost sum:cost of Incident by month:created_at during range:created_at",
+    "--panel",
+    "reaction days:notice.created_at..created_at of Incident during range:created_at",
 ];
 
 #[test]
@@ -54,69 +57,106 @@ fn other(access: &'static str, panel: &'static str) -> Vec<&'static str> {
     ]
 }
 
+/// Each refused panel: who opens its page, the panel, and what is said.
+const REFUSALS: [(&str, &str, &str); 20] = [
+    (
+        "shift-lead",
+        "cost sum:cost of Incident",
+        "the field `cost` is for some roles alone",
+    ),
+    (
+        "user",
+        "all count of Incident",
+        "who may read `Incident` is",
+    ),
+    (
+        "admin",
+        "all count of Nothing",
+        "the app has no entity `Nothing`",
+    ),
+    ("admin", "all sum:title of Incident", "`title` is no number"),
+    (
+        "admin",
+        "all count of Incident by month:title",
+        "`title` is no date",
+    ),
+    (
+        "admin",
+        "all count of Incident by cost",
+        "a group is an `enum`",
+    ),
+    (
+        "admin",
+        "all count of Incident by month:created_at last 40",
+        "it shows 2 to 24",
+    ),
+    ("admin", "all count", "the panel `all count` is not one"),
+    (
+        "admin",
+        "all count of Incident good up",
+        "it has a `good`, which is said of a number beside last month's",
+    ),
+    (
+        "admin",
+        "all count of Incident during range:title",
+        "`title` is no date",
+    ),
+    (
+        "admin",
+        "all count of Incident by month:updated_at during range:created_at",
+        "its months are of the range's date",
+    ),
+    (
+        "admin",
+        "all count of Incident by month:created_at during range:created_at last 6",
+        "its range says its months",
+    ),
+    (
+        "admin",
+        "all days:created_at of Incident during month:created_at",
+        "it shows `days`, which is one number",
+    ),
+    (
+        "admin",
+        "all days:created_at of Incident by title",
+        "it shows `days`, which is one number",
+    ),
+    (
+        "admin",
+        "all days:title.created_at..created_at of Incident",
+        "`title` is no reference of `Incident`'s",
+    ),
+    (
+        "admin",
+        "all days:reported_by.created_at..created_at of Incident",
+        "`reported_by` refers to `User`, which is no entity of the app's",
+    ),
+    (
+        "admin",
+        "all days:notice.title..created_at of Incident",
+        "`title` is no date of `Notice`'s",
+    ),
+    (
+        "admin",
+        "all days:notice.created_at of Incident",
+        "so it ends on a date of the row's own",
+    ),
+    (
+        "admin",
+        "all days:created_at..notice.created_at of Incident",
+        "a span ends on a date of the row's own",
+    ),
+    (
+        "shift-lead",
+        "all days:cause.created_at..created_at of Incident",
+        "the field `cause` is for some roles alone",
+    ),
+];
+
 #[test]
 fn a_panel_that_cannot_be_read_or_tells_too_much_is_refused() -> Result<(), String> {
     let app = support::scratch("dashboard-refused", &golden())?;
-    let refusals: [(&str, &str, &str); 13] = [
-        (
-            "shift-lead",
-            "cost sum:cost of Incident",
-            "the field `cost` is for some roles alone",
-        ),
-        (
-            "user",
-            "all count of Incident",
-            "who may read `Incident` is",
-        ),
-        (
-            "admin",
-            "all count of Nothing",
-            "the app has no entity `Nothing`",
-        ),
-        ("admin", "all sum:title of Incident", "`title` is no number"),
-        (
-            "admin",
-            "all count of Incident by month:title",
-            "`title` is no date",
-        ),
-        (
-            "admin",
-            "all count of Incident by cost",
-            "a group is an `enum`",
-        ),
-        (
-            "admin",
-            "all count of Incident by month:created_at last 40",
-            "it shows 2 to 24",
-        ),
-        ("admin", "all count", "the panel `all count` is not one"),
-        (
-            "admin",
-            "all count of Incident good up",
-            "it has a `good`, which is said of a number beside last month's",
-        ),
-        (
-            "admin",
-            "all count of Incident during range:title",
-            "`title` is no date",
-        ),
-        (
-            "admin",
-            "all count of Incident by month:updated_at during range:created_at",
-            "its months are of the range's date",
-        ),
-        (
-            "admin",
-            "all count of Incident by month:created_at during range:created_at last 6",
-            "its range says its months",
-        ),
-        (
-            "admin",
-            "all days:created_at of Incident during range:created_at",
-            "it shows `days`, which is one number",
-        ),
-    ];
-    for (access, panel, wanted) in refusals {
+    for (access, panel, wanted) in REFUSALS {
         support::refused(&app, &other(access, panel), &[wanted])?;
     }
     let module = support::scratch(

@@ -14,7 +14,7 @@ props = { range = { from = "panels.range" } }
 
 [[regions.main]]
 component = "Grid"
-props = { columns = 2 }
+props = { columns = 3 }
 
 [[regions.main.holds]]
 component = "Panel"
@@ -23,6 +23,10 @@ props = { panel = { from = "panels.incidents" } }
 [[regions.main.holds]]
 component = "Panel"
 props = { panel = { from = "panels.chosen" } }
+
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.reaction" } }
 
 [[regions.main]]
 component = "Grid"
@@ -84,4 +88,10 @@ name = "chosen_cost"
 entity = "Incident"
 show = "sum:cost"
 by = "month:created_at"
+during = "range:created_at"
+
+[[panels]]
+name = "reaction"
+entity = "Incident"
+show = "days:notice.created_at..created_at"
 during = "range:created_at"

@@ -123,6 +123,9 @@ fn a_run_begins_from_a_commit_and_one_at_a_time() -> Result<(), String> {
         &["differs from its last commit", "src/left.rs"],
     )?;
     fs::remove_file(app.join("src/left.rs")).map_err(|error| error.to_string())?;
+    // What an agent says `ignibyte` lacks, written since the last commit, is no
+    // change of a run's.
+    fs::write(app.join("GAPS.md"), "# Gaps\n\n- A gap.\n").map_err(|error| error.to_string())?;
     support::done(&app, &["wf", "start", NAME])?;
     says(&app, "run `clear-the-list`, at `plan`")?;
     held(

@@ -44,6 +44,10 @@ props = { panel = { from = "panels.by_status" } }
 component = "Panel"
 props = { panel = { from = "panels.weight" } }
 
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.to_send" } }
+
 [[panels]]
 name = "open"
 entity = "Task"
@@ -83,3 +87,10 @@ name = "added"
 entity = "Task"
 show = "count"
 during = "range:created_at"
+
+[[panels]]
+name = "to_send"
+label = "Days to send"
+entity = "Parcel"
+show = "days:task.created_at..sent_at"
+during = "range:sent_at"

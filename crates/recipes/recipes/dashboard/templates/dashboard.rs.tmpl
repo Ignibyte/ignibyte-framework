@@ -109,6 +109,24 @@ async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}{% if panel.
         .get::<Monthly<{{ panel.rust }}>>()
         .await?;
     Ok(panel::{{ panel.constant }}{% if panel.ranged %}.over(months){% endif %}.months(rows, now))
+{% elif panel.read == 'Referred' %}
+        .select((
+            col("{{ panel.through.column }}").alias("part"),
+            {{ panel.until }}.alias("until"),
+            col("*").count().alias("amount"),
+        ))
+        .group_by([col("{{ panel.through.column }}"), {{ panel.until }}])
+        .get::<Referred>()
+        .await?;
+    let ids: Vec<u64> = rows.iter().filter_map(|row| row.part).collect();
+    let began: Vec<Began> = {{ panel.through.model }}::query()
+        .filter({{ panel.through.model }}::id.is_in(ids))
+        .select_column({{ panel.through.model }}::id)
+        .select((col("id").alias("part"), {{ panel.through.since }}.alias("since")))
+        .get::<Began>()
+        .await?;
+    let rows = shown::referred(rows, &began);
+    Ok(panel::{{ panel.constant }}.number(shown::averaged(&rows, shown::today())))
 {% elif panel.read == 'Span' %}
         .select((
             {{ panel.since }}.alias("since"),

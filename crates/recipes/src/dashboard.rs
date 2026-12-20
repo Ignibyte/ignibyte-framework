@@ -242,8 +242,21 @@ struct Shown {
     called: String,
     /// The rows it refers to, when it is a reference.
     reference: Option<Reference>,
+    /// The rows whose date its days begin on, when that is a date of another row.
+    through: Option<Through>,
     /// Whether it is read again as its rows are written.
     live: bool,
+}
+
+/// The rows a reference names, whose date a span of days begins on.
+#[derive(Debug, Serialize)]
+struct Through {
+    /// The column of the reference.
+    column: String,
+    /// The model of the rows it names.
+    model: String,
+    /// Their date, as an expression of a day.
+    since: String,
 }
 
 impl Panel {
@@ -382,6 +395,7 @@ impl Panel {
         let shown = Show::of(&self.show).map(Show::fields).unwrap_or_default();
         shown
             .into_iter()
+            .map(|field| through(field).map_or(field, |(reference, _)| reference))
             .chain(self.month())
             .chain(self.range())
             .chain(self.group())
@@ -436,12 +450,24 @@ impl Panel {
         if self.only.is_some() && self.kept().is_none() {
             out.push("its `only` is not `<field>:<value>,<value>`".to_owned());
         }
-        if matches!(Show::of(&self.show), Some(Show::Days(..)))
-            && (self.by.is_some() || self.during.is_some())
-        {
-            out.push(
-                "it shows `days`, which is one number: take out its `by` or `during`".to_owned(),
-            );
+        if let Some(Show::Days(since, until)) = Show::of(&self.show) {
+            if self.by.is_some() || self.is_beside() {
+                out.push(
+                    "it shows `days`, which is one number: take out its `by`, and a `during` of \
+                     months"
+                        .to_owned(),
+                );
+            }
+            match until {
+                Some(until) if through(until).is_some() => out.push(format!(
+                    "it ends on `{until}`, of another row: a span ends on a date of the row's own"
+                )),
+                None if through(since).is_some() => out.push(format!(
+                    "it begins on `{since}`, of another row, so it ends on a date of the row's \
+                     own: `days:{since}..<date>`"
+                )),
+                _ => {}
+            }
         }
         let is_month = self.by.is_some() && self.month().is_some();
         let fits = match self.look() {
@@ -525,8 +551,17 @@ impl Panel {
                 out.push(format!("`{field}` is no number of `{name}`'s"));
             }
             Some(days @ Show::Days(..)) => {
-                let others = days.fields().into_iter().filter(|field| !is_date(field));
-                out.extend(others.map(|field| format!("`{field}` is no date of `{name}`'s")));
+                for field in days.fields() {
+                    match through(field) {
+                        Some((reference, date)) => {
+                            out.extend(unreferred(spec, reference, date, access, all));
+                        }
+                        None if !is_date(field) => {
+                            out.push(format!("`{field}` is no date of `{name}`'s"));
+                        }
+                        None => {}
+                    }
+                }
             }
             _ => {}
         }
@@ -572,14 +607,7 @@ impl Panel {
             unit,
             places,
         } = counted(show, spec)?;
-        let day = |name: &str| match type_of(spec, name) {
-            Some(Type::Datetime) => format!("col(\"{name}\").date()"),
-            _ => format!("col(\"{name}\")"),
-        };
-        let (since, until) = match show {
-            Show::Days(since, until) => (day(since), until.map(day)),
-            _ => (String::new(), None),
-        };
+        let (since, until, through) = spanned(show, spec, all)?;
         let group = self.group().and_then(|by| Some((by, of(by)?)));
         let reference = group.and_then(|(by, field)| crud::reference(by, field, all));
         let months = if self.is_beside() { 2 } else { MONTHS };
@@ -640,6 +668,7 @@ impl Panel {
             amount,
             rust,
             read: match (show, by_month, group) {
+                (Show::Days(..), _, _) if through.is_some() => "Referred",
                 (Show::Days(..), _, _) => "Span",
                 (_, Some(_), _) => "Monthly",
                 (_, None, Some(_)) => "Grouped",
@@ -657,6 +686,7 @@ impl Panel {
             },
             called: group.map(|(_, field)| called(field)).unwrap_or_default(),
             reference,
+            through,
             live: self.live,
             name: self.name.clone(),
         })
@@ -793,6 +823,109 @@ fn type_of(spec: &Spec, name: &str) -> Option<Type> {
         "created_at" | "updated_at" => Some(Type::Datetime),
         _ => spec.field(name).map(|field| field.ty),
     }
+}
+
+/// The day a span of `show` begins and the one it ends, as expressions, and the
+/// rows whose date it begins on when that is a date of another row; none when
+/// it names what is not among `all`.
+fn spanned(
+    show: Show<'_>,
+    spec: &Spec,
+    all: &[Listed<'_>],
+) -> Option<(String, Option<String>, Option<Through>)> {
+    let day = |name: &str| match type_of(spec, name) {
+        Some(Type::Datetime) => format!("col(\"{name}\").date()"),
+        _ => format!("col(\"{name}\")"),
+    };
+    let Show::Days(since, until) = show else {
+        return Some((String::new(), None, None));
+    };
+    let referred = match through(since) {
+        Some((name, date)) => Some(referred(spec, name, date, all)?),
+        None => None,
+    };
+    Some((day(since), until.map(day), referred))
+}
+
+/// The reference and the date of `date` when it is `<reference>.<date>`: the date
+/// of the row the reference names.
+fn through(date: &str) -> Option<(&str, &str)> {
+    date.split_once('.')
+}
+
+/// The rows the reference `name` of `spec`, one of `all`, names, whose `date` a
+/// span begins on; none when it names what is not there, which [`unreferred`]
+/// has said.
+fn referred(spec: &Spec, name: &str, date: &str, all: &[Listed<'_>]) -> Option<Through> {
+    let field = spec.field(name)?;
+    let to = field.to.as_deref()?;
+    let (_, target) = all.iter().find(|(_, one)| one.name == to)?;
+    let since = match type_of(target, date)? {
+        Type::Datetime => format!("col(\"{date}\").date()"),
+        _ => format!("col(\"{date}\")"),
+    };
+    Some(Through {
+        column: field.column(name),
+        model: target.name.clone(),
+        since,
+    })
+}
+
+/// Why a span of the rows of `spec` cannot begin on the date `date` of the row
+/// its reference `name` names, on a page for `access`, one line each.
+fn unreferred(
+    spec: &Spec,
+    name: &str,
+    date: &str,
+    access: &Access,
+    all: &[Listed<'_>],
+) -> Vec<String> {
+    let entity = &spec.name;
+    let Some(field) = spec.field(name).filter(|field| field.ty == Type::Reference) else {
+        return vec![format!("`{name}` is no reference of `{entity}`'s")];
+    };
+    let to = field.to.as_deref().unwrap_or_default();
+    let Some((path, target)) = all.iter().find(|(_, one)| one.name == to) else {
+        return vec![format!(
+            "`{name}` refers to `{to}`, which is no entity of the app's, with no date a panel may \
+             read"
+        )];
+    };
+    let mut out = Vec::new();
+    if module::of(path).is_some() {
+        out.push(format!(
+            "`{name}` refers to `{to}`, a module's, and a module's tables are its own"
+        ));
+    }
+    if !matches!(type_of(target, date), Some(Type::Date | Type::Datetime)) {
+        out.push(format!("`{date}` is no date of `{to}`'s"));
+    }
+    if let Some(shared) = target
+        .access
+        .as_ref()
+        .filter(|shared| !access.is_within(&shared.read))
+    {
+        out.push(format!(
+            "`access` is {access}, and who may read `{to}` is {}: the page would tell others of \
+             its rows",
+            shared.read
+        ));
+    }
+    if target.owner.is_some() && spec.owner.is_none() {
+        out.push(format!(
+            "`{name}` is a `{to}`, whose rows are their owners', and these are everyone's"
+        ));
+    }
+    if crud::private(target, access)
+        .iter()
+        .any(|one| one.name == date)
+    {
+        out.push(format!(
+            "the field `{date}` of `{to}` is for some roles alone, and a number tells of it: let \
+             no one open the page who may not see it"
+        ));
+    }
+    out
 }
 
 /// Why the rows of `spec` cannot be grouped by the field `name`, to follow its
@@ -995,6 +1128,7 @@ pub(crate) fn view<'page>(
                 .as_ref()
                 .map(|reference| reference.model.clone()),
         );
+        models.extend(one.through.as_ref().map(|through| through.model.clone()));
         shown.push(one);
     }
     let owned = shown.iter().any(|one| one.owned.is_some());
@@ -1015,6 +1149,9 @@ pub(crate) fn view<'page>(
         .any(|one| one.read == "Span" && one.until.is_none())
     {
         names.push("Since");
+    }
+    if shown.iter().any(|one| one.read == "Referred") {
+        names.push("Began");
     }
     names.sort_unstable();
     names.dedup();

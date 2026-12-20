@@ -390,7 +390,9 @@ directory, or on `--root <dir>`.
   [only …] [last <n>] [good up|down] [label <words>]"…` writes a page of panels, each a `[[panels]]` of its
   spec and a `Panel` in a region (`props = { panel = { from = "panels.<name>" } }`). `show` is
   `count`, `sum:<field>`, `average:<field>`, or `days:<date>[..<date>]`, the average days to
-  today or to the other date. `by` is `month:<date>` (the last `last` months, 12 unless said,
+  today or to the other date; its first date may be `<reference>.<date>`, a date of the row a reference names
+  (`days:vehicle.arrived_on..sold_on of Sale`), read by ids with no join, and then it has an end of its own. A
+  `days` panel takes `during range:<date>`, and no `by`. `by` is `month:<date>` (the last `last` months, 12 unless said,
   each month with no row a zero) or a field (an enum, a bool, a string or a reference: the
   largest groups first, and the rest as one where they add up). A number with `during
   month:<date>` is this month's, beside last month's. One with `during range:<date>` counts the
@@ -661,6 +663,7 @@ directory, or on `--root <dir>`.
   spec names it (`make:spec --ruler <path>`), which the code phase checks too.
   `GAPS.md`, where an agent says what `ignibyte` lacks, may be written at any time, and is no
   document of a run's.
+  A run starts beside a changed `GAPS.md`.
   Codex ignores the hooks of a project its user has not trusted.
 - `ignibyte wf wall [<commit>] [--since <commit>]` holds commits to the
   records they carry, from git alone and never from the working tree. Its

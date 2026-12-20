@@ -89,8 +89,8 @@ function monthEnd(back: number): string {
 
 /** Chooses the days from `from` to `to` in the page's range form. */
 async function choose(page: Page, from: string, to: string): Promise<void> {
-  await page.getByLabel('From').fill(from);
-  await page.getByLabel('To').fill(to);
+  await page.getByLabel('From', { exact: true }).fill(from);
+  await page.getByLabel('To', { exact: true }).fill(to);
   await page.getByRole('button', { name: 'Show' }).click();
   await expect(page).toHaveURL(`/dashboard?from=${from}&to=${to}`);
 }
@@ -98,12 +98,12 @@ async function choose(page: Page, from: string, to: string): Promise<void> {
 test('a panel over a range counts the days chosen, this month at first', async ({ page }) => {
   await withTasks(page);
   await page.goto('/dashboard');
-  await expect(page.getByLabel('From')).toHaveValue(monthsAgo(0));
-  await expect(page.getByLabel('To')).toHaveValue(monthEnd(0));
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue(monthsAgo(0));
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue(monthEnd(0));
   await expect(panel(page, 'Added').locator('p').first()).toHaveText('3');
   await choose(page, monthsAgo(2), monthEnd(1));
   await expect(panel(page, 'Added').locator('p').first()).toHaveText('0');
-  await expect(page.getByLabel('From')).toHaveValue(monthsAgo(2));
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue(monthsAgo(2));
 });
 
 /** Adds a task in another tab, so the dashboard open in `page` is behind. */

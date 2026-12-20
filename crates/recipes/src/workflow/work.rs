@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use rustal_wf::Event;
+use rustal_wf::GAPS;
 use rustal_wf::Log;
 use rustal_wf::Phase;
 use rustal_wf::Run;
@@ -36,7 +37,12 @@ pub(crate) fn start(root: &Path, name: &str) -> Result<Vec<String>, Error> {
         )));
     }
     let base = git::head(root)?;
-    let changed = git::changed(root, &base)?;
+    // What an agent says `ignibyte` lacks may be written at any time, and is no
+    // change of a run's.
+    let changed: Vec<String> = git::changed(root, &base)?
+        .into_iter()
+        .filter(|path| path != GAPS)
+        .collect();
     if !changed.is_empty() {
         return Err(Error::Refused(format!(
             "the app differs from its last commit, so the run's change could not be told from \

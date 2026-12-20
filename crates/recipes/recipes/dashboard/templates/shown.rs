@@ -422,6 +422,45 @@ impl From<Since> for Span {
     }
 }
 
+/// The rows that refer to the same row and ended on the same day.
+#[derive(Debug, db::FromRow)]
+pub struct Referred {
+    /// The id of the row they refer to; none for those that refer to none.
+    pub part: Option<u64>,
+    /// The day each ended; none for one that goes on.
+    pub until: Option<Date>,
+    /// How many there are.
+    pub amount: i64,
+}
+
+/// The day a row others refer to began their spans.
+#[derive(Debug, db::FromRow)]
+pub struct Began {
+    /// Its id.
+    pub part: u64,
+    /// The day; none when it has none.
+    pub since: Option<Date>,
+}
+
+/// The spans of `rows`, each beginning on the day of the row it refers to, in
+/// `began`. A row that refers to none, or to one with no such day, took none.
+#[must_use]
+pub fn referred(rows: Vec<Referred>, began: &[Began]) -> Vec<Span> {
+    let days: BTreeMap<u64, Date> = began
+        .iter()
+        .filter_map(|row| Some((row.part, row.since?)))
+        .collect();
+    rows.into_iter()
+        .filter_map(|row| {
+            Some(Span {
+                since: *days.get(&row.part?)?,
+                until: row.until,
+                amount: row.amount,
+            })
+        })
+        .collect()
+}
+
 /// The average of the days `spans` took; one that goes on has taken those until
 /// `today`. None of none.
 #[must_use]

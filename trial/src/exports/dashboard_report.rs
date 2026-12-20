@@ -17,7 +17,7 @@ use crate::models::User;
 use crate::page::messages::Message;
 
 /// The panels it holds, in order.
-const PANELS: &[&str] = &["open", "budget", "waiting", "by_status", "weight", "added"];
+const PANELS: &[&str] = &["open", "budget", "waiting", "by_status", "weight", "added", "to_send"];
 
 /// The days its file is kept.
 const KEEP: i64 = 7;

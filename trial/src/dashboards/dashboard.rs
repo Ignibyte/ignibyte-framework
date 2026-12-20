@@ -8,7 +8,9 @@ use laravel::db;
 use laravel::db::col;
 use laravel::numeric::Decimal;
 
-use crate::dashboards::shown::{self, Asked, Grouped, Monthly, Panels, Range, Shown, Since, Single, Span};
+use crate::dashboards::shown::{
+    self, Asked, Began, Grouped, Monthly, Panels, Range, Referred, Shown, Since, Single, Span,
+};
 use crate::models::{Parcel, Task, TaskStatus, User};
 
 /// Its panels, as the spec says them.
@@ -87,6 +89,18 @@ mod panel {
         adds_up: true,
         good: Good::Neither,
     };
+
+    pub(super) const TO_SEND: Panel = Panel {
+        name: "to_send",
+        label: "Days to send",
+        look: Look::Number,
+        unit: Unit::Of("days"),
+        places: 1,
+        last: 8,
+        group: "Month",
+        adds_up: false,
+        good: Good::Neither,
+    };
 }
 
 /// The names of them all.
@@ -97,6 +111,7 @@ const NAMES: &[&str] = &[
     panel::BY_STATUS.name,
     panel::WEIGHT.name,
     panel::ADDED.name,
+    panel::TO_SEND.name,
 ];
 
 /// The panels `asked` for, of `user`'s rows, each read by its own query. All of them
@@ -127,6 +142,9 @@ pub async fn read(user: &User, asked: Asked) -> laravel::Result<Panels> {
         }
         if panels.has(panel::ADDED.name) {
             panels.put(added(user, &range).await?);
+        }
+        if panels.has(panel::TO_SEND.name) {
+            panels.put(to_send(user, &range).await?);
         }
         Ok::<_, laravel::Error>(())
     })
@@ -249,4 +267,31 @@ async fn added(user: &User, range: &Range) -> laravel::Result<Shown> {
         .first::<Single<i64>>()
         .await?;
     Ok(panel::ADDED.number(rows.and_then(|row| row.amount)))
+}
+
+/// The average days of the rows of `Parcel` from `task.created_at` to `sent_at`, whose `sent_at` is in the range the reader chooses.
+async fn to_send(user: &User, range: &Range) -> laravel::Result<Shown> {
+    let (since, until) = range.moments()?;
+    let rows: Vec<_> = Parcel::query()
+        .filter(Parcel::owner_id.eq(user.id))
+        .filter(Parcel::sent_at.ge(since))
+        .filter(Parcel::sent_at.lt(until))
+        .select_column(Parcel::id)
+        .select((
+            col("task_id").alias("part"),
+            col("sent_at").date().alias("until"),
+            col("*").count().alias("amount"),
+        ))
+        .group_by([col("task_id"), col("sent_at").date()])
+        .get::<Referred>()
+        .await?;
+    let ids: Vec<u64> = rows.iter().filter_map(|row| row.part).collect();
+    let began: Vec<Began> = Task::query()
+        .filter(Task::id.is_in(ids))
+        .select_column(Task::id)
+        .select((col("id").alias("part"), col("created_at").date().alias("since")))
+        .get::<Began>()
+        .await?;
+    let rows = shown::referred(rows, &began);
+    Ok(panel::TO_SEND.number(shown::averaged(&rows, shown::today())))
 }

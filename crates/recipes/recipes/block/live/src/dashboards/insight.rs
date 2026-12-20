@@ -10,7 +10,7 @@ use laravel::db;
 use laravel::db::col;
 use laravel::numeric::Decimal;
 
-use crate::dashboards::shown::{self, Asked, Grouped, Monthly, Panels, Range, Shown, Single};
+use crate::dashboards::shown::{self, Asked, Began, Grouped, Monthly, Panels, Range, Referred, Shown, Single};
 use crate::models::{Incident, Notice};
 
 /// Its panels, as the spec says them.
@@ -89,6 +89,18 @@ mod panel {
         adds_up: true,
         good: Good::Neither,
     };
+
+    pub(super) const REACTION: Panel = Panel {
+        name: "reaction",
+        label: "Reaction",
+        look: Look::Number,
+        unit: Unit::Of("days"),
+        places: 1,
+        last: 8,
+        group: "Month",
+        adds_up: false,
+        good: Good::Neither,
+    };
 }
 
 /// The names of them all.
@@ -99,6 +111,7 @@ const NAMES: &[&str] = &[
     panel::BY_TITLE.name,
     panel::CHOSEN.name,
     panel::CHOSEN_COST.name,
+    panel::REACTION.name,
 ];
 
 /// The panels `asked` for, each read by its own query. All of them
@@ -129,6 +142,9 @@ pub async fn read(asked: Asked) -> laravel::Result<Panels> {
         }
         if panels.has(panel::CHOSEN_COST.name) {
             panels.put(chosen_cost(&range).await?);
+        }
+        if panels.has(panel::REACTION.name) {
+            panels.put(reaction(&range).await?);
         }
         Ok::<_, laravel::Error>(())
     })
@@ -238,4 +254,30 @@ async fn chosen_cost(range: &Range) -> laravel::Result<Shown> {
         .get::<Monthly<Decimal>>()
         .await?;
     Ok(panel::CHOSEN_COST.over(months).months(rows, now))
+}
+
+/// The average days of the rows of `Incident` from `notice.created_at` to `created_at`, whose `created_at` is in the range the reader chooses.
+async fn reaction(range: &Range) -> laravel::Result<Shown> {
+    let (since, until) = range.moments()?;
+    let rows: Vec<_> = Incident::query()
+        .filter(Incident::created_at.ge(since))
+        .filter(Incident::created_at.lt(until))
+        .select_column(Incident::id)
+        .select((
+            col("notice_id").alias("part"),
+            col("created_at").date().alias("until"),
+            col("*").count().alias("amount"),
+        ))
+        .group_by([col("notice_id"), col("created_at").date()])
+        .get::<Referred>()
+        .await?;
+    let ids: Vec<u64> = rows.iter().filter_map(|row| row.part).collect();
+    let began: Vec<Began> = Notice::query()
+        .filter(Notice::id.is_in(ids))
+        .select_column(Notice::id)
+        .select((col("id").alias("part"), col("created_at").date().alias("since")))
+        .get::<Began>()
+        .await?;
+    let rows = shown::referred(rows, &began);
+    Ok(panel::REACTION.number(shown::averaged(&rows, shown::today())))
 }
