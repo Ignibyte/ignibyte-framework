@@ -802,6 +802,16 @@ documents the fields, and `build.rs` embeds them.
   a list's column and filter and a dashboard's group take it (`crud::reference`); it is
   refused in an app with no role, and as an action's field, whose body is given `user`.
   A row others refer to is kept on delete, and its page says why.
+- A reference may search its choices (`choices = "search"`, `:search` in `--field`): a crud's form
+  then reads no rows for it but the one the row names, and draws `ui/find-input.html`, a line with a
+  datalist, each row offered as its name, `#` and its id (`Emma #12`). `elements.js`'s `find-choices`
+  asks the crud's `GET /<table>/choices/<field>?q=` (to its writers; twenty, whose name holds `q`) 300 ms
+  after the last key; with no script a whole name or `#<id>` is typed. The generated input takes the
+  text (`#[fill(skip)]`), and `store` and `save` read it into the column (`<field>_named`): the id after
+  a `#` (`core::named`, which Kani proves), else the one choice of that whole name; none or more than one
+  is the field's error. The surface marks the route `choices`, which the audit does not open, and the
+  audit types `#<id>` of the row it made. A list's filter, a dashboard, an action and a reference to
+  `User` still offer every row. The trial's loan searches its book.
 - An edit is put to `/<table>/{id}/edit`, the form's own address, so a stale
   answer (409) and any later error stay on the form. The form posts `seen`, a mark of
   each value it opened with (`src/page/marks.rs`, pure, which Kani proves), so the 409

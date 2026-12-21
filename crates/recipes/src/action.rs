@@ -598,6 +598,11 @@ impl Action {
                     "{what} is set by the app, and an action asks for what it posts alone"
                 ));
             }
+            if field.searches() {
+                out.push(format!(
+                    "{what} says `search`, and an action's reference offers each row it may name"
+                ));
+            }
             if field.read.is_some() {
                 out.push(format!(
                     "{what} says who may `read` it, and whoever runs an action fills all of its \
@@ -1442,6 +1447,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             action: Some(action.name.clone()),
             files: None,
             feed: None,
+            choices: None,
             roles: action.access.roles().to_vec(),
         };
         if action.has_form() {

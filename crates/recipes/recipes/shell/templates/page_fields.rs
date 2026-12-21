@@ -104,6 +104,16 @@ pub enum Kind {
         /// The field.
         shows: &'static str,
     },
+    /// Another entity's row, as `Row`, whose control searches the rows it may name as
+    /// one types: `from` answers them.
+    Found {
+        /// The key.
+        relation: &'static str,
+        /// The field.
+        shows: &'static str,
+        /// The address that answers the rows whose name holds what is typed.
+        from: &'static str,
+    },
     /// Files, kept with the row, which no form posts: each is added and removed
     /// on the row's page.
     Files {
@@ -288,7 +298,9 @@ impl Shown {
             return Some(Self::files(field, row.get(field.name)?, at, accept, most));
         }
         let value = match field.kind {
-            Kind::Row { relation, shows } => match row.get(relation) {
+            Kind::Row { relation, shows } | Kind::Found { relation, shows, .. } => match row
+                .get(relation)
+            {
                 Some(named) => named.get(shows).unwrap_or(&Value::Null),
                 None => row.get(field.name)?,
             },
@@ -359,7 +371,12 @@ impl Shown {
                     let called = called.map(|(_, label)| (*label).to_owned());
                     (Look::Badge, called.unwrap_or(text), String::new())
                 }
-                Kind::Text | Kind::Email | Kind::Day | Kind::Row { .. } | Kind::Files { .. } => {
+                Kind::Text
+                | Kind::Email
+                | Kind::Day
+                | Kind::Row { .. }
+                | Kind::Found { .. }
+                | Kind::Files { .. } => {
                     (Look::Plain, text, String::new())
                 }
             }
@@ -597,8 +614,10 @@ pub struct Control {
     /// Its label.
     pub label: &'static str,
     /// Which control it is: `text`, `email`, `long`, `secret`, `whole`, `decimal`, `flag`, `day`,
-    /// `moment` or `choice`.
+    /// `moment`, `choice` or `found`.
     pub kind: &'static str,
+    /// For a `found`, the address that answers the rows whose name holds what is typed.
+    pub from: &'static str,
     /// What it opens with.
     pub value: String,
     /// Whether a value must be given.
@@ -627,13 +646,21 @@ impl Control {
             Kind::Moment => ("moment", Vec::new()),
             Kind::Choice(values) => ("choice", called(values)),
             Kind::Row { .. } => ("choice", choices.remove(field.name).unwrap_or_default()),
+            Kind::Found { .. } => ("found", choices.remove(field.name).unwrap_or_default()),
             // No form posts one: its files are added on the row's page.
             Kind::Files { .. } => ("text", Vec::new()),
         };
+        // A row it names opens it as its control offers it: the row's name, and its id.
+        let named = choices.iter().find(|choice| kind == "found" && choice.value == value);
+        let value = named.map_or(value, |choice| format!("{} #{}", choice.label, choice.value));
         Self {
             name: field.name,
             label: field.label,
             kind,
+            from: match field.kind {
+                Kind::Found { from, .. } => from,
+                _ => "",
+            },
             value,
             is_required: field.is_required,
             choices,

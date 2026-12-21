@@ -30,6 +30,7 @@ pub fn routes(route: &mut Router) {
         route.post("/loans", handlers::loans::store);
         route.get("/loans/{id}", handlers::loans::show);
         route.get("/loans/{id}/edit", handlers::loans::edit);
+        route.get("/loans/choices/book", loan::book_choices);
         route
             .put("/loans/{id}/edit", handlers::loans::update)
             .middleware(loan::there);

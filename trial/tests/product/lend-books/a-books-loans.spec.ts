@@ -26,7 +26,7 @@ async function add(page: Page, title: string): Promise<void> {
 async function lend(page: Page, title: string, borrower: string): Promise<void> {
     await page.goto('/loans/create');
     await page.getByLabel('Borrower').fill(borrower);
-    await page.getByLabel('Book').selectOption({ label: title });
+    await page.getByLabel('Book').fill(title);
     await page.getByLabel('Due at').fill('2027-01-15T09:30');
     await page.getByRole('button', { name: 'Create loan' }).click();
     await expect(page).toHaveURL(/\/loans\/\d+$/);

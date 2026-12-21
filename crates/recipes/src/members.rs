@@ -244,6 +244,7 @@ pub(crate) fn served() -> Vec<Served> {
             action: None,
             files: None,
             feed: None,
+            choices: None,
             roles: Vec::new(),
         })
         .collect()

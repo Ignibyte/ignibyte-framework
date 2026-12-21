@@ -111,6 +111,8 @@ pub enum Control {
     Choice,
     /// The first of the list is chosen: which rows there are is not known.
     First,
+    /// The row made of the table its text names is typed by its id, `#12`.
+    Found,
 }
 
 /// A page to open.
@@ -424,10 +426,12 @@ fn asked(root: &Path) -> Result<(Asked, Vec<String>), Error> {
             .iter()
             .filter(move |line| wiki::text(line, "kind") == Some(kind))
     };
-    // A route of a field's files gives back a file, which is no page.
+    // A route of a field's files gives back a file, and one of a reference's choices
+    // a list of them: neither is a page.
     let routes: Vec<&Json> = of("route")
         .filter(|line| holds(line, "methods", |method| method == "GET"))
         .filter(|line| wiki::text(line, "files").is_none())
+        .filter(|line| wiki::text(line, "choices").is_none())
         .collect();
     let rowed = page::rowed(root)?;
     let members = page::members(root)?;
@@ -742,6 +746,7 @@ fn need(
         if !field.is_posted() || (spec.is_written_unseen(field) && field.example.is_none()) {
             continue;
         }
+        let mut value = given(name, field);
         if field.ty == Type::Reference {
             // A row that may do without another is made without it.
             if field.optional && field.required_if.is_none() {
@@ -753,13 +758,19 @@ fn need(
                 Some((_, target)) => {
                     need(&target.table, specs, routes, within, rows)?;
                     row.needs.push(target.table.clone());
+                    // A control that searches is given the row made, by its id.
+                    if field.searches()
+                        && let Some(value) = value.as_mut()
+                    {
+                        value.text.clone_from(&target.table);
+                    }
                 }
                 // A member of the staff: who signs in to make the row is one.
                 None if to == "User" => {}
                 None => return Err(format!("`{to}` is no entity of the app")),
             }
         }
-        row.values.extend(given(name, field));
+        row.values.extend(value);
     }
     within.pop();
     rows.push(row);
@@ -788,6 +799,7 @@ fn given(name: &str, field: &Field) -> Option<Value> {
             let first = field.values.iter().flatten().next();
             (Control::Choice, first.cloned().unwrap_or_default())
         }
+        Type::Reference if field.searches() => (Control::Found, String::new()),
         Type::Reference => (Control::First, String::new()),
         Type::Json | Type::File | Type::Files => return None,
     };

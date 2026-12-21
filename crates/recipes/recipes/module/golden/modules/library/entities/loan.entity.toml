@@ -5,7 +5,7 @@ owner = "owner"
 
 [fields]
 borrower = { type = "string", max = 120 }
-book = { type = "reference", to = "Book", on_delete = "restrict" }
+book = { type = "reference", choices = "search", to = "Book", on_delete = "restrict" }
 due_at = { type = "datetime" }
 returned_at = { type = "datetime", optional = true }
 owner = { type = "reference", to = "User", on_delete = "restrict" }

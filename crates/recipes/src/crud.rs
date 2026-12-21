@@ -87,6 +87,10 @@ const USES: [&str; 6] = [
     "use serde::Serialize;",
 ];
 
+/// The longest text a reference that searches is posted: longer than any name a
+/// `string` holds, 255 characters, with a space, `#` and an id of twenty digits.
+const FOUND_MAX: u32 = 300;
+
 /// The kilobytes in a megabyte.
 const KILOBYTES: u32 = 1024;
 
@@ -170,8 +174,10 @@ struct Crud {
     units: bool,
     /// Those of them that are references.
     references: Vec<Reference>,
-    /// Those of these that a form posts.
+    /// Those of these that a form posts and offers all the choices of.
     chosen: Vec<Reference>,
+    /// Those that a form posts, whose control searches the choices.
+    finds: Vec<Reference>,
     /// The fields that not all who may write a row may see, which each of
     /// those leaves as it is.
     kept: Vec<String>,
@@ -398,6 +404,9 @@ pub(crate) struct Reference {
     /// Whether it refers to a member of the app's staff: a user with one of its
     /// roles, whom alone it offers.
     pub(crate) members: bool,
+    /// For one whose control searches, what follows the table in the path that
+    /// answers its choices: `choices/book`; none for one that offers them all.
+    pub(crate) found: Option<String>,
 }
 
 /// One field of a crud, or of a form.
@@ -573,9 +582,26 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
             action: None,
             files: None,
             feed: None,
+            choices: None,
+        }));
+        let file = spec.file();
+        // A reference that searches answers its choices to who may write a row, for its form.
+        let finding = spec
+            .fields
+            .iter()
+            .filter(|(_, field)| field.searches() && field.to.as_deref() != Some(USER));
+        out.extend(finding.map(|(name, _)| Served {
+            method: "GET",
+            uri: format!("/{table}/choices/{name}"),
+            handler: format!("{file}::{name}_choices"),
+            roles: roles(false),
+            page: Some(format!("{table}/edit")),
+            action: None,
+            files: None,
+            feed: None,
+            choices: Some(name.clone()),
         }));
         // A field's files are given back, added and removed from the row's page.
-        let file = spec.file();
         let holding = spec
             .fields
             .iter()
@@ -603,6 +629,7 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
                 action: None,
                 files: Some(name.clone()),
                 feed: None,
+                choices: None,
             }));
         }
     }
@@ -767,7 +794,13 @@ pub(crate) fn strangers(path: &str, spec: &Spec, roles: &[String]) -> Vec<String
             && field.to.as_deref() == Some(USER)
             && spec.owner.as_ref() != Some(name)
     });
-    for (name, _) in members {
+    for (name, field) in members {
+        if field.searches() {
+            out.push(format!(
+                "field `{name}` refers to a member of the staff, whom its control offers alone, \
+                 and `search` is for another entity's rows"
+            ));
+        }
         if roles.is_empty() {
             out.push(format!(
                 "field `{name}` refers to a member of the staff, a user with a role, and the app \
@@ -1081,7 +1114,18 @@ pub(crate) fn reference(name: &str, field: &Field, all: &[Listed<'_>]) -> Option
             format!("json!({{ {shows:?}: row.{name}.{shows} }})")
         },
         members,
+        found: (field.searches() && !members).then(|| format!("choices/{name}")),
     })
+}
+
+/// The references of `references` that a form posts: those it offers whole, and
+/// those whose control searches.
+fn on_form(references: &[Reference]) -> (Vec<Reference>, Vec<Reference>) {
+    references
+        .iter()
+        .filter(|one| one.posted)
+        .cloned()
+        .partition(|one| one.found.is_none())
 }
 
 /// What the templates are given for the entity at `path`, one of `all`.
@@ -1120,6 +1164,8 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         fields.push(input(spec, name, field, references.last()));
     }
     uses.extend(list.uses());
+    let (offered, finds) = on_form(&references);
+    uses.extend((!finds.is_empty()).then(|| "use laravel::http::{Json, Query};".to_owned()));
     let holding: Vec<Holding> = spec
         .fields
         .iter()
@@ -1178,11 +1224,8 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         user: if within { "Owner" } else { USER },
         units: fields.iter().any(Input::is_number),
         fields,
-        chosen: references
-            .iter()
-            .filter(|one| one.posted)
-            .cloned()
-            .collect(),
+        chosen: offered,
+        finds,
         needs: Needs::of(&spec.fields),
         kept: kept(spec),
         references,
@@ -1357,7 +1400,14 @@ pub(crate) fn input(
             if field.label.is_none() {
                 rules.push(format!("label = \"{}\"", name.replace('_', " ")));
             }
-            "u64".to_owned()
+            if field.searches() {
+                // What is typed, the row's name and its id, which `store` reads.
+                rules.push(format!("max_length({FOUND_MAX})"));
+                rules.push(NO_NUL.to_owned());
+                "String".to_owned()
+            } else {
+                "u64".to_owned()
+            }
         }
         // `problems` refuses a json before a plan is made, and no form posts a file.
         Type::Json | Type::File | Type::Files => "serde_json::Value".to_owned(),
@@ -1366,16 +1416,7 @@ pub(crate) fn input(
     if let Some(label) = &field.label {
         rules.push(format!("label = \"{label}\""));
     }
-    let mut attributes = Vec::new();
-    if field.lower {
-        attributes.push("#[transform(lowercase)]".to_owned());
-    }
-    if answered {
-        attributes.push("#[serde(default)]".to_owned());
-    }
-    if !rules.is_empty() {
-        attributes.push(format!("#[validate({})]", rules.join(", ")));
-    }
+    let attributes = attributes(field, answered, &rules);
     let column = field.column(name);
     let shows = reference.map_or("", |reference| reference.shows.as_str());
     Input {
@@ -1391,10 +1432,11 @@ pub(crate) fn input(
         ty: field.ty.name(),
         required,
         posted: field.is_posted(),
-        held: if field.optional {
-            format!("Option<{base}>")
-        } else {
-            base.clone()
+        held: match (field.optional, field.searches()) {
+            (true, true) => "Option<u64>".to_owned(),
+            (false, true) => "u64".to_owned(),
+            (true, false) => format!("Option<{base}>"),
+            (false, false) => base.clone(),
         },
         rust: if field.optional && !answered {
             format!("Option<{base}>")
@@ -1403,6 +1445,26 @@ pub(crate) fn input(
         },
         attributes,
     }
+}
+
+/// The attributes above the input's field of `field`, which holds `rules`: what is
+/// `answered` when left out is false.
+fn attributes(field: &Field, answered: bool, rules: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    // What a reference that searches is posted is read by `store`, not filled in.
+    if field.searches() {
+        out.push("#[fill(skip)]".to_owned());
+    }
+    if field.lower {
+        out.push("#[transform(lowercase)]".to_owned());
+    }
+    if answered {
+        out.push("#[serde(default)]".to_owned());
+    }
+    if !rules.is_empty() {
+        out.push(format!("#[validate({})]", rules.join(", ")));
+    }
+    out
 }
 
 /// The field `name` of `spec` as a page's `Field`, which holds a `kind`: the Rust of its

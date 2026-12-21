@@ -190,6 +190,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             action: None,
             files: None,
             feed: None,
+            choices: None,
             roles: Vec::new(),
         })
         .collect())

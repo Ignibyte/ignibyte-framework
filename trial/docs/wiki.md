@@ -216,6 +216,7 @@
 - `FieldFrame`: A control with its label over it, or beside it, and under it what helps and what is wrong; fields `label: text`, `name: text`, `help: text = ""`, `optional: flag = false`, `beside: flag = false`; in `resources/views/components/ui/field-frame.html`
 - `FieldInput`: The control of one field of a form, as `src/page/fields.rs` makes it; fields `field: data`; in `resources/views/components/ui/field-input.html`
 - `FieldValue`: One field's value, as `src/page/fields.rs` shows it. A field of files shows each, an image as itself and another as a link, and offers to add and remove one to who may; fields `value: data`; in `resources/views/components/ui/field-value.html`
+- `FindInput`: A labeled line that names another row, with its error. It offers the rows it was given, each by its name and its id (`Ada Lovelace #12`); with a script, those whose name holds what is typed, which `from` answers. With no script, a whole name or the id after `#` is typed; fields `label: text`, `name: text`, `from: text`, `choices: list = []`, `value: text = ""`, `help: text = ""`, `optional: flag = false`; in `resources/views/components/ui/find-input.html`
 - `FormView`: A form, an entity's or a page's own: what is wrong with it, a control for each field, and its buttons. One that edits a row says so when the row had changed; fields `form: data`, `action: text`, `submit: text`, `method: post|put = post`, `cancel: text = ""`; in `resources/views/components/ui/form-view.html`
 - `Gallery`: Every component of the library, as a page draws it; in `resources/views/components/app/gallery.html`
 - `Grid`: What stands in it in columns of one width, where the screen is wide enough; fields `columns: 2|3|4`, `gap: none|sm|md|lg = md`; in `resources/views/components/ui/grid.html`
@@ -277,6 +278,7 @@
 - POST `/loans`: `library::http::handlers::loans::store`; serves `loans/create`
 - GET `/loans/{id}`: `library::http::handlers::loans::show`; serves `loans/show`
 - GET `/loans/{id}/edit`: `library::http::handlers::loans::edit`; serves `loans/edit`
+- GET `/loans/choices/book`: `library::crud::loan::book_choices`; serves `loans/edit`
 - PUT `/loans/{id}/edit`: `library::http::handlers::loans::update`; serves `loans/edit`
 - DELETE `/loans/{id}`: `library::http::handlers::loans::destroy`
 - GET `/`: `app::http::handlers::welcome::show`; serves `welcome`

@@ -16,7 +16,7 @@ import { binary, origin, served, signIn } from './app.ts';
 
 interface Value {
     name: string;
-    kind: 'text' | 'tick' | 'choice' | 'first';
+    kind: 'text' | 'tick' | 'choice' | 'first' | 'found';
     value: string;
 }
 
@@ -155,6 +155,9 @@ async function made(page: Page, row: Row, ids: Map<string, string>): Promise<str
                 await control.setChecked(value === 'true');
             } else if (kind === 'choice') {
                 await control.selectOption(value);
+            } else if (kind === 'found') {
+                // The row of the table `value` names, made before this one, by its id.
+                await control.fill(`#${ids.get(value) ?? ''}`);
             } else if (kind === 'first') {
                 const first = await control.locator('option:not([value=""])').first().getAttribute('value');
                 await control.selectOption(first);

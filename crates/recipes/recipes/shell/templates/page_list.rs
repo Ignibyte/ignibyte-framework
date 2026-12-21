@@ -191,6 +191,7 @@ impl Filter {
             | Kind::Secret
             | Kind::Moment
             | Kind::Row { .. }
+            | Kind::Found { .. }
             | Kind::Files { .. } => {
                 let offered = options.get(field.name).and_then(Value::as_array);
                 let offered = offered.into_iter().flatten().map(offered_as).collect();

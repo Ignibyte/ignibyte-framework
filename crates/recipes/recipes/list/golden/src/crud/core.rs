@@ -19,6 +19,25 @@ pub fn held(id: u64) -> bool {
     i64::try_from(id).is_ok()
 }
 
+/// The id a reference's text names at its end, `#` and the id's digits, after a
+/// space or nothing (`Ada Lovelace #12`, `#12`): none when it ends otherwise, or
+/// when the digits are no row's id.
+#[must_use]
+pub fn named(text: &str) -> Option<u64> {
+    let (before, digits) = text.trim_end().rsplit_once('#')?;
+    if !(before.is_empty() || before.ends_with(' ')) || digits.is_empty() {
+        return None;
+    }
+    let mut id: u64 = 0;
+    for byte in digits.bytes() {
+        if !byte.is_ascii_digit() {
+            return None;
+        }
+        id = id.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
+    }
+    held(id).then_some(id)
+}
+
 /// What a list is searched for, without the one character PostgreSQL keeps
 /// in no text.
 #[must_use]

@@ -510,6 +510,14 @@ look = true
 note = "a labeled moment, typed in the browser's time zone and posted in UTC"
 
 [[output]]
+id = "ui-find-input"
+path = "resources/views/components/ui/find-input.html"
+template = "ui-find-input.html"
+kind = "generated"
+look = true
+note = "a labeled line that names another row, offering those whose name holds what is typed"
+
+[[output]]
 id = "ui-pager"
 path = "resources/views/components/ui/pager.html"
 template = "ui-pager.html"

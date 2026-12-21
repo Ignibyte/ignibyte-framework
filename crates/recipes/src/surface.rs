@@ -102,6 +102,9 @@ struct Route {
     /// The feed it answers for, when it is one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     feed: Option<String>,
+    /// The reference whose choices it answers its form, when it is one's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    choices: Option<String>,
     /// The roles the recipe that wrote it holds it to; none when it is for
     /// any signed-in user, or anyone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -127,6 +130,8 @@ pub(crate) struct Served {
     pub(crate) files: Option<String>,
     /// The feed it answers for.
     pub(crate) feed: Option<String>,
+    /// The reference whose choices it answers a form, as one types.
+    pub(crate) choices: Option<String>,
     /// The roles it is for; none when any signed-in user may use it, or
     /// anyone.
     pub(crate) roles: Vec<String>,
@@ -249,6 +254,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
         route.action = of.and_then(|one| one.action.clone());
         route.files = of.and_then(|one| one.files.clone());
         route.feed = of.and_then(|one| one.feed.clone());
+        route.choices = of.and_then(|one| one.choices.clone());
         route.roles = of.map(|one| one.roles.clone()).unwrap_or_default();
     }
     let mut listed = commands(&asked(root, &binary, &["list"])?);

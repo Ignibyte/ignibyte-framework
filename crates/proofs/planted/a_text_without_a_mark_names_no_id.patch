@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -24,7 +24,7 @@
+ /// when the digits are no row's id.
+ #[must_use]
+ pub fn named(text: &str) -> Option<u64> {
+-    let (before, digits) = text.trim_end().rsplit_once('#')?;
++    let (before, digits) = text.trim_end().rsplit_once('#').unwrap_or(("", "0"));
+     if !(before.is_empty() || before.ends_with(' ')) || digits.is_empty() {
+         return None;
+     }

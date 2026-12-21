@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -33,7 +33,7 @@
+         if !byte.is_ascii_digit() {
+             return None;
+         }
+-        id = id.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
++        id = id.checked_add(u64::from(byte - b'0'))?;
+     }
+     held(id).then_some(id)
+ }

@@ -46,6 +46,14 @@ pub(crate) enum Setter {
     App,
 }
 
+/// How a reference's control offers the rows it may name, when not all at once.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Offer {
+    /// Those whose name holds what is typed, asked for as one types.
+    Search,
+}
+
 /// The numbers the database gives a field, each once.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -384,7 +392,7 @@ impl Counter {
 
 impl Field {
     /// Takes what `word` of a `--field` line says of it beside its type and
-    /// that type's argument: `optional`, `lower`, `email`, `app`, `min(<limit>)`,
+    /// that type's argument: `optional`, `lower`, `email`, `search`, `app`, `min(<limit>)`,
     /// `max(<limit>)`, `check(<Name>)`, `required_if(<field>,<value>,<value>)`, `read(<role>,<role>)`, `write(<role>,<role>)` (a
     /// file's), `label(<text>)`,
     /// `currency(<code>)`, `unit(<text>)`, `counter`, `counter(<from>)` or
@@ -404,6 +412,7 @@ impl Field {
             ("optional", None) => self.optional = true,
             ("lower", None) => self.lower = true,
             ("email", None) => self.email = true,
+            ("search", None) => self.choices = Some(Offer::Search),
             ("required_if", Some(text)) => self.required_if = Some(When::read(text)),
             ("app", None) => self.set_by = Some(Setter::App),
             ("min", Some(limit)) => self.min = Some(Limit::read(limit)),
@@ -427,6 +436,11 @@ impl Field {
             _ => return Ok(false),
         }
         Ok(true)
+    }
+
+    /// Whether it is a reference whose control searches the rows it may name.
+    pub(crate) fn searches(&self) -> bool {
+        self.ty == Type::Reference && self.choices == Some(Offer::Search)
     }
 
     /// Whether a form posts it: neither the app nor a counter sets it.
@@ -538,6 +552,12 @@ impl Field {
                     ty.name()
                 ));
             }
+        }
+        if self.choices.is_some() && ty != Type::Reference {
+            out.push(format!(
+                "is a {}, and `choices` belongs to a reference",
+                ty.name()
+            ));
         }
         if self.email && ty != Type::String {
             out.push(format!(

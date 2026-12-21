@@ -31,8 +31,9 @@ impl Field {
     }
 
     /// What it holds, as a page's `Kind`: the Rust of the generated field. A
-    /// reference is drawn by the field `shows` of the row at `relation`, and a
-    /// file is given back under the crud's `table`.
+    /// reference is drawn by the field `shows` of the row at `relation`, and one
+    /// that searches asks its crud's `/<table>/choices/<relation>`; a file is given
+    /// back under the crud's `table`.
     pub(crate) fn kind(&self, relation: &str, shows: &str, table: &str) -> String {
         match self.ty {
             Type::String if self.email => "Kind::Email".to_owned(),
@@ -43,6 +44,12 @@ impl Field {
             Type::Bool => "Kind::Flag".to_owned(),
             Type::Date => "Kind::Day".to_owned(),
             Type::Datetime => "Kind::Moment".to_owned(),
+            Type::Reference if self.searches() => format!(
+                "Kind::Found {{ relation: {}, shows: {}, from: {} }}",
+                spec::quote(relation),
+                spec::quote(shows),
+                spec::quote(&format!("/{table}/choices/{relation}"))
+            ),
             Type::Reference => format!(
                 "Kind::Row {{ relation: {}, shows: {} }}",
                 spec::quote(relation),

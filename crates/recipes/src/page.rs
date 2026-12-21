@@ -986,6 +986,7 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
             action: None,
             files: None,
             feed: None,
+            choices: None,
             roles: spec.access.roles().to_vec(),
             uri: row::route(&spec.path),
         };

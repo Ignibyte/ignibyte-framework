@@ -6,6 +6,7 @@
 //! row another user owns is a 404. The handlers in
 //! `src/http/handlers/loans.rs` are the module's half.
 
+use laravel::http::{Json, Query};
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
@@ -28,8 +29,9 @@ use crate::provider::Owner;
 pub struct Create {
     #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub borrower: String,
-    #[validate(required, label = "book")]
-    pub book_id: u64,
+    #[fill(skip)]
+    #[validate(required, label = "book", max_length(300), not_regex(r"\x00"))]
+    pub book_id: String,
     #[validate(required)]
     pub due_at: Timestamp,
     pub returned_at: Option<Timestamp>,
@@ -46,8 +48,9 @@ pub struct Edit {
     pub seen: Option<String>,
     #[validate(required, max_length(120), not_regex(r"\x00"))]
     pub borrower: String,
-    #[validate(required, label = "book")]
-    pub book_id: u64,
+    #[fill(skip)]
+    #[validate(required, label = "book", max_length(300), not_regex(r"\x00"))]
+    pub book_id: String,
     #[validate(required)]
     pub due_at: Timestamp,
     pub returned_at: Option<Timestamp>,
@@ -69,9 +72,10 @@ mod field {
         ..Field::new(
             "book_id",
             "Book",
-            Kind::Row {
+            Kind::Found {
                 relation: "book",
                 shows: "title",
+                from: "/loans/choices/book",
             },
         )
     };
@@ -309,19 +313,20 @@ pub async fn show(user: &Owner, id: u64) -> laravel::Result<Detail> {
 /// # Errors
 ///
 /// When the database cannot be read.
-pub async fn blank(user: &Owner) -> laravel::Result<Form> {
-    Ok(Form::blank(FIELDS, choices(user).await?))
+pub async fn blank(_user: &Owner) -> laravel::Result<Form> {
+    Ok(Form::blank(FIELDS, Choices::new()))
 }
 
 /// Creates a row that `user` owns.
 ///
 /// # Errors
 ///
-/// The form's error when a reference is not one of `user`'s choices.
+/// The form's error when a reference names none of `user`'s choices, or more than one.
 /// When the row cannot be written.
 pub async fn store(user: &Owner, input: Create) -> laravel::Result<Loan> {
-    chosen(user, input.book_id).await?;
+    let book_id = book_named(user, &input.book_id).await?;
     create!(Loan {
+        book_id,
         owner_id: user.id,
         ..input
     })
@@ -351,9 +356,9 @@ pub async fn save(user: &Owner, id: u64, mut input: Edit) -> laravel::Result<Sav
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(Saved::Stale(form(user, &row).await?.stale(seen.as_deref())));
     }
-    chosen(user, input.book_id).await?;
+    let book_id = book_named(user, &input.book_id).await?;
     let read = Loan::query().filter(Loan::id.eq(row.id) & Loan::updated_at.eq(row.updated_at));
-    let written = update!(read { ..input }).await?;
+    let written = update!(read { book_id, ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
@@ -387,18 +392,26 @@ pub async fn there(user: Owner, Params(id): Params<u64>, request: Request, next:
 }
 
 /// The edit form of `row`, which is `user`'s.
-async fn form(user: &Owner, row: &Loan) -> laravel::Result<Form> {
+async fn form(_user: &Owner, row: &Loan) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
-    Form::of(FIELDS, row, version, choices(user).await?)
+    Form::of(FIELDS, row, version, offered(row, Choices::new()).await?)
 }
 
-/// What `user` may set each reference to, by name.
-async fn choices(user: &Owner) -> laravel::Result<Choices> {
-    let mut choices = Choices::new();
+/// How many rows a reference that searches offers for what is typed.
+const CHOICES: u64 = 20;
+
+/// What a reference that searches is asked for, from the query string.
+#[laravel::query]
+pub struct Finding {
+    pub q: Option<String>,
+}
+
+/// `choices`, with the row each reference of `row` that searches names, so that its
+/// form opens with it.
+async fn offered(row: &Loan, mut choices: Choices) -> laravel::Result<Choices> {
+    let ids = vec![row.book_id];
     let rows: Vec<(u64, String)> = Book::query()
-        .filter(Book::owner_id.eq(user.id))
-        .order_by(Book::title.asc())
-        .order_by(Book::id.asc())
+        .filter(Book::id.is_in(ids))
         .select_column(Book::id)
         .add_select(["title"])
         .get()
@@ -416,18 +429,59 @@ async fn choices(user: &Owner) -> laravel::Result<Choices> {
     Ok(choices)
 }
 
-/// Refuses a post that sets a reference to none of `user`'s choices. The
-/// form offers no other, and a post need not come from the form.
-async fn chosen(user: &Owner, book_id: u64) -> laravel::Result<()> {
-    let found = core::held(book_id)
-        && Book::query()
-            .filter(Book::id.eq(book_id))
-            .filter(Book::owner_id.eq(user.id))
-            .exists()
-            .await?;
-    if !found {
-        invalid!(book_id => "The selected book is invalid.");
-    }
+/// The first rows `user` may set `book` to whose `title` holds what is
+/// asked, each as its control offers it: the name, `#` and the id.
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn book_choices(user: Owner, Query(asked): Query<Finding>) -> laravel::Result<Json<Vec<String>>> {
+    let term = core::term(asked.q);
+    // What the control offered is asked again when it is picked: its name.
+    let term = match (core::named(&term), term.rsplit_once(" #")) {
+        (Some(_), Some((name, _))) => name,
+        _ => term.as_str(),
+    };
+    let rows: Vec<(u64, String)> = Book::query()
+        .filter(Book::owner_id.eq(user.id))
+        .filter(Book::title.contains(term))
+        .order_by(Book::title.asc())
+        .order_by(Book::id.asc())
+        .select_column(Book::id)
+        .add_select(["title"])
+        .limit(CHOICES)
+        .get()
+        .await?;
 
-    Ok(())
+    Ok(Json(
+        rows.into_iter().map(|(id, name)| format!("{name} #{id}")).collect(),
+    ))
+}
+
+/// The row of `user`'s choices that `text` names: by the id after its `#`, else by
+/// its whole name.
+///
+/// # Errors
+///
+/// The form's error when it names none of them, or more than one.
+async fn book_named(user: &Owner, text: &str) -> laravel::Result<u64> {
+    let query = Book::query();
+    let query = query.filter(Book::owner_id.eq(user.id));
+    let query = match core::named(text) {
+        Some(id) => query.filter(Book::id.eq(id)),
+        None => query.filter(Book::title.eq(text.trim())),
+    };
+    let rows: Vec<(u64, String)> = query
+        .select_column(Book::id)
+        .add_select(["title"])
+        .limit(2)
+        .get()
+        .await?;
+    match rows.as_slice() {
+        [(id, _)] => Ok(*id),
+        [] => invalid!(book_id => "No book is called that: pick one of those offered."),
+        _ => {
+            invalid!(book_id => "More than one book is called that: pick one of those offered, which says its number.")
+        }
+    }
 }

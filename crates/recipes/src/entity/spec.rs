@@ -16,6 +16,7 @@ use crate::entity::public::Public;
 use crate::entity::referred::Referred;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
+use crate::entity::rule::Offer;
 use crate::entity::rule::Setter;
 use crate::entity::rule::When;
 use crate::list::List;
@@ -166,6 +167,9 @@ pub(crate) struct Field {
     /// Whether a `string` is an email address.
     #[serde(default)]
     pub(crate) email: bool,
+    /// How a reference's control offers the rows it may name: `search`, those whose
+    /// name holds what is typed; all of them when none.
+    pub(crate) choices: Option<Offer>,
     /// When it is needed, for one that may be left out.
     pub(crate) required_if: Option<When>,
     /// The check of the app's that a text is held to.
@@ -375,6 +379,7 @@ impl Field {
             pattern: None,
             lower: false,
             email: false,
+            choices: None,
             required_if: None,
             check: None,
             set_by: None,
@@ -412,6 +417,7 @@ impl Field {
             pattern: None,
             lower: false,
             email: false,
+            choices: None,
             required_if: None,
             check: None,
             set_by: None,
@@ -1280,6 +1286,9 @@ fn field_text(name: &str, field: &Field, lay: fn(&[String]) -> String) -> String
     }
     if field.email {
         parts.push("email = true".to_owned());
+    }
+    if field.searches() {
+        parts.push("choices = \"search\"".to_owned());
     }
     let needed = field.required_if.as_ref();
     parts.extend(needed.map(|when| format!("required_if = {}", when.text(lay))));

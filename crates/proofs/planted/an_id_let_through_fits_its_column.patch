@@ -8,4 +8,4 @@
 +    id <= 1 << 63
  }
  
- /// What a list is searched for, without the one character PostgreSQL keeps
+ /// The id a reference's text names at its end, `#` and the id's digits, after a

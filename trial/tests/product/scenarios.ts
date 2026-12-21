@@ -132,6 +132,11 @@ export const scenarios = {
         steps: ['open the book lent twice', 'open the book never lent'],
         outcome: 'the first lists both loans, the newest first, and the other says it has none',
     },
+    'lend-books/find-a-book': {
+        starts: 'the user has two books, and another user one called much the same',
+        steps: ['type part of a title where a loan asks for its book', 'send a title no book has'],
+        outcome: "their own book is offered and not the other's, and the unknown title is refused",
+    },
     'log-parcel/in-order': {
         starts: 'a user is signed in',
         steps: ['log a parcel', 'log another'],

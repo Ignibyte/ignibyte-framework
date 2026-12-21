@@ -69,6 +69,9 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
         route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
 {% endif %}
         route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
+{% for reference in crud.finds %}
+        route.get("/{{ crud.table }}/{{ reference.found }}", {{ crud.file }}::{{ reference.relation }}_choices);
+{% endfor %}
         route
             .put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update)
             .middleware({{ crud.file }}::there);
@@ -103,6 +106,9 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 {% endif %}
         route.get("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::show);
         route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
+{% for reference in crud.finds %}
+        route.get("/{{ crud.table }}/{{ reference.found }}", {{ crud.file }}::{{ reference.relation }}_choices);
+{% endfor %}
         route
             .put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update)
             .middleware({{ crud.file }}::there);

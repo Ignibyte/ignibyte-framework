@@ -3,6 +3,8 @@
 
 {# Whether the choices of one field are the user's own rows. #}
 {% set scoped = chosen|selectattr("owner")|list %}
+{# Whether its form reads the user's choices, of a reference it offers whole or one it searches. #}
+{% set asks = chosen or finds %}
 //! The generated half of the `{{ name }}` crud: what its forms post, what its
 //! pages show, and its queries. {% if shared %}The rows are no one's own: the
 //! routes in `src/crud/mod.rs` let in who may read, write and delete them.
@@ -31,7 +33,7 @@ use crate::crud::database;
 use crate::crud::files;
 {% endif %}
 use crate::models::{{ models }};
-use crate::page::fields::{ {% if chosen %}Choice, {% endif %}Choices, Detail, Field, Form{% if list.counted %}, Kind{% endif %}{% if referred %}, Referred{% endif %}{% if list.counted %}, Unit{% endif %} };
+use crate::page::fields::{ {% if asks %}Choice, {% endif %}Choices, Detail, Field, Form{% if list.counted %}, Kind{% endif %}{% if referred %}, Referred{% endif %}{% if list.counted %}, Unit{% endif %} };
 use crate::page::list::{List, Shape};
 {% if holding %}
 use crate::page::messages::Message;
@@ -297,12 +299,14 @@ pub async fn blank({% if not chosen and not list.private %}_{% endif %}user: &{%
 ///
 {% if chosen %}
 /// The form's error when a reference is not one of `user`'s choices.
+{% elif finds %}
+/// The form's error when a reference names none of `user`'s choices, or more than one.
 {% endif %}
 {% if uniques %}
 /// The form's error when another row has what must be unique.
 {% endif %}
 /// When the row cannot be written.
-pub async fn store({% if shared and not chosen and not kept %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
+pub async fn store({% if shared and not asks and not kept %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
 {% for field in kept %}
     if !roles::sees(PRIVATE, user, "{{ field }}") {
         input.{{ field }} = None;
@@ -311,7 +315,10 @@ pub async fn store({% if shared and not chosen and not kept %}_{% endif %}user: 
 {% if chosen %}
     chosen(user{% if off %}, None{% endif %}{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
-    {% if uniques %}taken({% endif %}create!({{ name }} { {% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await{% if uniques %}){% endif %}
+{% for reference in finds %}
+    let {{ reference.column }} = {{ reference.relation }}_named(user, {% if reference.optional %}input.{{ reference.column }}.as_deref(){% else %}&input.{{ reference.column }}{% endif %}).await?;
+{% endfor %}
+    {% if uniques %}taken({% endif %}create!({{ name }} { {% for reference in finds %}{{ reference.column }}, {% endfor %}{% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await{% if uniques %}){% endif %}
 
 }
 
@@ -321,7 +328,7 @@ pub async fn store({% if shared and not chosen and not kept %}_{% endif %}user: 
 ///
 /// What [`find`] returns.
 pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<Form> {
-{% if chosen %}
+{% if asks %}
     let row = find(user, id).await?;
     form(user, &row).await
 {% else %}
@@ -344,7 +351,7 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
     let row = find(user, id).await?;
     let seen = input.seen.take();
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form({% if chosen or list.private %}user, {% endif %}&row){% if chosen %}.await{% endif %}?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form({% if asks or list.private %}user, {% endif %}&row){% if asks %}.await{% endif %}?.stale(seen.as_deref())));
     }
 {% for field in kept %}
     if !roles::sees(PRIVATE, user, "{{ field }}") {
@@ -354,15 +361,18 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
 {% if chosen %}
     chosen(user{% if off %}, Some(&row){% endif %}{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
 {% endif %}
+{% for reference in finds %}
+    let {{ reference.column }} = {{ reference.relation }}_named(user, {% if reference.optional %}input.{{ reference.column }}.as_deref(){% else %}&input.{{ reference.column }}{% endif %}).await?;
+{% endfor %}
 {% if unedited %}
     unedited(&row)?;
 {% endif %}
     let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at){% for guard in unedited %} & {{ guard.without }}{% endfor %});
-    let written = {% if uniques %}taken({% endif %}update!(read { ..input }).await{% if uniques %}){% endif %}?;
+    let written = {% if uniques %}taken({% endif %}update!(read { {% for reference in finds %}{{ reference.column }}, {% endfor %}..input }).await{% if uniques %}){% endif %}?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form({% if chosen or list.private %}user, {% endif %}&row){% if chosen %}.await{% endif %}?.stale(seen.as_deref()))
+        Saved::Stale(form({% if asks or list.private %}user, {% endif %}&row){% if asks %}.await{% endif %}?.stale(seen.as_deref()))
     } else {
         Saved::Written(Box::new(row))
     })
@@ -459,10 +469,10 @@ fn taken<T>(done: laravel::Result<T>) -> laravel::Result<T> {
 }
 {% endif %}
 
-/// The edit form of `row`{% if chosen %}, which is `user`'s{% endif %}.
-{% if chosen %}async {% endif %}fn form({% if chosen or list.private %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: &{{ name }}) -> laravel::Result<Form> {
+/// The edit form of `row`{% if asks %}, which is `user`'s{% endif %}.
+{% if asks %}async {% endif %}fn form({% if asks or list.private %}{% if not chosen and not list.private %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% endif %}row: &{{ name }}) -> laravel::Result<Form> {
     let version = database::version(row.updated_at);
-    {% if list.private %}let form = {% endif %}Form::of(FIELDS, {% if list.private %}&seen(row, user)?{% else %}row{% endif %}, version, {% if off %}kept(user, row).await?{% elif chosen %}choices(user).await?{% else %}Choices::new(){% endif %}){% if list.private %}?;
+    {% if list.private %}let form = {% endif %}Form::of(FIELDS, {% if list.private %}&seen(row, user)?{% else %}row{% endif %}, version, {% if finds %}offered(row, {% endif %}{% if off %}kept(user, row).await?{% elif chosen %}choices(user).await?{% else %}Choices::new(){% endif %}{% if finds %}).await?{% endif %}){% if list.private %}?;
 
     Ok(form.without(&hidden(user))){% endif %}
 
@@ -619,6 +629,110 @@ async fn chosen(
 
     Ok(())
 }
+{% endif %}
+{% if finds %}
+
+/// How many rows a reference that searches offers for what is typed.
+const CHOICES: u64 = 20;
+
+/// What a reference that searches is asked for, from the query string.
+#[laravel::query]
+pub struct Finding {
+    pub q: Option<String>,
+}
+
+/// `choices`, with the row each reference of `row` that searches names, so that its
+/// form opens with it.
+async fn offered(row: &{{ name }}, mut choices: Choices) -> laravel::Result<Choices> {
+{% for reference in finds %}
+{% if reference.optional %}
+    let ids: Vec<u64> = row.{{ reference.column }}.into_iter().collect();
+{% else %}
+    let ids = vec![row.{{ reference.column }}];
+{% endif %}
+    let rows: Vec<(u64, String)> = {{ reference.model }}::query()
+        .filter({{ reference.model }}::id.is_in(ids))
+        .select_column({{ reference.model }}::id)
+        .add_select(["{{ reference.shows }}"])
+        .get()
+        .await?;
+    choices.insert(
+        "{{ reference.column }}",
+        rows.into_iter()
+            .map(|(id, label)| Choice {
+                value: id.to_string(),
+                label,
+            })
+            .collect(),
+    );
+{% endfor %}
+
+    Ok(choices)
+}
+{% for reference in finds %}
+
+/// The first rows `user` may set `{{ reference.relation }}` to whose `{{ reference.shows }}` holds what is
+/// asked, each as its control offers it: the name, `#` and the id.
+///
+/// # Errors
+///
+/// When the database cannot be read.
+pub async fn {{ reference.relation }}_choices({% if not reference.owner %}_{% endif %}user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Query(asked): Query<Finding>) -> laravel::Result<Json<Vec<String>>> {
+    let term = core::term(asked.q);
+    // What the control offered is asked again when it is picked: its name.
+    let term = match (core::named(&term), term.rsplit_once(" #")) {
+        (Some(_), Some((name, _))) => name,
+        _ => term.as_str(),
+    };
+    let rows: Vec<(u64, String)> = {{ reference.model }}::query()
+{% if reference.owner %}
+        .filter({{ reference.model }}::{{ reference.owner }}.eq(user.id))
+{% endif %}
+        .filter({{ reference.model }}::{{ reference.shows }}.contains(term))
+        .order_by({{ reference.model }}::{{ reference.shows }}.asc())
+        .order_by({{ reference.model }}::id.asc())
+        .select_column({{ reference.model }}::id)
+        .add_select(["{{ reference.shows }}"])
+        .limit(CHOICES)
+        .get()
+        .await?;
+
+    Ok(Json(rows.into_iter().map(|(id, name)| format!("{name} #{id}")).collect()))
+}
+
+/// The row of `user`'s choices that `text` names: by the id after its `#`, else by
+/// its whole name{% if reference.optional %}; none for no text{% endif %}.
+///
+/// # Errors
+///
+/// The form's error when it names none of them, or more than one.
+async fn {{ reference.relation }}_named({% if not reference.owner %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, text: {% if reference.optional %}Option<&str>{% else %}&str{% endif %}) -> laravel::Result<{% if reference.optional %}Option<u64>{% else %}u64{% endif %}> {
+{% if reference.optional %}
+    let Some(text) = text.map(str::trim).filter(|text| !text.is_empty()) else {
+        return Ok(None);
+    };
+{% endif %}
+    let query = {{ reference.model }}::query();
+{% if reference.owner %}
+    let query = query.filter({{ reference.model }}::{{ reference.owner }}.eq(user.id));
+{% endif %}
+    let query = match core::named(text) {
+        Some(id) => query.filter({{ reference.model }}::id.eq(id)),
+        None => query.filter({{ reference.model }}::{{ reference.shows }}.eq(text.trim())),
+    };
+    let rows: Vec<(u64, String)> = query
+        .select_column({{ reference.model }}::id)
+        .add_select(["{{ reference.shows }}"])
+        .limit(2)
+        .get()
+        .await?;
+    match rows.as_slice() {
+        [(id, _)] => Ok({% if reference.optional %}Some(*id){% else %}*id{% endif %}),
+        [] => invalid!({{ reference.column }} => "No {{ reference.lower }} is called that: pick one of those offered."),
+        _ => invalid!({{ reference.column }} => "More than one {{ reference.lower }} is called that: pick one of those offered, which says its number."),
+    }
+}
+{% endfor %}
 {% endif %}
 {% if holding %}
 

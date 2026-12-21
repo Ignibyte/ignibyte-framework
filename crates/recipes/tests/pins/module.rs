@@ -39,7 +39,7 @@ const LOAN: &[&str] = &[
     "--field",
     "borrower:string:120",
     "--field",
-    "book:reference:Book",
+    "book:reference:Book:search",
     "--field",
     "due_at:datetime",
     "--field",

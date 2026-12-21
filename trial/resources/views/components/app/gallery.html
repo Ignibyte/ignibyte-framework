@@ -32,6 +32,7 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% from "components.ui.inbox-list" import inbox_list %}
 {% from "components.ui.list" import list %}
 {% from "components.ui.list-view" import list_view %}
+{% from "components.ui.find-input" import find_input %}
 {% from "components.ui.moment-input" import moment_input %}
 {% from "components.ui.nav-list" import nav_list %}
 {% from "components.ui.table" import table %}
@@ -117,6 +118,7 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {% call grid(columns=2) %}
 {{ select("Status", "sample_status", [{"value": "lot", "label": "On the lot"}, {"value": "sold", "label": "Sold"}], value="lot") }}
 {{ moment_input("Arrives at", "sample_arrives_at", value="2027-01-15T15:30:00Z", optional=true) }}
+{{ find_input("Buyer", "sample_buyer", "/loans/choices/book", choices=[{"value": "12", "label": "Ada Lovelace"}], value="Ada Lovelace #12", help="Type part of a name.") }}
 {{ textarea("Notes", "sample_notes", value="One owner.\nA scratch on the left door.", rows=3, help="Nobody but the team reads them.", optional=true) }}
 {{ checkbox("It has its service book", "sample_book", checked=true, help="The one the maker gave it.") }}
 {% endcall %}

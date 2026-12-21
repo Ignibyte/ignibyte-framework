@@ -1,6 +1,6 @@
 /**
  * The `Loan` crud of the trial's `Library` module, under the guard: a
- * reference whose choices are the user's own books, and moments typed and
+ * reference that searches the user's own books as one types, and moments typed and
  * shown in the browser's zone. The suite's browser is in Chicago and the
  * server keeps UTC, so a moment that is not converted is hours off.
  */
@@ -30,14 +30,14 @@ async function createBook(page: Page, title: string): Promise<string> {
 async function lend(page: Page, book: string): Promise<string> {
   await page.goto('/loans/create');
   await page.getByLabel('Borrower').fill('Grace');
-  await page.getByLabel('Book').selectOption({ label: book });
+  await page.getByLabel('Book').fill(book);
   await page.getByLabel('Due at').fill('2027-01-15T09:30');
   await page.getByRole('button', { name: 'Create loan' }).click();
   await expect(page).toHaveURL(/\/loans\/\d+$/);
   return new URL(page.url()).pathname;
 }
 
-test("a reference offers the user's own rows, and is shown by its name", async ({ browser, page }) => {
+test("a reference offers the user's own rows as one types, and is shown by its name", async ({ browser, page }) => {
   const other = await browser.newContext();
   const theirs = await other.newPage();
   await signIn(theirs, ben);
@@ -48,14 +48,19 @@ test("a reference offers the user's own rows, and is shown by its name", async (
   await createBook(page, 'Persuasion');
   await createBook(page, 'Emma');
   await page.goto('/loans/create');
-  await expect(page.getByLabel('Book').locator('option')).toHaveText(['Choose…', 'Emma', 'Persuasion']);
+  // Each of the three titles has an `e`; Ben's is not Ada's to choose.
+  await page.getByLabel('Book').pressSequentially('e');
+  const offered = page.locator('#field-book_id-found option');
+  await expect(offered).toHaveCount(2);
+  const values = await offered.evaluateAll((options) => options.map((option) => option.getAttribute('value')));
+  expect(values).toEqual([expect.stringMatching(/^Emma #\d+$/), expect.stringMatching(/^Persuasion #\d+$/)]);
 
   const loan = await lend(page, 'Persuasion');
   await expect(page.locator('[data-field="book_id"]')).toHaveText('Persuasion');
   await page.goto('/loans');
   await expect(page.getByRole('row').nth(1)).toContainText('Persuasion');
   await page.goto(`${loan}/edit`);
-  await expect(page.getByLabel('Book').locator('option:checked')).toHaveText('Persuasion');
+  await expect(page.getByLabel('Book')).toHaveValue(/^Persuasion #\d+$/);
 });
 
 test('a post that names a row the user may not choose is refused at the field', async ({ page }) => {
@@ -65,11 +70,10 @@ test('a post that names a row the user may not choose is refused at the field', 
   await page.getByLabel('Borrower').fill('Grace');
   await page.getByLabel('Due at').fill('2027-01-15T09:30');
   const book = page.getByLabel('Book');
-  await book.selectOption({ label: 'Emma' });
-  // A post need not come from the form as it was drawn.
-  await book.locator('option:checked').evaluate((option) => option.setAttribute('value', '999999999'));
+  // An id that is no book of the user's, as a post need not come from what was offered.
+  await book.fill('Emma #999999999');
   await page.getByRole('button', { name: 'Create loan' }).click();
-  await expect(book).toHaveAccessibleDescription('The selected book is invalid.');
+  await expect(book).toHaveAccessibleDescription('No book is called that: pick one of those offered.');
   await expect(page).toHaveURL(/\/loans\/create$/);
 });
 
@@ -124,7 +128,7 @@ test('a moment whose year has five digits is refused at its field', async ({ pag
   await createBook(page, 'Emma');
   await page.goto('/loans/create');
   await page.getByLabel('Borrower').fill('Grace');
-  await page.getByLabel('Book').selectOption({ label: 'Emma' });
+  await page.getByLabel('Book').fill('Emma');
   await page.getByLabel('Due at').fill('2027-01-15T09:30');
   await page.getByLabel('Due at').fill('12027-01-15T09:30');
   await page.getByRole('button', { name: 'Create loan' }).click();

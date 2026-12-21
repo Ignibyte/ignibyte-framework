@@ -219,7 +219,7 @@ async function loan(page: Page): Promise<void> {
   await book(page);
   await page.goto('/loans/create');
   await page.getByLabel('Borrower').fill('Grace');
-  await page.getByLabel('Book').selectOption({ label: 'Emma' });
+  await page.getByLabel('Book').fill('Emma');
   await page.getByLabel('Due at').fill('2027-01-15T09:30');
   await page.getByLabel('Returned at').fill('2027-01-12T18:05');
   await page.getByRole('button', { name: 'Create loan' }).click();
@@ -703,6 +703,8 @@ export const KINDS: readonly Kind[] = [
       await page.locator('[data-slot="actions"]').getByRole('link', { name: 'Edit' }).click();
       await expect(page.getByLabel('Due at')).toHaveValue('2027-01-15T09:30');
     },
+    // The book is offered by its id, which moves from run to run.
+    masked: (page) => [page.getByLabel('Book')],
   },
   {
     name: 'delete-refused', shows: 'books/show',

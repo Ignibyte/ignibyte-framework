@@ -116,7 +116,7 @@ fn a_rule_alone_writes_no_migration() -> Result<(), String> {
 #[test]
 fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
     let app = support::scratch("rule-refused", &golden())?;
-    let cases: [(&str, &str); 20] = [
+    let cases: [(&str, &str); 21] = [
         ("a:string:min(3)", "`min = 3` is no limit of one"),
         ("a:int:max(next_year)", "is no limit of one"),
         ("a:decimal:6,2:min(this_year)", "is no limit of one"),
@@ -149,6 +149,7 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
         ),
         ("a:int:counter:optional", "which gives every row a value"),
         ("a:text:email", "`email` belongs to a string"),
+        ("a:string:search", "`choices` belongs to a reference"),
         ("a:string:5:email", "no address is shorter than `a@b.co`"),
         (
             "a:string:required_if(b,x)",

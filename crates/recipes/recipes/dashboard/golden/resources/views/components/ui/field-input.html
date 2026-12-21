@@ -2,10 +2,11 @@
 {#
 The control of one field of a form, as `src/page/fields.rs` makes it.
 
-@prop field: data -- The control: its `kind`, `name`, `label`, `value`, `choices`, the `help` under it, whether it `is_required`, and whether it `is_changed` since the form was opened.
+@prop field: data -- The control: its `kind`, `name`, `label`, `value`, `choices`, the address `from` that a `found` asks, the `help` under it, whether it `is_required`, and whether it `is_changed` since the form was opened.
 -#}
 {% from "components.ui.checkbox" import checkbox %}
 {% from "components.ui.field" import field as line %}
+{% from "components.ui.find-input" import find_input %}
 {% from "components.ui.moment-input" import moment_input %}
 {% from "components.ui.select" import select %}
 {% from "components.ui.textarea" import textarea %}
@@ -16,6 +17,8 @@ The control of one field of a form, as `src/page/fields.rs` makes it.
 {{ textarea(field.label, field.name, value=field.value, help=help, optional=optional) }}
 {%- elif field.kind == "choice" -%}
 {{ select(field.label, field.name, field.choices, value=field.value, help=help, optional=optional) }}
+{%- elif field.kind == "found" -%}
+{{ find_input(field.label, field.name, field.from, choices=field.choices, value=field.value, help=help, optional=optional) }}
 {%- elif field.kind == "flag" -%}
 {{ checkbox(field.label, field.name, checked=field.value == "true") }}
 {%- elif field.kind == "moment" -%}

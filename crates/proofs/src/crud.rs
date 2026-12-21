@@ -31,6 +31,61 @@ fn an_id_let_through_fits_its_column() {
     );
 }
 
+/// A row's id is read back from the text its control offers for it: a name,
+/// a space, `#` and the id. It is proved of a name of one byte of ASCII, or none,
+/// and of ids below a thousand.
+#[kani::proof]
+#[kani::unwind(8)]
+fn a_row_is_named_by_the_digits_after_its_mark() {
+    let id: u64 = kani::any();
+    kani::assume(id < 1000);
+    let first: u8 = kani::any();
+    kani::assume(first.is_ascii());
+    let mut text = [0_u8; 6];
+    let mut at = 0;
+    if kani::any() {
+        text[0] = first;
+        at = 1;
+    }
+    text[at] = b' ';
+    text[at + 1] = b'#';
+    at += 2;
+    let count = if id >= 100 {
+        3
+    } else if id >= 10 {
+        2
+    } else {
+        1
+    };
+    let mut rest = id;
+    for place in (0..count).rev() {
+        text[at + place] = b'0' + u8::try_from(rest % 10).unwrap_or_default();
+        rest /= 10;
+    }
+    let text = std::str::from_utf8(&text[..at + count]).unwrap_or_default();
+    assert!(
+        core::named(text) == Some(id),
+        "the id offered with a name was not the one read back"
+    );
+}
+
+/// A text with no `#` names no row by its id, so it is looked for by its name.
+/// It is proved of texts up to three bytes of ASCII.
+#[kani::proof]
+#[kani::unwind(5)]
+fn a_text_without_a_mark_names_no_id() {
+    let bytes: [u8; 3] = kani::any();
+    let length: usize = kani::any();
+    kani::assume(length <= bytes.len());
+    kani::assume(bytes.is_ascii());
+    let text = std::str::from_utf8(&bytes[..length]).unwrap_or_default();
+    kani::assume(!text.contains('#'));
+    assert!(
+        core::named(text).is_none(),
+        "a text with no mark named an id"
+    );
+}
+
 /// Text of at most two bytes, each of them any of ASCII's.
 fn any_text(bytes: &[u8; 2]) -> &str {
     let length: usize = kani::any();

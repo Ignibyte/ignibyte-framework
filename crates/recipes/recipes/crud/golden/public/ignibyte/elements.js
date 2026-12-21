@@ -137,6 +137,47 @@
         }
     }
 
+    /**
+     * A line that names another row: once what is typed in it has rested, it asks its
+     * `data-from` for the rows whose name holds it, and offers them in its list. An
+     * answer to an older question, or one that fails, changes nothing.
+     */
+    class FindChoices extends HTMLElement {
+        #timer;
+        #asked = 0;
+
+        constructor() {
+            super();
+            this.addEventListener('input', ({ target }) => {
+                if (!target.matches('input[list]')) return;
+                clearTimeout(this.#timer);
+                this.#timer = setTimeout(() => this.#ask(target), PAUSE);
+            });
+        }
+
+        disconnectedCallback() {
+            clearTimeout(this.#timer);
+        }
+
+        /** Asks for the rows whose name holds what `input` holds, and offers them. */
+        async #ask(input) {
+            const asked = ++this.#asked;
+            const at = new URL(this.dataset.from ?? '', location.href);
+            at.searchParams.set('q', input.value);
+            let names;
+            try {
+                const answer = await fetch(at, { headers: { Accept: 'application/json' } });
+                if (!answer.ok) return;
+                names = await answer.json();
+            } catch {
+                return;
+            }
+            if (asked !== this.#asked || !input.list || !Array.isArray(names)) return;
+            const option = (name) => Object.assign(document.createElement('option'), { value: String(name) });
+            input.list.replaceChildren(...names.map(option));
+        }
+    }
+
     // A write that no answer came back to, which may have been saved: the page says so
     // where its messages stand, in place of what was there, and keeps the form as it was.
     // A visit that fails is left to the browser, as a link's would be.
@@ -179,4 +220,5 @@
     customElements.define('local-time', LocalTime);
     customElements.define('local-input', LocalInput);
     customElements.define('live-form', LiveForm);
+    customElements.define('find-choices', FindChoices);
 })();

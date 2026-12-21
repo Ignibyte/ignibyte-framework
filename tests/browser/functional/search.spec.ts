@@ -175,7 +175,7 @@ test("a filter offers the values and the rows of the user's own alone", async ({
     await expect(of).toHaveURL(/\/books\/\d+$/);
     await of.goto('/loans/create');
     await of.getByLabel('Borrower').fill(borrower);
-    await of.getByLabel('Book').selectOption(title);
+    await of.getByLabel('Book').fill(title);
     await of.getByLabel('Due at').fill('2027-01-01T09:00');
     await of.getByRole('button', { name: 'Create loan' }).click();
     await expect(of).toHaveURL(/\/loans\/\d+$/);
