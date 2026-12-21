@@ -220,7 +220,7 @@ export const scenarios = {
     'remind-due-tasks/once-a-day': {
         starts: 'Ana has a task due on the first of December, and one due after it',
         steps: ['run the reminders for the first of December', 'run them again for that day', 'work the queue'],
-        outcome: 'Ana has one notice, of the task due by then; the second run queued nothing',
+        outcome: 'Ana has one notice and one mail, of the task due by then; the second run queued nothing',
     },
     'remove-announcement/an-old-one': {
         starts: 'an editor has posted an announcement',

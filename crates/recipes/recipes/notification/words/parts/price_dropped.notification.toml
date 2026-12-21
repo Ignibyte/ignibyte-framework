@@ -1,0 +1,3 @@
+name = "PriceDropped"
+about = "A vehicle's price went down."
+via = "app"

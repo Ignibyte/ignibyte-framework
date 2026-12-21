@@ -597,6 +597,13 @@ directory, or on `--root <dir>`.
   moments, and Kani proves it (`crates/proofs/src/schedules.rs`) over every period a
   schedule may have. The surface lists a job's schedule; its next time is the app's
   `schedule:list`, as a committed file holds no clock.
+- A notification's words may be its spec's (`make:notification … --field day:text --field
+  titles:lines --subject "Tasks due"`): `[fields]`, what code gives it (`text`, `number`, `lines`,
+  the first two optional with `?`), `[mail] says` and `[notice]` `title`, `says` and `link`, each line
+  naming fields as `{field}` (`crates/recipes/src/words.rs`). Its Rust and its mail's view are then
+  generated, and code only builds it (`DueReminder { day, titles }`); a line naming an optional field
+  is left out when it has none, and a `lines` field alone on its line is a list. With no `[fields]` both
+  are seams, as before; `regenerate` refuses to write words over one with no `@generated` line.
 - A notification's `via` is `mail`, `app` or `mail,app` (`--via`). `app` keeps a notice,
   `Notice::new(title).saying(body).leading_to(path)`, in the inbox, which the first such notification
   writes: `src/inbox/mod.rs` (the channel `app`, the model `InboxItem`, the routes),
@@ -800,7 +807,7 @@ documents the fields, and `build.rs` embeds them.
   a file no recipe wrote under `actions/`, `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
   `calculators/`, `exports/`, `seeds/`, `src/{actions,calculators,checks,crud,dashboards,exports,lists,forms,members,rows,seeds,services,jobs,notifications}/`, `tests/product/` or
-  `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
+  `resources/views/{pages,components,layouts,page,errors,mail}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   whose declared region has no block, or that sends a region it does not mark, is
   `regionless`.
@@ -895,7 +902,8 @@ documents the fields, and `build.rs` embeds them.
   Its `Notes`, `Announcements` and `Samples` are seeds (`Samples` of every type a seed takes), whose owner is
   `trial@example.test`; the golden's are in `recipes/seed/golden`, made by `tests/pins/seed.rs`.
   Its `SendReminders`, daily at 07:00, queues `DueReminder`, mailed and kept in the inbox,
-  for each user with tasks due by the day it runs for.
+  for each user with tasks due by the day it runs for; `DueReminder`'s words are its spec's. The
+  golden's declared notifications are in `recipes/notification/words` (`tests/pins/words.rs`).
 - The nav is `src/page/nav.rs`, generated: the app's cruds' lists, the modules', and the
   app's own pages for a signed-in user. A link has
   the `icon` and the `group` of its spec; `ui/nav-list.html` draws those with no

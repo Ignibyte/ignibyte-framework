@@ -1,0 +1,11 @@
+# The inbox: what the app kept for the signed-in user. It composes
+# `resources/views/pages/inbox/index.html`: edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Inbox"
+
+[frame]
+about = "What the app sent you, the newest first."
+
+[[regions.main]]
+component = "InboxList"
+props = { items = { from = "items" } }

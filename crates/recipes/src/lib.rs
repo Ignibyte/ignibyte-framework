@@ -59,6 +59,7 @@ mod tool;
 mod trace;
 mod vibe;
 mod wiki;
+mod words;
 mod workflow;
 mod written;
 

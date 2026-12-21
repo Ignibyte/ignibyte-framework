@@ -1,3 +1,16 @@
 name = "DueReminder"
 about = "The tasks a user has due by a day, not yet done."
 via = "mail,app"
+subject = "Tasks due"
+
+[fields]
+day = "text"
+titles = "lines"
+
+[mail]
+says = ["These tasks are due by {day} and not yet done:", "{titles}"]
+
+[notice]
+title = "Tasks due by {day}"
+says = ["{titles}"]
+link = "/tasks"

@@ -69,7 +69,7 @@ scenario('read-inbox/own-notices', {
         async ({ page }) => {
             await page.goto('/inbox');
             const notice = page.locator(`${notices} li`);
-            await expect(notice).toContainText('1 task due by 2026-11-02');
+            await expect(notice).toContainText('Tasks due by 2026-11-02');
             await expect(notice).not.toContainText('New');
         },
     ],

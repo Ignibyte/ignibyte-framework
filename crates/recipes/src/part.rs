@@ -4,6 +4,7 @@
 //! file, which is a seam, declares it, and records it in `parts/`. The
 //! record is what tells a made file from one written by hand.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,8 @@ use crate::render;
 use crate::rules;
 use crate::schedule;
 use crate::surface::{self, Item};
+use crate::words::{self, Mail, Notice, Words};
+use crate::written;
 
 /// The folder of the specs.
 const FOLDER: &str = "parts";
@@ -50,6 +53,9 @@ const OF_DATE: &str = "date";
 /// The channels a notification may name in `via`.
 const CHANNELS: [&str; 2] = ["mail", "app"];
 
+/// The outputs of a notification whose spec declares its words.
+const DECLARED: &str = "declared";
+
 /// What a middleware may stand around: the ids of its recipe's two wires.
 const PLACES: [&str; 2] = ["web", "all"];
 
@@ -76,6 +82,16 @@ struct Part {
     to: Option<String>,
     /// What a check is of: `date`, or a text when none.
     of: Option<String>,
+    /// A notification's mail's subject; its name as a sentence when none.
+    subject: Option<String>,
+    /// What code gives a notification whose words its spec declares, by
+    /// name: `text`, `number` or `lines`, the first two optional with `?`.
+    /// A notification with none is the app's to write.
+    fields: Option<BTreeMap<String, String>>,
+    /// The lines of its mail.
+    mail: Option<Mail>,
+    /// The notice it keeps.
+    notice: Option<Notice>,
 }
 
 /// A check of the app's, as a field names it.
@@ -106,6 +122,11 @@ pub(crate) struct Arguments<'given> {
     pub(crate) to: Option<&'given str>,
     /// What a check is of: `text` or `date`.
     pub(crate) of: Option<&'given str>,
+    /// A notification's mail's subject.
+    pub(crate) subject: Option<&'given str>,
+    /// A notification's fields, each `<name>:<type>`, whose words its spec
+    /// then declares.
+    pub(crate) fields: Vec<String>,
     /// The version of the migration the first job on a schedule, or the first
     /// notification kept in the app, writes.
     pub(crate) at: Option<&'given str>,
@@ -142,6 +163,8 @@ struct View<'part> {
     address: bool,
     /// What a check is of: `date`, or `text`.
     of: &'part str,
+    /// A notification's words, when its spec declares them.
+    words: Option<Words>,
 }
 
 /// What the template that declares every part of a kind is given.
@@ -224,6 +247,23 @@ impl Part {
             )),
             (Some(_), _) => out.push(format!("a {kind} has no `of`; a check has")),
         }
+        if kind == "notification" {
+            out.extend(words::problems(
+                self.subject.as_deref(),
+                self.fields.as_ref(),
+                self.mail.as_ref(),
+                self.notice.as_ref(),
+                (self.goes("mail"), self.goes("app")),
+            ));
+        } else if self.subject.is_some()
+            || self.fields.is_some()
+            || self.mail.is_some()
+            || self.notice.is_some()
+        {
+            out.push(format!(
+                "a {kind} has no `subject`, `[fields]`, `[mail]` or `[notice]`; a notification has"
+            ));
+        }
         match self.to.as_deref() {
             Some(_) if kind != "notification" => {
                 out.push(format!("a {kind} has no `to`; a notification has"));
@@ -269,7 +309,18 @@ impl Part {
                 out.push_str(&format!("{key} = {}\n", entity::quote(value)));
             }
         }
+        out.push_str(&words::text(
+            self.subject.as_deref(),
+            self.fields.as_ref(),
+            self.mail.as_ref(),
+            self.notice.as_ref(),
+        ));
         out
+    }
+
+    /// Whether its spec declares its words, which are then generated.
+    fn is_declared(&self) -> bool {
+        self.fields.is_some()
     }
 
     /// What the templates are given.
@@ -277,7 +328,14 @@ impl Part {
         let file = rules::snake(&self.name);
         let words = self.schedule.as_deref().unwrap_or_default();
         let when = schedule::read(words).ok();
+        let subject = self
+            .subject
+            .clone()
+            .unwrap_or_else(|| rules::sentence(&file));
         View {
+            words: self.fields.as_ref().map(|fields| {
+                words::words(&subject, fields, self.mail.as_ref(), self.notice.as_ref())
+            }),
             schedule: words,
             period: when.as_ref().map_or(0, |when| when.period),
             offset: when.as_ref().map_or(0, |when| when.offset),
@@ -288,7 +346,7 @@ impl Part {
             of: self.of.as_deref().unwrap_or("text"),
             name: &self.name,
             kebab: file.replace('_', "-"),
-            subject: rules::sentence(&file),
+            subject,
             file,
             about: &self.about,
             command: self.command.as_deref().unwrap_or_default(),
@@ -329,6 +387,28 @@ pub(crate) fn make(
         to: given.to.map(str::to_owned),
         // A check of a text says none: its spec is as it was.
         of: given.of.filter(|of| *of != "text").map(str::to_owned),
+        subject: given.subject.map(str::to_owned),
+        fields: None,
+        mail: None,
+        notice: None,
+    };
+    let part = if given.fields.is_empty() {
+        part
+    } else {
+        let channels = (part.goes("mail"), part.goes("app"));
+        let declared =
+            words::made(&given.fields, channels).map_err(|problem| Error::Specs(vec![problem]))?;
+        let subject = part
+            .subject
+            .clone()
+            .unwrap_or_else(|| rules::sentence(&rules::snake(&part.name)));
+        Part {
+            subject: Some(subject),
+            fields: Some(declared.fields),
+            mail: declared.mail,
+            notice: declared.notice,
+            ..part
+        }
     };
     let recipe = catalog::recipe(kind)?;
     let mut problems = part.problems();
@@ -406,6 +486,9 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
         if kind == "notification" && all.iter().any(|(_, part)| part.goes("app")) {
             planned.extend(inbox::plan(root, &recipe, &library::shelf(root)?)?);
         }
+        if kind == "notification" {
+            handed(root, &planned)?;
+        }
         // With the last part of a kind gone, what declared them is rewritten
         // empty, and an app that never had one is left alone.
         let mut had = !all.is_empty();
@@ -416,6 +499,46 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
             out.extend(planned);
         }
         moved(root, &recipe, &all)?;
+    }
+    Ok(out)
+}
+
+/// Refuses to write a notification's declared words over a file that is the
+/// app's, written by hand: what it does is to be moved into the spec first.
+fn handed(root: &Path, planned: &[Planned]) -> Result<(), Error> {
+    let mut problems = Vec::new();
+    for one in planned.iter().filter(|one| one.kind == Kind::Generated) {
+        let Some(text) = engine::read(&root.join(&one.path))? else {
+            continue;
+        };
+        if !written::is_generated(&text) {
+            problems.push(format!(
+                "`{}` is the app's, with no `@generated` line, and its spec now declares its \
+                 words: move what it says into the spec, then delete the file",
+                one.path
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// The file `output` writes for each of `parts`. A notification kept in the
+/// app alone has no mail's view, and one whose spec declares its words has
+/// them generated, in place of its seams.
+fn each(recipe: &Recipe, output: &Output, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error> {
+    let declared = output.id.starts_with(DECLARED);
+    let mailed = parts.iter().filter(|(_, part)| {
+        part.is_declared() == declared && (!output.id.ends_with("view") || part.goes("mail"))
+    });
+    let mut out = Vec::new();
+    for (_, part) in mailed {
+        let view = part.view();
+        let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
+        out.push(outputs::rendered(recipe, output, &names, &view)?);
     }
     Ok(out)
 }
@@ -541,16 +664,9 @@ fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error
                     anchor: None,
                 }));
             }
-            Kind::Seam => {
-                // A notification kept in the app alone has no mail's view.
-                let mailed = parts
-                    .iter()
-                    .filter(|(_, part)| output.id != "view" || part.goes("mail"));
-                for (_, part) in mailed {
-                    let view = part.view();
-                    let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
-                    out.push(outputs::rendered(recipe, output, &names, &view)?);
-                }
+            Kind::Seam => out.extend(each(recipe, output, parts)?),
+            Kind::Generated if output.id.starts_with(DECLARED) => {
+                out.extend(each(recipe, output, parts)?);
             }
             Kind::Wire if PLACES.contains(&output.id.as_str()) => {
                 for (_, part) in parts {

@@ -54,7 +54,7 @@ pub fn written(root: &Path) -> Result<Vec<Written>, Error> {
 /// The folders, from an app's root, in which every file is a recipe's
 /// output. The scaffold detector judges each file in them, and `regenerate`
 /// deletes a generated one that no recipe plans any more.
-pub const FOLDERS: [&str; 39] = [
+pub const FOLDERS: [&str; 40] = [
     "actions",
     "blocks",
     "calculators",
@@ -69,6 +69,7 @@ pub const FOLDERS: [&str; 39] = [
     "resources/views/components",
     "resources/views/errors",
     "resources/views/layouts",
+    "resources/views/mail",
     "resources/views/page",
     "resources/views/pages",
     "roles",
@@ -113,6 +114,17 @@ const HEADER: &str = " @generated";
 /// The comment markers a header begins with.
 const MARKERS: [&str; 4] = ["//", "#", "/*", "{#"];
 
+/// Whether `text`, a file's, begins with an `@generated` header: a recipe
+/// wrote it, and rewrites it.
+pub(crate) fn is_generated(text: &str) -> bool {
+    let first = text.lines().next().unwrap_or_default().trim_start();
+    MARKERS.iter().any(|marker| {
+        first
+            .strip_prefix(marker)
+            .is_some_and(|rest| rest.starts_with(HEADER))
+    })
+}
+
 /// Each file of [`FOLDERS`] in the app at `root`, and of [`MODULE`] in each of
 /// its modules, whose first line is an `@generated` header and that is none of
 /// `planned`: a recipe wrote it, and no recipe writes it now, as when its spec
@@ -146,13 +158,7 @@ pub(crate) fn orphans(root: &Path, planned: &BTreeSet<String>) -> Result<Vec<Str
                 continue;
             }
             let text = engine::read(&root.join(&path))?.unwrap_or_default();
-            let first = text.lines().next().unwrap_or_default().trim_start();
-            let generated = MARKERS.iter().any(|marker| {
-                first
-                    .strip_prefix(marker)
-                    .is_some_and(|rest| rest.starts_with(HEADER))
-            });
-            if generated {
+            if is_generated(&text) {
                 out.push(path);
             }
         }

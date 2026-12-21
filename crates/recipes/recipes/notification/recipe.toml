@@ -35,6 +35,18 @@ help = "Whom it goes to: `address`, someone with no account, as a `Recipient` (a
 value_name = "WHOM"
 
 [[argument]]
+id = "field"
+form = "many"
+help = "What code gives it, `<name>:<type>`: `text`, `number` or `lines`, the first two optional with `?`; its spec then declares its words, a line of the mail and of the notice naming each, and its Rust and its view are generated from them"
+value_name = "FIELD"
+
+[[argument]]
+id = "subject"
+form = "option"
+help = "The mail's subject; the name as a sentence if left out"
+value_name = "TEXT"
+
+[[argument]]
 id = "at"
 form = "option"
 help = "The version of the migration the first notification kept in the app writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
@@ -44,7 +56,7 @@ value_name = "VERSION"
 id = "spec"
 path = "parts/{{ file }}.notification.toml"
 kind = "seam"
-note = "the notification's spec: its `name`, `about`, what it is for, `via`, its channels, and `to = \"address\"` for one to someone with no account"
+note = "the notification's spec: its `name`, `about`, what it is for, `via`, its channels, and `to = \"address\"` for one to someone with no account; with `[fields]`, its words too: `subject`, `[mail] says`, and `[notice]` `title`, `says` and `link`, each line naming fields as `{field}`"
 
 [[output]]
 id = "file"
@@ -59,6 +71,20 @@ path = "resources/views/mail/{{ kebab }}.html"
 template = "view.html.tmpl"
 kind = "seam"
 note = "the mail's view, in Laravel's mail layout; the plain text is made from it. None for a notification kept in the app alone"
+
+[[output]]
+id = "declared"
+path = "src/notifications/{{ file }}.rs"
+template = "declared.rs.tmpl"
+kind = "generated"
+note = "a notification whose spec declares its words (`[fields]`): its fields, its mail with its subject and its lines, and the notice it keeps, as the spec says"
+
+[[output]]
+id = "declared-view"
+path = "resources/views/mail/{{ kebab }}.html"
+template = "declared.html.tmpl"
+kind = "generated"
+note = "the mail's view of a notification whose spec declares its words: its subject, the greeting, and each line of `[mail]`"
 
 [[output]]
 id = "module"

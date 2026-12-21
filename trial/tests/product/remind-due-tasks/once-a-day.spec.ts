@@ -11,6 +11,7 @@ const ana = createUser('Ana');
 const soon = `Call the plumber ${ana.email}`;
 const later = `Paint the shed ${ana.email}`;
 let again = '';
+let mailed = '';
 
 /** Runs the reminders for the moment `at`, as `jobs:run` does by hand. */
 function remind(at: string): Ran {
@@ -51,21 +52,25 @@ scenario('remind-due-tasks/once-a-day', {
             async () => {
                 const ran = run(['queue:work', '--stop-when-empty']);
                 expect(ran.status, ran.output).toBe(0);
+                mailed = ran.output;
                 await Promise.resolve();
             },
         ],
     ],
     outcome: [
-        'Ana has one notice, of the task due by then; the second run queued nothing',
+        'Ana has one notice and one mail, of the task due by then; the second run queued nothing',
         async ({ page }) => {
             const said = 'was queued for 2026-12-01T07:00:00Z already';
             expect(again).toContain(said);
             await page.goto('/inbox');
             const notices = page.locator('[data-slot="inbox-list"] li');
             await expect(notices).toHaveCount(1);
-            await expect(notices).toContainText('1 task due by 2026-12-01');
+            await expect(notices).toContainText('Tasks due by 2026-12-01');
             await expect(notices).toContainText(soon);
             await expect(notices).not.toContainText(later);
+            expect(mailed).toContain('These tasks are due by 2026-12-01 and not yet done:');
+            expect(mailed).toContain(soon);
+            expect(mailed).not.toContain(later);
         },
     ],
 });

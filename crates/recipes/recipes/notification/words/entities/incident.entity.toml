@@ -1,0 +1,27 @@
+name = "Incident"
+table = "incidents"
+
+[access]
+read = ["admin", "shift-lead"]
+write = ["admin", "shift-lead"]
+delete = ["admin", "shift-lead"]
+
+[fields]
+title = { type = "string", max = 120 }
+notice = { type = "reference", to = "Notice", on_delete = "restrict", optional = true }
+cost = { type = "decimal", read = ["admin"], precision = 10, scale = 2, optional = true }
+cause = { type = "reference", read = ["admin"], to = "Notice", on_delete = "restrict", optional = true }
+insurer = { type = "string", max = 60, read = ["admin"], optional = true }
+reported_by = { type = "reference", to = "User", on_delete = "restrict", optional = true }
+
+[[index]]
+fields = ["notice"]
+unique = false
+
+[[index]]
+fields = ["cause"]
+unique = false
+
+[[index]]
+fields = ["reported_by"]
+unique = false

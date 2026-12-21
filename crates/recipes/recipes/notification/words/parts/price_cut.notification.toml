@@ -1,0 +1,12 @@
+name = "PriceCut"
+about = "A vehicle's price went down."
+via = "app"
+subject = "Price cut"
+
+[fields]
+price = "text"
+reason = "text?"
+was = "text?"
+
+[notice]
+says = ["Now {price}", "It was {was}, because {reason}", "{price}, to the \"day\""]

@@ -1,0 +1,16 @@
+name = "Lead"
+table = "leads"
+about = "A visitor's question about a vehicle."
+
+[access]
+read = ["admin"]
+write = ["admin"]
+delete = ["admin"]
+
+[fields]
+vehicle = { type = "reference", to = "Vehicle", on_delete = "restrict" }
+email = { type = "string", max = 120, email = true }
+
+[[index]]
+fields = ["vehicle"]
+unique = false

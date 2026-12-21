@@ -1,0 +1,17 @@
+name = "StockAged"
+about = "The vehicles that have not sold in a month."
+via = "mail,app"
+subject = "Stock aged"
+
+[fields]
+count = "number"
+names = "lines"
+note = "text?"
+
+[mail]
+says = ["{count} vehicles have not sold <in a month>:", "{names}", "Note: {note}"]
+
+[notice]
+title = "{count} vehicles aged"
+says = ["Note: {note}"]
+link = "/vehicles?aged={count}"

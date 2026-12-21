@@ -1,0 +1,10 @@
+name = "Welcome"
+about = "A visitor who asked is welcomed."
+to = "address"
+subject = "Welcome, & thank you"
+
+[fields]
+first = "text"
+
+[mail]
+says = ["First: {first}"]
