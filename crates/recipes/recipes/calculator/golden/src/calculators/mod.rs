@@ -40,7 +40,8 @@ pub fn field(text: Option<&str>, default: f64) -> Field {
     }
 }
 
-/// `value` as dollars and cents, rounded half away from zero: `$355.57`.
+/// `value` as dollars and cents, rounded half away from zero, with a `,` between
+/// its thousands: `$20,355.57`.
 #[must_use]
 pub fn money(value: f64) -> String {
     if !value.is_finite() {
@@ -51,7 +52,24 @@ pub fn money(value: f64) -> String {
     let whole = (cents / 100.0).floor();
     let part = cents % 100.0;
     let pad = if part < 10.0 { "0" } else { "" };
-    format!("{sign}${whole:.0}.{pad}{part:.0}")
+    format!("{sign}${}.{pad}{part:.0}", grouped(whole))
+}
+
+/// The whole number `whole` with a `,` between its thousands, as the browser's
+/// expression writes it: what is above the four lowest groups is one group, a
+/// thousand trillion and more.
+fn grouped(whole: f64) -> String {
+    let digits = format!("{whole:.0}");
+    let length = digits.len();
+    let mut out = String::with_capacity(length + length / 3);
+    for (at, digit) in digits.chars().enumerate() {
+        let left = length - at;
+        if at > 0 && left % 3 == 0 && left <= 12 {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
 }
 
 /// `value` rounded half away from zero to two places, as JavaScript writes it.

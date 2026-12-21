@@ -312,4 +312,9 @@ export const scenarios = {
         ],
         outcome: 'the server works the payment out, and a rate that is no number is the default',
     },
+    'work-out-loan/grouped': {
+        starts: 'a visitor has the loan calculator open, and another whose browser runs no script',
+        steps: ['type a price of over a billion and nothing down', 'send the same to the server'],
+        outcome: 'both write what is borrowed the same, grouped in thousands',
+    },
 } as const;

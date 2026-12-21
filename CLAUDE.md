@@ -286,7 +286,8 @@ directory, or on `--root <dir>`.
   reads the row, and nothing is generated for it. `role::core::sees` decides, and Kani
   proves it. The server sends no key of such a field to anyone else (a row's, a
   filter's, a total's), ignores their filter and order by it, and keeps what it was
-  when they post it. The library draws the fields it was sent. A search and the first
+  when they post it. The library draws the fields it was sent. A handler reads a number of the row its page shows with
+  `Detail::number("<field>")`, never back out of the shown text. A search and the first
   order never use one, and one that a writer may not see is `optional` and in no
   unique index. A `make:list` page that shows one is given the user: when a field gets
   its `read` later, the handler, a seam, passes `&user` to `index`. After code passes,
@@ -535,7 +536,8 @@ directory, or on `--root <dir>`.
   its file as `route:GET /exports/{id}`. A module has none.
 - `ignibyte make:calculator <Name> --about --input <name>:<kind>[=<default>]… --output "<name>:<kind>
   = <formula>"… [--says "<comparison> => <text>"]…` writes a calculator: a form of numbers whose
-  outputs formulas work out. The kinds are `money` (`$355.57`, not grouped), `number` and `percent`.
+  outputs formulas work out. The kinds are `money` (`$20,355.57`, grouped by the server as the browser groups it, a `slice` at a time, and above
+  the trillions one group), `number` and `percent`.
   A formula has numbers, the inputs and the outputs before it, `+ - * /`, `pow`, `min`, `max`,
   `round` (half away from zero) and `abs`, and `if <comparison> then <a> else <b>`; a comparison is
   `< <= > >= =`, joined by `and`, `or` and `not`. `crates/recipes/src/calculator/formula.rs` reads it

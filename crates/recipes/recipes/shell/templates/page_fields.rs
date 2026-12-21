@@ -233,6 +233,10 @@ pub struct Shown {
     /// Where another file is added; none for another kind, when the field is
     /// full, or for who may not write the row.
     pub adding: Option<Adding>,
+    /// The number it is, for a handler to work with; none for another kind, and
+    /// never drawn.
+    #[serde(skip)]
+    pub number: Option<f64>,
 }
 
 /// A file a field keeps.
@@ -321,6 +325,7 @@ impl Shown {
             look: Look::Files,
             text: String::new(),
             moment: String::new(),
+            number: None,
             adding: (!full).then_some(Adding {
                 address: at,
                 accept,
@@ -332,6 +337,9 @@ impl Shown {
     /// `value`, which is of `field`.
     fn value(field: &Field, value: &Value) -> Self {
         let text = text(value);
+        let number = matches!(field.kind, Kind::Whole(_) | Kind::Decimal(_))
+            .then(|| text.parse::<f64>().ok())
+            .flatten();
         let (look, text, moment) = if text.is_empty() {
             (Look::None, text, String::new())
         } else {
@@ -364,6 +372,7 @@ impl Shown {
             moment,
             files: Vec::new(),
             adding: None,
+            number,
         }
     }
 }
@@ -406,6 +415,15 @@ pub struct Offer {
 }
 
 impl Detail {
+    /// The number of its field `name`, a whole or a decimal one, as a handler
+    /// works with it: a calculator's default, say. None for another field, and
+    /// for one that is not for who asked, or empty.
+    #[must_use]
+    pub fn number(&self, name: &str) -> Option<f64> {
+        let field = self.fields.iter().find(|field| field.name == name)?;
+        field.number
+    }
+
     /// The `row`, whose values are of `fields`.
     ///
     /// # Errors

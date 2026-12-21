@@ -155,6 +155,10 @@ struct OutputView {
     signal: String,
     /// The signal of its whole cents, as an attribute's key; none but for money.
     cents: Option<String>,
+    /// The signal of the digits of its whole dollars, as an attribute's key;
+    /// none but for money. A signal of its own, so that the text that groups
+    /// them is within the engine's steps.
+    dollars: Option<String>,
     /// Its text, as the browser writes it: what `src/calculators/mod.rs` writes.
     text: String,
 }
@@ -380,6 +384,7 @@ impl Calculator {
                 key: key(&output.name),
                 signal: signal(&output.name),
                 cents: (output.kind == "money").then(|| format!("{}-cents", key(&output.name))),
+                dollars: (output.kind == "money").then(|| format!("{}-dollars", key(&output.name))),
                 text: shown(&output.kind, &signal(&output.name)),
             });
         }
@@ -431,14 +436,38 @@ fn shown(kind: &str, signal: &str) -> String {
     match kind {
         "money" => {
             let cents = format!("{signal}Cents");
+            let dollars = grouped(&format!("{signal}Dollars"));
             format!(
-                "({signal} < 0 && {cents} > 0 ? '-' : '') + '$' + Math.floor({cents} / 100) + '.' + \
+                "({signal} < 0 && {cents} > 0 ? '-' : '') + '$' + {dollars} + '.' + \
                  ({cents} % 100 < 10 ? '0' : '') + {cents} % 100"
             )
         }
         "percent" => format!("{number} + '%'"),
         _ => number,
     }
+}
+
+/// How many groups of three digits below the highest the dollars are parted
+/// into; the module's `grouped` parts as many.
+const GROUPS: i32 = 4;
+
+/// The browser's text of `digits`, the text of a whole number, with a `,`
+/// between its thousands: each group of three is a `slice` from the end, and
+/// what is above the [`GROUPS`] is one group. The engine has no `Intl`, and an
+/// expression is at most 2,048 characters.
+fn grouped(digits: &str) -> String {
+    let mut parts = Vec::new();
+    for group in (1..=GROUPS).rev() {
+        let end = -3 * group;
+        let slice = if group == GROUPS {
+            format!("{digits}.slice(0, {end})")
+        } else {
+            format!("{digits}.slice({}, {end})", end - 3)
+        };
+        parts.push(format!("({slice} ? {slice} + ',' : '')"));
+    }
+    parts.push(format!("{digits}.slice(-3)"));
+    format!("({})", parts.join(" + "))
 }
 
 /// `text`, `<name>:<kind>[=<default>]`, as an input.

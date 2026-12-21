@@ -20,7 +20,7 @@ changes, with no request, and by the server from the form's query when there is 
 {% for output in outputs %}
 <div class="grid gap-1">
 <dt class="text-base-content/70">{{ output.label }}</dt>
-<dd class="text-2xl font-semibold"><output data-computed:{{ output.key }}="{{ output.browser }}"{% if output.cents %} data-computed:{{ output.cents }}="Math.round(Math.abs({{ output.signal }}) * 100)"{% endif %} data-text="{{ output.text }}">{% raw %}{{ {% endraw %}calculator.{{ output.name }}{% raw %} }}{% endraw %}</output></dd>
+<dd class="text-2xl font-semibold"><output data-computed:{{ output.key }}="{{ output.browser }}"{% if output.cents %} data-computed:{{ output.cents }}="Math.round(Math.abs({{ output.signal }}) * 100)" data-computed:{{ output.dollars }}="String(Math.floor({{ output.signal }}Cents / 100))"{% endif %} data-text="{{ output.text }}">{% raw %}{{ {% endraw %}calculator.{{ output.name }}{% raw %} }}{% endraw %}</output></dd>
 </div>
 {% endfor %}
 </dl>

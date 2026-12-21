@@ -39,7 +39,7 @@ scenario('work-out-loan/without-script', {
     outcome: [
         'the server works the payment out, and a rate that is no number is the default',
         async () => {
-            await expect(page.locator('output')).toHaveText(['$18000.00', '$355.57']);
+            await expect(page.locator('output')).toHaveText(['$18,000.00', '$355.57']);
             await expect(page.locator('input[name=rate]')).toHaveValue('6.9');
             await expect(page.getByText('cover the price')).toBeHidden();
             await page.context().close();
