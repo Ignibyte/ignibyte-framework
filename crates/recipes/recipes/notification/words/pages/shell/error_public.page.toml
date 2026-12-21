@@ -1,9 +1,12 @@
 # The page of an error status on a page for anyone, in the layout `Public`. It composes
 # `resources/views/pages/error-public.html`: edit it, then `ignibyte regenerate`. It is given
-# `status` and `message`.
+# `status`, `message` and `home`, where the page it is under leads home.
 template = "plain"
 layout = "Public"
 title = "{status}"
+
+[frame]
+home = { from = "home" }
 
 [[regions.main]]
 component = "Text"
@@ -12,5 +15,5 @@ text = "{message}"
 
 [[regions.main]]
 component = "Button"
-props = { variant = "outline", href = "/" }
+props = { variant = "outline", href = { from = "home" } }
 text = "Home"

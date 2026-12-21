@@ -4,6 +4,7 @@ label = "Lot"
 access = "anyone"
 template = "list"
 layout = "Public"
+for_guests = true
 
 [frame]
 width = "wide"

@@ -32,6 +32,8 @@ struct PublicErrorPage {
     status: u16,
     /// What it says.
     message: String,
+    /// Where the page it is under leads home.
+    home: &'static str,
 }
 
 impl Page for PublicErrorPage {
@@ -77,8 +79,12 @@ pub fn errors(errors: &mut Errors, config: &Config) {
         let (status, message) = (status.as_u16(), own.unwrap_or_else(named));
         // An error stands in the layout of the page that was asked for.
         let drawn = match layouts::at(request.path()) {
-            Some("public") => page(PublicErrorPage { status, message }),
-            Some("print") => page(PrintErrorPage { status, message }),
+            Some(("public", home)) => page(PublicErrorPage {
+                status,
+                message,
+                home,
+            }),
+            Some(("print", _)) => page(PrintErrorPage { status, message }),
             _ => page(ErrorPage { status, message }),
         };
         let mut response = response;

@@ -10,3 +10,10 @@ kind = "primary"
 starts = "an admin has posted an announcement with a cost"
 steps = ["open its notice"]
 outcome = "it shows the title and the body, and no cost"
+
+[[scenario]]
+id = "titled"
+kind = "edge"
+starts = "an admin has posted an announcement"
+steps = ["open its notice", "open a notice that is not there"]
+outcome = "the notice is titled by the announcement, and the missing one leads home to the loan"

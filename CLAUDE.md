@@ -319,7 +319,9 @@ directory, or on `--root <dir>`.
   bare reference, and a referred entity they may not read. With no crud, the audit makes a row
   by the entity's `example` command, and opens the one its list links to, or the one whose id
   the command prints last. A row there is not, or not the reader's, is 404 in the page's own
-  layout. A row's page has no nav link.
+  layout. A row's page has no nav link. Its spec's `called` (`--called "{year} {make} {model}"`) says what
+  the row is called, each field in braces one the page shows to each of its readers: `Detail.called`,
+  which is the page's title unless its spec says a `title`.
 - An entity with no `owner` may have a `[public]`: `fields`, what anyone may see, and
   `when` and `is`, the values of an `enum` that keep a row to them (`entity/public.rs`). No
   field for some roles, no reference and no `json` is public. A row's page for anyone
@@ -328,7 +330,11 @@ directory, or on `--root <dir>`.
   handler of `src/rows/<page>.rs`, while the row is one the `[public]` keeps; a feed gives
   none.
 - The shell has two layouts more: `Public`, the app's name and the theme's menu, and
-  `Print`, the page's title and what it holds. `draw` draws a page in `Public` as a guest's,
+  `Print`, the page's title and what it holds. `Public`'s name leads to its prop `home`, `/` unless a
+  page's `[frame] home` says another; an error under that page's address leads there too (`layouts::at`
+  gives the home with the layout). One page for anyone whose path names no row may be the guests' home
+  (`for_guests = true`, `make:page`'s or `make:list`'s `--for-guests`): `draw` sends a guest who opens `/`
+  there, and a signed-in user still gets the home page. `draw` draws a page in `Public` as a guest's,
   so it carries nothing of a signed-in user's, not even who they are in `tessera-layout`.
   An error on a page in either, or at an address under one (a file it gives back), is
   drawn in that layout (`error-public`, `error-print`, and `layouts::at`). Printed, any page is black on white with no nav, header, aside,

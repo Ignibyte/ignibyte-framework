@@ -73,7 +73,11 @@ pub async fn shown({% if not own.asks %}_{% endif %}user: &User, key: {{ row.key
 {% endfor %}
 {% endfor %}
 
+{% if row.called %}
+    Ok(Detail::of(FIELDS, &Value::Object(seen))?.called({{ row.called }}))
+{% else %}
     Detail::of(FIELDS, &Value::Object(seen))
+{% endif %}
 }
 {% else %}
 {% if row.signed %}
@@ -128,10 +132,10 @@ pub async fn shown(user: &User, key: {{ row.key }}) -> laravel::Result<Detail> {
         .ok_or_else(|| laravel::abort(404))?;
 
     // A row's page of its own shows its files, and adds or removes none.
-    Ok({{ row.crud }}::show(user, found.id).await?.changing(false))
+    Ok({{ row.crud }}::show(user, found.id).await?.changing(false){% if row.called %}.called({{ row.called }}){% endif %})
 {% else %}
     // A row's page of its own shows its files, and adds or removes none.
-    Ok({{ row.crud }}::show(user, key).await?.changing(false))
+    Ok({{ row.crud }}::show(user, key).await?.changing(false){% if row.called %}.called({{ row.called }}){% endif %})
 {% endif %}
 }
 {% else %}
@@ -158,7 +162,9 @@ pub async fn shown(key: {{ row.key }}) -> laravel::Result<Detail> {
     // Its files are given back under the page, to anyone who may open it.
 {% endif %}
 {% if row.files or row.offers %}
-    Ok(Detail::of({{ row.crud }}::FIELDS, &seen)?{% if row.files %}.given_at(&format!("{{ row.before }}{key}{{ row.after }}")){% endif %}{% if row.offers %}.offering(actions::{{ row.offers }}(&row)){% endif %})
+    Ok(Detail::of({{ row.crud }}::FIELDS, &seen)?{% if row.files %}.given_at(&format!("{{ row.before }}{key}{{ row.after }}")){% endif %}{% if row.offers %}.offering(actions::{{ row.offers }}(&row)){% endif %}{% if row.called %}.called({{ row.called }}){% endif %})
+{% elif row.called %}
+    Ok(Detail::of({{ row.crud }}::FIELDS, &seen)?.called({{ row.called }}))
 {% else %}
     Detail::of({{ row.crud }}::FIELDS, &seen)
 {% endif %}

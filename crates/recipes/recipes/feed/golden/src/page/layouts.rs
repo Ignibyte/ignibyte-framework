@@ -34,30 +34,34 @@ pub(super) fn of(view: &str) -> Layout {
     }
 }
 
+/// The path of the page a guest who opens `/` is sent to, when one is.
+pub(super) const GUESTS: Option<&str> = Some("/lot");
+
 /// The layout the page at `path` stands in when it is `Public` or `Print`, in
-/// which an error there is drawn: the page whose route it is, or else the one
-/// with the longest route it is under, such as a file given back under a page;
-/// none for any other.
-pub(super) fn at(path: &str) -> Option<&'static str> {
+/// which an error there is drawn, with where that page leads home: the page
+/// whose route it is, or else the one with the longest route it is under, such
+/// as a file given back under a page; none for any other.
+pub(super) fn at(path: &str) -> Option<(&'static str, &'static str)> {
     PLACED
         .iter()
-        .find(|(pattern, _)| under(pattern, path) == Some(true))
+        .find(|(pattern, ..)| under(pattern, path) == Some(true))
         .or_else(|| {
             PLACED
                 .iter()
-                .filter(|(pattern, _)| under(pattern, path).is_some())
-                .max_by_key(|(pattern, _)| pattern.split('/').count())
+                .filter(|(pattern, ..)| under(pattern, path).is_some())
+                .max_by_key(|(pattern, ..)| pattern.split('/').count())
         })
-        .map(|(_, layout)| *layout)
+        .map(|(_, layout, home)| (*layout, *home))
 }
 
-/// Each page's route in the layout `Public` or `Print`, with the layout.
-const PLACED: &[(&str, &str)] = &[
-    ("/vehicles/{id}/bill", "print"),
-    ("/cars/{slug}", "public"),
-    ("/lot", "public"),
-    ("/sales/{id}/receipt", "print"),
-    ("/showroom/{id}", "public"),
+/// Each page's route in the layout `Public` or `Print`, with the layout and
+/// where it leads home.
+const PLACED: &[(&str, &str, &str)] = &[
+    ("/vehicles/{id}/bill", "print", "/"),
+    ("/cars/{slug}", "public", "/lot"),
+    ("/lot", "public", "/"),
+    ("/sales/{id}/receipt", "print", "/"),
+    ("/showroom/{id}", "public", "/"),
 ];
 
 /// Whether `path` is under the route `pattern`, each segment of the route the

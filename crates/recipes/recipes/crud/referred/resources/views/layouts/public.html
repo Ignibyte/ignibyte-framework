@@ -7,6 +7,7 @@ nothing of a signed-in user's, no nav and no account.
 @prop about: text = "" -- A line under the heading: what the page is for.
 @prop align: start|center = start -- Where the heading stands.
 @prop width: narrow|normal|wide|full = normal -- How wide the page may be.
+@prop home: text = "/" -- Where the app's name leads: the home of the pages for anyone.
 @region main -- What the page is about.
 @region actions? -- The page's buttons, beside its heading.
 -#}
@@ -17,7 +18,7 @@ nothing of a signed-in user's, no nav and no account.
 {% from "components.ui.theme-menu" import theme_menu %}
 {% block region_header %}
 <header data-region="header" class="flex h-16 items-center gap-2 border-b border-base-300 bg-base-100 px-4 lg:px-6">
-    <a href="/" class="min-w-0 flex-1 truncate">{{ logo() }}</a>
+    <a href="{{ home|default("/") }}" class="min-w-0 flex-1 truncate">{{ logo() }}</a>
     <div class="ml-auto flex items-center gap-1">
         {{ theme_menu() }}
     </div>

@@ -943,6 +943,7 @@ fn pages(
             view: format!("pages.{}.{name}", crud.table),
             layout,
             path: None,
+            home: None,
         }));
         out.plan.extend([spec, made.planned]);
     }

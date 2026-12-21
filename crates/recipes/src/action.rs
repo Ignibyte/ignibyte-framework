@@ -1489,6 +1489,7 @@ pub(crate) fn framed(root: &Path, library: &Library) -> Result<Vec<Framed>, Erro
             view: view.page,
             layout,
             path: None,
+            home: None,
         }));
     }
     Ok(out)

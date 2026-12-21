@@ -44,6 +44,8 @@ pub(crate) struct Framed {
     pub(crate) layout: String,
     /// Its route, when it is a page of the app's own.
     pub(crate) path: Option<String>,
+    /// Where its layout leads home, when its `[frame]` says.
+    pub(crate) home: Option<String>,
 }
 
 /// A page's route in a layout an error is drawn in, as the template has it.
@@ -53,6 +55,8 @@ struct Placed {
     path: String,
     /// The layout's template: `public`.
     layout: String,
+    /// Where an error under it leads home: its page's home, or `/`.
+    home: String,
 }
 
 /// A link, as the template has it.
@@ -102,10 +106,13 @@ struct Layouts {
     others: Vec<Layout>,
     /// The pages in a layout an error is drawn in.
     placed: Vec<Placed>,
+    /// The path of the page a guest who opens `/` is sent to, when one is.
+    guests: Option<String>,
 }
 
 /// The two files, for an app with `links` beside its home page's, whose pages
-/// with a layout of the app's own are `framed`.
+/// with a layout of the app's own are `framed`, and whose guests are sent from
+/// `/` to the page at `guests`, when one is.
 ///
 /// # Errors
 ///
@@ -115,6 +122,7 @@ pub(crate) fn plan(
     links: &[Link],
     framed: &[Framed],
     library: &Library,
+    guests: Option<&str>,
 ) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("shell")?;
     let nav = Nav {
@@ -139,6 +147,7 @@ pub(crate) fn plan(
             Some(Placed {
                 path: one.path.clone()?,
                 layout: one.layout.to_lowercase(),
+                home: one.home.clone().unwrap_or_else(|| "/".to_owned()),
             })
         })
         .collect();
@@ -153,6 +162,7 @@ pub(crate) fn plan(
                 app,
                 others: layouts,
                 placed,
+                guests: guests.map(str::to_owned),
             },
         )?,
     ])

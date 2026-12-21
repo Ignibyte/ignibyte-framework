@@ -398,6 +398,8 @@ pub struct Detail {
     /// The rows of other entities that name it, as its spec's `[[referred]]`
     /// lists them, but for those who asked may not read.
     pub referred: Vec<Referred>,
+    /// What it is called, as its page's spec says: its title there.
+    pub called: Option<String>,
 }
 
 /// The rows of an entity that name a row by a reference, as the row's page
@@ -503,7 +505,32 @@ impl Detail {
             fields: shown(fields, &row),
             actions: Vec::new(),
             referred: Vec::new(),
+            called: None,
         })
+    }
+
+    /// It called as `called` says: each `{field}` there the text it shows of
+    /// that field, none for one it does not show, and each run of spaces one.
+    #[must_use]
+    pub fn called(self, called: &str) -> Self {
+        let mut out = String::new();
+        let mut rest = called;
+        while let Some((before, after)) = rest.split_once('{') {
+            let Some((name, then)) = after.split_once('}') else {
+                break;
+            };
+            out.push_str(before);
+            if let Some(field) = self.fields.iter().find(|field| field.name == name) {
+                out.push_str(&field.text);
+            }
+            rest = then;
+        }
+        out.push_str(rest);
+        let words: Vec<&str> = out.split_whitespace().collect();
+        Self {
+            called: Some(words.join(" ")),
+            ..self
+        }
     }
 
     /// It with each of `referred` that who asked may read.

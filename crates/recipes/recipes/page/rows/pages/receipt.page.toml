@@ -5,6 +5,7 @@ access = "user"
 template = "detail"
 layout = "Print"
 shows = [{ field = "sold_on", label = "Sold on" }, { field = "price", label = "Price paid" }, "vehicle.make", { field = "vehicle.price", label = "List price" }]
+called = "{vehicle.make}, sold on {sold_on}"
 
 [[regions.main]]
 component = "DetailView"

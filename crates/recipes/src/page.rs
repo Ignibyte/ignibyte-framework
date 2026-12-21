@@ -127,6 +127,12 @@ struct Spec {
     /// What a row's page shows, when it says so rather than its crud.
     #[serde(default)]
     shows: Vec<Show>,
+    /// What the row of a row's page is called, each field in braces: its title
+    /// unless it says another.
+    called: Option<String>,
+    /// Whether a guest who opens `/` is sent to it, a page for anyone.
+    #[serde(default)]
+    for_guests: bool,
 }
 
 /// What `make:page` was given.
@@ -160,6 +166,10 @@ pub(crate) struct Arguments<'given> {
     pub(crate) at: Option<&'given str>,
     /// `--show`, what a row's page shows.
     pub(crate) shows: Vec<Show>,
+    /// `--called`, what the row of a row's page is called.
+    pub(crate) called: Option<&'given str>,
+    /// `--for-guests`, whether a guest who opens `/` is sent to the page.
+    pub(crate) for_guests: bool,
 }
 
 /// What the templates are given for one page.
@@ -276,6 +286,8 @@ impl Spec {
             members: arguments.members.clone(),
             panels: arguments.panels.clone(),
             shows: arguments.shows.clone(),
+            called: arguments.called.map(str::to_owned),
+            for_guests: arguments.for_guests,
         };
         let problems = spec.problems();
         if problems.is_empty() {
@@ -347,7 +359,12 @@ impl Spec {
             Some(text) if toml::from_str::<Self>(&text).is_ok_and(|held| held == *self) => text,
             _ => self.text(),
         };
-        let label = Value::String(self.label.clone());
+        // A row's page called by its row is titled so, unless it says another title.
+        let label = Value::String(if self.called.is_some() {
+            "{row.called}".to_owned()
+        } else {
+            self.label.clone()
+        });
         let composed = Composed {
             template: self.template.unwrap_or(Template::Plain),
             layout: self.layout.as_deref(),
@@ -366,6 +383,14 @@ impl Spec {
             route: Some(&self.path),
         };
         compose::file(root, at, &text, &composed, target, library)
+    }
+
+    /// Where its layout leads home, when its `[frame]` says.
+    fn home(&self) -> Option<String> {
+        self.frame
+            .get("home")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
     }
 
     /// The spec's text, as its command writes it.
@@ -388,6 +413,10 @@ impl Spec {
         out.push_str(&line("title", self.title.as_ref()));
         out.push_str(&line("vibe", self.vibe.as_ref().map(word).as_ref()));
         out.push_str(&row::shows_text(&self.shows));
+        out.push_str(&line("called", self.called.as_ref().map(word).as_ref()));
+        if self.for_guests {
+            out.push_str("for_guests = true\n");
+        }
         if !self.frame.is_empty() {
             out.push_str("\n[frame]\n");
             for (key, value) in &self.frame {
@@ -1184,6 +1213,11 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<S
             cruds,
         );
         out.extend(rows.into_iter().map(|line| format!("{at}: {line}")));
+        if let Some(called) = &spec.called {
+            let uncalled = row::uncalled(called, path, &spec.access, &spec.shows, all);
+            out.extend(uncalled.into_iter().map(|line| format!("{at}: {line}")));
+        }
+        out.extend(unwelcoming(pages, nth).map(|line| format!("{at}: {line}")));
         if let Some(form) = &spec.form {
             let unknown = form.unchecked(checks);
             out.extend(unknown.into_iter().map(|line| format!("{at}: {line}")));
@@ -1200,6 +1234,27 @@ fn refused(pages: &[(String, Spec)], all: &[Listed<'_>], known: &Known) -> Vec<S
         out.extend(lists.into_iter().map(|line| format!("{at}: {line}")));
     }
     out
+}
+
+/// Why the `nth` of `pages` cannot be the guests' home: it is not for anyone,
+/// its path names a row, or an earlier page is.
+fn unwelcoming(pages: &[(String, Spec)], nth: usize) -> Option<String> {
+    let (_, spec) = pages.get(nth)?;
+    if !spec.for_guests {
+        return None;
+    }
+    let earlier = pages.iter().take(nth).find(|(_, one)| one.for_guests);
+    if let Some((other, _)) = earlier {
+        Some(format!(
+            "`for_guests` is {other}'s too; one page is where a guest who opens `/` is sent"
+        ))
+    } else if spec.access != Access::Anyone {
+        Some("`for_guests` is a page for anyone's, `access = \"anyone\"`".to_owned())
+    } else if spec.path.contains('{') {
+        Some("`for_guests` is a page's whose path names no row".to_owned())
+    } else {
+        None
+    }
 }
 
 /// Everything the recipe writes for `pages`, and the shell's nav and layouts
@@ -1268,6 +1323,7 @@ fn plan(
             view: page.view.clone(),
             layout,
             path: Some(page.path.clone()),
+            home: spec.home(),
         }));
         // A page for anyone has no link, nor has a row's page.
         if page.signed && row::Parameter::of(&spec.path).is_none() {
@@ -1293,7 +1349,11 @@ fn plan(
     framed.extend(action::framed(root, library)?);
     framed.extend(inbox::framed(root, library)?);
     links.extend(inbox::link(root)?);
-    out.extend(frame::plan(&links, &framed, library)?);
+    let guests = pages
+        .iter()
+        .find(|(_, spec)| spec.for_guests)
+        .map(|(_, spec)| spec.path.as_str());
+    out.extend(frame::plan(&links, &framed, library, guests)?);
     // With the last one gone, what declared them is rewritten empty.
     let routes = catalog::recipe("page")?;
     let routes = &routes.output("routes")?.path;
@@ -1335,7 +1395,7 @@ fn halves(
             page,
             &Handed {
                 page,
-                row: Some(row),
+                row: Some(row.called(spec.called.as_deref())),
             },
         )
     } else {

@@ -48,7 +48,7 @@
 
 - `App`: The app's layout: the sidebar with the app's links, the header with the menus, the page, and what stands beside it. On a phone the sidebar is a drawer; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`, `aside?`; in `resources/views/layouts/app.html`
 - `Print`: A page to print, such as a bill: its title and what it holds, with no nav, no menu and no button. Printed, it is black on white; fields `title: text`, `about: text = ""`; regions `main`; in `resources/views/layouts/print.html`
-- `Public`: A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`; regions `main`, `actions?`; in `resources/views/layouts/public.html`
+- `Public`: A page anyone may open: the app's name and the theme's menu above it, and nothing of a signed-in user's, no nav and no account; fields `title: text`, `about: text = ""`, `align: start|center = start`, `width: narrow|normal|wide|full = normal`, `home: text = "/"`; regions `main`, `actions?`; in `resources/views/layouts/public.html`
 
 ## Components
 

@@ -40,10 +40,13 @@ pub(super) fn of(view: &str) -> Layout {
     }
 }
 
+/// The path of the page a guest who opens `/` is sent to, when one is.
+pub(super) const GUESTS: Option<&str> = None;
+
 /// The layout the page at `path` stands in when it is `Public` or `Print`, in
-/// which an error there is drawn: the page whose route it is, or else the one
-/// with the longest route it is under, such as a file given back under a page;
-/// none for any other.
-pub(super) fn at(_path: &str) -> Option<&'static str> {
+/// which an error there is drawn, with where that page leads home: the page
+/// whose route it is, or else the one with the longest route it is under, such
+/// as a file given back under a page; none for any other.
+pub(super) fn at(_path: &str) -> Option<(&'static str, &'static str)> {
     None
 }

@@ -125,6 +125,75 @@ pub(crate) fn problems(
     out
 }
 
+/// The names a row page's `called` puts in braces, in order: `year`, `make` of
+/// `{year} {make}`; none when a brace is not closed.
+pub(crate) fn names(called: &str) -> Option<Vec<&str>> {
+    let mut out = Vec::new();
+    let mut rest = called;
+    while let Some((_, after)) = rest.split_once('{') {
+        let (name, then) = after.split_once('}')?;
+        out.push(name);
+        rest = then;
+    }
+    (!rest.contains('}')).then_some(out)
+}
+
+/// Why `called`, what the row of the page at `path` for `access` is called, is
+/// refused, one line each: it names a field the page does not show to each of
+/// its readers, as `shows` says or else its crud or the entity's `[public]`.
+pub(crate) fn uncalled(
+    called: &str,
+    path: &str,
+    access: &Access,
+    shows: &[Show],
+    all: &[Listed<'_>],
+) -> Vec<String> {
+    let Some(parameter) = Parameter::of(path) else {
+        return vec![
+            "`called` says what the row of a page is called, and the page's path names no row"
+                .to_owned(),
+        ];
+    };
+    let Some((_, spec)) = entity(&parameter, all) else {
+        return Vec::new();
+    };
+    let Some(named) = names(called).filter(|named| !named.is_empty()) else {
+        return vec![format!(
+            "`called` is `{called}`: it names each field of the row in braces, as `{{year}} \
+             {{make}}`"
+        )];
+    };
+    let visible: Vec<String> = if !shows.is_empty() {
+        shows.iter().map(|show| show.field().to_owned()).collect()
+    } else if *access == Access::Anyone {
+        spec.public
+            .as_ref()
+            .map(|public| public.fields.clone())
+            .unwrap_or_default()
+    } else {
+        spec.fields
+            .iter()
+            .filter(|(_, field)| field.read.is_none())
+            .map(|(name, _)| name.clone())
+            .collect()
+    };
+    let is_text = |name: &str| {
+        let first = name.split('.').next().unwrap_or(name);
+        spec.field(first)
+            .is_none_or(|field| !entity::is_files(field.ty))
+    };
+    named
+        .into_iter()
+        .filter(|name| !(visible.iter().any(|one| one == name) && is_text(name)))
+        .map(|name| {
+            format!(
+                "`called` names `{{{name}}}`, which is not a field the page shows each of its \
+                 readers as text"
+            )
+        })
+        .collect()
+}
+
 /// Why the field `name` of `spec` finds no one row.
 fn unkeyed(spec: &Spec, name: &str) -> Option<String> {
     let unique = spec
@@ -242,6 +311,18 @@ pub(crate) struct View {
     pub(crate) offers: Option<String>,
     /// The page's path after its parameter: `/sheet` of `/tasks/{task}/sheet`.
     after: String,
+    /// What the row is called, as a Rust string, when its page's spec says.
+    called: Option<String>,
+}
+
+impl View {
+    /// It for a page whose spec says the row is `called` so.
+    pub(crate) fn called(self, called: Option<&str>) -> Self {
+        Self {
+            called: called.map(entity::quote),
+            ..self
+        }
+    }
 }
 
 /// What a page that says what it shows reads, and how it calls each field.
@@ -489,6 +570,7 @@ pub(crate) fn view(
         table: spec.table.clone(),
         before,
         after,
+        called: None,
     })
 }
 

@@ -32,30 +32,34 @@ pub(super) fn of({% if not others %}_{% endif %}view: &str) -> Layout {
 {% endif %}
 }
 
+/// The path of the page a guest who opens `/` is sent to, when one is.
+pub(super) const GUESTS: Option<&str> = {% if guests %}Some("{{ guests }}"){% else %}None{% endif %};
+
 /// The layout the page at `path` stands in when it is `Public` or `Print`, in
-/// which an error there is drawn: the page whose route it is, or else the one
-/// with the longest route it is under, such as a file given back under a page;
-/// none for any other.
-pub(super) fn at({% if not placed %}_{% endif %}path: &str) -> Option<&'static str> {
+/// which an error there is drawn, with where that page leads home: the page
+/// whose route it is, or else the one with the longest route it is under, such
+/// as a file given back under a page; none for any other.
+pub(super) fn at({% if not placed %}_{% endif %}path: &str) -> Option<(&'static str, &'static str)> {
 {% if placed %}
     PLACED
         .iter()
-        .find(|(pattern, _)| under(pattern, path) == Some(true))
+        .find(|(pattern, ..)| under(pattern, path) == Some(true))
         .or_else(|| {
             PLACED
                 .iter()
-                .filter(|(pattern, _)| under(pattern, path).is_some())
-                .max_by_key(|(pattern, _)| pattern.split('/').count())
+                .filter(|(pattern, ..)| under(pattern, path).is_some())
+                .max_by_key(|(pattern, ..)| pattern.split('/').count())
         })
-        .map(|(_, layout)| *layout)
+        .map(|(_, layout, home)| (*layout, *home))
 {% else %}
     None
 {% endif %}
 }
 {% if placed %}
 
-/// Each page's route in the layout `Public` or `Print`, with the layout.
-const PLACED: &[(&str, &str)] = &[{% for one in placed %}("{{ one.path }}", "{{ one.layout }}"), {% endfor %}];
+/// Each page's route in the layout `Public` or `Print`, with the layout and
+/// where it leads home.
+const PLACED: &[(&str, &str, &str)] = &[{% for one in placed %}("{{ one.path }}", "{{ one.layout }}", "{{ one.home }}"), {% endfor %}];
 
 /// Whether `path` is under the route `pattern`, each segment of the route the
 /// same or any for a parameter: whether it is the route itself, or none when it

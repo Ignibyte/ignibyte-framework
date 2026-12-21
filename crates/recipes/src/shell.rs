@@ -113,7 +113,7 @@ pub(crate) fn make(root: &Path, look: Whose, mode: Mode) -> Result<Vec<String>, 
     let library = library::shelved(root, &files)?;
     let pages = pages(root, &recipe, &library)?;
     files.extend(pages.into_iter().map(|made| made.planned));
-    files.extend(frame::plan(&[], &framed(root, &library)?, &library)?);
+    files.extend(frame::plan(&[], &framed(root, &library)?, &library, None)?);
     engine::apply(root, &icons::with(root, files)?, mode)
 }
 
@@ -188,6 +188,7 @@ pub(crate) fn framed(root: &Path, library: &Library) -> Result<Vec<Framed>, Erro
                 view: format!("pages.{name}"),
                 layout: made.layout?,
                 path: None,
+                home: None,
             })
         })
         .collect())

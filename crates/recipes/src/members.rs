@@ -209,6 +209,7 @@ pub(crate) fn shared(root: &Path, library: &Library) -> Result<(Vec<Planned>, Ve
         view: format!("pages.{}", INVITED.replace('/', ".")),
         layout,
         path: Some(LINK.to_owned()),
+        home: None,
     });
     Ok((out, framed.into_iter().collect()))
 }

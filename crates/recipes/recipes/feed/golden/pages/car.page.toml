@@ -4,6 +4,10 @@ label = "Car"
 access = "anyone"
 template = "detail"
 layout = "Public"
+called = "A {make}"
+
+[frame]
+home = "/lot"
 
 [[regions.main]]
 component = "DetailView"

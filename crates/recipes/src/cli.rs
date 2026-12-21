@@ -782,6 +782,8 @@ fn make_page(root: &Path, name: &str, given: &Given<'_>, mode: Mode) -> Result<V
             .iter()
             .map(|text| Show::parse(text))
             .collect(),
+        called: given.one("called"),
+        for_guests: given.flag("for-guests"),
     };
     if name == "make:page" && given.flag("vibe") {
         return page::rebuilt(root, &arguments, &all, mode);

@@ -30,7 +30,9 @@ pub async fn shown(key: String) -> laravel::Result<Detail> {
     }
 
     // Its files are given back under the page, to anyone who may open it.
-    Ok(Detail::of(vehicle::FIELDS, &seen)?.given_at(&format!("/cars/{key}")))
+    Ok(Detail::of(vehicle::FIELDS, &seen)?
+        .given_at(&format!("/cars/{key}"))
+        .called("A {make}"))
 }
 
 /// The row `key` names, while it is one anyone may see.

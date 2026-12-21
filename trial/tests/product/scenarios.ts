@@ -207,6 +207,11 @@ export const scenarios = {
         steps: ['open its notice'],
         outcome: 'it shows the title and the body, and no cost',
     },
+    'read-notice/titled': {
+        starts: 'an admin has posted an announcement',
+        steps: ['open its notice', 'open a notice that is not there'],
+        outcome: 'the notice is titled by the announcement, and the missing one leads home to the loan',
+    },
     'read-noticeboard/whole-board': {
         starts: 'an admin has posted announcements, one with a cost',
         steps: ['ask for the feed as JSON', 'ask for it as XML'],

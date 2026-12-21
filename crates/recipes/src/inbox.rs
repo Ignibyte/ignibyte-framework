@@ -146,6 +146,7 @@ pub(crate) fn framed(root: &Path, library: &Library) -> Result<Vec<Framed>, Erro
             view: format!("pages.{}", PAGE.replace('/', ".")),
             layout,
             path: Some(PATH.to_owned()),
+            home: None,
         })
         .into_iter()
         .collect())

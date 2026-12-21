@@ -44,5 +44,5 @@ pub async fn shown(_user: &User, key: u64) -> laravel::Result<Detail> {
     seen.insert("vehicle.make".to_owned(), value(&vehicle_row, "make"));
     seen.insert("vehicle.price".to_owned(), value(&vehicle_row, "price"));
 
-    Detail::of(FIELDS, &Value::Object(seen))
+    Ok(Detail::of(FIELDS, &Value::Object(seen))?.called("{vehicle.make}, sold on {sold_on}"))
 }

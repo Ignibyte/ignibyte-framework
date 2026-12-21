@@ -46,7 +46,7 @@ const VEHICLE: &[&str] = &[
 /// What anyone may see of a vehicle, and of which.
 const PUBLIC: &str = "\n[public]\nfields = [\"make\", \"price\", \"photos\"]\nwhen = \"status\"\nis = [\"available\"]\n";
 
-/// The page of a vehicle for anyone, by its slug.
+/// The page of a vehicle for anyone, by its slug, called by its make.
 const CAR: &[&str] = &[
     "make:page",
     "Car",
@@ -54,6 +54,8 @@ const CAR: &[&str] = &[
     "/cars/{vehicle:slug}",
     "--access",
     "anyone",
+    "--called",
+    "A {make}",
 ];
 
 /// The page of a vehicle for anyone, by its id, under which a list's rows open.
@@ -66,7 +68,8 @@ const SHOWROOM: &[&str] = &[
     "anyone",
 ];
 
-/// The vehicles for sale, for anyone, by make and price.
+/// The vehicles for sale, for anyone, by make and price, where a guest who
+/// opens `/` is sent.
 const LOT: &[&str] = &[
     "make:list",
     "Lot",
@@ -74,6 +77,7 @@ const LOT: &[&str] = &[
     "Vehicle",
     "--access",
     "anyone",
+    "--for-guests",
     "--column",
     "make",
     "--column",
@@ -140,6 +144,8 @@ const RECEIPT: &[&str] = &[
     "vehicle.make",
     "--show",
     "vehicle.price=List price",
+    "--called",
+    "{vehicle.make}, sold on {sold_on}",
 ];
 
 /// What a visitor asks about a vehicle, which only an action writes.
@@ -191,6 +197,15 @@ fn a_page_about_a_row_matches_its_golden() -> Result<(), String> {
     support::done(&app, &["regenerate"])?;
     support::done(&app, &["make:crud", "Vehicle"])?;
     support::done(&app, CAR)?;
+    // A vehicle's page, and its errors, lead home to the lot.
+    let car = "pages/car.page.toml";
+    support::edit(
+        &app,
+        car,
+        "\n[[regions.main]]",
+        "\n[frame]\nhome = \"/lot\"\n\n[[regions.main]]",
+    )?;
+    support::done(&app, &["regenerate"])?;
     support::done(&app, SHOWROOM)?;
     support::done(&app, LOT)?;
     support::done(&app, BILL)?;
@@ -495,5 +510,68 @@ fn a_row_page_that_shows_what_it_may_not_is_refused() -> Result<(), String> {
             "price",
         ],
         &["`shows` is for a page a user signs in for"],
+    )
+}
+
+#[test]
+fn a_row_page_called_by_what_it_does_not_show_or_a_second_guests_home_is_refused()
+-> Result<(), String> {
+    let app = support::scratch("row-called", &support::folder("recipes/role/golden"))?;
+    support::done(&app, VEHICLE)?;
+    let spec = "entities/vehicle.entity.toml";
+    support::edit(&app, spec, "\n[[index]]", &format!("{PUBLIC}\n[[index]]"))?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["make:crud", "Vehicle"])?;
+    let called = |path: &'static str, called: &'static str| {
+        let mut arguments = other(path, "anyone");
+        arguments.extend(["--called", called]);
+        arguments
+    };
+    support::refused(
+        &app,
+        &called("/others", "{make}"),
+        &["the page's path names no row"],
+    )?;
+    support::refused(
+        &app,
+        &called("/others/{vehicle}", "{slug} and {photos}"),
+        &[
+            "`called` names `{slug}`, which is not a field the page shows",
+            "`called` names `{photos}`",
+        ],
+    )?;
+    support::refused(
+        &app,
+        &called("/others/{vehicle}", "{make"),
+        &["it names each field of the row in braces"],
+    )?;
+    let mut signed = other("/others", "user");
+    signed.push("--for-guests");
+    support::refused(&app, &signed, &["`for_guests` is a page for anyone's"])?;
+    let mut row = other("/others/{vehicle}", "anyone");
+    row.push("--for-guests");
+    support::refused(
+        &app,
+        &row,
+        &["`for_guests` is a page's whose path names no row"],
+    )?;
+    support::done(
+        &app,
+        &[
+            "make:page",
+            "Front",
+            "--path",
+            "/front",
+            "--access",
+            "anyone",
+            "--for-guests",
+        ],
+    )?;
+    let mut second = other("/others", "anyone");
+    second.push("--for-guests");
+    support::refused(
+        &app,
+        &second,
+        &["one page is where a guest who opens `/` is sent"],
     )
 }

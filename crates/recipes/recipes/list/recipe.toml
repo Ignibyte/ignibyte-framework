@@ -94,6 +94,11 @@ form = "option"
 help = "Who may open the page: `user`, a signed-in user, `anyone`, or roles with a `,` between; `user` if left out"
 value_name = "WHO"
 
+[[argument]]
+id = "for-guests"
+form = "flag"
+help = "With `--access anyone`: a guest who opens `/` is sent to the list, and a signed-in user is not. One page of the app's at most"
+
 [[output]]
 id = "spec"
 path = "pages/{{ file }}.page.toml"

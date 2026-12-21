@@ -4,6 +4,10 @@ label = "Notice"
 access = "anyone"
 template = "detail"
 layout = "Public"
+called = "{title}"
+
+[frame]
+home = "/loan"
 
 [[regions.main]]
 component = "DetailView"

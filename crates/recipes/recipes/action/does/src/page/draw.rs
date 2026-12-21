@@ -94,6 +94,15 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     let session = request.extension::<Session>().cloned();
     let is_read = request.method() == Method::GET;
 
+    // A guest who opens the home is sent to the page for guests, when one is.
+    if let Some(guests) = layouts::GUESTS
+        && path == "/"
+        && is_read
+        && auth.user().await?.is_none()
+    {
+        return Ok(Redirect::to(guests).into_response());
+    }
+
     let mut response = next.run(request).await;
     let Some((name, given)) = response.extensions_mut().remove::<Left>() else {
         // A file or another answer that is no page shows nothing that was flashed.

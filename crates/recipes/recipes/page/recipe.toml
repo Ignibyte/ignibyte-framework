@@ -58,6 +58,17 @@ help = "On a row's page for a signed-in user, a field it shows, given once for e
 value_name = "FIELD[=LABEL]"
 
 [[argument]]
+id = "called"
+form = "option"
+help = "On a row's page, what its row is called, each field in braces, `{year} {make} {model}`: the page's title, unless its spec says another. Each field is one the page shows to each of its readers"
+value_name = "TEXT"
+
+[[argument]]
+id = "for-guests"
+form = "flag"
+help = "On a page for anyone whose path names no row: a guest who opens `/` is sent here, and a signed-in user is not. One page of the app's at most"
+
+[[argument]]
 id = "vibe"
 form = "flag"
 help = "Make the page from its draft, `vibe/<Name>.html`: the library's components in place of its markup, and each element with `data-component` as one of the app's"
