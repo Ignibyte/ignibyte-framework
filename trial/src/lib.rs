@@ -27,6 +27,7 @@ pub mod routes;
 pub mod rows;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
+pub mod seeds;
 pub mod services;
 pub mod testing;
 

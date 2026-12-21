@@ -54,7 +54,7 @@ pub fn written(root: &Path) -> Result<Vec<Written>, Error> {
 /// The folders, from an app's root, in which every file is a recipe's
 /// output. The scaffold detector judges each file in them, and `regenerate`
 /// deletes a generated one that no recipe plans any more.
-pub const FOLDERS: [&str; 37] = [
+pub const FOLDERS: [&str; 39] = [
     "actions",
     "blocks",
     "calculators",
@@ -72,6 +72,7 @@ pub const FOLDERS: [&str; 37] = [
     "resources/views/page",
     "resources/views/pages",
     "roles",
+    "seeds",
     "specs",
     "src/actions",
     "src/blocks",
@@ -90,6 +91,7 @@ pub const FOLDERS: [&str; 37] = [
     "src/rows",
     "src/notifications",
     "src/roles",
+    "src/seeds",
     "src/services",
     "tests/product",
 ];

@@ -1,0 +1,80 @@
+# The `seed` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "seed"
+goal = "build"
+marks = ["seeder"]
+capability = "A seed: the rows an app is tried with, as data, a `[[row]]` each in its spec. A seeder of Laravel's is generated from it, which `db:seed <name>` runs: it finds each row by its `by` fields and makes the ones that are not there, so a second run adds none"
+command = "ignibyte make:seed <Name> --entity <Entity> --by <field>…"
+about = "Make a seed of an entity's rows: its spec, with one row of the fields' examples, and the seeder `db:seed` runs"
+golden = "crates/recipes/recipes/seed/golden"
+pin = "crates/recipes/tests/pins/seed.rs::the_seed_recipe_matches_its_golden"
+
+[[argument]]
+id = "name"
+help = "The seed, in Pascal case, whose snake case is its seeder's name: `Customers`, run as `db:seed customers`"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what its rows are for"
+value_name = "TEXT"
+
+[[argument]]
+id = "entity"
+form = "option"
+help = "The entity whose rows it makes, the app's own"
+value_name = "Entity"
+
+[[argument]]
+id = "by"
+form = "many"
+help = "A field a row is found by, so a second run adds none: a required text, number, date, `enum` or reference"
+value_name = "FIELD"
+
+[[argument]]
+id = "owner"
+form = "option"
+help = "For an entity with an `owner`: the email of the user whose rows they are"
+value_name = "EMAIL"
+
+[[output]]
+id = "spec"
+path = "seeds/{{ file }}.seed.toml"
+kind = "seam"
+note = "the seed: `about`, `entity`, `by`, `owner`, and a `[[row]]` for each row, of its fields' values; a required field a row leaves out takes its `example`"
+
+[[output]]
+id = "seed"
+path = "src/seeds/{{ file }}.rs"
+template = "seed.rs.tmpl"
+kind = "generated"
+note = "the seeder, which finds or makes each row"
+
+[[output]]
+id = "module"
+path = "src/seeds/mod.rs"
+template = "mod.rs.tmpl"
+kind = "generated"
+note = "the seeds' modules, and what reads a user by email, a decimal and a moment"
+
+[[output]]
+id = "module-wire"
+path = "src/lib.rs"
+kind = "wire"
+text = "pub mod seeds;"
+after = "pub mod config;"
+note = "the app declares its seeds, whose seeders Laravel finds"
+
+[[seam]]
+place = "seeds/<file>.seed.toml"
+edit = "its rows; `ignibyte regenerate` then rewrites its seeder"
+
+[[detector]]
+path = "crates/recipes/tests/pins/seed.rs"
+rule = "a seed of no entity or a module's, by a field that cannot find a row, with a value that does not fit its field, a reference to no seeded row, or two rows with the same `by` values is refused by name"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `seeds/` or `src/seeds/` that no recipe wrote is `unwritten`"

@@ -36,6 +36,7 @@ mod role;
 mod row;
 mod rule;
 mod schedule;
+mod seed;
 mod shell;
 mod single;
 mod specs;

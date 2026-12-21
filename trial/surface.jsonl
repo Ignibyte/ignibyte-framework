@@ -292,6 +292,9 @@
 {"kind":"feed","name":"Notices","about":"The team's announcements, for the noticeboard by the door.","path":"feeds/notices.feed.toml"}
 {"kind":"export","name":"DashboardReport","about":"The dashboard's numbers as a CSV, for a spreadsheet","path":"exports/dashboard_report.export.toml"}
 {"kind":"calculator","name":"LoanPayment","about":"What a loan costs a month.","path":"calculators/loan_payment.calculator.toml"}
+{"kind":"seed","name":"Announcements","about":"What the team is told, to try the trial with.","path":"seeds/announcements.seed.toml"}
+{"kind":"seed","name":"Notes","about":"A user's notes, to try the trial with.","path":"seeds/notes.seed.toml"}
+{"kind":"seed","name":"Samples","about":"A sample of every type, each of a note, to try the trial with.","path":"seeds/samples.seed.toml"}
 {"kind":"capability","name":"add-member","about":"Invite a person, who chooses their own password by the link they are mailed, and say what they may do.","uses":["page:staff","page:members/invited"],"path":"product/capabilities/add-member.toml"}
 {"kind":"capability","name":"add-user","about":"Give a person an account.","uses":["command:user:create"],"path":"product/capabilities/add-user.toml"}
 {"kind":"capability","name":"ask-about-notice","about":"A visitor asks about a notice they read, and is thanked by mail.","uses":["action:AskAboutNotice","entity:Inquiry","page:notice"],"path":"product/capabilities/ask-about-notice.toml"}

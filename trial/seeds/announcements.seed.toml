@@ -1,0 +1,18 @@
+name = "Announcements"
+about = "What the team is told, to try the trial with."
+entity = "Announcement"
+by = ["title"]
+
+[[row]]
+title = "The office is closed on Friday"
+body = "The heating is being mended. Work from home."
+urgent = true
+
+[[row]]
+title = "New parcels desk"
+body = "Parcels are now handed over at the front desk."
+cost = "120.00"
+written_by = "trial@example.test"
+
+[[row]]
+title = "Lunch on the roof"

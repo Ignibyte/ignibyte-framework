@@ -88,6 +88,12 @@
 
 - `LoanPayment`: What a loan costs a month; in `calculators/loan_payment.calculator.toml`
 
+## Seeds
+
+- `Announcements`: What the team is told, to try the trial with; in `seeds/announcements.seed.toml`
+- `Notes`: A user's notes, to try the trial with; in `seeds/notes.seed.toml`
+- `Samples`: A sample of every type, each of a note, to try the trial with; in `seeds/samples.seed.toml`
+
 ## Services
 
 - `Digest`: Finds what a user has left to do; in `src/services/digest.rs`

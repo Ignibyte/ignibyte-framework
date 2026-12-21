@@ -34,6 +34,7 @@ use crate::page;
 use crate::part;
 use crate::product;
 use crate::role;
+use crate::seed;
 use crate::shell;
 use crate::wiki;
 use crate::written;
@@ -266,6 +267,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     things.extend(feed::items(root)?);
     things.extend(export::items(root)?);
     things.extend(calculator::items(root)?);
+    things.extend(seed::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell

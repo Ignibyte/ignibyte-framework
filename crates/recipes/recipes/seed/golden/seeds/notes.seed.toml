@@ -1,0 +1,13 @@
+name = "Notes"
+about = "A user's notes, to try the app with."
+entity = "Note"
+by = ["title"]
+owner = "pat@example.test"
+
+[[row]]
+title = "Title 1"
+body = "Body 1"
+
+[[row]]
+title = "Shopping"
+body = "Milk and bread."

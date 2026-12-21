@@ -39,6 +39,7 @@ use crate::role;
 use crate::role::Access;
 use crate::row::Show;
 use crate::scenarios;
+use crate::seed;
 use crate::shell;
 use crate::specs;
 use crate::surface;
@@ -575,6 +576,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         "make:feed" => make_feed(root, given, mode),
         "make:export" => make_export(root, given, mode),
         "make:calculator" => make_calculator(root, given, mode),
+        "make:seed" => make_seed(root, given, mode),
         "make:layout" => library::layout(
             root,
             given.required("name"),
@@ -648,6 +650,18 @@ fn make_feed(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, 
         per_page: given.one("per-page"),
     };
     feed::make(root, arguments, mode)
+}
+
+/// Runs `make:seed` in the app at `root`.
+fn make_seed(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let arguments = seed::Arguments {
+        name: given.required("name"),
+        about: given.required("about"),
+        entity: given.required("entity"),
+        by: given.many("by"),
+        owner: given.one("owner"),
+    };
+    seed::make(root, arguments, mode)
 }
 
 /// Runs `make:calculator` in the app at `root`.

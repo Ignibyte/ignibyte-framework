@@ -307,10 +307,16 @@ fn declared(line: &str) -> Option<&str> {
     line.strip_prefix("mod ")?.strip_suffix(';')
 }
 
+/// Whether `line` is an attribute, which goes with the declaration after it.
+fn is_attribute(line: &str) -> bool {
+    line.trim_start().starts_with("#[")
+}
+
 /// Where in `lines` the module `name` is declared, as rustfmt orders them:
-/// among the declarations that stand together with the one at `anchor`.
+/// among the declarations that stand together with the one at `anchor`, each
+/// with the attributes before it (`#[path = …]`).
 fn sorted(lines: &[&str], anchor: usize, name: &str) -> usize {
-    let own = |line: &&str| declared(line).is_some();
+    let own = |line: &&str| declared(line).is_some() || is_attribute(line);
     let first = anchor
         - lines
             .iter()
@@ -318,12 +324,19 @@ fn sorted(lines: &[&str], anchor: usize, name: &str) -> usize {
             .rev()
             .take_while(|line| own(line))
             .count();
-    first
-        + lines
+    let mut at = first;
+    loop {
+        let attributes = lines
             .iter()
-            .skip(first)
-            .take_while(|line| declared(line).is_some_and(|held| held < name))
-            .count()
+            .skip(at)
+            .take_while(|line| is_attribute(line))
+            .count();
+        let held = lines.get(at + attributes).and_then(|line| declared(line));
+        match held {
+            Some(held) if held < name => at += attributes + 1,
+            _ => return at,
+        }
+    }
 }
 
 /// The file `current` with `planned`'s lines between its markers: replaced

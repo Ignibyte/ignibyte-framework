@@ -51,6 +51,7 @@ mod row;
 mod rules;
 mod scenarios;
 mod schedule;
+mod seed;
 mod shell;
 mod specs;
 mod surface;

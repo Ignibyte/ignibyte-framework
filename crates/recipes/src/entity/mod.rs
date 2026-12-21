@@ -19,8 +19,8 @@ pub(crate) use file::{is_files, kilobytes};
 pub(crate) use guard::Write;
 pub(crate) use make::{make, planned, regenerate, specs, version};
 pub(crate) use referred::MOST;
-pub(crate) use rule::{ADDRESS, Needs};
+pub(crate) use rule::{ADDRESS, Limit, Needs};
 pub(crate) use spec::{
-    Arguments, Field, Shared, Spec, Type, array, field_lines, fields, fields_text, list,
+    Arguments, Example, Field, Shared, Spec, Type, array, field_lines, fields, fields_text, list,
     nav_problems, quote,
 };

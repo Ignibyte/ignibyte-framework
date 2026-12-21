@@ -36,6 +36,7 @@ use crate::product;
 use crate::render;
 use crate::role;
 use crate::rules;
+use crate::seed;
 use crate::shell;
 use crate::specs;
 use crate::workflow;
@@ -322,6 +323,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(feed::current(root)?);
     plan.extend(export::current(root)?);
     plan.extend(calculator::current(root)?);
+    plan.extend(seed::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);

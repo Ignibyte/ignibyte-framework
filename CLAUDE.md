@@ -507,6 +507,17 @@ directory, or on `--root <dir>`.
   there, and empty it with their database. A row's own page and an action's show the files,
   and add or remove none.
   No module, `read`, index, rule, list, form or action has one.
+- `ignibyte make:seed <Name> --about --entity <Entity> --by <field>… [--owner <email>]` writes a seed: the rows
+  an app is tried with, as data. Its spec (`seeds/<name>.seed.toml`, a seam) has a `[[row]]` for each row, of its
+  fields' values; `make:seed` writes one from the fields' examples. `src/seeds/` is generated: a Laravel
+  `#[seeder]` for each, run by `db:seed <name>`, which finds each row by its `by` fields (`first_or_create`) and
+  makes the ones that are not there, so a second run adds none. A required field a row leaves out takes its
+  `example`, else its default; an optional one is none. A date is `YYYY-MM-DD`, `today`, or `today-<n>` and
+  `today+<n>` days; a moment `YYYY-MM-DDTHH:MM:SSZ`; a decimal text; `json` any TOML value. A reference names a
+  row of the target's own seed by its one `by` field, and that seeder runs first; a reference to `User`, and an
+  entity's `owner` (the seed's `owner`), name a user by email, whom `user:create` made. A row's value is held to
+  its field (`max`, `min`, an `enum`'s values, `lower`, `email`), and no file, `files` or counter is given. No
+  value is worked out by code, and a module has none (`crates/recipes/src/seed.rs`, `tests/pins/seed.rs`).
 - `ignibyte make:feed <Name> --about --entity <Entity> --field <field>… [--filter <field>]…
   [--order <field>[:desc]] [--when <enum>:<value>,…] [--json-path <path>] [--xml-path <path>]
   [--per-page <n>]` writes a feed: an entity's rows as JSON or XML for another system, to
@@ -573,8 +584,8 @@ directory, or on `--root <dir>`.
   `src/http/middleware/`. Laravel finds the first four by attribute. A
   middleware's line is a wire in `src/app.rs`. A notification goes to a
   `User` by mail, with its view in `resources/views/mail/`. None is made in
-  a module yet, and no recipe makes an event, a listener, a policy, a
-  seeder or a workflow.
+  a module yet, and no recipe makes an event, a listener, a policy
+  or a workflow; a seeder is `make:seed`'s.
 - A job may have a `schedule` (`make:job … --schedule "daily at 07:00"`), in UTC:
   `every <n> minutes` (n divides 60), `hourly at <mm>`, `daily at <hh:mm>` or `weekly on
   <day> at <hh:mm>` (`crates/recipes/src/schedule.rs`). Its seam then has `pub moment:
@@ -787,7 +798,7 @@ documents the fields, and `build.rs` embeds them.
 - A page comes from a recipe, never by hand. The scaffold detector names
   a file no recipe wrote under `actions/`, `entities/`, `roles/`, `pages/`, `components/`,
   `layouts/`, `parts/`, `product/`, `specs/`,
-  `calculators/`, `exports/`, `src/{actions,calculators,checks,crud,dashboards,exports,lists,forms,members,rows,services,jobs,notifications}/`, `tests/product/` or
+  `calculators/`, `exports/`, `seeds/`, `src/{actions,calculators,checks,crud,dashboards,exports,lists,forms,members,rows,seeds,services,jobs,notifications}/`, `tests/product/` or
   `resources/views/{pages,components,layouts,page,errors}/` as `unwritten`, and a
   seam holding an `@generated` line as `marked`. A layout
   whose declared region has no block, or that sends a region it does not mark, is
@@ -880,6 +891,8 @@ documents the fields, and `build.rs` embeds them.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.
+  Its `Notes`, `Announcements` and `Samples` are seeds (`Samples` of every type a seed takes), whose owner is
+  `trial@example.test`; the golden's are in `recipes/seed/golden`, made by `tests/pins/seed.rs`.
   Its `SendReminders`, daily at 07:00, queues `DueReminder`, mailed and kept in the inbox,
   for each user with tasks due by the day it runs for.
 - The nav is `src/page/nav.rs`, generated: the app's cruds' lists, the modules', and the
