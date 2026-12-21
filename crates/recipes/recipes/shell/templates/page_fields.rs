@@ -395,6 +395,73 @@ pub struct Detail {
     pub fields: Vec<Shown>,
     /// What may be done to it, by who asked.
     pub actions: Vec<Offer>,
+    /// The rows of other entities that name it, as its spec's `[[referred]]`
+    /// lists them, but for those who asked may not read.
+    pub referred: Vec<Referred>,
+}
+
+/// The rows of an entity that name a row by a reference, as the row's page
+/// lists them: the newest first, and at most so many.
+#[derive(Clone, Debug, Serialize)]
+pub struct Referred {
+    /// What the list is called.
+    pub label: &'static str,
+    /// What it says when no row names the row.
+    pub empty: &'static str,
+    /// What each column is called.
+    pub columns: Vec<&'static str>,
+    /// The rows, each with its address.
+    pub lines: Vec<Line>,
+    /// How many rows more than it lists name the row.
+    pub more: u64,
+}
+
+/// A row of a [`Referred`]: its address and its values.
+#[derive(Clone, Debug, Serialize)]
+pub struct Line {
+    /// Its own page.
+    pub address: String,
+    /// The values of the list's columns.
+    pub cells: Vec<Shown>,
+}
+
+impl Referred {
+    /// The list called `label` of `rows`, of the fields `fields`, of which it
+    /// shows `columns`; each row's page is under `address`, and `total` rows in
+    /// all name the row.
+    ///
+    /// # Errors
+    ///
+    /// When a row cannot be written as JSON.
+    pub fn of(
+        (label, empty): (&'static str, &'static str),
+        fields: &[Field],
+        columns: &[&str],
+        address: &str,
+        rows: &[impl Serialize],
+        total: u64,
+    ) -> laravel::Result<Self> {
+        let shown_fields: Vec<Field> = columns
+            .iter()
+            .filter_map(|column| fields.iter().find(|field| field.name == *column).copied())
+            .collect();
+        let mut lines = Vec::new();
+        for row in rows {
+            let row = serde_json::to_value(row)?;
+            lines.push(Line {
+                address: format!("{address}/{}", id(&row)),
+                cells: shown(&shown_fields, &row),
+            });
+        }
+        let listed = u64::try_from(lines.len()).unwrap_or(u64::MAX);
+        Ok(Self {
+            label,
+            empty,
+            columns: shown_fields.iter().map(|field| field.label).collect(),
+            lines,
+            more: total.saturating_sub(listed),
+        })
+    }
 }
 
 /// An action of the app's that may be done to a row.
@@ -435,7 +502,17 @@ impl Detail {
             id: id(&row),
             fields: shown(fields, &row),
             actions: Vec::new(),
+            referred: Vec::new(),
         })
+    }
+
+    /// It with each of `referred` that who asked may read.
+    #[must_use]
+    pub fn referring(self, referred: Vec<Option<Referred>>) -> Self {
+        Self {
+            referred: referred.into_iter().flatten().collect(),
+            ..self
+        }
     }
 
     /// It with `actions`, which may be done to it.

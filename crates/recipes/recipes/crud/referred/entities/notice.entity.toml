@@ -1,0 +1,19 @@
+name = "Notice"
+table = "notices"
+about = "What everyone on the shift must know."
+
+[access]
+read = "user"
+write = ["admin", "shift-lead"]
+delete = ["admin"]
+
+[fields]
+title = { type = "string", max = 120 }
+body = { type = "text", optional = true }
+urgent = { type = "bool", default = false }
+
+[[referred]]
+from = "Incident"
+by = "notice"
+columns = ["title"]
+most = 5

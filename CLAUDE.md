@@ -763,6 +763,14 @@ documents the fields, and `build.rs` embeds them.
   each value it opened with (`src/page/marks.rs`, pure, which Kani proves), so the 409
   names the fields that changed since, and only those. No field may be named `version`
   or `seen`.
+- An entity's `[[referred]]` (`from`, `by`, `columns`, `label`, `most`) lists, on its crud's page of a
+  row, the rows of `from` whose reference `by` names it: the newest first, `most` of them (20 unless
+  said, 1 to 100) and how many more, each opening its own crud page, or what it says with none
+  (`No <label> yet.`). The rows are the reader's own when `from` has an owner, and none, with no list,
+  for who is not in its `READ`. `from` has a crud, in the same module; a column is no file, json,
+  reference or field for some roles (`entity/referred.rs`). `Detail.referred` holds them and
+  `ui/detail-view.html` draws them under the card. The trial's book lists its loans; the golden's
+  notice its incidents (`recipes/crud/referred`, `tests/pins/referred.rs`).
 - A list is sent each row's id and columns, and of a reference the name
   alone. A seam that needs another field of a row adds its own prop.
 - `make:entity` writes an index for each reference into the spec, the

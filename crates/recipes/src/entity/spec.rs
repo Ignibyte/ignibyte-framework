@@ -13,6 +13,7 @@ use serde::Deserialize;
 use crate::entity::file;
 use crate::entity::guard::Guard;
 use crate::entity::public::Public;
+use crate::entity::referred::Referred;
 use crate::entity::rule::Counter;
 use crate::entity::rule::Limit;
 use crate::entity::rule::Setter;
@@ -78,6 +79,10 @@ pub(crate) struct Spec {
     /// The rows that are kept as they are.
     #[serde(default, rename = "guard")]
     pub(crate) guards: Vec<Guard>,
+    /// The rows of other entities that name a row of it, which its crud's page
+    /// of the row lists.
+    #[serde(default)]
+    pub(crate) referred: Vec<Referred>,
     /// What of it anyone may see, signed in or not; nothing when left out.
     pub(crate) public: Option<Public>,
     /// Whether it has one row alone, such as the business's settings, which
@@ -926,6 +931,9 @@ impl Spec {
         for guard in &self.guards {
             out.push_str(&guard.text());
         }
+        for referred in &self.referred {
+            out.push_str(&referred.text());
+        }
         if let Some(public) = &self.public {
             out.push_str(&public.text());
         }
@@ -951,6 +959,7 @@ impl Spec {
             example: None,
             fields,
             guards: Vec::new(),
+            referred: Vec::new(),
             public: None,
             single: false,
             indexes: Vec::new(),
@@ -1002,6 +1011,7 @@ impl Spec {
             example: None,
             fields,
             guards: Vec::new(),
+            referred: Vec::new(),
             public: None,
             single: arguments.single,
             indexes: arguments

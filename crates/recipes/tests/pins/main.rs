@@ -29,6 +29,7 @@ mod page;
 mod part;
 mod product;
 mod recheck;
+mod referred;
 mod regenerate;
 mod remove;
 mod role;

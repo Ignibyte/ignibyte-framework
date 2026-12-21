@@ -1,0 +1,13 @@
+name = "Upkeep"
+path = "/upkeep"
+label = "Upkeep"
+access = ["admin"]
+template = "plain"
+
+[[regions.main]]
+component = "Card"
+
+[[regions.main.holds]]
+component = "Text"
+props = { tone = "muted" }
+text = "Nothing is here yet."

@@ -122,6 +122,11 @@ export const scenarios = {
         steps: ['delete the book'],
         outcome: 'the book is still there, and its page says why',
     },
+    'lend-books/a-books-loans': {
+        starts: 'the user lent a book twice, and has a book never lent',
+        steps: ['open the book lent twice', 'open the book never lent'],
+        outcome: 'the first lists both loans, the newest first, and the other says it has none',
+    },
     'log-parcel/in-order': {
         starts: 'a user is signed in',
         steps: ['log a parcel', 'log another'],

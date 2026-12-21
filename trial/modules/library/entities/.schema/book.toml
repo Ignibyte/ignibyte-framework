@@ -20,3 +20,9 @@ unique = false
 [[index]]
 fields = ["owner", "title"]
 unique = true
+
+[[referred]]
+from = "Loan"
+by = "book"
+columns = ["borrower", "due_at", "returned_at"]
+label = "Loans"

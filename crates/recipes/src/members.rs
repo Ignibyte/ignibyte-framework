@@ -69,6 +69,7 @@ fn users() -> Spec {
         example: None,
         fields,
         guards: Vec::new(),
+        referred: Vec::new(),
         public: None,
         single: false,
         indexes: Vec::new(),

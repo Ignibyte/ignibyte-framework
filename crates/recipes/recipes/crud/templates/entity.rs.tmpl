@@ -31,7 +31,7 @@ use crate::crud::database;
 use crate::crud::files;
 {% endif %}
 use crate::models::{{ models }};
-use crate::page::fields::{ {% if chosen %}Choice, {% endif %}Choices, Detail, Field, Form{% if list.counted %}, Kind, Unit{% endif %} };
+use crate::page::fields::{ {% if chosen %}Choice, {% endif %}Choices, Detail, Field, Form{% if list.counted %}, Kind{% endif %}{% if referred %}, Referred{% endif %}{% if list.counted %}, Unit{% endif %} };
 use crate::page::list::{List, Shape};
 {% if holding %}
 use crate::page::messages::Message;
@@ -39,8 +39,11 @@ use crate::page::messages::Message;
 {% if module %}
 use crate::provider::Owner;
 {% endif %}
+{% set referred_reads = referred|selectattr("reads")|list|length > 0 %}
 {% if reads or writes or deletes or list.private %}
-use crate::roles::{% if writes or deletes or list.private or written %}{self, Role}{% else %}Role{% endif %};
+use crate::roles::{% if writes or deletes or list.private or written or referred_reads %}{self, Role}{% else %}Role{% endif %};
+{% elif referred_reads %}
+use crate::roles;
 {% endif %}
 
 {% if reads %}
@@ -247,14 +250,37 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 {% endfor %}
 {% endif %}
 
-    Ok(detail{% if offers %}.offering(actions::{{ offers }}(user, &row)){% endif %})
+    Ok(detail{% if offers %}.offering(actions::{{ offers }}(user, &row)){% endif %}{% if referred %}.referring(vec![{% for one in referred %}{{ one.function }}(user, row.id).await?{% if not loop.last %}, {% endif %}{% endfor %}]){% endif %})
 {% else %}
-    {% if offers %}let detail = {% endif %}Detail::of(FIELDS, &{% if list.private %}seen(&row, user)?{% else %}row{% endif %}){% if offers %}?;
+    {% if offers or referred %}let detail = {% endif %}Detail::of(FIELDS, &{% if list.private %}seen(&row, user)?{% else %}row{% endif %}){% if offers or referred %}?;
 
-    Ok(detail.offering(actions::{{ offers }}(user, &row))){% endif %}
+    Ok(detail{% if offers %}.offering(actions::{{ offers }}(user, &row)){% endif %}{% if referred %}.referring(vec![{% for one in referred %}{{ one.function }}(user, row.id).await?{% if not loop.last %}, {% endif %}{% endfor %}]){% endif %}){% endif %}
 
 {% endif %}
 }
+{% for one in referred %}
+
+/// The `{{ one.model }}` rows whose `{{ one.by }}` is the row `id`{% if one.owner %}, of those `user` owns{% endif %}: the newest {{ one.most }}, and how many there are{% if one.reads %}; none for who may not read them{% endif %}.
+async fn {{ one.function }}({% if not one.owner and not one.reads %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<Option<Referred>> {
+{% if one.reads %}
+    if !roles::may(crate::crud::{{ one.file }}::READ, user) {
+        return Ok(None);
+    }
+{% endif %}
+    let read = {{ one.model }}::query()
+        .filter({{ one.model }}::{{ one.column }}.eq(id){% if one.owner %} & {{ one.model }}::{{ one.owner }}.eq(user.id){% endif %});
+    let total = read.count().await?;
+    let rows = read
+        .order_by({{ one.model }}::created_at.desc())
+        .order_by({{ one.model }}::id.desc())
+        .limit({{ one.most }})
+        .get()
+        .await?;
+    let fields = crate::crud::{{ one.file }}::FIELDS;
+
+    Ok(Some(Referred::of(({{ one.label }}, {{ one.empty }}), fields, &{{ one.columns }}, "{{ one.address }}", &rows, total)?))
+}
+{% endfor %}
 
 /// An empty form for `user`.
 ///

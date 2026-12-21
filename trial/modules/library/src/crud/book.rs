@@ -15,8 +15,8 @@ use serde::Serialize;
 
 use crate::crud::core::{self, Save};
 use crate::crud::database;
-use crate::models::{Book, BookStatus};
-use crate::page::fields::{Choices, Detail, Field, Form};
+use crate::models::{Book, BookStatus, Loan};
+use crate::page::fields::{Choices, Detail, Field, Form, Referred};
 use crate::page::list::{List, Shape};
 use crate::provider::Owner;
 
@@ -233,7 +233,31 @@ pub async fn find(user: &Owner, id: u64) -> laravel::Result<Book> {
 pub async fn show(user: &Owner, id: u64) -> laravel::Result<Detail> {
     let row = find(user, id).await?;
 
-    Detail::of(FIELDS, &row)
+    let detail = Detail::of(FIELDS, &row)?;
+
+    Ok(detail.referring(vec![loans_by_book(user, row.id).await?]))
+}
+
+/// The `Loan` rows whose `book` is the row `id`, of those `user` owns: the newest 20, and how many there are.
+async fn loans_by_book(user: &Owner, id: u64) -> laravel::Result<Option<Referred>> {
+    let read = Loan::query().filter(Loan::book_id.eq(id) & Loan::owner_id.eq(user.id));
+    let total = read.count().await?;
+    let rows = read
+        .order_by(Loan::created_at.desc())
+        .order_by(Loan::id.desc())
+        .limit(20)
+        .get()
+        .await?;
+    let fields = crate::crud::loan::FIELDS;
+
+    Ok(Some(Referred::of(
+        ("Loans", "No loans yet."),
+        fields,
+        &["borrower", "due_at", "returned_at"],
+        "/loans",
+        &rows,
+        total,
+    )?))
 }
 
 /// An empty form for `user`.

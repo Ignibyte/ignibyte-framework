@@ -188,10 +188,110 @@ struct Crud {
     holding: Vec<Holding>,
     /// Whether a field of files says who may write it.
     written: bool,
+    /// The lists of the rows of other entities that name a row of it.
+    referred: Vec<Listing>,
     /// The column of a turned-off member, when it names a member of the staff
     /// in an app whose members may be turned off: a new choice is then an
     /// active member, and a row keeps the one it names.
     off: Option<&'static str>,
+}
+
+/// A list of the rows of another entity that name a row, as the crud's page of
+/// the row shows it (`[[referred]]`).
+#[derive(Clone, Debug, Serialize)]
+struct Listing {
+    /// The function that reads it: `parcels_by_task`.
+    function: String,
+    /// The model of the rows: `Parcel`.
+    model: String,
+    /// The reference that names the row, in words: `task`.
+    by: String,
+    /// Its column: `task_id`.
+    column: String,
+    /// The column of the rows' owner, whose own alone are listed; none when
+    /// they are no one's.
+    owner: Option<String>,
+    /// Whether some roles alone may read the rows: `READ` of their crud.
+    reads: bool,
+    /// The module of their crud: `parcel`.
+    file: String,
+    /// What it is called, as a Rust string.
+    label: String,
+    /// What it says when no row names the row, as a Rust string.
+    empty: String,
+    /// The columns, as a Rust array of names.
+    columns: String,
+    /// The address the rows' pages are under: `/parcels`.
+    address: String,
+    /// How many it shows.
+    most: u32,
+}
+
+/// The lists `spec`'s `[[referred]]` say, of `all`'s entities.
+fn listings(spec: &Spec, all: &[Listed<'_>]) -> Vec<Listing> {
+    let mut out = Vec::new();
+    for referred in &spec.referred {
+        let Some((_, from)) = all.iter().find(|(_, one)| one.name == referred.from) else {
+            continue;
+        };
+        let Some(by) = from.field(&referred.by) else {
+            continue;
+        };
+        let label = referred.called(from);
+        let columns: Vec<String> = referred
+            .columns
+            .iter()
+            .map(|one| format!("{one:?}"))
+            .collect();
+        out.push(Listing {
+            function: format!("{}_by_{}", from.table, referred.by),
+            model: from.name.clone(),
+            by: referred.by.replace('_', " "),
+            column: by.column(&referred.by),
+            owner: from.owner.as_ref().map(|owner| format!("{owner}_id")),
+            reads: roles(from)[0].is_some(),
+            file: from.file(),
+            empty: entity::quote(&format!("No {} yet.", label.to_lowercase())),
+            label: entity::quote(&label),
+            columns: format!("[{}]", columns.join(", ")),
+            address: format!("/{}", from.table),
+            most: referred.most.unwrap_or(entity::MOST),
+        });
+    }
+    out
+}
+
+/// Why the `[[referred]]` of the entity at `path` cannot be listed on its crud's
+/// page, each line naming the spec; `with` are the entities that have a crud.
+fn unlisted(
+    root: &Path,
+    path: &str,
+    spec: &Spec,
+    with: &[Listed<'_>],
+    all: &[Listed<'_>],
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for referred in &spec.referred {
+        let from = all.iter().find(|(_, one)| one.name == referred.from);
+        let crudded = from.is_some_and(|(from_path, from)| {
+            with.iter().any(|(_, one)| one.name == from.name)
+                || root
+                    .join(module::place(
+                        module::of(from_path),
+                        &format!("src/crud/{}.rs", from.file()),
+                    ))
+                    .is_file()
+        });
+        let mut lines = referred.problems(spec, from.map(|(_, one)| *one), crudded);
+        if from.is_some_and(|(from_path, _)| module::of(from_path) != module::of(path)) {
+            lines.push(format!(
+                "the `[[referred]]` from `{}` crosses a module's boundary",
+                referred.from
+            ));
+        }
+        out.extend(lines.into_iter().map(|line| format!("{path}: {line}")));
+    }
+    out
 }
 
 /// A field of files of a crud's entity, as its routes and handlers take it.
@@ -749,10 +849,13 @@ fn plan(
     let library = library::shelf(root)?;
     let roles = role::names(root)?;
     let checks = part::checks(root)?;
-    let refused: Vec<String> = with
+    let mut refused: Vec<String> = with
         .iter()
         .flat_map(|(path, spec)| problems(path, spec, all, &roles, &checks))
         .collect();
+    for (path, spec) in with {
+        refused.extend(unlisted(root, path, spec, with, all));
+    }
     if !refused.is_empty() {
         return Err(Error::Specs(refused));
     }
@@ -1022,6 +1125,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     models.extend(list.models());
     let guarded = spec.guards.iter();
     models.extend(guarded.map(|guard| entity::enum_name(spec, &guard.field)));
+    models.extend(listings(spec, all).into_iter().map(|one| one.model));
     let [reads, writes, deletes] = roles(spec);
     uses.sort();
     uses.dedup();
@@ -1051,6 +1155,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
         offers: None,
         written: holding.iter().any(|one| one.write.is_some()),
         holding,
+        referred: listings(spec, all),
         off: None,
         uniques: uniques(spec, &relation),
         relation,
