@@ -64,6 +64,8 @@ scenario('remind-due-tasks/once-a-day', {
             const notices = page.locator('[data-slot="inbox-list"] li');
             await expect(notices).toHaveCount(1);
             await expect(notices).toContainText('1 task due by 2026-12-01');
+            await expect(notices).toContainText(soon);
+            await expect(notices).not.toContainText(later);
         },
     ],
 });

@@ -216,7 +216,7 @@
 - `Grid`: What stands in it in columns of one width, where the screen is wide enough; fields `columns: 2|3|4`, `gap: none|sm|md|lg = md`; in `resources/views/components/ui/grid.html`
 - `Heading`: The heading of a part of a page; fields `text: text`, `level: 2|3|4 = 2`, `size: sm|md|lg = md`; in `resources/views/components/ui/heading.html`
 - `Icon`: An icon, by its name at lucide.dev. One alone needs a `label`; fields `name: icon`, `size: sm|md|lg = md`, `label: text = ""`; in `resources/views/components/ui/icon.html`
-- `InboxList`: The notices the app kept for the signed-in user, the newest first: what each says, when it came, whether it is read, and a button that opens it, which reads it; fields `items: data`; in `resources/views/components/ui/inbox-list.html`
+- `InboxList`: The notices the app kept for the signed-in user, the newest first: what each says, and under it what it says more, a line each; when it came, whether it is read, and a button that opens it, which reads it; fields `items: data`; in `resources/views/components/ui/inbox-list.html`
 - `List`: Lines of words, one under the other; fields `items: list`, `mark: none|disc|decimal = none`, `divided: flag = false`; in `resources/views/components/ui/list.html`
 - `ListFilters`: What a list is searched for and narrowed by. It asks again as it is filled in, and with no script when its button is pressed; fields `list: data`, `path: text`; in `resources/views/components/ui/list-filters.html`
 - `ListView`: A list of rows: what it is searched for and narrowed by, a table whose first column leads to each row's page, what is added up, and the ways to its other pages; fields `list: data`, `path: text`, `empty: text`, `item: text = ""`; in `resources/views/components/ui/list-view.html`

@@ -25,6 +25,8 @@ pub struct InboxItem {
     pub user_id: u64,
     /// What it says.
     pub title: String,
+    /// What it says more, under its title; its lines are kept.
+    pub body: Option<String>,
     /// The path of the app it leads to.
     pub link: Option<String>,
     /// When it was first opened; none while it is not read.
@@ -33,12 +35,14 @@ pub struct InboxItem {
     pub updated_at: Timestamp,
 }
 
-/// What a notification keeps in the inbox: a line, and the path of the app it
-/// leads to.
+/// What a notification keeps in the inbox: a line, what it says more, and the
+/// path of the app it leads to.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Notice {
     /// What it says.
     pub title: String,
+    /// What it says more, as text, under its title; none when the title says it all.
+    pub body: Option<String>,
     /// The path it leads to, as `/tasks/12`; the inbox when none.
     pub link: Option<String>,
 }
@@ -49,7 +53,18 @@ impl Notice {
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             title: title.into(),
+            body: None,
             link: None,
+        }
+    }
+
+    /// The same notice, saying `body` under its title. Its lines are kept, so a
+    /// list is a line each.
+    #[must_use]
+    pub fn saying(self, body: impl Into<String>) -> Self {
+        Self {
+            body: Some(body.into()),
+            ..self
         }
     }
 
@@ -73,6 +88,7 @@ impl Inbox {
         create!(InboxItem {
             user_id: user,
             title: notice.title,
+            body: notice.body,
             link: notice.link,
         })
         .await?;
@@ -91,6 +107,8 @@ impl Receives<Inbox> for User {
 #[derive(Serialize)]
 struct Shown {
     title: String,
+    /// The lines of what it says more; none when it says no more.
+    lines: Vec<String>,
     /// When it came, for the browser to show in its own zone.
     moment: String,
     /// The same in UTC, to the minute, for a page with no script.
@@ -133,6 +151,14 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Drawn> {
             moment: row.created_at.to_string(),
             when: row.created_at.strftime("%Y-%m-%d %H:%M UTC").to_string(),
             read: row.read_at.is_some(),
+            lines: row
+                .body
+                .as_deref()
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .map(str::to_owned)
+                .collect(),
             title: row.title,
         })
         .collect();

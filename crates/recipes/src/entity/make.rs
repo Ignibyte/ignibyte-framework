@@ -26,6 +26,7 @@ use crate::export;
 use crate::feed;
 use crate::framework;
 use crate::icons;
+use crate::inbox;
 use crate::library;
 use crate::live;
 use crate::members;
@@ -229,8 +230,13 @@ pub(crate) fn regenerate(
     }
     plan.extend(live);
     if page::has_members(root)? {
-        plan.extend(members::migration(root, left, &mut newest)?);
+        let members = members::migration(root, left, &mut newest)?;
+        if !members.is_empty() {
+            left = None;
+        }
+        plan.extend(members);
     }
+    plan.extend(inbox::migration(root, left, &mut newest)?);
     plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
@@ -283,6 +289,7 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
     if page::has_members(root)? {
         lines.extend(members::missing(root)?);
     }
+    lines.extend(inbox::missing(root)?);
     let written: BTreeSet<String> = planned(root)?.into_iter().map(|one| one.path).collect();
     lines.extend(written::orphans(root, &written)?.into_iter().map(|path| {
         format!("behind {path}: no recipe writes it now; `ignibyte regenerate` deletes it")

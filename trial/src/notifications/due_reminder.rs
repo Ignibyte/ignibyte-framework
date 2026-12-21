@@ -28,7 +28,9 @@ impl DueReminder {
     fn app(&self, _user: &User) -> Notice {
         let count = self.titles.len();
         let tasks = if count == 1 { "task" } else { "tasks" };
-        Notice::new(format!("{count} {tasks} due by {}", self.day)).leading_to("/tasks")
+        Notice::new(format!("{count} {tasks} due by {}", self.day))
+            .saying(self.titles.join("\n"))
+            .leading_to("/tasks")
     }
 }
 

@@ -105,7 +105,7 @@ This file is the app's: `ignibyte make:component` wrote it once.
 {{ empty_state("No vehicles", text="Add the first, and it stands here.", icon="truck") }}
 </section>
 <section id="sample-inbox-list" aria-label="inbox list">
-{{ inbox_list([{"title": "2 tasks due by 2026-12-01", "moment": "2026-12-01T07:00:12Z", "when": "2026-12-01 07:00 UTC", "read": false, "address": "/#inbox"}, {"title": "1 task due by 2026-11-30", "moment": "2026-11-30T07:00:09Z", "when": "2026-11-30 07:00 UTC", "read": true, "address": "/#inbox"}]) }}
+{{ inbox_list([{"title": "2 tasks due by 2026-12-01", "lines": ["Call the plumber", "Pay the gas bill"], "moment": "2026-12-01T07:00:12Z", "when": "2026-12-01 07:00 UTC", "read": false, "address": "/#inbox"}, {"title": "1 task due by 2026-11-30", "lines": [], "moment": "2026-11-30T07:00:09Z", "when": "2026-11-30 07:00 UTC", "read": true, "address": "/#inbox"}]) }}
 </section>
 <section id="sample-field" aria-label="field">
 {% call stack() %}

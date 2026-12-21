@@ -374,6 +374,15 @@ pub(crate) fn make(
         let mut first = outputs::planned(&recipe, migration)?;
         first.path = render::path(&recipe, &migration.path, &[("version", &version)])?;
         plan.push(first);
+        // The column of a notice's body comes a second after the inbox's table,
+        // so `regenerate` finds it there.
+        if kind == "notification" {
+            let body = recipe.output("inbox-body-migration")?;
+            let later = rules::next_version(&version);
+            let mut second = outputs::planned(&recipe, body)?;
+            second.path = render::path(&recipe, &body.path, &[("version", &later)])?;
+            plan.push(second);
+        }
     }
     let mut out = engine::apply(root, &plan, mode)?;
     // The inbox's link is the nav's, which the pages write.

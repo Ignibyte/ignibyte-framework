@@ -103,6 +103,13 @@ kind = "once"
 note = "the table of the notices kept, written with the first notification kept in the app"
 
 [[output]]
+id = "inbox-body-migration"
+path = "database/migrations/{{ version }}_add_body_to_inbox_items_table.rs"
+template = "inbox-body.rs"
+kind = "once"
+note = "the column of what a notice says under its title, written by `regenerate` in an app that keeps notices and lacks it"
+
+[[output]]
 id = "inbox-wire"
 path = "src/lib.rs"
 kind = "wire"
@@ -120,7 +127,7 @@ note = "the inbox's routes, in the web group"
 
 [[seam]]
 place = "src/notifications/<file>.rs"
-edit = "the notification's data, the fields of its mail, and the notice it keeps (`Notice::new(title).leading_to(path)`); code sends it with `notification::to(&user).queue(…)`, which retries a mail that fails, or `.send(…)`"
+edit = "the notification's data, the fields of its mail, and the notice it keeps (`Notice::new(title).saying(body).leading_to(path)`); code sends it with `notification::to(&user).queue(…)`, which retries a mail that fails, or `.send(…)`"
 
 [[seam]]
 place = "resources/views/mail/<name>.html"

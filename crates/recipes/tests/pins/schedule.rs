@@ -111,3 +111,30 @@ fn a_schedule_or_a_channel_that_is_none_is_refused() -> Result<(), String> {
     }
     Ok(())
 }
+
+/// The migration of a notice's body in the golden, which an older inbox lacks.
+const BODY: &str = "database/migrations/2026_12_21_100101_add_body_to_inbox_items_table.rs";
+
+#[test]
+fn an_inbox_without_the_column_of_a_body_is_given_it() -> Result<(), String> {
+    let app = support::scratch("schedule-body", &golden())?;
+    std::fs::remove_file(app.join(BODY))
+        .map_err(|error| format!("cannot delete {BODY}: {error}"))?;
+    support::refused(
+        &app,
+        &["regenerate", "--check"],
+        &["missing the migration of `inbox_items.body` (recipe `notification`)"],
+    )?;
+    let run = support::done(&app, &["regenerate"])?;
+    let written = run
+        .stdout
+        .lines()
+        .any(|line| line.contains("_add_body_to_inbox_items_table.rs (once)"));
+    if !written {
+        return Err(format!(
+            "`ignibyte regenerate` did not write the body's migration; it says: {}",
+            run.stdout
+        ));
+    }
+    support::done(&app, &["regenerate", "--check"]).map(|_| ())
+}

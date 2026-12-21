@@ -598,10 +598,11 @@ directory, or on `--root <dir>`.
   schedule may have. The surface lists a job's schedule; its next time is the app's
   `schedule:list`, as a committed file holds no clock.
 - A notification's `via` is `mail`, `app` or `mail,app` (`--via`). `app` keeps a notice,
-  `Notice::new(title).leading_to(path)`, in the inbox, which the first such notification
+  `Notice::new(title).saying(body).leading_to(path)`, in the inbox, which the first such notification
   writes: `src/inbox/mod.rs` (the channel `app`, the model `InboxItem`, the routes),
-  `pages/inbox/index.page.toml` (a seam), its migration, and the nav's link. `/inbox` lists
-  a user's own, the newest first, with `ui/inbox-list.html`; a post to `/inbox/{id}` reads
+  `pages/inbox/index.page.toml` (a seam), its two migrations (the table, and a second later the column
+  `body`, which `regenerate` writes in an older app), and the nav's link. `/inbox` lists
+  a user's own, the newest first, with `ui/inbox-list.html`, each body's lines under its title; a post to `/inbox/{id}` reads
   one and goes where it leads, a path of the app, as a full visit (`Tessera-Full-Visit`), for it may be a file, and another user's is 404. Code queues a
   notification (`notification::to(&user).queue(…)`): each channel's delivery is then a job of
   Laravel's, tried three times (10 s, then a minute), then in `failed_jobs` with its error,
