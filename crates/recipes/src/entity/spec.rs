@@ -67,6 +67,10 @@ pub(crate) struct Spec {
     /// lists may do without.
     #[serde(default = "shown")]
     pub(crate) nav: bool,
+    /// Whether its crud has a form for a new row: an entity whose rows come from
+    /// elsewhere, such as an action, may do without.
+    #[serde(default = "shown")]
+    pub(crate) create: bool,
     /// The command of the app's that makes a row of an entity no form makes,
     /// for the audit to open a page on.
     pub(crate) example: Option<String>,
@@ -909,6 +913,9 @@ impl Spec {
         if !self.nav {
             out.push_str("nav = false\n");
         }
+        if !self.create {
+            out.push_str("create = false\n");
+        }
         if self.single {
             out.push_str("single = true\n");
         }
@@ -956,6 +963,7 @@ impl Spec {
             icon: None,
             group: None,
             nav: true,
+            create: true,
             example: None,
             fields,
             guards: Vec::new(),
@@ -1008,6 +1016,7 @@ impl Spec {
             icon: arguments.icon.map(str::to_owned),
             group: arguments.group.map(str::to_owned),
             nav: true,
+            create: true,
             example: None,
             fields,
             guards: Vec::new(),

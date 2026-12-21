@@ -32,6 +32,11 @@ export const scenarios = {
         steps: ['run user:create with the same email'],
         outcome: 'the command fails and says the email is taken',
     },
+    'answer-inquiries/no-new-one': {
+        starts: 'a visitor has asked about a notice',
+        steps: ['open the inquiries as an admin', "open the visitor's inquiry"],
+        outcome: 'it shows the question, and no form adds an inquiry',
+    },
     'ask-about-notice/ask': {
         starts: 'a visitor reads a notice',
         steps: ['ask about it, with their name and address'],

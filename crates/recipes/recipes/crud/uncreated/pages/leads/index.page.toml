@@ -1,0 +1,16 @@
+# The `Lead` crud's list. It composes `resources/views/pages/leads/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Leads"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/leads"
+item = "/leads"
+empty = "There are no leads yet."

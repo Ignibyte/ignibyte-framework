@@ -296,7 +296,10 @@ directory, or on `--root <dir>`.
   The handlers (`src/http/handlers/<table>.rs`) and the specs of the four
   pages (`pages/<table>/`) are seams, written once. The inputs, the
   `FIELDS` as the pages show them and the queries (`src/crud/<name>.rs`) are generated.
-  `nav = false` in the entity's spec leaves the crud out of the nav. It refuses an
+  `nav = false` in the entity's spec leaves the crud out of the nav. `create = false` leaves out its form for a
+  new row, for rows that come from elsewhere (an action for anyone): no create page, no `POST /<table>`, no
+  "New" button; the audit makes its row by the entity's `example` and reads the id from the list. A crud already
+  made keeps its seams' `create`, `store` and button until the app takes them out. It refuses an
   entity with no `owner` and no `[access]`, or with a `json` field, or with a reference whose
   target is no entity or has no required `string` field to name a row by.
 - `ignibyte make:page <Name> [--path <path>] [--label <text>] [--access
@@ -917,8 +920,8 @@ documents the fields, and `build.rs` embeds them.
   Its `SendParcel`, a button on a parcel whose body its spec `sets`, and `FinishTask`, a form on a
   task that writes a note too, are its actions; the golden's are in `tests/pins/action.rs`, and
   those with a declared body in `recipes/action/does` (`tests/pins/does.rs`). `AskAboutNotice` is a
-  visitor's question on a notice, kept as an `Inquiry` and thanked by the notification
-  `Thanks`, to an address; the golden's is `AskAboutVehicle` in `recipes/page/rows`.
+  visitor's question on a notice, kept as an `Inquiry` (whose crud, for admins, has no form for a new row,
+  and whose seed `Inquiries` the audit makes one by) and thanked by the notification `Thanks`, to an address; the golden's is `AskAboutVehicle` in `recipes/page/rows`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and
   `ServerTiming` are from `tests/pins/part.rs`, with bodies that work
   together: `digests:send` queues a job a user, and `queue:work` mails it.

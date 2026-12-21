@@ -1,0 +1,14 @@
+# The `Notice` crud's edit form. It composes `resources/views/pages/notices/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit notice"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/notices/{form.id}/edit"
+method = "put"
+submit = "Save notice"
+cancel = "/notices/{form.id}"

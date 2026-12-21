@@ -1,0 +1,17 @@
+# The `Lead` crud's page of one row. It composes `resources/views/pages/leads/show.html`:
+# edit it, then `ignibyte regenerate`.
+template = "detail"
+title = "Lead"
+
+[[regions.actions]]
+component = "DetailActions"
+
+[regions.actions.props]
+edit = "/leads/{row.id}/edit"
+destroy = "/leads/{row.id}"
+may_edit = { from = "may.write" }
+may_delete = { from = "may.delete" }
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

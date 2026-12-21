@@ -134,7 +134,7 @@ pub(crate) fn planned(root: &Path) -> Result<Planned, Error> {
     let mut taken = BTreeSet::new();
     let mut cruds = Vec::new();
     for (path, spec) in crud::with(root, &all)? {
-        if spec.single || !taken.insert(format!("create{}", spec.name)) {
+        if spec.single || !taken.insert(format!("edit{}", spec.name)) {
             continue;
         }
         let within = module::of(path);
@@ -144,7 +144,12 @@ pub(crate) fn planned(root: &Path) -> Result<Planned, Error> {
             model: spec.name.clone(),
             lower: spec.file().replace('_', " "),
             list: format!("/{}", spec.table),
-            create: submit(root, &page("create"))?.map(|words| rules::literal(&words)),
+            // A crud with no form for a new row has no helper that makes one.
+            create: if spec.create {
+                submit(root, &page("create"))?.map(|words| rules::literal(&words))
+            } else {
+                None
+            },
             edit: submit(root, &page("edit"))?.map(|words| rules::literal(&words)),
         });
     }

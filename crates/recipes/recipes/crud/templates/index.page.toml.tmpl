@@ -6,6 +6,7 @@ title = "{{ heading }}"
 [frame]
 width = "wide"
 
+{% if creates %}
 [[regions.actions]]
 {% if shared %}
 component = "Allowed"
@@ -17,6 +18,7 @@ component = "Button"
 props = { icon = "plus", href = "/{{ table }}/create" }
 text = "New {{ lower }}"
 
+{% endif %}
 [[regions.main]]
 component = "ListView"
 

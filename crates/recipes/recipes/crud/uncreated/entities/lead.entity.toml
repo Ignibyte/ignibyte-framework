@@ -1,0 +1,13 @@
+name = "Lead"
+table = "leads"
+about = "Someone who asked about a car."
+create = false
+
+[access]
+read = ["admin"]
+write = ["admin"]
+delete = ["admin"]
+
+[fields]
+name = { type = "string", max = 80 }
+email = { type = "string", max = 120, email = true }

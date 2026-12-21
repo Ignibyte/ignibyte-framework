@@ -1,0 +1,14 @@
+# The `Inquiry` crud's edit form. It composes `resources/views/pages/inquiries/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit inquiry"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/inquiries/{form.id}/edit"
+method = "put"
+submit = "Save inquiry"
+cancel = "/inquiries/{form.id}"

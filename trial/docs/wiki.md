@@ -12,6 +12,7 @@
 
 - `add-member`: Invite a person, who chooses their own password by the link they are mailed, and say what they may do; uses `page:staff`, `page:members/invited`; in `product/capabilities/add-member.toml`
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
+- `answer-inquiries`: Read and tidy the questions visitors asked; uses `page:inquiries/index`, `page:inquiries/show`, `page:inquiries/edit`, `route:DELETE /inquiries/{id}`; in `product/capabilities/answer-inquiries.toml`
 - `ask-about-notice`: A visitor asks about a notice they read, and is thanked by mail; uses `action:AskAboutNotice`, `entity:Inquiry`, `page:notice`; in `product/capabilities/ask-about-notice.toml`
 - `change-member-role`: Change what a member may do; the last who may manage the staff keeps a role that may; uses `page:staff/member`; in `product/capabilities/change-member-role.toml`
 - `export-dashboard`: Take the dashboard's numbers away as a CSV, for a spreadsheet; uses `page:dashboard`, `route:GET /exports/{id}`; in `product/capabilities/export-dashboard.toml`
@@ -91,6 +92,7 @@
 ## Seeds
 
 - `Announcements`: What the team is told, to try the trial with; in `seeds/announcements.seed.toml`
+- `Inquiries`: Questions visitors asked, to try the trial with; in `seeds/inquiries.seed.toml`
 - `Notes`: A user's notes, to try the trial with; in `seeds/notes.seed.toml`
 - `Samples`: A sample of every type, each of a note, to try the trial with; in `seeds/samples.seed.toml`
 
@@ -141,6 +143,9 @@
 - `guide`; template `plain`; layout `Focus`; regions `header: Button`, `main: Callout, Text, Card, List`; in `resources/views/pages/guide.html`
 - `handover`; template `form`; regions `main: FormView`; in `resources/views/pages/handover.html`
 - `inbox/index`; template `plain`; regions `main: InboxList`; in `resources/views/pages/inbox/index.html`
+- `inquiries/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/inquiries/edit.html`
+- `inquiries/index`; template `list`; regions `main: ListView`; in `resources/views/pages/inquiries/index.html`
+- `inquiries/show`; template `detail`; regions `actions: DetailActions`, `main: DetailView`; in `resources/views/pages/inquiries/show.html`
 - `loan-calculator`; template `plain`; layout `Public`; regions `main: Card, LoanPayment`; in `resources/views/pages/loan-calculator.html`
 - `loans/create`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/create.html`
 - `loans/edit`; template `form`; regions `main: FormView`; in `resources/views/pages/loans/edit.html`
@@ -313,6 +318,11 @@
 - POST `/announcements/{id}/picture`: `app::crud::announcement::add_picture`; serves `announcements/show`
 - DELETE `/announcements/{id}/picture/{name}`: `app::crud::announcement::remove_picture`; serves `announcements/show`
 - DELETE `/announcements/{id}`: `app::http::handlers::announcements::destroy`
+- GET `/inquiries`: `app::http::handlers::inquiries::index`; serves `inquiries/index`
+- GET `/inquiries/{id}`: `app::http::handlers::inquiries::show`; serves `inquiries/show`
+- GET `/inquiries/{id}/edit`: `app::http::handlers::inquiries::edit`; serves `inquiries/edit`
+- PUT `/inquiries/{id}/edit`: `app::http::handlers::inquiries::update`; serves `inquiries/edit`
+- DELETE `/inquiries/{id}`: `app::http::handlers::inquiries::destroy`
 - GET `/notes`: `app::http::handlers::notes::index`; serves `notes/index`
 - GET `/notes/create`: `app::http::handlers::notes::create`; serves `notes/create`
 - POST `/notes`: `app::http::handlers::notes::store`; serves `notes/create`

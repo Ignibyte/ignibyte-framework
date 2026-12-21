@@ -1,0 +1,12 @@
+name = "answer-inquiries"
+about = "Read and tidy the questions visitors asked."
+actor = "admin"
+uses = ["page:inquiries/index", "page:inquiries/show", "page:inquiries/edit", "route:DELETE /inquiries/{id}"]
+rules = []
+
+[[scenario]]
+id = "no-new-one"
+kind = "primary"
+starts = "a visitor has asked about a notice"
+steps = ["open the inquiries as an admin", "open the visitor's inquiry"]
+outcome = "it shows the question, and no form adds an inquiry"

@@ -1,0 +1,14 @@
+# The `Lead` crud's edit form. It composes `resources/views/pages/leads/edit.html`:
+# edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Edit lead"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/leads/{form.id}/edit"
+method = "put"
+submit = "Save lead"
+cancel = "/leads/{form.id}"

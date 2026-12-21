@@ -69,7 +69,7 @@ use laravel::http::StatusCode;
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::crud::{{ file }}::{self, Create, Edit, {% if shared %}May, {% endif %}Saved, Search};
+use crate::crud::{{ file }}::{self, {% if creates %}Create, {% endif %}Edit, {% if shared %}May, {% endif %}Saved, Search};
 {% if not module %}
 use crate::models::User;
 {% endif %}
@@ -107,6 +107,7 @@ impl Page for ShowPage {
     const VIEW: &'static str = "pages.{{ table }}.show";
 }
 
+{% if creates %}
 /// What the page of a new row is given.
 #[derive(Serialize)]
 struct CreatePage {
@@ -117,7 +118,7 @@ impl Page for CreatePage {
     const VIEW: &'static str = "pages.{{ table }}.create";
 }
 
-/// What the page that edits a row is given.
+{% endif %}/// What the page that edits a row is given.
 #[derive(Serialize)]
 struct EditPage {
     form: Form,
@@ -147,6 +148,7 @@ pub async fn show(user: {% if module %}Owner{% else %}Authenticated<User>{% endi
     }))
 }
 
+{% if creates %}
 /// The form for a new row.
 pub async fn create(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}) -> laravel::Result<Drawn> {
     Ok(page(CreatePage {
@@ -161,6 +163,7 @@ pub async fn store(user: {% if module %}Owner{% else %}Authenticated<User>{% end
     Ok(Message::done("Added.").after(Redirect::to({{ file }}::path(&row))))
 }
 
+{% endif %}
 /// The form for a row{% if not shared %} the user has{% endif %}.
 pub async fn edit(user: {% if module %}Owner{% else %}Authenticated<User>{% endif %}, Params(id): Params<u64>) -> laravel::Result<Drawn> {
     Ok(page(EditPage {

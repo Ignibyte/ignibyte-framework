@@ -64,8 +64,10 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 {% if crud.writes %}
         route.middleware(only({{ crud.file }}::WRITE)).group(|route| {
 {% endif %}
+{% if crud.creates %}
         route.get("/{{ crud.table }}/create", handlers::{{ crud.table }}::create);
         route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
+{% endif %}
         route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
         route
             .put("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::update)
@@ -95,8 +97,10 @@ pub fn routes({% if not cruds %}_{% endif %}route: &mut Router) {
 {% endif %}
 {% else %}
         route.get("/{{ crud.table }}", handlers::{{ crud.table }}::index);
+{% if crud.creates %}
         route.get("/{{ crud.table }}/create", handlers::{{ crud.table }}::create);
         route.post("/{{ crud.table }}", handlers::{{ crud.table }}::store);
+{% endif %}
         route.get("/{{ crud.table }}/{id}", handlers::{{ crud.table }}::show);
         route.get("/{{ crud.table }}/{id}/edit", handlers::{{ crud.table }}::edit);
         route

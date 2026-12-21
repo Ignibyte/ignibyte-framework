@@ -129,6 +129,35 @@ async function announced(page: Page, path: string, reader?: string): Promise<voi
   await expect(page.getByText('The yard floods')).toBeVisible();
 }
 
+/**
+ * Has a visitor ask about a notice, with a tag of its own in the question, then opens the
+ * inquiries as an admin, searched for that tag, so the list holds it alone. The list shows
+ * no question, so the tag moves none of its columns.
+ */
+async function inquired(page: Page): Promise<void> {
+  const tag = randomBytes(6).toString('hex');
+  await announcement(page);
+  const notice = new URL(page.url()).pathname.replace('/announcements/', '/notices/');
+  await page.context().clearCookies();
+  await page.goto(notice);
+  await page.getByRole('link', { name: 'Ask about it' }).click();
+  await page.getByLabel('Name').fill('Ida Wells');
+  await page.getByLabel('Email').fill('ida@example.test');
+  await page.getByLabel('Question').fill(`Is the yard open on Sunday? ${tag}`);
+  await page.getByRole('button', { name: 'Ask about it' }).click();
+  await expect(page).toHaveURL(notice);
+  await signIn(page, createUser('Vera', 'admin'));
+  await page.goto(`/inquiries?search=${tag}`);
+  await expect(page.getByText('Ida Wells')).toBeVisible();
+}
+
+/** Opens the inquiry a visitor asked, as an admin. */
+async function inquiry(page: Page): Promise<void> {
+  await inquired(page);
+  await page.getByRole('link', { name: 'Ida Wells' }).click();
+  await expect(page).toHaveURL(/\/inquiries\/\d+$/);
+}
+
 /** The search's input, which holds the tag. */
 const searched = (page: Page) => [page.getByRole('searchbox')];
 
@@ -527,6 +556,28 @@ export const KINDS: readonly Kind[] = [
       await page.context().clearCookies();
       await page.goto(path);
     },
+  },
+  // A crud with no form for a new row: a visitor's inquiry, as an admin reads it.
+  {
+    name: 'list-uncreated', shows: 'inquiries/index',
+    open: inquired,
+    // The search holds the inquiry's tag.
+    masked: searched,
+  },
+  {
+    name: 'show-uncreated', shows: 'inquiries/show',
+    open: inquiry,
+    // The question holds the inquiry's tag; its cell is as wide as the card's.
+    masked: (page) => [page.locator('[data-field="question"]')],
+  },
+  {
+    name: 'edit-uncreated', shows: 'inquiries/edit',
+    open: async (page) => {
+      await inquiry(page);
+      await page.goto(`${new URL(page.url()).pathname}/edit`);
+      await expect(page.getByLabel('Question')).toHaveValue(/^Is the yard open on Sunday\? /);
+    },
+    masked: (page) => [page.getByLabel('Question')],
   },
   {
     name: 'calculator', shows: 'loan-calculator',

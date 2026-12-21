@@ -88,6 +88,21 @@ export async function deleteAnnouncement(page: Page, address: string): Promise<v
     await landedOn(page, '/announcements');
 }
 
+/** Edits the inquiry at `address` with `values`, and lands on its page again. */
+export async function editInquiry(page: Page, address: string, values: Values): Promise<void> {
+    await page.goto(`${address}/edit`);
+    await fill(page, values);
+    await page.getByRole('button', { name: 'Save inquiry', exact: true }).click();
+    await landedOn(page, address);
+}
+
+/** Deletes the inquiry at `address`, and lands on the list. */
+export async function deleteInquiry(page: Page, address: string): Promise<void> {
+    await page.goto(address);
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await landedOn(page, '/inquiries');
+}
+
 /** Creates a note from its form with `values`, and answers the address of its page. */
 export async function createNote(page: Page, values: Values): Promise<string> {
     await page.goto('/notes/create');

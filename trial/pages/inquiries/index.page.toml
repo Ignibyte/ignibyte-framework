@@ -1,0 +1,16 @@
+# The `Inquiry` crud's list. It composes `resources/views/pages/inquiries/index.html`:
+# edit it, then `ignibyte regenerate`.
+template = "list"
+title = "Inquiries"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+
+[regions.main.props]
+list = { from = "list" }
+path = "/inquiries"
+item = "/inquiries"
+empty = "There are no inquiries yet."

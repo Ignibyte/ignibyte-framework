@@ -66,6 +66,7 @@ fn users() -> Spec {
         icon: None,
         group: None,
         nav: true,
+        create: true,
         example: None,
         fields,
         guards: Vec::new(),

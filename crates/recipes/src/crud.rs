@@ -132,6 +132,8 @@ struct Crud {
     heading: String,
     /// One row's title: `Note`.
     one: String,
+    /// The path of its form for a new row; none when it has none.
+    creates: Option<String>,
     /// One row, inside a sentence: `note`.
     lower: String,
     /// The rows, inside a sentence: `notes`.
@@ -558,7 +560,11 @@ pub(crate) fn served(cruds: &[Listed<'_>]) -> Vec<Served> {
             })
         };
         let routes: &[(&str, &str, &str, &str)] = if spec.single { &SINGLE } else { &ROUTES };
-        out.extend(routes.iter().map(|&(method, rest, function, page)| Served {
+        // A crud with no form for a new row serves neither of its routes.
+        let routes = routes
+            .iter()
+            .filter(|(.., page)| spec.create || *page != "create");
+        out.extend(routes.map(|&(method, rest, function, page)| Served {
             method,
             uri: format!("/{table}{rest}"),
             handler: format!("{table}::{function}"),
@@ -918,6 +924,9 @@ fn pages(
     } else {
         &PAGES
     };
+    let pages = pages
+        .iter()
+        .filter(|(name, _)| crud.creates.is_some() || *name != "create");
     for &(name, rest) in pages {
         let names = [("file", crud.file.as_str()), ("table", crud.table.as_str())];
         let mut spec = outputs::rendered(
@@ -1139,6 +1148,7 @@ fn crud(path: &str, spec: &Spec, all: &[Listed<'_>]) -> Option<Crud> {
     Some(Crud {
         spec: path.to_owned(),
         name: spec.name.clone(),
+        creates: (spec.create && !spec.single).then(|| format!("/{}/create", spec.table)),
         heading: rules::sentence(&lower_list),
         one: rules::sentence(&lower),
         lower,

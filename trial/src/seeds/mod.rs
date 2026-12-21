@@ -5,6 +5,7 @@
 //! one, so a second run adds none.
 
 pub mod announcements;
+pub mod inquiries;
 pub mod notes;
 pub mod samples;
 

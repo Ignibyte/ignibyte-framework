@@ -706,6 +706,11 @@ fn need(
         .iter()
         .find(|line| wiki::text(line, "page") == Some(&create));
     let form = opens.and_then(|line| wiki::text(line, "uri"));
+    // With no form, the row's id is read from its list, by one who may open it.
+    let index = format!("{table}/index");
+    let lists = routes
+        .iter()
+        .find(|line| wiki::text(line, "page") == Some(&index));
     let mut row = Row {
         table: table.to_owned(),
         spec: path.clone(),
@@ -713,7 +718,7 @@ fn need(
         command: Vec::new(),
         values: Vec::new(),
         needs: Vec::new(),
-        role: opens.and_then(|line| most(line, routes)),
+        role: opens.or(lists).and_then(|line| most(line, routes)),
         keys: Vec::new(),
     };
     if form.is_none() {

@@ -26,6 +26,7 @@ pub mod urgent_announcements;
 
 // @generated:begin ignibyte crud
 pub mod announcements;
+pub mod inquiries;
 pub mod notes;
 pub mod parcels;
 pub mod settings;

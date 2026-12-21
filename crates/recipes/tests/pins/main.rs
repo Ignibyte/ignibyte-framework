@@ -44,6 +44,7 @@ mod specs;
 mod support;
 mod surface;
 mod trace;
+mod uncreated;
 mod vibe;
 mod wall;
 mod words;

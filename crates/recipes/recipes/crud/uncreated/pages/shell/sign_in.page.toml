@@ -1,0 +1,10 @@
+# The sign-in page. It composes `resources/views/pages/sign-in.html`:
+# edit it, then `ignibyte regenerate`.
+template = "plain"
+title = "Sign in"
+
+[frame]
+width = "narrow"
+
+[[regions.main]]
+component = "SignInForm"

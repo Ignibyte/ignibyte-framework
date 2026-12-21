@@ -7,6 +7,7 @@ pub mod announcement;
 pub mod core;
 pub mod database;
 pub mod files;
+pub mod inquiry;
 pub mod note;
 pub mod parcel;
 pub mod setting;
@@ -43,6 +44,19 @@ pub fn routes(route: &mut Router) {
         });
         route.middleware(only(announcement::DELETE)).group(|route| {
             route.delete("/announcements/{id}", handlers::announcements::destroy);
+        });
+        route.middleware(only(inquiry::READ)).group(|route| {
+            route.get("/inquiries", handlers::inquiries::index);
+            route.get("/inquiries/{id}", handlers::inquiries::show);
+        });
+        route.middleware(only(inquiry::WRITE)).group(|route| {
+            route.get("/inquiries/{id}/edit", handlers::inquiries::edit);
+            route
+                .put("/inquiries/{id}/edit", handlers::inquiries::update)
+                .middleware(inquiry::there);
+        });
+        route.middleware(only(inquiry::DELETE)).group(|route| {
+            route.delete("/inquiries/{id}", handlers::inquiries::destroy);
         });
         route.get("/notes", handlers::notes::index);
         route.get("/notes/create", handlers::notes::create);

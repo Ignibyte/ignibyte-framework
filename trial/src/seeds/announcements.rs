@@ -32,7 +32,6 @@ pub async fn announcements() -> laravel::Result<()> {
         create!(Announcement {
             body: Some("Parcels are now handed over at the front desk."),
             cost: Some(super::decimal("120.00")?),
-            written_by_id: Some(super::user("trial@example.test").await?),
             ..
         }),
     )

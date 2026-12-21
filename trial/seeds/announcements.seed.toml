@@ -12,7 +12,6 @@ urgent = true
 title = "New parcels desk"
 body = "Parcels are now handed over at the front desk."
 cost = "120.00"
-written_by = "trial@example.test"
 
 [[row]]
 title = "Lunch on the roof"

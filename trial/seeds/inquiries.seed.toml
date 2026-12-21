@@ -1,0 +1,10 @@
+name = "Inquiries"
+about = "Questions visitors asked, to try the trial with."
+entity = "Inquiry"
+by = ["email"]
+
+[[row]]
+name = "Grace Hopper"
+email = "visitor@example.test"
+question = "Is the office open on Saturday instead?"
+announcement = "The office is closed on Friday"
