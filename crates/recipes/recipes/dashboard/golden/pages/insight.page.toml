@@ -48,6 +48,10 @@ props = { panel = { from = "panels.by_title" } }
 component = "Panel"
 props = { panel = { from = "panels.chosen_cost" } }
 
+[[regions.main.holds]]
+component = "Panel"
+props = { panel = { from = "panels.yearly" } }
+
 [[panels]]
 name = "incidents"
 entity = "Incident"
@@ -95,3 +99,10 @@ name = "reaction"
 entity = "Incident"
 show = "days:notice.created_at..created_at"
 during = "range:created_at"
+
+[[panels]]
+name = "yearly"
+entity = "Incident"
+show = "count"
+by = "notice"
+during = "year:created_at"

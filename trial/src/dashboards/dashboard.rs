@@ -101,6 +101,18 @@ mod panel {
         adds_up: false,
         good: Good::Neither,
     };
+
+    pub(super) const DUE_IN_YEAR: Panel = Panel {
+        name: "due_in_year",
+        label: "Due in the last twelve months",
+        look: Look::Bars,
+        unit: Unit::Plain,
+        places: 0,
+        last: 8,
+        group: "Status",
+        adds_up: true,
+        good: Good::Neither,
+    };
 }
 
 /// The names of them all.
@@ -112,6 +124,7 @@ const NAMES: &[&str] = &[
     panel::WEIGHT.name,
     panel::ADDED.name,
     panel::TO_SEND.name,
+    panel::DUE_IN_YEAR.name,
 ];
 
 /// The panels `asked` for, of `user`'s rows, each read by its own query. All of them
@@ -145,6 +158,9 @@ pub async fn read(user: &User, asked: Asked) -> laravel::Result<Panels> {
         }
         if panels.has(panel::TO_SEND.name) {
             panels.put(to_send(user, &range).await?);
+        }
+        if panels.has(panel::DUE_IN_YEAR.name) {
+            panels.put(due_in_year(user).await?);
         }
         Ok::<_, laravel::Error>(())
     })
@@ -294,4 +310,30 @@ async fn to_send(user: &User, range: &Range) -> laravel::Result<Shown> {
         .await?;
     let rows = shown::referred(rows, &began);
     Ok(panel::TO_SEND.number(shown::averaged(&rows, shown::today())))
+}
+
+/// How many rows of `Task` there are, by `status`, whose `due` is in the last twelve months.
+async fn due_in_year(user: &User) -> laravel::Result<Shown> {
+    // The last twelve months, this one among them.
+    let (since, until) = shown::days(shown::now(), 12)?;
+    let rows: Vec<_> = Task::query()
+        .filter(Task::owner_id.eq(user.id))
+        .filter(Task::due.ge(since))
+        .filter(Task::due.lt(until))
+        .select_column(Task::id)
+        .select((col("status").alias("part"), col("*").count().alias("amount")))
+        .group_by([col("status")])
+        .get::<Grouped<String, i64>>()
+        .await?;
+    let called = |part: String| {
+        match part.as_str() {
+            "todo" => "Todo",
+            "doing" => "Doing",
+            "done" => "Done",
+            _ => part.as_str(),
+        }
+        .to_owned()
+    };
+    let rows = rows.into_iter().map(|row| (row.part.map(called), row.amount)).collect();
+    Ok(panel::DUE_IN_YEAR.groups(rows))
 }

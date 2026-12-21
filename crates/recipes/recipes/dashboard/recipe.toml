@@ -19,7 +19,7 @@ value_name = "Name"
 [[argument]]
 id = "panel"
 form = "many"
-help = "A panel: `<name> <show> of <Entity>`, where `show` is `count`, `sum:<field>`, `average:<field>`, `days:<date>` or `days:<date>..<date>`; then `by month:<date>` or `by <field>`, `during month:<date>`, `as number|columns|line|bars`, `only <field>:<value>,<value>`, `last <n>` and `good up|down`"
+help = "A panel: `<name> <show> of <Entity>`, where `show` is `count`, `sum:<field>`, `average:<field>`, `days:<date>` or `days:<date>..<date>`; then `by month:<date>` or `by <field>`, `during month:<date>`, `range:<date>` or `year:<date>` (the last twelve months), `as number|columns|line|bars`, `only <field>:<value>,<value>`, `last <n>` and `good up|down`"
 value_name = "PANEL"
 
 [[argument]]

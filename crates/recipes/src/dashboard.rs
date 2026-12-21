@@ -51,6 +51,9 @@ const MONTH: &str = "month:";
 /// What a `during` of the range the reader chooses starts with.
 const RANGE: &str = "range:";
 
+/// What a `during` of the last twelve months, this one among them, starts with.
+const YEAR: &str = "year:";
+
 /// The component of the form that chooses the range.
 const RANGE_FORM: &str = "RangeForm";
 
@@ -220,6 +223,9 @@ struct Shown {
     /// The date that puts a row in the range the reader chooses; none when it
     /// counts no range.
     ranged: Option<String>,
+    /// The date that puts a row in the last twelve months; none when it counts
+    /// rows of any time.
+    year: Option<String>,
     /// What gives the two ends of them: `days` or `moments`.
     between: &'static str,
     /// The columns that must have a value.
@@ -363,6 +369,12 @@ impl Panel {
         self.during.as_deref()?.strip_prefix(RANGE)
     }
 
+    /// The date that puts a row in the last twelve months, when it counts those
+    /// alone.
+    fn year(&self) -> Option<&str> {
+        self.during.as_deref()?.strip_prefix(YEAR)
+    }
+
     /// Whether it is a number beside last month's.
     fn is_beside(&self) -> bool {
         self.during
@@ -398,9 +410,50 @@ impl Panel {
             .map(|field| through(field).map_or(field, |(reference, _)| reference))
             .chain(self.month())
             .chain(self.range())
+            .chain(self.year())
             .chain(self.group())
             .chain(self.kept().map(|(field, _)| field))
             .collect()
+    }
+
+    /// What in its `by` and its `during` together is refused, one line each.
+    fn during_problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.by.is_some() && self.is_beside() {
+            out.push(
+                "it has a `by` and a `during` of months: a chart, or a number beside last month's"
+                    .to_owned(),
+            );
+        }
+        if self.during.is_some()
+            && !self.is_beside()
+            && self.range().is_none()
+            && self.year().is_none()
+        {
+            out.push(
+                "its `during` is not `month:<date>`, `range:<date>` or `year:<date>`".to_owned(),
+            );
+        }
+        let by_month = self.by.as_deref().and_then(|by| by.strip_prefix(MONTH));
+        if by_month.is_some() && self.year().is_some() {
+            out.push(
+                "it is by month over the last twelve months: its `last` says how many months a \
+                 chart by month shows, so take out the `during`"
+                    .to_owned(),
+            );
+        }
+        if let (Some(month), Some(range)) = (by_month, self.range())
+            && month != range
+        {
+            out.push(format!(
+                "it is by `month:{month}` over a range of `{range}`: its months are of the range's \
+                 date"
+            ));
+        }
+        if self.range().is_some() && by_month.is_some() && self.last.is_some() {
+            out.push("it has a `last`, and its range says its months: take it out".to_owned());
+        }
+        out
     }
 
     /// What in it is refused whatever the app has, one line each.
@@ -426,27 +479,7 @@ impl Panel {
                 self.show
             ));
         }
-        if self.by.is_some() && self.is_beside() {
-            out.push(
-                "it has a `by` and a `during` of months: a chart, or a number beside last month's"
-                    .to_owned(),
-            );
-        }
-        if self.during.is_some() && !self.is_beside() && self.range().is_none() {
-            out.push("its `during` is not `month:<date>` or `range:<date>`".to_owned());
-        }
-        let by_month = self.by.as_deref().and_then(|by| by.strip_prefix(MONTH));
-        if let (Some(month), Some(range)) = (by_month, self.range())
-            && month != range
-        {
-            out.push(format!(
-                "it is by `month:{month}` over a range of `{range}`: its months are of the range's \
-                 date"
-            ));
-        }
-        if self.range().is_some() && by_month.is_some() && self.last.is_some() {
-            out.push("it has a `last`, and its range says its months: take it out".to_owned());
-        }
+        out.extend(self.during_problems());
         if self.only.is_some() && self.kept().is_none() {
             out.push("its `only` is not `<field>:<value>,<value>`".to_owned());
         }
@@ -565,7 +598,11 @@ impl Panel {
             }
             _ => {}
         }
-        let dates = self.month().into_iter().chain(self.range());
+        let dates = self
+            .month()
+            .into_iter()
+            .chain(self.range())
+            .chain(self.year());
         let mut dates: Vec<&str> = dates.filter(|field| !is_date(field)).collect();
         dates.dedup();
         out.extend(
@@ -651,6 +688,7 @@ impl Panel {
             only,
             between: match by_month
                 .or(self.range())
+                .or(self.year())
                 .and_then(|name| type_of(spec, name))
             {
                 Some(Type::Datetime) => "moments",
@@ -658,6 +696,7 @@ impl Panel {
             },
             by_month: by_month.map(str::to_owned),
             ranged: self.range().map(str::to_owned),
+            year: self.year().map(str::to_owned),
             // A row with no day it began on took no days.
             present: match show {
                 Show::Days(since, _) if of(since).is_some_and(|field| field.optional) => {
@@ -724,7 +763,11 @@ impl Panel {
             (None, Some(field), None) => format!(", by `{field}`"),
             (None, None, None) => String::new(),
         };
-        format!("{what}{only}{by}.")
+        let year = self
+            .year()
+            .map(|date| format!(", whose `{date}` is in the last twelve months"))
+            .unwrap_or_default();
+        format!("{what}{only}{by}{year}.")
     }
 
     /// Its title.

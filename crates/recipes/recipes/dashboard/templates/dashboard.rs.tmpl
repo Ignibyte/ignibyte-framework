@@ -83,6 +83,9 @@ async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}{% if panel.
     let (since, until) = shown::{{ panel.between }}(now, panel::{{ panel.constant }}.last)?;
 {% elif panel.ranged %}
     let (since, until) = range.{{ panel.between }}()?;
+{% elif panel.year %}
+    // The last twelve months, this one among them.
+    let (since, until) = shown::{{ panel.between }}(shown::now(), 12)?;
 {% endif %}
     let rows{% if panel.read != 'Single' %}: Vec<_>{% endif %} = {{ panel.model }}::query()
 {% if panel.owned %}
@@ -91,9 +94,9 @@ async fn {{ panel.name }}({% if panel.owned %}user: &User{% endif %}{% if panel.
 {% if panel.only %}
         .filter({{ panel.only }})
 {% endif %}
-{% if panel.by_month or panel.ranged %}
-        .filter({{ panel.model }}::{{ panel.by_month or panel.ranged }}.ge(since))
-        .filter({{ panel.model }}::{{ panel.by_month or panel.ranged }}.lt(until))
+{% if panel.by_month or panel.ranged or panel.year %}
+        .filter({{ panel.model }}::{{ panel.by_month or panel.ranged or panel.year }}.ge(since))
+        .filter({{ panel.model }}::{{ panel.by_month or panel.ranged or panel.year }}.lt(until))
 {% endif %}
 {% for name in panel.present %}
         .filter({{ panel.model }}::{{ name }}.is_not_null())

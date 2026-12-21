@@ -35,6 +35,8 @@ const DASHBOARD: &[&str] = &[
     "chosen_cost sum:cost of Incident by month:created_at during range:created_at",
     "--panel",
     "reaction days:notice.created_at..created_at of Incident during range:created_at",
+    "--panel",
+    "yearly count of Incident by notice during year:created_at",
 ];
 
 #[test]
@@ -58,7 +60,7 @@ fn other(access: &'static str, panel: &'static str) -> Vec<&'static str> {
 }
 
 /// Each refused panel: who opens its page, the panel, and what is said.
-const REFUSALS: [(&str, &str, &str); 20] = [
+const REFUSALS: [(&str, &str, &str); 23] = [
     (
         "shift-lead",
         "cost sum:cost of Incident",
@@ -110,6 +112,21 @@ const REFUSALS: [(&str, &str, &str); 20] = [
         "admin",
         "all count of Incident by month:created_at during range:created_at last 6",
         "its range says its months",
+    ),
+    (
+        "admin",
+        "all count of Incident by month:created_at during year:created_at",
+        "it is by month over the last twelve months",
+    ),
+    (
+        "admin",
+        "all count of Incident during year:title",
+        "`title` is no date",
+    ),
+    (
+        "admin",
+        "all count of Incident during year:created_at good up",
+        "it has a `good`",
     ),
     (
         "admin",

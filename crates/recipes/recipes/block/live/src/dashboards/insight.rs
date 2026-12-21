@@ -101,6 +101,18 @@ mod panel {
         adds_up: false,
         good: Good::Neither,
     };
+
+    pub(super) const YEARLY: Panel = Panel {
+        name: "yearly",
+        label: "Yearly",
+        look: Look::Bars,
+        unit: Unit::Plain,
+        places: 0,
+        last: 8,
+        group: "Notice",
+        adds_up: true,
+        good: Good::Neither,
+    };
 }
 
 /// The names of them all.
@@ -112,6 +124,7 @@ const NAMES: &[&str] = &[
     panel::CHOSEN.name,
     panel::CHOSEN_COST.name,
     panel::REACTION.name,
+    panel::YEARLY.name,
 ];
 
 /// The panels `asked` for, each read by its own query. All of them
@@ -145,6 +158,9 @@ pub async fn read(asked: Asked) -> laravel::Result<Panels> {
         }
         if panels.has(panel::REACTION.name) {
             panels.put(reaction(&range).await?);
+        }
+        if panels.has(panel::YEARLY.name) {
+            panels.put(yearly().await?);
         }
         Ok::<_, laravel::Error>(())
     })
@@ -280,4 +296,29 @@ async fn reaction(range: &Range) -> laravel::Result<Shown> {
         .await?;
     let rows = shown::referred(rows, &began);
     Ok(panel::REACTION.number(shown::averaged(&rows, shown::today())))
+}
+
+/// How many rows of `Incident` there are, by `notice`, whose `created_at` is in the last twelve months.
+async fn yearly() -> laravel::Result<Shown> {
+    // The last twelve months, this one among them.
+    let (since, until) = shown::moments(shown::now(), 12)?;
+    let rows: Vec<_> = Incident::query()
+        .filter(Incident::created_at.ge(since))
+        .filter(Incident::created_at.lt(until))
+        .select_column(Incident::id)
+        .select((col("notice_id").alias("part"), col("*").count().alias("amount")))
+        .group_by([col("notice_id")])
+        .get::<Grouped<u64, i64>>()
+        .await?;
+    let ids: Vec<u64> = rows.iter().filter_map(|row| row.part).collect();
+    let named: BTreeMap<u64, String> = Notice::query()
+        .filter(Notice::id.is_in(ids))
+        .get()
+        .await?
+        .into_iter()
+        .map(|row| (row.id, row.title))
+        .collect();
+    let called = |id: u64| named.get(&id).cloned().unwrap_or_default();
+    let rows = rows.into_iter().map(|row| (row.part.map(called), row.amount)).collect();
+    Ok(panel::YEARLY.groups(rows))
 }

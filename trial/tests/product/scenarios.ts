@@ -242,6 +242,11 @@ export const scenarios = {
         steps: ['Ada adds a task in another tab'],
         outcome: "Ada's open count is one more with no reload, and Bo's is as it was",
     },
+    'see-dashboard/this-year': {
+        starts: 'the user has a task due last month and one due over a year back',
+        steps: ['open the dashboard'],
+        outcome: 'the panel of the last twelve months counts the one due last month alone',
+    },
     'see-open-tasks/narrow-to-what-is-left': {
         starts: 'the user has one task to do and one done',
         steps: ['open the list of tasks', 'choose the status to do'],
