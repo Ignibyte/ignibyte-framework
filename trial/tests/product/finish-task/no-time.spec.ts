@@ -4,7 +4,8 @@
 import { expect } from '@playwright/test';
 
 import { scenario } from '../scenario';
-import { finish, shown, taskToDo } from '../shared';
+import { shown } from '../pages';
+import { finish, taskToDo } from '../shared';
 
 scenario('finish-task/no-time', {
     starts: ['a user has a task to do', async ({ page }) => taskToDo(page)],

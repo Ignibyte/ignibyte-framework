@@ -63,6 +63,13 @@ kind = "generated"
 note = "the helpers of a step: a user, a sign-in, a command of the app's"
 
 [[output]]
+id = "pages"
+path = "tests/product/pages.ts"
+template = "pages.ts.tmpl"
+kind = "generated"
+note = "the helpers of a step on the app's own pages: a form filled; each crud's `create<Model>`, `edit<Model>` and `delete<Model>`; each action on a row, by its name; each page of the app's own, `open<Page>`"
+
+[[output]]
 id = "shared"
 path = "tests/product/shared.ts"
 template = "shared.ts.tmpl"

@@ -87,7 +87,12 @@ pub(crate) fn planned(capabilities: &[(String, Capability)]) -> Result<Vec<Plann
     };
     let mut out = Vec::new();
     let runner = catalog::recipe("product")?;
-    for output in runner.outputs.iter().filter(|one| one.template.is_some()) {
+    // The helpers of the app's pages are written from the app, by `helpers`.
+    let listed = runner
+        .outputs
+        .iter()
+        .filter(|one| one.template.is_some() && one.id != "pages");
+    for output in listed {
         out.push(outputs::rendered(&runner, output, &[], &listing)?);
     }
     let recipe = catalog::recipe("capability")?;

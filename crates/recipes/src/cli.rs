@@ -24,6 +24,7 @@ use crate::feed;
 use crate::find;
 use crate::form;
 use crate::handwritten;
+use crate::helpers;
 use crate::library;
 use crate::likeness;
 use crate::list::{self, List};
@@ -530,7 +531,9 @@ fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
 fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let mode = given.mode();
     match name {
-        "make:product" | "make:capability" | "make:rule" => make_product(root, name, given, mode),
+        "make:product" | "make:capability" | "make:rule" => {
+            helpers::after(root, mode, make_product(root, name, given, mode)?)
+        }
         "make:workflow" => workflow::make(root, mode),
         "make:spec" => specs::make(
             root,
@@ -573,7 +576,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
             let kind = name.strip_prefix("make:").unwrap_or(name);
             part::make(root, kind, &arguments, mode)
         }
-        "make:action" => make_action(root, given, mode),
+        "make:action" => helpers::after(root, mode, make_action(root, given, mode)?),
         "make:block" => make_block(root, given, mode),
         "make:feed" => make_feed(root, given, mode),
         "make:export" => make_export(root, given, mode),
@@ -589,9 +592,13 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         "make:component" => {
             library::component(root, given.required("name"), given.required("about"), mode)
         }
-        "make:crud" => crud::make(root, given.required("entity"), mode),
+        "make:crud" => helpers::after(
+            root,
+            mode,
+            crud::make(root, given.required("entity"), mode)?,
+        ),
         "make:page" | "make:list" | "make:form" | "make:members" | "make:dashboard" => {
-            make_page(root, name, given, mode)
+            helpers::after(root, mode, make_page(root, name, given, mode)?)
         }
         "make:entity" => {
             let (fields, indexes, uniques) = (

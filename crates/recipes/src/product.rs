@@ -12,6 +12,7 @@ use crate::catalog;
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
 use crate::error::Error;
+use crate::helpers;
 use crate::record::{self, Record};
 use crate::render;
 use crate::role;
@@ -680,7 +681,7 @@ fn planned(id: &str, name: &str, text: String) -> Result<Planned, Error> {
 /// # Errors
 ///
 /// [`Error::Specs`] when the file is refused.
-fn read(root: &Path) -> Result<Option<Product>, Error> {
+pub(crate) fn read(root: &Path) -> Result<Option<Product>, Error> {
     let Some(text) = engine::read(&root.join(FILE))? else {
         return Ok(None);
     };
@@ -730,6 +731,7 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
         out.push(planned("rule", &one.name, one.text())?);
     }
     out.extend(scenarios::planned(&capabilities)?);
+    out.push(helpers::planned(root)?);
     Ok(out)
 }
 

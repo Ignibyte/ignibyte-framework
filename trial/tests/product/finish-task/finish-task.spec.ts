@@ -4,11 +4,15 @@
 import { expect } from '@playwright/test';
 
 import { scenario } from '../scenario';
-import { finish, shown, taskToDo } from '../shared';
+import { finishTask, shown } from '../pages';
+import { taskToDo } from '../shared';
+
+/** How it went, as its form is filled. */
+const how = { how: 'The depot had none.', minutes: '25' };
 
 scenario('finish-task/finish-task', {
     starts: ['a user has a task to do', async ({ page }) => taskToDo(page)],
-    steps: [['finish it, saying how it went', async ({ page }) => finish(page, '25')]],
+    steps: [['finish it, saying how it went', async ({ page }) => finishTask(page, page.url(), how)]],
     outcome: [
         'the task is done, and a note says how it went',
         async ({ page }) => {

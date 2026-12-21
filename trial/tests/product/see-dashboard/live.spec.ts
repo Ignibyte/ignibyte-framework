@@ -5,7 +5,7 @@ import { expect, type Page } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
 import { scenario } from '../scenario';
-import { addDueTask } from '../shared';
+import { createTask } from '../pages';
 
 /** Bo's dashboard, open beside Ada's. */
 let bo: Page | undefined;
@@ -36,7 +36,7 @@ scenario('see-dashboard/live', {
             'Ada adds a task in another tab',
             async ({ context }) => {
                 const tab = await context.newPage();
-                await addDueTask(tab, 'Count me', '2026-12-31');
+                await createTask(tab, { title: 'Count me', due: '2026-12-31' });
                 await tab.close();
             },
         ],

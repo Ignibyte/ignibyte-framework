@@ -4,6 +4,7 @@
 import { expect } from '@playwright/test';
 
 import { createUser, signIn, signOut } from '../app';
+import { createAnnouncement, deleteAnnouncement } from '../pages';
 import { scenario } from '../scenario';
 
 scenario('remove-announcement/an-old-one', {
@@ -11,10 +12,7 @@ scenario('remove-announcement/an-old-one', {
         'an editor has posted an announcement',
         async ({ page }) => {
             await signIn(page, createUser('Ada', 'editor'));
-            await page.goto('/announcements/create');
-            await page.getByLabel('Title').fill('Out of date');
-            await page.getByRole('button', { name: 'Create announcement' }).click();
-            await expect(page).toHaveURL(/\/announcements\/\d+$/);
+            await createAnnouncement(page, { title: 'Out of date' });
             await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
             await signOut(page);
         },
@@ -26,7 +24,8 @@ scenario('remove-announcement/an-old-one', {
                 await signIn(page, createUser('Grace', 'admin'));
                 await page.goto('/announcements');
                 await page.getByRole('link', { name: 'Out of date' }).click();
-                await page.getByRole('button', { name: 'Delete' }).click();
+                await expect(page).toHaveURL(/\/announcements\/\d+$/);
+                await deleteAnnouncement(page, page.url());
             },
         ],
     ],

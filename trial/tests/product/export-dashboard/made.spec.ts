@@ -5,7 +5,8 @@ import { expect } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
 import { scenario } from '../scenario';
-import { addDueTask, exportMade, thisMonth } from '../shared';
+import { createTask } from '../pages';
+import { exportMade, thisMonth } from '../shared';
 
 let address = '';
 let file = '';
@@ -15,7 +16,7 @@ scenario('export-dashboard/made', {
         'the user has tasks due this month',
         async ({ page }) => {
             await signIn(page, createUser('Ada'));
-            await addDueTask(page, 'Order salt', thisMonth());
+            await createTask(page, { title: 'Order salt', due: thisMonth() });
         },
     ],
     steps: [

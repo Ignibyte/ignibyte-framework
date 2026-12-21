@@ -4,25 +4,17 @@
 import { expect, type Page } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
+import { createBook, createLoan } from '../pages';
 import { scenario } from '../scenario';
 
 /** Adds a book through the form */
 async function add(page: Page, title: string): Promise<void> {
-    await page.goto('/books/create');
-    await page.getByLabel('Title').fill(title);
-    await page.getByLabel('Author').fill('Jane Austen');
-    await page.getByRole('button', { name: 'Create book' }).click();
-    await expect(page).toHaveURL(/\/books\/\d+$/);
+    await createBook(page, { title, author: 'Jane Austen' });
 }
 
 /** Lends the book `title` to Grace through the form. */
 async function lend(page: Page, title: string): Promise<void> {
-    await page.goto('/loans/create');
-    await page.getByLabel('Borrower').fill('Grace');
-    await page.getByLabel('Book').selectOption({ label: title });
-    await page.getByLabel('Due at').fill('2027-01-15T09:30');
-    await page.getByRole('button', { name: 'Create loan' }).click();
-    await expect(page).toHaveURL(/\/loans\/\d+$/);
+    await createLoan(page, { borrower: 'Grace', book_id: title, due_at: '2027-01-15T09:30' });
 }
 
 scenario('lend-books/lend-a-book', {

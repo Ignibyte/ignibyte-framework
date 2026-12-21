@@ -4,6 +4,7 @@
 import { expect } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
+import { editTask } from '../pages';
 import { scenario } from '../scenario';
 
 scenario('track-tasks/add-a-task', {
@@ -25,15 +26,7 @@ scenario('track-tasks/add-a-task', {
                 await expect(page).toHaveURL(/\/tasks\/\d+$/);
             },
         ],
-        [
-            'mark it done',
-            async ({ page }) => {
-                await page.getByRole('link', { name: 'Edit' }).click();
-                await page.getByLabel('Done').check();
-                await page.getByRole('button', { name: 'Save task' }).click();
-                await expect(page).toHaveURL(/\/tasks\/\d+$/);
-            },
-        ],
+        ['mark it done', async ({ page }) => editTask(page, page.url(), { done: 'true' })],
     ],
     outcome: [
         "the task's page says it is done",

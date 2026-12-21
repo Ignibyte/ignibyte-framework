@@ -996,6 +996,21 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
     Ok(out)
 }
 
+/// The app's own pages a scenario may open by their path alone: each with its
+/// name and its path, which names no row.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn openable(root: &Path) -> Result<Vec<(String, String)>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages
+        .into_iter()
+        .filter(|(_, spec)| !spec.path.contains('{'))
+        .map(|(_, spec)| (spec.name, spec.path))
+        .collect())
+}
+
 /// A member's page of the members page `page`, whose template is under `kebab`:
 /// its spec, and the template it composes.
 ///

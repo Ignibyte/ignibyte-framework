@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import { createUser, run, signIn, signOut } from '../app';
 import { scenario } from '../scenario';
-import { addDueTask } from '../shared';
+import { createTask } from '../pages';
 
 const ana = createUser('Ana');
 const bo = createUser('Bo');
@@ -19,7 +19,7 @@ scenario('read-inbox/own-notices', {
         'Ana has a reminder in her inbox, and Bo has none',
         async ({ page }) => {
             await signIn(page, ana);
-            await addDueTask(page, `Renew the lease ${ana.email}`, '2026-11-02');
+            await createTask(page, { title: `Renew the lease ${ana.email}`, due: '2026-11-02' });
             const at = '2026-11-02T08:00:00Z';
             const ran = run(['jobs:run', 'send_reminders', '--for', at]);
             expect(ran.status, ran.output).toBe(0);

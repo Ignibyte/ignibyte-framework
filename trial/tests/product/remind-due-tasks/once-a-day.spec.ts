@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import { createUser, run, signIn, type Ran } from '../app';
 import { scenario } from '../scenario';
-import { addDueTask } from '../shared';
+import { createTask } from '../pages';
 
 const ana = createUser('Ana');
 const soon = `Call the plumber ${ana.email}`;
@@ -23,8 +23,8 @@ scenario('remind-due-tasks/once-a-day', {
         'Ana has a task due on the first of December, and one due after it',
         async ({ page }) => {
             await signIn(page, ana);
-            await addDueTask(page, soon, '2026-12-01');
-            await addDueTask(page, later, '2026-12-05');
+            await createTask(page, { title: soon, due: '2026-12-01' });
+            await createTask(page, { title: later, due: '2026-12-05' });
         },
     ],
     steps: [

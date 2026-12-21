@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
 import { scenario } from '../scenario';
-import { shown } from '../shared';
+import { sendParcel, shown } from '../pages';
 
 scenario('send-parcel/send-parcel', {
     starts: [
@@ -20,7 +20,7 @@ scenario('send-parcel/send-parcel', {
             await expect(shown(page, 'state')).toHaveText('Not sent yet');
         },
     ],
-    steps: [['send it from its page', async ({ page }) => page.getByRole('button', { name: 'Send parcel' }).click()]],
+    steps: [['send it from its page', async ({ page }) => sendParcel(page, page.url())]],
     outcome: [
         'its page says it was sent and when, and offers to send it no more',
         async ({ page }) => {

@@ -28,6 +28,7 @@ mod form;
 mod frame;
 mod framework;
 mod handwritten;
+mod helpers;
 mod icons;
 mod inbox;
 mod library;

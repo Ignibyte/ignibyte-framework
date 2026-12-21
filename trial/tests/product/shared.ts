@@ -3,39 +3,23 @@
  * app's: write a function here, and import it in a spec from `../shared`.
  */
 
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { createUser, run, signIn, type User } from './app';
-
-/** The value the page of a row shows of its field `name`. */
-export function shown(page: Page, name: string): Locator {
-    return page.locator(`[data-field="${name}"]`);
-}
+import { createTask, fill, shown } from './pages';
 
 /** Signs a new user in, who adds a task, and lands on its page. */
 export async function taskToDo(page: Page): Promise<void> {
     await signIn(page, createUser('Ada'));
-    await page.goto('/tasks/create');
-    await page.getByLabel('Title').fill('Order salt');
-    await page.getByRole('button', { name: 'Create task' }).click();
+    await createTask(page, { title: 'Order salt' });
     await expect(shown(page, 'status')).toHaveText('Todo');
 }
 
-/** Finishes the task of the page, in `minutes`, and says how it went. */
+/** Posts the form that finishes the task of the page, in `minutes`, which it may refuse. */
 export async function finish(page: Page, minutes: string): Promise<void> {
     await page.getByRole('link', { name: 'Finish task' }).click();
-    await page.getByLabel('How').fill('The depot had none.');
-    await page.getByLabel('Minutes').fill(minutes);
+    await fill(page, { how: 'The depot had none.', minutes });
     await page.getByRole('button', { name: 'Finish task' }).click();
-}
-
-/** Adds a task of the signed-in user's, due on `due`, and lands on its page. */
-export async function addDueTask(page: Page, title: string, due: string): Promise<void> {
-    await page.goto('/tasks/create');
-    await page.getByLabel('Title').fill(title);
-    await page.getByLabel('Due').fill(due);
-    await page.getByRole('button', { name: 'Create task' }).click();
-    await expect(page).toHaveURL(/\/tasks\/\d+$/);
 }
 
 /** Invites `user` as `role` from the staff page, as the admin `page` is signed in as. */

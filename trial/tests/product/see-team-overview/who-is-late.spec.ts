@@ -3,13 +3,14 @@
 
 import { expect } from '@playwright/test';
 
+import { openOverview } from '../pages';
 import { scenario } from '../scenario';
 
 scenario('see-team-overview/who-is-late', {
     starts: [
         '/overview',
         async ({ page }) => {
-            await page.goto('/overview');
+            await openOverview(page);
             await expect(page.getByRole('heading', { level: 1, name: 'Team overview' })).toBeVisible();
         },
     ],

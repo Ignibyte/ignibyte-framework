@@ -1213,6 +1213,40 @@ pub(crate) fn publicly(root: &Path) -> Result<Vec<String>, Error> {
     Ok(out)
 }
 
+/// An action a signed-in user runs on a row, as a scenario's helper does it.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct Offered {
+    /// Its name: `SendParcel`.
+    pub(crate) name: String,
+    /// What it does.
+    pub(crate) about: String,
+    /// What its button or link on the row's page says.
+    pub(crate) label: String,
+    /// Whether it has a page with a form, which its link opens.
+    pub(crate) form: bool,
+    /// What its post says when it is done.
+    pub(crate) done: String,
+}
+
+/// The actions a signed-in user runs on a row.
+///
+/// # Errors
+///
+/// What [`all`] returns.
+pub(crate) fn offered_on_rows(root: &Path) -> Result<Vec<Offered>, Error> {
+    Ok(all(root)?
+        .into_iter()
+        .filter(|(_, action)| action.on.is_some() && !action.is_public())
+        .map(|(_, action)| Offered {
+            form: action.has_form(),
+            done: action.done.clone().unwrap_or_else(|| "Done.".to_owned()),
+            name: action.name,
+            about: action.about,
+            label: action.label,
+        })
+        .collect())
+}
+
 /// The path of each action that is on no row, with its spec's.
 ///
 /// # Errors

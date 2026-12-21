@@ -5,7 +5,8 @@ import { expect } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
 import { scenario } from '../scenario';
-import { announcedBy, shown } from '../shared';
+import { shown } from '../pages';
+import { announcedBy } from '../shared';
 
 scenario('pass-announcement/pass-it-on', {
     starts: [

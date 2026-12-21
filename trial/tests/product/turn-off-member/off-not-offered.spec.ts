@@ -5,7 +5,8 @@ import { expect, type Page } from '@playwright/test';
 
 import { createUser, signIn } from '../app';
 import { scenario } from '../scenario';
-import { announcedBy, shown } from '../shared';
+import { shown } from '../pages';
+import { announcedBy } from '../shared';
 
 /** The editor turned off, by the name no other scenario gives. */
 const name = 'Eustace';
