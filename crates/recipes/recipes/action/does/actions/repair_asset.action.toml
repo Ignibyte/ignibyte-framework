@@ -1,0 +1,10 @@
+name = "RepairAsset"
+about = "An asset goes to be repaired, kept by who sends it."
+label = "Repair asset"
+on = "Asset"
+access = ["admin", "shift-lead"]
+writes = ["Asset"]
+
+[sets]
+keeper = "user"
+state = "in_repair"

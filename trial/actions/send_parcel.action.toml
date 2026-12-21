@@ -9,3 +9,7 @@ writes = ["Parcel"]
 field = "state"
 is = ["waiting"]
 says = "It has been sent already."
+
+[sets]
+state = "sent"
+sent_at = "now"

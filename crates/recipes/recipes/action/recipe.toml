@@ -65,6 +65,23 @@ help = "What its form asks for, `<name>:<type>[:<arg>][:<rule>]…[:optional][=<
 value_name = "FIELD"
 
 [[argument]]
+id = "sets"
+form = "many"
+help = "What it sets a field of the row it is on to, `<field>=<value>`: an `enum`'s value, `true` or `false`, a number, a text, `today` for a date, `now` for a moment, `user` for a `reference` to `User`, or `{<field>}` of its form; its body is then generated"
+value_name = "FIELD=VALUE"
+
+[[argument]]
+id = "clears"
+form = "many"
+help = "An optional field of the row it is on that it sets to none; its body is then generated"
+value_name = "FIELD"
+
+[[argument]]
+id = "deletes"
+form = "flag"
+help = "It deletes the row it is on, and goes to their list; its body is then generated"
+
+[[argument]]
 id = "at"
 form = "option"
 help = "The version of the migration the first action writes, `yyyy_mm_dd_hhmmss` in UTC; now if left out"
@@ -74,7 +91,7 @@ value_name = "VERSION"
 id = "spec"
 path = "actions/{{ file }}.action.toml"
 kind = "seam"
-note = "the action: `about`, `label`, `on` or `path`, `access`, `writes`, `[fields]`; `is_destructive`, for one that takes something away; `[when]`, the rows it is for and why no other (`field`, `is`, `says`), without which its button is there for each; `[only.<field>]`, the same of a row a reference may be set to; `done`, what its post says when it is done; and `[mine]`, the rows a user may run it on, those whose `field` (a reference to `User` of the row) names them, or any for a role of `any`, and why another's will not do (`says`)"
+note = "the action: `about`, `label`, `on` or `path`, `access`, `writes`, `[fields]`; `is_destructive`, for one that takes something away; `[when]`, the rows it is for and why no other (`field`, `is`, `says`), without which its button is there for each; `[only.<field>]`, the same of a row a reference may be set to; `done`, what its post says when it is done; `[mine]`, the rows a user may run it on, those whose `field` (a reference to `User` of the row) names them, or any for a role of `any`, and why another's will not do (`says`); and what it does to the row it is on, `[sets]`, `clears` and `deletes`, from which its body is generated"
 
 [[output]]
 id = "body"
@@ -82,6 +99,13 @@ path = "src/actions/{{ file }}.rs"
 template = "body.rs.tmpl"
 kind = "seam"
 note = "the action's body: it is given the rows, locked, and what was posted, and writes, or refuses with `invalid!`. It refuses everything until it is written"
+
+[[output]]
+id = "does"
+path = "src/actions/{{ file }}.rs"
+template = "does.rs.tmpl"
+kind = "generated"
+note = "the body of an action whose spec says what it does to the row it is on (`sets`, `clears`, `deletes`), in place of the seam: one write of the row, then its page, or the list when it deleted it"
 
 [[output]]
 id = "half"

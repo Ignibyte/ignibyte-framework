@@ -3,6 +3,8 @@
 //! given. The recipe writes its form or its button, its routes, the locks and the
 //! transaction; its body is the app's, and is all that is written by hand.
 
+mod does;
+
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -45,6 +47,7 @@ use crate::rules;
 use crate::shell;
 use crate::surface::Item;
 use crate::surface::Served;
+use crate::written;
 
 /// The folder of the specs.
 const FOLDER: &str = "actions";
@@ -97,6 +100,16 @@ pub(crate) struct Action {
     done: Option<String>,
     /// The rows a user may run it on: those a field names them in.
     mine: Option<Mine>,
+    /// The fields of the row it is on that it sets, and to what; its body is
+    /// then generated.
+    #[serde(default)]
+    sets: BTreeMap<String, toml::Value>,
+    /// The optional fields of the row it sets to none.
+    #[serde(default)]
+    clears: Vec<String>,
+    /// Whether it deletes the row.
+    #[serde(default)]
+    deletes: bool,
 }
 
 /// The rows of the entity an action is on that a user may run it on: those whose
@@ -157,6 +170,12 @@ pub(crate) struct Arguments<'given> {
     pub(crate) writes: Vec<String>,
     /// Each `--field`.
     pub(crate) fields: Vec<String>,
+    /// Each `--sets <field>=<value>`.
+    pub(crate) sets: Vec<String>,
+    /// Each `--clears <field>`.
+    pub(crate) clears: Vec<String>,
+    /// `--deletes`.
+    pub(crate) deletes: bool,
     /// The version of the first one's migration.
     pub(crate) at: Option<&'given str>,
 }
@@ -289,6 +308,8 @@ struct View {
     /// The column of a turned-off member, in an app whose members may be
     /// turned off: a member of the staff it takes is then an active one.
     off: Option<&'static str>,
+    /// Its body, when its spec says what it does to the row it is on.
+    does: Option<does::Body>,
 }
 
 /// The actions on the rows of one entity.
@@ -517,6 +538,15 @@ impl Action {
         rules::snake(&self.name)
     }
 
+    /// What its spec says it does to the row it is on.
+    fn says(&self) -> does::Says<'_> {
+        does::Says {
+            sets: &self.sets,
+            clears: &self.clears,
+            deletes: self.deletes,
+        }
+    }
+
     /// Its name in kebab case.
     fn kebab(&self) -> String {
         self.file().replace('_', "-")
@@ -626,6 +656,50 @@ impl Action {
                  `invalid!`"
             ));
         }
+        out
+    }
+
+    /// Why the row it is on, a row of `target`, has no page to offer it, and why
+    /// what its spec says it does to that row cannot be, in an app with the
+    /// entities `all`, those `with` a crud, one line each.
+    fn on_problems(
+        &self,
+        target: Option<&entity::Spec>,
+        all: &[Listed<'_>],
+        with: &[Listed<'_>],
+    ) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Some(target) = target
+            && !with.iter().any(|(_, spec)| spec.name == target.name)
+        {
+            out.push(format!(
+                "`on`: `{0}` has no crud, so a row of it has no page for the button; `ignibyte \
+                 make:crud {0}` makes it",
+                target.name
+            ));
+        }
+        let referring: Vec<String> = target
+            .map(|target| {
+                all.iter()
+                    .filter(|(_, spec)| {
+                        spec.fields.iter().any(|(_, field)| {
+                            field.ty == Type::Reference
+                                && field.to.as_deref() == Some(&target.name)
+                                && field.on_delete() == entity::OnDelete::Restrict
+                        })
+                    })
+                    .map(|(_, spec)| format!("`{}`", spec.name))
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.extend(does::problems(
+            self.says(),
+            target,
+            &self.fields,
+            &self.writes,
+            self.is_public(),
+            &referring,
+        ));
         out
     }
 
@@ -776,15 +850,7 @@ impl Action {
             }
         }
         out.extend(self.mined(target, roles));
-        if let Some(target) = target
-            && !with.iter().any(|(_, spec)| spec.name == target.name)
-        {
-            out.push(format!(
-                "`on`: `{0}` has no crud, so a row of it has no page for the button; `ignibyte \
-                 make:crud {0}` makes it",
-                target.name
-            ));
-        }
+        out.extend(self.on_problems(target, all, with));
         out.into_iter()
             .map(|line| format!("{at}: {line}"))
             .collect()
@@ -829,6 +895,7 @@ impl Action {
         for (name, when) in &self.only {
             out.push_str(&when.text(&format!("only.{name}")));
         }
+        out.push_str(&does::text(self.says()));
         out
     }
 
@@ -957,6 +1024,9 @@ impl Action {
         let about = self.about.trim_end_matches('.');
         View {
             off: None,
+            does: target
+                .filter(|_| self.says().is_declared())
+                .map(|target| does::body(self.says(), target, &self.fields)),
             title: entity::quote(&self.label),
             done: entity::quote(self.done.as_deref().unwrap_or("Done.")),
             offered_if: self.offered_if(&file),
@@ -971,7 +1041,7 @@ impl Action {
             signed,
             roles: self.access.rust(),
             form: self.has_form(),
-            is_destructive: self.is_destructive,
+            is_destructive: self.is_destructive || self.deletes,
             refusal: first.clone().unwrap_or_else(|| file.clone()),
             first: first.unwrap_or_else(|| "field".to_owned()),
             said: if fields.iter().any(Input::is_number) {
@@ -1194,6 +1264,9 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         only: BTreeMap::new(),
         done: given.done.map(str::to_owned),
         mine: None,
+        sets: does::given(&given.sets).map_err(|problem| Error::Specs(vec![problem]))?,
+        clears: given.clears,
+        deletes: given.deletes,
     };
     problems.extend(action.problems());
     if !problems.is_empty() {
@@ -1289,7 +1362,25 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     if actions.is_empty() && engine::read(&root.join(&recipe.output(MARK)?.path))?.is_none() {
         return Ok(Vec::new());
     }
-    let refused = refused(root, &actions)?;
+    let mut refused = refused(root, &actions)?;
+    for (at, action) in actions
+        .iter()
+        .filter(|(_, action)| action.says().is_declared())
+    {
+        let path = render::path(
+            &recipe,
+            &recipe.output("does")?.path,
+            &[("file", &action.file())],
+        )?;
+        let held = engine::read(&root.join(&path))?;
+        if held.is_some_and(|text| !written::is_generated(&text)) {
+            refused.push(format!(
+                "{at}: `{path}` is the app's, with no `@generated` line, and its spec now says what \
+                 it does: move what the body does into `sets`, `clears` or `deletes`, then delete \
+                 the file"
+            ));
+        }
+    }
     if refused.is_empty() {
         plan(root, &actions)
     } else {
@@ -1411,7 +1502,8 @@ fn plan(root: &Path, actions: &[(String, Action)]) -> Result<Vec<Planned>, Error
             anchor: None,
         });
         let names = [("file", view.file.as_str())];
-        for id in ["body", "half"] {
+        let body = if view.does.is_some() { "does" } else { "body" };
+        for id in [body, "half"] {
             out.push(outputs::rendered(
                 &recipe,
                 recipe.output(id)?,

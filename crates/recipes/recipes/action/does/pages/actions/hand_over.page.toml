@@ -1,0 +1,17 @@
+# The page of the form of the action `HandOver`. It composes
+# `resources/views/pages/actions/hand-over.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Hand over"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/assets/{form.id}/hand-over"
+submit = "Hand over"
+cancel = "/assets/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

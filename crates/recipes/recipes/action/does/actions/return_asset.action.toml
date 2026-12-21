@@ -1,0 +1,10 @@
+name = "ReturnAsset"
+about = "An asset is back in use, kept by no one."
+label = "Return asset"
+on = "Asset"
+access = ["admin", "shift-lead"]
+writes = ["Asset"]
+clears = ["keeper"]
+
+[sets]
+state = "in_use"

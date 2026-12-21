@@ -527,7 +527,7 @@ fn is_email(text: &str) -> bool {
 }
 
 /// `value` as TOML writes it on one line.
-fn inline(value: &Value) -> String {
+pub(crate) fn inline(value: &Value) -> String {
     match value {
         Value::String(text) => entity::quote(text),
         Value::Integer(number) => number.to_string(),

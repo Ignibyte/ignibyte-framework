@@ -1,0 +1,12 @@
+name = "AssignAsset"
+about = "An asset is given to a member of the staff."
+label = "Assign asset"
+on = "Asset"
+access = ["admin"]
+writes = ["Asset"]
+
+[fields]
+to = { type = "reference", to = "User", on_delete = "restrict" }
+
+[sets]
+keeper = "{to}"

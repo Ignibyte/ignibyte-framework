@@ -11,6 +11,7 @@ mod catalog;
 mod compose;
 mod crud;
 mod dashboard;
+mod does;
 mod dry_run;
 mod export;
 mod feed;

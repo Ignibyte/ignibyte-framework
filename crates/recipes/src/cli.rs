@@ -632,6 +632,9 @@ fn make_action(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>
         done: given.one("done"),
         writes: given.many("write"),
         fields: given.many("field"),
+        sets: given.many("sets"),
+        clears: given.many("clears"),
+        deletes: given.flag("deletes"),
         at: given.one("at"),
     };
     action::make(root, arguments, mode)

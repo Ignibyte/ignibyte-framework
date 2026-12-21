@@ -1,0 +1,7 @@
+name = "ScrapAsset"
+about = "An asset entered by mistake is deleted."
+label = "Scrap asset"
+on = "Asset"
+access = ["admin"]
+writes = ["Asset"]
+deletes = true

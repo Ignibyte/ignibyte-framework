@@ -474,7 +474,14 @@ directory, or on `--root <dir>`.
   is (not for anyone, nor with an `[only.<field>]`). `[mine]` (`field`, a `reference:User` of
   the row; `any`, roles; `says`) holds it to the rows that name the user: its button is on no
   other row (`is_theirs`), and a post on one is refused with `says`. A capability tells it as
-  `action:<Name>`, which tells its routes and its page. One for anyone (`--access anyone`)
+  `action:<Name>`, which tells its routes and its page. An action on a row whose spec says what
+  it does to that row (`--sets status=closed --sets keeper=user`, `--clears <field>`, `--deletes`;
+  `[sets]`, `clears`, `deletes` in its file) has its body generated, no seam
+  (`crates/recipes/src/action/does.rs`): a value is an enum's value, `true`/`false`, a number, a text,
+  `today`, `now`, `user` (a `reference:User`) or `{field}` of its form; it then goes to the row's page,
+  or to the list when it deleted the row. A row another keeps (`on_delete = "restrict"`) is not
+  deleted so, and `regenerate` refuses to write a body over one with no `@generated` line.
+  One for anyone (`--access anyone`)
   on a row is a visitor's: its entity has a `[public]` and a page for anyone by its id
   (`/notices/{announcement}`), which offers it, and its form is under that page
   (`/notices/{id}/ask-about-notice`) in the layout `Public`, beside what anyone sees of the
@@ -892,8 +899,9 @@ documents the fields, and `build.rs` embeds them.
   Its `Notices` is a feed of the announcements (`/api/v1/notices`, two to a page, and
   `/feeds/notices.xml`), whose `[public]` is their title, body and urgency; the golden's is
   a vehicle's `Stock`, in `recipes/feed/golden`, made by `tests/pins/feed.rs`.
-  Its `SendParcel`, a button on a parcel, and `FinishTask`, a form on a task that writes a note
-  too, are its actions; the golden's are in `tests/pins/action.rs`. `AskAboutNotice` is a
+  Its `SendParcel`, a button on a parcel whose body its spec `sets`, and `FinishTask`, a form on a
+  task that writes a note too, are its actions; the golden's are in `tests/pins/action.rs`, and
+  those with a declared body in `recipes/action/does` (`tests/pins/does.rs`). `AskAboutNotice` is a
   visitor's question on a notice, kept as an `Inquiry` and thanked by the notification
   `Thanks`, to an address; the golden's is `AskAboutVehicle` in `recipes/page/rows`.
   Its `Digest`, `SendDigests`, `SendDigest`, `TaskDigest` and

@@ -21,6 +21,6 @@ pub(crate) use make::{make, planned, regenerate, specs, version};
 pub(crate) use referred::MOST;
 pub(crate) use rule::{ADDRESS, Limit, Needs};
 pub(crate) use spec::{
-    Arguments, Example, Field, Shared, Spec, Type, array, field_lines, fields, fields_text, list,
-    nav_problems, quote,
+    Arguments, Example, Field, OnDelete, Shared, Spec, Type, array, field_lines, fields,
+    fields_text, list, nav_problems, quote,
 };
