@@ -223,6 +223,15 @@ export async function deleteLoan(page: Page, address: string): Promise<void> {
     await landedOn(page, '/loans');
 }
 
+/** An announcement is given to an editor, who looks after it: runs it on the row at `address`, its form filled with `values`. */
+export async function assignAnnouncement(page: Page, address: string, values: Values): Promise<void> {
+    await page.goto(address);
+    await page.getByRole('link', { name: 'Assign', exact: true }).click();
+    await fill(page, values);
+    await page.getByRole('button', { name: 'Assign', exact: true }).click();
+    await says(page, 'Given to an editor.');
+}
+
 /** A task is done, and a note says how it went: runs it on the row at `address`, its form filled with `values`. */
 export async function finishTask(page: Page, address: string, values: Values): Promise<void> {
     await page.goto(address);

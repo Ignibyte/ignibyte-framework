@@ -113,3 +113,24 @@ export function thisMonth(): string {
     const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     return first.toISOString().slice(0, 10);
 }
+
+/** Opens the form that gives the announcement of the page to an editor. */
+export async function assigning(page: Page): Promise<void> {
+    await page.getByRole('link', { name: 'Assign' }).click();
+    await expect(page).toHaveURL(/\/assign-announcement$/);
+}
+
+/** Opens the page of the member `user`, as the admin `page` is signed in as. */
+export async function memberPage(page: Page, user: User): Promise<void> {
+    await page.goto(`/staff?search=${encodeURIComponent(user.email)}`);
+    await page.getByRole('link', { name: user.name, exact: true }).click();
+    await expect(page.locator('[data-view="staff/member"]')).toBeVisible();
+}
+
+/** Turns the member `user` off, as the admin `page` is signed in as. */
+export async function turnOff(page: Page, user: User): Promise<void> {
+    await memberPage(page, user);
+    await page.getByRole('button', { name: 'Turn off' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+    await expect(page.getByRole('button', { name: 'Turn on and invite again' })).toBeVisible();
+}

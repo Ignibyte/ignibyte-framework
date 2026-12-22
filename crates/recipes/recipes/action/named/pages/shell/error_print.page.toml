@@ -1,0 +1,11 @@
+# The page of an error status on a page to print, in the layout `Print`. It composes
+# `resources/views/pages/error-print.html`: edit it, then `ignibyte regenerate`. It is given
+# `status` and `message`.
+template = "plain"
+layout = "Print"
+title = "{status}"
+
+[[regions.main]]
+component = "Text"
+props = { size = "lg" }
+text = "{message}"

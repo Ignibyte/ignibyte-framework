@@ -47,6 +47,21 @@ export const scenarios = {
         steps: ['ask about it with an address that is no address'],
         outcome: 'the form says why, keeps what was typed, and nothing is mailed',
     },
+    'assign-announcement/to-an-editor': {
+        starts: 'an admin reads an announcement, and one editor of the team is turned off',
+        steps: ['open the form that gives it to an editor', 'give it to the editor it offers'],
+        outcome: 'only the active editor was offered, and is named as its writer',
+    },
+    'assign-announcement/role-changed': {
+        starts: 'an admin has the form open, which offers an editor',
+        steps: ['the editor is made an admin meanwhile', 'give it to them'],
+        outcome: 'it is refused at the field, as they are no editor, and the writer is as it was',
+    },
+    'assign-announcement/turned-off': {
+        starts: 'an admin has the form open, which offers an editor',
+        steps: ['the editor is turned off meanwhile', 'give it to them'],
+        outcome: 'it is refused at the field, and the writer is as it was',
+    },
     'change-member-role/made-an-admin': {
         starts: 'an editor is signed in, and an admin on their page',
         steps: ['the admin makes the editor an admin'],

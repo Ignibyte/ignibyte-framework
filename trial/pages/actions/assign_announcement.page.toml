@@ -1,0 +1,17 @@
+# The page of the form of the action `AssignAnnouncement`. It composes
+# `resources/views/pages/actions/assign-announcement.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Assign"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/announcements/{form.id}/assign-announcement"
+submit = "Assign"
+cancel = "/announcements/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

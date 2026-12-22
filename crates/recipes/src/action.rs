@@ -55,6 +55,9 @@ const FOLDER: &str = "actions";
 /// The model of a user, which is no entity of the app's.
 const USER: &str = "User";
 
+/// The field of a user that `[only.<field>]` holds a member of the staff by.
+const ROLE: &str = "role";
+
 /// What a spec's file name ends in.
 const SUFFIX: &str = ".action.toml";
 
@@ -93,7 +96,8 @@ pub(crate) struct Action {
     /// What its form asks for.
     #[serde(default, deserialize_with = "entity::fields")]
     fields: Vec<(String, Field)>,
-    /// The same as `when`, of the rows a reference may be set to.
+    /// The same as `when`, of the rows a reference may be set to. A member of the
+    /// staff is held by `role`, to roles of the app.
     #[serde(default)]
     only: BTreeMap<String, When>,
     /// What its post says when it is done; "Done." when the spec says nothing.
@@ -193,6 +197,17 @@ struct Fit {
     says: String,
 }
 
+/// What the templates are given of the roles a member of the staff is held to.
+#[derive(Clone, Debug, Serialize)]
+struct Named {
+    /// The constant of the half that names them: `TO_ROLES`.
+    constant: String,
+    /// The roles, as a Rust slice.
+    roles: String,
+    /// Why a member of another role will not do, as a Rust string.
+    says: String,
+}
+
 /// What the templates are given of a row the body is given.
 #[derive(Clone, Debug, Serialize)]
 struct Row {
@@ -216,6 +231,8 @@ struct Row {
     when: Option<Fit>,
     /// Whether it is a member of the staff: a user with a role of the app.
     members: bool,
+    /// The roles such a member is held to; none when any role will do.
+    named: Option<Named>,
     /// The rows of it a user may run the action on; only the row it is on.
     mine: Option<Theirs>,
     /// The filter that keeps the rows anyone may see, as Rust, for one that is
@@ -381,12 +398,45 @@ impl When {
                 spec.name
             )),
         }
-        if self.says.trim().is_empty() || self.says.chars().any(char::is_control) {
-            out.push(format!(
-                "{what} does not say in `says`, on one line, why another row will not do"
-            ));
-        }
+        out.extend(self.unsaid(what));
         out
+    }
+
+    /// Why it, which `what` is of, does not tell a visitor what is wrong; none
+    /// when it does.
+    fn unsaid(&self, what: &str) -> Option<String> {
+        let is_silent = self.says.trim().is_empty() || self.says.chars().any(char::is_control);
+        is_silent.then(|| {
+            format!("{what} does not say in `says`, on one line, why another row will not do")
+        })
+    }
+
+    /// Why it, which `what` is of, cannot hold a member of the staff to roles, in
+    /// an app with the `roles`, one line each.
+    fn role_problems(&self, what: &str, roles: &[String]) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.field != ROLE {
+            out.push(format!(
+                "`{what}` is by `{}`, and a member of the staff is held by `{ROLE}` alone",
+                self.field
+            ));
+        } else if self.is.is_empty() {
+            out.push(format!("`{what}` has no role in `is`"));
+        } else {
+            out.extend(Access::Roles(self.is.clone()).problems(what, roles));
+        }
+        out.extend(self.unsaid(&format!("`{what}`")));
+        out
+    }
+
+    /// What the templates are given of it, when it holds the member of the staff
+    /// the field `name` asks for.
+    fn named(&self, name: &str) -> Named {
+        Named {
+            constant: format!("{}_ROLES", name.to_uppercase()),
+            roles: Access::Roles(self.is.clone()).rust().unwrap_or_default(),
+            says: entity::quote(&self.says),
+        }
     }
 
     /// What the templates are given of it, when it is of the rows of `spec`.
@@ -655,11 +705,8 @@ impl Action {
                  one"
             ));
         }
-        if self.only.contains_key(name) {
-            out.push(format!(
-                "`[only.{name}]` is of a member of the staff, whom the body refuses with \
-                 `invalid!`"
-            ));
+        if let Some(only) = self.only.get(name) {
+            out.extend(only.role_problems(&format!("[only.{name}]"), roles));
         }
         out
     }
@@ -922,6 +969,7 @@ impl Action {
                     written: written(&spec.name),
                     when: self.when.as_ref().map(|when| when.fit(spec)),
                     members: false,
+                    named: None,
                     mine,
                     public: spec
                         .public
@@ -937,7 +985,8 @@ impl Action {
                 continue;
             };
             let spec = all.iter().find(|(_, spec)| spec.name == reference.model);
-            let when = self.only.get(name).zip(spec);
+            let only = self.only.get(name);
+            let when = only.zip(spec);
             let Reference {
                 relation,
                 column,
@@ -953,6 +1002,7 @@ impl Action {
                 name: relation,
                 column: Some(column),
                 members,
+                named: only.filter(|_| members).map(|only| only.named(name)),
                 mine: None,
                 public: None,
                 owner,

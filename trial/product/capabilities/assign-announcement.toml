@@ -1,0 +1,26 @@
+name = "assign-announcement"
+about = "Give an announcement to an editor to look after."
+actor = "admin"
+uses = ["action:AssignAnnouncement", "entity:Announcement", "page:announcements/show"]
+rules = []
+
+[[scenario]]
+id = "to-an-editor"
+kind = "primary"
+starts = "an admin reads an announcement, and one editor of the team is turned off"
+steps = ["open the form that gives it to an editor", "give it to the editor it offers"]
+outcome = "only the active editor was offered, and is named as its writer"
+
+[[scenario]]
+id = "role-changed"
+kind = "edge"
+starts = "an admin has the form open, which offers an editor"
+steps = ["the editor is made an admin meanwhile", "give it to them"]
+outcome = "it is refused at the field, as they are no editor, and the writer is as it was"
+
+[[scenario]]
+id = "turned-off"
+kind = "edge"
+starts = "an admin has the form open, which offers an editor"
+steps = ["the editor is turned off meanwhile", "give it to them"]
+outcome = "it is refused at the field, and the writer is as it was"

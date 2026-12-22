@@ -202,6 +202,17 @@ TOML
     --write Coupon --at 2026_01_01_000700
 "$ignibyte" make:action SuggestCategory --about "Someone says what else the shop should sell." --access anyone \
     --write Category --path /suggest --field "what:string:40"
+# A member of the staff an action asks for, held to a role, by whoever is signed in.
+"$ignibyte" make:action HandCoupon --about "A coupon is handed to a clerk to look after." --on Coupon --access user \
+    --write Coupon --field to:reference:User
+cat >>actions/hand_coupon.action.toml <<'TOML'
+
+[only.to]
+field = "role"
+is = ["clerk"]
+says = "They do not stand at the till."
+TOML
+"$ignibyte" regenerate --at 2026_01_01_000710
 "$ignibyte" make:form Arrival --field "post_code:string:10:check(PostCode)" --field "year:int:min(this_year-1)"
 cargo build --quiet
 "$ignibyte" surface
@@ -245,7 +256,7 @@ crud read-news News news
 red "a role that does nothing" "untold role:clerk:"
 crud log-delivery Delivery deliveries
 crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff --use page:staff/member --use page:takings \
-    --use action:VoidCoupon \
+    --use action:VoidCoupon --use action:HandCoupon \
     --use entity:Shop --use page:shops/show --use page:shops/edit \
     --use entity:Offer --use page:offers/index --use page:offers/create --use page:offers/show \
     --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip

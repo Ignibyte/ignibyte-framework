@@ -157,8 +157,10 @@ pub(crate) fn migrations(
     let recipe = catalog::recipe("block")?;
     let mut out = Vec::new();
     for (nth, (id, table, topic)) in lacking.iter().enumerate() {
-        let given = if nth == 0 { at } else { None };
-        let version = rules::version(given, newest.as_deref()).map_err(Error::Refused)?;
+        let version = match newest.as_deref() {
+            Some(last) if nth > 0 => rules::next_version(last),
+            newest => rules::version(at, newest).map_err(Error::Refused)?,
+        };
         let output = recipe.output(id)?;
         let names = [("version", version.as_str()), ("table", table.as_str())];
         out.push(outputs::rendered(

@@ -1,0 +1,17 @@
+# The page of the form of the action `GiveAsset`. It composes
+# `resources/views/pages/actions/give-asset.html`: edit it, then `ignibyte regenerate`.
+template = "form"
+title = "Give asset"
+
+[[regions.main]]
+component = "FormView"
+
+[regions.main.props]
+form = { from = "form" }
+action = "/assets/{form.id}/give-asset"
+submit = "Give asset"
+cancel = "/assets/{form.id}"
+
+[[regions.main]]
+component = "DetailView"
+props = { row = { from = "row" } }

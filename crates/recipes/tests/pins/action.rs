@@ -88,6 +88,38 @@ const HAND: &[&str] = &[
     "Handed over.",
 ];
 
+/// One on a row that asks for three members of the staff: one held to a role,
+/// one that may be left out held to two, and one held to none.
+const GIVE: &[&str] = &[
+    "make:action",
+    "GiveAsset",
+    "--about",
+    "An asset is given to a member of the shift.",
+    "--on",
+    "Asset",
+    "--access",
+    "admin",
+    "--write",
+    "Asset",
+    "--field",
+    "to:reference:User",
+    "--field",
+    "witness:reference:User:optional",
+    "--field",
+    "second:reference:User:optional",
+];
+
+/// The roles its members are held to.
+const HELD: &str = "\n[only.to]\nfield = \"role\"\nis = [\"shift-lead\"]\nsays = \"They do not \
+                    lead a shift.\"\n\n[only.witness]\nfield = \"role\"\nis = [\"admin\", \
+                    \"shift-lead\"]\nsays = \"They cannot witness it.\"\n";
+
+/// Its spec.
+const GIVEN: &str = "actions/give_asset.action.toml";
+
+/// The half of the action `HAND` makes.
+const HAND_HALF: &str = "src/actions/half/hand_over.rs";
+
 /// The rows a user may hand over: those that name them, or any for an admin.
 const MINE: &str = "\n[mine]\nfield = \"keeper\"\nany = [\"admin\"]\nsays = \"It is another's \
                     to hand over.\"\n";
@@ -148,6 +180,136 @@ fn the_action_recipe_matches_its_golden() -> Result<(), String> {
     support::done(&app, &["regenerate"])?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)
+}
+
+#[test]
+fn a_member_held_to_roles_matches_its_golden() -> Result<(), String> {
+    let app = support::scratch("action-named", &support::folder("recipes/role/golden"))?;
+    support::done(&app, &["regenerate"])?;
+    let members = [
+        "make:members",
+        "Staff",
+        "--access",
+        "admin",
+        "--at",
+        "2026_12_17_095900",
+    ];
+    support::done(&app, &members)?;
+    support::done(&app, ASSET)?;
+    support::done(&app, &["make:crud", "Asset"])?;
+    let mut given = GIVE.to_vec();
+    given.extend(["--at", "2026_12_17_100100"]);
+    support::done(&app, &given)?;
+    say(&app, GIVEN, HELD)?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    support::hold(&support::folder("recipes/action/named"), &app)
+}
+
+#[test]
+fn a_member_is_held_to_roles_of_the_app() -> Result<(), String> {
+    const ROLES: &str = "is = [\"shift-lead\"]";
+    let app = support::scratch("action-named-refused", &golden())?;
+    support::done(&app, GIVE)?;
+    say(&app, GIVEN, HELD)?;
+    support::done(&app, &["regenerate"])?;
+    let another = [
+        "make:action",
+        "Others",
+        "--about",
+        "Another.",
+        "--path",
+        "/others",
+        "--write",
+        "Asset",
+    ];
+    for (from, to, wanted) in [
+        (
+            ROLES,
+            "is = [\"boss\"]",
+            "`[only.to]` names `boss`, which is no role of the app; it has `admin`, `shift-lead`",
+        ),
+        (
+            ROLES,
+            "is = [\"shift-lead\", \"shift-lead\"]",
+            "`[only.to]` names `shift-lead` twice",
+        ),
+        (
+            ROLES,
+            "is = [\"user\"]",
+            "`[only.to]` names `user`, which is no role of the app",
+        ),
+        (ROLES, "is = []", "`[only.to]` has no role in `is`"),
+        (
+            "[only.to]\nfield = \"role\"",
+            "[only.to]\nfield = \"name\"",
+            "`[only.to]` is by `name`, and a member of the staff is held by `role` alone",
+        ),
+        (
+            "says = \"They do not lead a shift.\"",
+            "says = \" \"",
+            "`[only.to]` does not say in `says`, on one line, why another row will not do",
+        ),
+    ] {
+        support::edit(&app, GIVEN, from, to)?;
+        for command in [["regenerate"].as_slice(), another.as_slice()] {
+            support::refused(&app, command, &[GIVEN, wanted])?;
+        }
+        support::edit(&app, GIVEN, to, from)?;
+    }
+    // A role that is taken away later is no role of the app either.
+    support::done(
+        &app,
+        &["make:role", "night-lead", "--about", "Leads the night."],
+    )?;
+    support::edit(&app, GIVEN, ROLES, "is = [\"night-lead\"]")?;
+    support::done(&app, &["regenerate"])?;
+    let role = "roles/night-lead.role.toml";
+    fs::remove_file(app.join(role)).map_err(|error| format!("{role}: {error}"))?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &["`[only.to]` names `night-lead`, which is no role of the app"],
+    )
+}
+
+#[test]
+fn holding_a_member_to_roles_leaves_the_app_its_files() -> Result<(), String> {
+    let app = support::scratch("action-named-later", &golden())?;
+    say(&app, "src/actions/hand_over.rs", "// Ours.\n")?;
+    support::edit(
+        &app,
+        "pages/actions/hand_over.page.toml",
+        "title = \"Hand over\"",
+        "title = \"Ours\"",
+    )?;
+    support::done(&app, &["regenerate"])?;
+    let before = support::tree(&app)?;
+    say(
+        &app,
+        HANDED,
+        "\n[only.to]\nfield = \"role\"\nis = [\"shift-lead\"]\nsays = \"No.\"\n",
+    )?;
+    support::done(&app, &["regenerate"])?;
+    let after = support::tree(&app)?;
+    let changed: Vec<&String> = after
+        .iter()
+        .filter(|(path, bytes)| before.get(*path) != Some(*bytes))
+        .map(|(path, _)| path)
+        .collect();
+    if changed != [HANDED, HAND_HALF] || before.len() != after.len() {
+        return Err(format!(
+            "the spec and its half alone may change, and these did: {changed:?}"
+        ));
+    }
+    // With no members page there is no one turned off to leave out.
+    let half = read(&app, HAND_HALF)?;
+    if half.contains("deactivated_at") || !half.contains("roles::may(TO_ROLES, &row)") {
+        return Err(format!(
+            "{HAND_HALF} must hold the member to roles, and to nothing the app has not"
+        ));
+    }
+    Ok(())
 }
 
 /// `FAULT` as another action, with `changes` in place of some of its words.
@@ -294,7 +456,7 @@ fn whose_rows_are_held(app: &Path) -> Result<(), String> {
     support::refused(
         app,
         &["regenerate"],
-        &["`[only.to]` is of a member of the staff, whom the body refuses with `invalid!`"],
+        &["`[only.to]` is by `state`, and a member of the staff is held by `role` alone"],
     )?;
     let roleless = support::scratch("action-roleless", &support::folder("recipes/crud/golden"))?;
     support::refused(

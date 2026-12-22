@@ -14,6 +14,7 @@
 - `add-user`: Give a person an account; uses `command:user:create`; in `product/capabilities/add-user.toml`
 - `answer-inquiries`: Read and tidy the questions visitors asked; uses `page:inquiries/index`, `page:inquiries/show`, `page:inquiries/edit`, `route:DELETE /inquiries/{id}`; in `product/capabilities/answer-inquiries.toml`
 - `ask-about-notice`: A visitor asks about a notice they read, and is thanked by mail; uses `action:AskAboutNotice`, `entity:Inquiry`, `page:notice`; in `product/capabilities/ask-about-notice.toml`
+- `assign-announcement`: Give an announcement to an editor to look after; uses `action:AssignAnnouncement`, `entity:Announcement`, `page:announcements/show`; in `product/capabilities/assign-announcement.toml`
 - `change-member-role`: Change what a member may do; the last who may manage the staff keeps a role that may; uses `page:staff/member`; in `product/capabilities/change-member-role.toml`
 - `export-dashboard`: Take the dashboard's numbers away as a CSV, for a spreadsheet; uses `page:dashboard`, `route:GET /exports/{id}`; in `product/capabilities/export-dashboard.toml`
 - `finish-task`: Finish a task and keep how it went, in one step; uses `action:FinishTask`, `entity:Task`, `entity:Note`, `page:tasks/show`; in `product/capabilities/finish-task.toml`
@@ -74,6 +75,7 @@
 ## Actions
 
 - `AskAboutNotice`: A visitor asks about a notice, and is mailed a thank-you; writes `Inquiry`; in `actions/ask_about_notice.action.toml`
+- `AssignAnnouncement`: An announcement is given to an editor, who looks after it; writes `Announcement`; in `actions/assign_announcement.action.toml`
 - `FinishTask`: A task is done, and a note says how it went; writes `Task`, `Note`; in `actions/finish_task.action.toml`
 - `PassAnnouncement`: An announcement is passed to another member of the team, who looks after it; writes `Announcement`; in `actions/pass_announcement.action.toml`
 - `SendParcel`: A parcel goes out; writes `Parcel`; in `actions/send_parcel.action.toml`
@@ -126,6 +128,7 @@
 
 - `account`; template `plain`; regions `main: AccountCard`; in `resources/views/pages/account.html`
 - `actions/ask-about-notice`; template `form`; layout `Public`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/ask-about-notice.html`
+- `actions/assign-announcement`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/assign-announcement.html`
 - `actions/finish-task`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/finish-task.html`
 - `actions/pass-announcement`; template `form`; regions `main: FormView, DetailView`; in `resources/views/pages/actions/pass-announcement.html`
 - `announcements/create`; template `form`; regions `main: FormView`; in `resources/views/pages/announcements/create.html`
@@ -356,6 +359,8 @@
 - DELETE `/tasks/{id}/attachments/{name}`: `app::crud::task::remove_attachments`; serves `tasks/show`
 - GET `/notices/{id}/ask-about-notice`: `app::actions::half::ask_about_notice::show`; serves `actions/ask-about-notice`
 - POST `/notices/{id}/ask-about-notice`: `app::actions::half::ask_about_notice::submit`; serves `actions/ask-about-notice`
+- GET `/announcements/{id}/assign-announcement`: `app::actions::half::assign_announcement::show`; serves `actions/assign-announcement`
+- POST `/announcements/{id}/assign-announcement`: `app::actions::half::assign_announcement::submit`; serves `actions/assign-announcement`
 - GET `/tasks/{id}/finish-task`: `app::actions::half::finish_task::show`; serves `actions/finish-task`
 - POST `/tasks/{id}/finish-task`: `app::actions::half::finish_task::submit`; serves `actions/finish-task`
 - GET `/announcements/{id}/pass-announcement`: `app::actions::half::pass_announcement::show`; serves `actions/pass-announcement`

@@ -483,7 +483,9 @@ directory, or on `--root <dir>`.
   a row of `action_posts` written in the same transaction, so the same form sent twice is done
   once and both lead to the same page. What its post says when done is its `done` (`--done`),
   or "Done.". A field `reference:User` is a member of the staff, offered and locked as a crud's
-  is (not for anyone, nor with an `[only.<field>]`). `[mine]` (`field`, a `reference:User` of
+  is (not for anyone). `[only.<field>]` with `field = "role"`, `is` (roles of the app) and `says` holds that member to roles: the form
+  offers those alone, and the lock refuses another with `says`, by the role their row has as it is locked. `access` says who may
+  run it, never who may be chosen. `[mine]` (`field`, a `reference:User` of
   the row; `any`, roles; `says`) holds it to the rows that name the user: its button is on no
   other row (`is_theirs`), and a post on one is refused with `says`. A capability tells it as
   `action:<Name>`, which tells its routes and its page. An action on a row whose spec says what
@@ -817,7 +819,7 @@ documents the fields, and `build.rs` embeds them.
   in a crud's form and an action's, and the server holds a post to them; a row keeps a member turned off, whom its
   edit form offers beside them. A crud,
   a list's column and filter, a dashboard's group and an action's field take it (`crud::reference`); it is
-  refused in an app with no role, and of an action for anyone or with an `[only.<field>]`. Who posted an action
+  refused in an app with no role, and of an action for anyone. An action's may be held to roles, by its `[only.<field>]`. Who posted an action
   is `user` in its body, and needs no field.
   A row others refer to is kept on delete, and its page says why.
 - A reference may search its choices (`choices = "search"`, `:search` in `--field`): a crud's form

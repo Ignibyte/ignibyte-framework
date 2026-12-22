@@ -525,6 +525,15 @@ export const KINDS: readonly Kind[] = [
   },
   { name: 'show-shared', shows: 'announcements/show', open: (page) => announcement(page) },
   {
+    name: 'action-staff-role', shows: 'actions/assign-announcement',
+    // A member held to a role. The control is closed, so none of whom it offers is drawn.
+    open: async (page) => {
+      await announcement(page);
+      await page.getByRole('link', { name: 'Assign' }).click();
+      await expect(page).toHaveURL(/\/assign-announcement$/);
+    },
+  },
+  {
     name: 'action-staff', shows: 'actions/pass-announcement',
     // Its choices are every member the suite has made, so the control is masked.
     open: async (page) => {

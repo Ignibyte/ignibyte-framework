@@ -11,7 +11,7 @@ import { checkRegions, expect, gotoExpecting, test, type Page } from '../guard';
 const ROLES = [
   {
     role: 'admin', label: 'Admin', links: ['Announcements', 'Upkeep', 'Urgent announcements', 'Staff'],
-    refused: ['/handover'], actions: ['Pass on', 'Edit', 'Delete'],
+    refused: ['/handover'], actions: ['Assign', 'Pass on', 'Edit', 'Delete'],
   },
   {
     role: 'editor', label: 'Editor', links: ['Announcements', 'Handover', 'Urgent announcements'],

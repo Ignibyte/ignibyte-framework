@@ -3,6 +3,7 @@
 //! The app's actions: the body of each, its generated half, and their routes.
 
 pub mod ask_about_notice;
+pub mod assign_announcement;
 pub mod finish_task;
 pub mod pass_announcement;
 pub mod posts;
@@ -11,6 +12,7 @@ pub mod send_parcel;
 /// The generated half of each.
 pub mod half {
     pub mod ask_about_notice;
+    pub mod assign_announcement;
     pub mod finish_task;
     pub mod pass_announcement;
     pub mod send_parcel;
@@ -38,6 +40,20 @@ pub fn routes(route: &mut Router) {
         .post("/notices/{id}/ask-about-notice", half::ask_about_notice::submit)
         .middleware(Throttle::per_minute(POSTS).bucket("actions"));
     route.middleware(Authenticate).group(|route| {
+        route
+            .middleware(only(half::assign_announcement::ACCESS))
+            .group(|route| {
+                route.get(
+                    "/announcements/{id}/assign-announcement",
+                    half::assign_announcement::show,
+                );
+                route
+                    .post(
+                        "/announcements/{id}/assign-announcement",
+                        half::assign_announcement::submit,
+                    )
+                    .middleware(crud::announcement::there);
+            });
         route.get("/tasks/{id}/finish-task", half::finish_task::show);
         route
             .post("/tasks/{id}/finish-task", half::finish_task::submit)
@@ -58,6 +74,7 @@ pub fn routes(route: &mut Router) {
 #[must_use]
 pub fn on_announcements(user: &User, row: &Announcement) -> Vec<Offer> {
     [
+        roles::may(half::assign_announcement::ACCESS, user).then(|| half::assign_announcement::offer(row)),
         (roles::may(half::pass_announcement::ACCESS, user) && half::pass_announcement::is_theirs(user, row))
             .then(|| half::pass_announcement::offer(row)),
     ]

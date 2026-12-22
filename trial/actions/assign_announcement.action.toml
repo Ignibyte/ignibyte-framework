@@ -1,0 +1,18 @@
+name = "AssignAnnouncement"
+about = "An announcement is given to an editor, who looks after it."
+label = "Assign"
+on = "Announcement"
+access = ["admin"]
+writes = ["Announcement"]
+done = "Given to an editor."
+
+[fields]
+to = { type = "reference", to = "User", on_delete = "restrict" }
+
+[only.to]
+field = "role"
+is = ["editor"]
+says = "They are not an editor."
+
+[sets]
+written_by = "{to}"

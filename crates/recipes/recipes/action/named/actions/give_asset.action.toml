@@ -1,0 +1,21 @@
+name = "GiveAsset"
+about = "An asset is given to a member of the shift."
+label = "Give asset"
+on = "Asset"
+access = ["admin"]
+writes = ["Asset"]
+
+[fields]
+to = { type = "reference", to = "User", on_delete = "restrict" }
+witness = { type = "reference", to = "User", on_delete = "restrict", optional = true }
+second = { type = "reference", to = "User", on_delete = "restrict", optional = true }
+
+[only.to]
+field = "role"
+is = ["shift-lead"]
+says = "They do not lead a shift."
+
+[only.witness]
+field = "role"
+is = ["admin", "shift-lead"]
+says = "They cannot witness it."

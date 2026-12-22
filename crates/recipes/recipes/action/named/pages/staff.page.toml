@@ -1,0 +1,28 @@
+name = "Staff"
+path = "/staff"
+label = "Staff"
+access = ["admin"]
+template = "list"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/staff", item = "/staff", empty = "There is nothing here yet." }
+
+[[regions.main]]
+component = "Heading"
+props = { text = "Add someone" }
+
+[[regions.main]]
+component = "FormView"
+props = { form = { from = "form" }, action = "/staff", submit = "Add" }
+
+[members]
+columns = ["name", "email", "role"]
+search = ["name", "email"]
+filters = ["role"]
+sort = ["name", "email"]
+order = "created_at:desc"
+per_page = 20

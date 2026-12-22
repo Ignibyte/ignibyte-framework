@@ -2,6 +2,7 @@
 // Never edit this file: change the spec, and `ignibyte regenerate` rewrites it.
 
 {% set scoped = chosen|selectattr("owner")|list %}
+{% set named = chosen|selectattr("named")|list %}
 {% set row_scoped = rows|selectattr("owner")|list + rows|selectattr("mine")|list %}
 //! The generated half of the action `{{ name }}`: what its form posts, who may run
 //! it, the rows it is given, and the transaction its body runs in. The body is
@@ -33,7 +34,7 @@ use crate::page::{Drawn, Page, page};
 use crate::page::fields::Offer;
 {% endif %}
 use crate::page::messages::Message;
-{% if on and on.mine %}
+{% if named or on and on.mine %}
 use crate::roles::{self, Role};
 {% elif roles %}
 use crate::roles::Role;
@@ -48,6 +49,11 @@ pub const ACCESS: &[Role] = {{ roles }};
 /// Who may run it on any row, and not only on one that names them.
 pub const ANY: &[Role] = {{ on.mine.any }};
 {% endif %}
+{% for row in named %}
+
+/// The roles of a member the form's `{{ row.column }}` may name.
+const {{ row.named.constant }}: &[Role] = {{ row.named.roles }};
+{% endfor %}
 {% for enum in enums %}
 
 /// The values of the form's `{{ enum.field }}`.
@@ -285,6 +291,13 @@ async fn lock_{{ row.name }}({% if row.owner or row.mine %}user: &User, {% endif
 {% else %}
     let row = row.ok_or_else(|| laravel::abort(404))?;
 {% endif %}
+{% if row.named %}
+    // Read from the row as it is locked, so a role changed since the form was
+    // drawn is the one that counts.
+    if !roles::may({{ row.named.constant }}, &row) {
+        invalid!({{ row.column }} => {{ row.named.says }});
+    }
+{% endif %}
 {% if row.when %}
     if !matches!({{ row.when.kept }}) {
         invalid!({{ row.column or file }} => {{ row.when.says }});
@@ -306,12 +319,15 @@ async fn lock_{{ row.name }}({% if row.owner or row.mine %}user: &User, {% endif
 async fn choices({% if scoped %}user: &User{% endif %}) -> laravel::Result<Choices> {
     let mut choices = Choices::new();
 {% for row in chosen %}
+{% if row.named %}
+    let named: Vec<&str> = {{ row.named.constant }}.iter().map(|role| role.name()).collect();
+{% endif %}
     let rows: Vec<(u64, String)> = {{ row.model }}::query()
 {% if row.owner %}
         .filter({{ row.model }}::{{ row.owner }}.eq(user.id))
 {% endif %}
 {% if row.members %}
-        .filter({{ row.model }}::role.is_in(crate::roles::Role::NAMES.to_vec()))
+        .filter({{ row.model }}::role.is_in({% if row.named %}named{% else %}crate::roles::Role::NAMES.to_vec(){% endif %}))
 {% if off %}
         .filter({{ row.model }}::{{ off }}.is_null())
 {% endif %}
