@@ -3,6 +3,7 @@
 //! What the module's handlers answer with. The app draws the pages: their
 //! templates are in its `resources/views/`, and stand in its layouts.
 
+mod clock;
 mod drawn;
 pub mod fields;
 pub mod list;

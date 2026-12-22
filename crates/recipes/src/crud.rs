@@ -762,6 +762,7 @@ fn problems(
             | Type::Decimal
             | Type::Bool
             | Type::Date
+            | Type::Time
             | Type::Datetime
             | Type::Enum
             | Type::Reference
@@ -1336,11 +1337,19 @@ pub(crate) fn uniques(spec: &Spec, owner: &str) -> Vec<Unique> {
         .collect()
 }
 
+/// The rule of a time of day, which the shell writes in `src/page/fields.rs`.
+const TIME_OF_DAY: &str = "crate::page::fields::TimeOfDay";
+
+/// What a form says of a text its field's type cannot read as a time: what
+/// [`TIME_OF_DAY`] says of the others.
+const NO_TIME: &str = "The :attribute field must be a time of day, such as 09:30.";
+
 /// The `use` line the Rust type of a form's field of type `ty` needs.
 pub(crate) const fn used(ty: Type) -> Option<&'static str> {
     match ty {
         Type::Decimal => Some("use laravel::numeric::Decimal;"),
         Type::Date => Some("use laravel::time::civil::Date;"),
+        Type::Time => Some("use laravel::time::civil::Time;"),
         Type::Datetime => Some("use laravel::time::Timestamp;"),
         _ => None,
     }
@@ -1392,6 +1401,13 @@ pub(crate) fn input(
         Type::Date => {
             rules.push("date".to_owned());
             "Date".to_owned()
+        }
+        Type::Time => {
+            // The rule is not asked of what the type cannot read, and `invalid` is said of
+            // that alone: each says the same.
+            rules.push(TIME_OF_DAY.to_owned());
+            rules.push(format!("invalid = {}", entity::quote(NO_TIME)));
+            "Time".to_owned()
         }
         Type::Enum => entity::enum_name(spec, name),
         // The type reads a moment with its offset, and refuses any other.

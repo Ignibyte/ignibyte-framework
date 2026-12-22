@@ -19,3 +19,4 @@ currency = { type = "enum", labels = { eur = "Euro", gbp = "Pound sterling", usd
     "gbp",
 ], default = "usd" }
 opens = { type = "string", max = 40, optional = true }
+desk_opens = { type = "time", default = "09:00" }

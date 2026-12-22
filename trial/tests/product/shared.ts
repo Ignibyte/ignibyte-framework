@@ -78,12 +78,13 @@ export async function noticeRead(page: Page, title: string): Promise<void> {
     await page.goto(`/notices/${id}`);
 }
 
-/** Asks about the notice of the page as `name`, from `email`. */
-export async function askAbout(page: Page, name: string, email: string): Promise<void> {
+/** Asks about the notice of the page as `name`, from `email`, and for a call `at` a time when it is given. */
+export async function askAbout(page: Page, name: string, email: string, at = ''): Promise<void> {
     await page.getByRole('link', { name: 'Ask about it' }).click();
     await page.getByLabel('Name').fill(name);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Question').fill('Is the yard open on Sunday?');
+    await page.getByLabel('Call at').fill(at);
     await page.getByRole('button', { name: 'Ask about it' }).click();
 }
 

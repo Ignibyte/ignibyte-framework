@@ -19,6 +19,16 @@ const CHECK: &[&str] = &[
     "The last character is the sum of the others.",
 ];
 
+/// The check a time names.
+const HOURS: &[&str] = &[
+    "make:check",
+    "OfficeHours",
+    "--about",
+    "The desk is open from 09:00 to 18:00.",
+    "--of",
+    "time",
+];
+
 /// An entity with a field of each rule the command line takes.
 const CRATE: &[&str] = &[
     "make:entity",
@@ -31,6 +41,10 @@ const CRATE: &[&str] = &[
     "handover:enum:door,desk=desk",
     "--field",
     "email:string:120:lower:email:optional:required_if(handover,door)",
+    "--field",
+    "collect_at:time:optional:required_if(handover,desk):check(OfficeHours):label(Collected (09:00 to 18:00))",
+    "--field",
+    "ready_by:time=09:00",
     "--field",
     "year:int:min(1900):max(this_year+1)",
     "--field",
@@ -59,6 +73,24 @@ const FORM: &[&str] = &[
     "barcode:string:17:check(CheckDigit)",
     "--field",
     "year:int:min(this_year)",
+    "--field",
+    "arrives:time:check(OfficeHours)",
+];
+
+/// A list narrowed by a range of a time, and ordered by it.
+const LIST: &[&str] = &[
+    "make:list",
+    "Collections",
+    "--entity",
+    "Parcel",
+    "--column",
+    "barcode",
+    "--column",
+    "collect_at",
+    "--filter",
+    "collect_at",
+    "--sort",
+    "collect_at",
 ];
 
 /// The spec of the entity.
@@ -70,9 +102,11 @@ fn a_field_with_every_rule_matches_its_golden() -> Result<(), String> {
     for command in [
         &["make:shell"],
         CHECK,
+        HOURS,
         CRATE,
         &["make:crud", "Parcel"],
         FORM,
+        LIST,
     ] {
         support::done(&app, command)?;
     }
@@ -124,7 +158,7 @@ fn a_rule_that_does_not_fit_its_field_is_refused() -> Result<(), String> {
         ("a:int:lower", "`lower` belongs to a string or a text"),
         (
             "a:bool:check(CheckDigit)",
-            "`check` belongs to a string, a text or a date",
+            "`check` belongs to a string, a text, a date or a time",
         ),
         (
             "a:string:check(Missing)",

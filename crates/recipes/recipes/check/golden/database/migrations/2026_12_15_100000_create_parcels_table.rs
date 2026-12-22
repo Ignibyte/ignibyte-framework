@@ -16,6 +16,16 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("barcode").length(17);
             table.enumeration("handover", ["door", "desk"]).default("desk");
             table.string("email").length(120).nullable();
+            table.time("collect_at").nullable();
+            table.check(
+                "parcels_collect_at_minute",
+                db::raw!("extract(second from \"collect_at\") = 0 and \"collect_at\" < '24:00'"),
+            );
+            table.time("ready_by").default("09:00");
+            table.check(
+                "parcels_ready_by_minute",
+                db::raw!("extract(second from \"ready_by\") = 0 and \"ready_by\" < '24:00'"),
+            );
             table.integer("year");
             table.decimal("weight", 6, 2);
             table.decimal("insured", 8, 2).nullable();

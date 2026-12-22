@@ -7,6 +7,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
+use super::clock;
 use super::fields::{self, Choice, Field, Kind, Shown};
 
 /// The two ends of a range, as the address names them.
@@ -53,7 +54,7 @@ pub struct Filter {
     pub name: &'static str,
     /// What it is called.
     pub label: &'static str,
-    /// `choice` for one value; `number` or `day` from one to another.
+    /// `choice` for one value; `number`, `day` or `time` from one to another.
     pub kind: &'static str,
     /// What it is set to: one value, or two.
     pub values: Vec<String>,
@@ -177,6 +178,11 @@ impl Filter {
         let (kind, values, choices) = match field.kind {
             Kind::Whole(_) | Kind::Decimal(_) => range("number")?,
             Kind::Day => range("day")?,
+            Kind::Time => {
+                let (kind, ends, none) = range("time")?;
+                let ends = ends.iter().map(|end| clock::said(end).to_owned());
+                (kind, ends.collect(), none)
+            }
             Kind::Flag => {
                 let choices = [("true", "yes"), ("false", "no")].map(|(value, said)| Choice {
                     value: value.to_owned(),

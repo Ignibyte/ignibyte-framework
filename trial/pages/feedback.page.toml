@@ -25,5 +25,6 @@ props = { form = { from = "form" }, action = "/feedback", submit = "Send", cance
 topic = { type = "enum", values = ["question", "fault", "idea"], default = "question" }
 message = { type = "text" }
 email = { type = "string", max = 120, optional = true }
+call_at = { type = "time", optional = true }
 seen_at = { type = "datetime", optional = true }
 reply = { type = "bool", default = false }

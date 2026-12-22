@@ -12,10 +12,12 @@ use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
+use laravel::time::civil::Time;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::checks;
 use crate::crud::core::{self, Save};
 use crate::crud::database;
 use crate::models::{Announcement, Inquiry, User};
@@ -42,6 +44,12 @@ pub struct Create {
     pub email: String,
     #[validate(required, max_length(65535), not_regex(r"\x00"))]
     pub question: String,
+    #[validate(
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30.",
+        checks::OfficeHours
+    )]
+    pub call_at: Option<Time>,
     #[validate(required, label = "announcement")]
     pub announcement_id: u64,
 }
@@ -61,12 +69,24 @@ pub struct Edit {
     pub email: String,
     #[validate(required, max_length(65535), not_regex(r"\x00"))]
     pub question: String,
+    #[validate(
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30.",
+        checks::OfficeHours
+    )]
+    pub call_at: Option<Time>,
     #[validate(required, label = "announcement")]
     pub announcement_id: u64,
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-pub(crate) const FIELDS: &[Field] = &[field::NAME, field::EMAIL, field::QUESTION, field::ANNOUNCEMENT_ID];
+pub(crate) const FIELDS: &[Field] = &[
+    field::NAME,
+    field::EMAIL,
+    field::QUESTION,
+    field::CALL_AT,
+    field::ANNOUNCEMENT_ID,
+];
 
 /// Each field, as the spec says it.
 mod field {
@@ -84,6 +104,7 @@ mod field {
         is_required: true,
         ..Field::new("question", "Question", Kind::Long)
     };
+    pub(super) const CALL_AT: Field = Field::new("call_at", "Call at", Kind::Time);
     pub(super) const ANNOUNCEMENT_ID: Field = Field {
         is_required: true,
         ..Field::new(
@@ -99,9 +120,9 @@ mod field {
 
 /// What the list is made of.
 const SHAPE: Shape = Shape {
-    columns: &[field::NAME, field::EMAIL, field::ANNOUNCEMENT_ID],
-    filters: &[],
-    sorts: &[],
+    columns: &[field::NAME, field::EMAIL, field::CALL_AT, field::ANNOUNCEMENT_ID],
+    filters: &[field::CALL_AT],
+    sorts: &["name", "call_at"],
     totals: &[],
 };
 
@@ -113,11 +134,18 @@ pub const PER_PAGE: u64 = 20;
 #[laravel::query]
 pub struct Search {
     pub search: Option<String>,
+    pub call_at_from: Option<Time>,
+    pub call_at_to: Option<Time>,
+    pub sort: Option<String>,
+    pub order: Option<String>,
 }
 
 /// What each filter is set to.
 #[derive(Serialize)]
-struct Filters {}
+struct Filters {
+    call_at_from: Option<Time>,
+    call_at_to: Option<Time>,
+}
 
 /// What the filters with no values of their own may be set to: the values the
 /// rows have, or the rows they refer to, each with its name.
@@ -164,6 +192,7 @@ struct Row {
     id: u64,
     name: String,
     email: String,
+    call_at: Option<Time>,
     announcement_id: u64,
     /// The name of the row `announcement_id` points at.
     announcement: Value,
@@ -175,6 +204,7 @@ impl From<Inquiry> for Row {
             id: row.id,
             name: row.name,
             email: row.email,
+            call_at: row.call_at,
             announcement_id: row.announcement_id,
             announcement: json!({ "title": row.announcement.title }),
         }
@@ -228,14 +258,43 @@ pub async fn index(_user: &User, asked: Search) -> laravel::Result<List> {
         query = query
             .filter(Inquiry::name.contains(&term) | Inquiry::email.contains(&term) | Inquiry::question.contains(&term));
     }
-    let filters = Filters {};
+    let filters = Filters {
+        call_at_from: asked.call_at_from,
+        call_at_to: asked.call_at_to,
+    };
+    if let Some(value) = &filters.call_at_from {
+        query = query.filter(Inquiry::call_at.ge(*value));
+    }
+    if let Some(value) = &filters.call_at_to {
+        query = query.filter(Inquiry::call_at.le(*value));
+    }
+    let by = match asked.sort.as_deref() {
+        Some("name") => Some("name"),
+        Some("call_at") => Some("call_at"),
+        _ => None,
+    };
     let order = SortedBy {
-        by: "created_at",
-        descending: true,
-        asked: false,
+        by: by.unwrap_or("created_at"),
+        descending: match by {
+            Some(_) => asked.order.as_deref() == Some("desc"),
+            None => true,
+        },
+        asked: by.is_some(),
+    };
+    let ordered = match (order.by, order.descending) {
+        ("name", false) => Inquiry::name.asc(),
+        ("name", true) => Inquiry::name.desc(),
+        ("call_at", false) => Inquiry::call_at.asc(),
+        ("call_at", true) => Inquiry::call_at.desc(),
+        _ => Inquiry::created_at.desc(),
     };
     // Rows that are alike keep their places from page to page.
-    let sorted = query.order_by(Inquiry::created_at.desc()).order_by(Inquiry::id.desc());
+    let last = if order.descending {
+        Inquiry::id.desc()
+    } else {
+        Inquiry::id.asc()
+    };
+    let sorted = query.order_by(ordered).order_by(last);
     let sorted = sorted.with(Inquiry::announcement);
     let mut rows = sorted.paginate(PER_PAGE).await?;
     if rows.items().is_empty() && rows.total() > 0 {

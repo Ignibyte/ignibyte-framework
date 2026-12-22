@@ -7,6 +7,7 @@ pub mod events;
 pub mod forms;
 pub mod http;
 pub mod listeners;
+pub mod lists;
 pub mod models;
 pub mod page;
 pub mod routes;

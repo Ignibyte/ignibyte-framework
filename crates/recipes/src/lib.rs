@@ -15,6 +15,8 @@ mod calculator;
 mod catalog;
 mod check;
 mod cli;
+#[path = "../recipes/shell/templates/page_clock.rs"]
+mod clock;
 mod compose;
 mod crud;
 mod dashboard;

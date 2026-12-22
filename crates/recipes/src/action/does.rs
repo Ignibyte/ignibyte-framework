@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use toml::Value;
 
+use crate::clock;
 use crate::entity;
 use crate::entity::Field;
 use crate::entity::Type;
@@ -205,6 +206,7 @@ fn value_problems(
         (Type::Bool, Value::Boolean(_)) | (Type::Int | Type::Bigint, Value::Integer(_)) => true,
         (Type::String | Type::Text, Value::String(text)) => !text.contains(['{', '}']),
         (Type::Date, Value::String(text)) => text == TODAY,
+        (Type::Time, Value::String(text)) => clock::read(text).is_some(),
         (Type::Datetime, Value::String(text)) => text == NOW,
         (Type::Reference, Value::String(text)) => {
             text == USER_VALUE && field.to.as_deref() == Some(USER)
@@ -216,8 +218,8 @@ fn value_problems(
     } else {
         vec![format!(
             "{what} is `{}`, which the field cannot be: one of an `enum`'s values, `true` or \
-             `false`, a number, a text, `{TODAY}` for a date, `{NOW}` for a moment, \
-             `{USER_VALUE}` for a `reference` to `User`, or `{{field}}` of its form",
+             `false`, a number, a text, `{TODAY}` for a date, `HH:MM` for a time, `{NOW}` \
+             for a moment, `{USER_VALUE}` for a `reference` to `User`, or `{{field}}` of its form",
             seed::inline(value)
         )]
     }
@@ -233,6 +235,7 @@ fn rust_type(spec: &entity::Spec, name: &str, field: &Field) -> (String, Option<
         Type::Reference => ("u64".to_owned(), None),
         Type::Decimal => ("Decimal".to_owned(), Some("use laravel::numeric::Decimal;")),
         Type::Date => ("Date".to_owned(), Some("use laravel::time::civil::Date;")),
+        Type::Time => ("Time".to_owned(), Some("use laravel::time::civil::Time;")),
         Type::Datetime => (
             "Timestamp".to_owned(),
             Some("use laravel::time::Timestamp;"),
@@ -280,6 +283,11 @@ pub(super) fn body(says: Says<'_>, target: &entity::Spec, form: &[(String, Field
                 (Type::Date, _) => {
                     lines_used.push("use laravel::time::today;".to_owned());
                     "today()".to_owned()
+                }
+                (Type::Time, Value::String(text)) => {
+                    lines_used.push("use laravel::time::civil;".to_owned());
+                    let (hour, minute) = clock::read(text).unwrap_or_default();
+                    format!("civil::time({hour}, {minute}, 0, 0)")
                 }
                 (Type::Datetime, _) => "laravel::now()".to_owned(),
                 (Type::Reference, _) => {

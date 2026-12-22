@@ -5,6 +5,7 @@ use laravel::Enum;
 use laravel::model::model;
 use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
+use laravel::time::civil::Time;
 use serde::{Deserialize, Serialize};
 
 /// The values of `Parcel`'s `handover`.
@@ -34,6 +35,9 @@ pub struct Parcel {
     #[default]
     pub handover: ParcelHandover,
     pub email: Option<String>,
+    pub collect_at: Option<Time>,
+    #[default]
+    pub ready_by: Time,
     pub year: i32,
     pub weight: Decimal,
     pub insured: Option<Decimal>,

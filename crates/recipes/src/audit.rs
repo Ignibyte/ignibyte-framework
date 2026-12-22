@@ -837,6 +837,7 @@ fn given(name: &str, field: &Field) -> Option<Value> {
         Type::Int | Type::Bigint | Type::Decimal => (Control::Text, field.least()),
         Type::Bool => (Control::Tick, "true".to_owned()),
         Type::Date => (Control::Text, "2030-01-15".to_owned()),
+        Type::Time => (Control::Text, "09:30".to_owned()),
         Type::Datetime => (Control::Text, "2030-01-15T09:30".to_owned()),
         Type::Enum => {
             let first = field.values.iter().flatten().next();

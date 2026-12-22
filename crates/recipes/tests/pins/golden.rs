@@ -42,6 +42,8 @@ pub(crate) const SAMPLE: &[&str] = &[
     "--field",
     "due:date:optional",
     "--field",
+    "starts:time:optional",
+    "--field",
     "sent_at:datetime:optional",
     "--field",
     "status:enum:draft,sent,paid=draft",

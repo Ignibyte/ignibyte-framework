@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/shell/templates/page_clock.rs
++++ b/crates/recipes/recipes/shell/templates/page_clock.rs
+@@ -13,7 +13,7 @@
+     };
+     let hour = number(*tens, *ones)?;
+     let minute = number(*tenth, *last)?;
+-    (hour < 24 && minute < 60).then_some((hour, minute))
++    (hour <= 24 && minute < 60).then_some((hour, minute))
+ }
+ 
+ /// The number the two digits `tens` and `ones` say; none when one is no digit.

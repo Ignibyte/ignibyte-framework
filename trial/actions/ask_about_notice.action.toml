@@ -10,3 +10,4 @@ done = "Thank you. We will be in touch."
 name = { type = "string", max = 80 }
 email = { type = "string", max = 120, email = true }
 question = { type = "text" }
+call_at = { type = "time", check = "OfficeHours", optional = true }

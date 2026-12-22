@@ -590,6 +590,13 @@ kind = "generated"
 note = "each layout a page stands in, with its regions, and which page stands in which"
 
 [[output]]
+id = "page-clock"
+path = "src/page/clock.rs"
+template = "page_clock.rs"
+kind = "generated"
+note = "which text is a time of day, and how a kept one is said: pure, and proved by Kani"
+
+[[output]]
 id = "page-marks"
 path = "src/page/marks.rs"
 template = "page_marks.rs"

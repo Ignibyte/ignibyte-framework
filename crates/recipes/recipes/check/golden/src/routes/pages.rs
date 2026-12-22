@@ -5,7 +5,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::booking;
+use crate::http::handlers::{booking, collections};
 
 /// Every page's route, and the post of one with a form: a page anyone may open, then each for a signed-in
 /// user.
@@ -13,5 +13,6 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/booking", booking::show);
         route.post("/booking", booking::submit);
+        route.get("/collections", collections::show);
     });
 }

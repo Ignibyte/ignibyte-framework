@@ -3,6 +3,7 @@
 
 //! The generated half of the `Booking` form: what it posts, and its fields.
 
+use laravel::time::civil::Time;
 use laravel::validation::Rule;
 
 use crate::checks;
@@ -23,6 +24,13 @@ pub struct Booking {
     pub barcode: String,
     #[validate(required, Rule::min_value(this_year(0)))]
     pub year: i32,
+    #[validate(
+        required,
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30.",
+        checks::OfficeHours
+    )]
+    pub arrives: Time,
 }
 
 /// The form with nothing typed, as its page draws it.
@@ -32,7 +40,7 @@ pub fn blank() -> fields::Form {
 }
 
 /// Its fields, in the spec's order.
-const FIELDS: &[fields::Field] = &[field::BARCODE, field::YEAR];
+const FIELDS: &[fields::Field] = &[field::BARCODE, field::YEAR, field::ARRIVES];
 
 /// Each field, as the spec says it.
 mod field {
@@ -45,5 +53,9 @@ mod field {
     pub(super) const YEAR: Field = Field {
         is_required: true,
         ..Field::new("year", "Year", Kind::Whole(Unit::Plain))
+    };
+    pub(super) const ARRIVES: Field = Field {
+        is_required: true,
+        ..Field::new("arrives", "Arrives", Kind::Time)
     };
 }

@@ -237,7 +237,8 @@ fn plan(
 }
 
 /// The shell's outputs a module has a copy of, as it names none of the app's.
-const COPIED: [&str; 5] = [
+const COPIED: [&str; 6] = [
+    "page-clock",
     "page-drawn",
     "page-fields",
     "page-list",

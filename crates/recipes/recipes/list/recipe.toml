@@ -31,7 +31,7 @@ value_name = "FIELD"
 [[argument]]
 id = "filter"
 form = "many"
-help = "A field a visitor may narrow the list by, given once for each: an `enum`, a `bool`, a `string` (by the values the rows have), a `reference`, or a range of a number or a `date`"
+help = "A field a visitor may narrow the list by, given once for each: an `enum`, a `bool`, a `string` (by the values the rows have), a `reference`, or a range of a number, a `date` or a `time`"
 value_name = "FIELD"
 
 [[argument]]

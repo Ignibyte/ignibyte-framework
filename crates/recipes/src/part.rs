@@ -23,6 +23,7 @@ use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
 use crate::schedule::{self, When};
+use crate::shell;
 use crate::surface::{self, Item};
 use crate::words::{self, Mail, Notice, Words};
 use crate::written;
@@ -50,8 +51,46 @@ const ZONED: &str = "zoned";
 /// What `to` says of a notification to someone with no account.
 const ADDRESS: &str = "address";
 
-/// The kind of check that is of a date.
-const OF_DATE: &str = "date";
+/// What a check may be of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Subject {
+    /// A posted text, which its spec leaves out.
+    Text,
+    /// A date.
+    Date,
+    /// A time of day.
+    Time,
+}
+
+impl Subject {
+    /// What a check is of whose spec's `of` is `named`; none for no kind of check.
+    fn named(named: Option<&str>) -> Option<Self> {
+        match named {
+            None => Some(Self::Text),
+            Some("date") => Some(Self::Date),
+            Some("time") => Some(Self::Time),
+            Some(_) => None,
+        }
+    }
+
+    /// What the check of a field of type `ty` is of.
+    const fn of(ty: Type) -> Self {
+        match ty {
+            Type::Date => Self::Date,
+            Type::Time => Self::Time,
+            _ => Self::Text,
+        }
+    }
+
+    /// Its word in a spec.
+    const fn word(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Date => "date",
+            Self::Time => "time",
+        }
+    }
+}
 
 /// The channels a notification may name in `via`.
 const CHANNELS: [&str; 2] = ["mail", "app"];
@@ -89,7 +128,7 @@ struct Part {
     /// Whom a notification goes to: `address`, someone with no account; a user
     /// when none.
     to: Option<String>,
-    /// What a check is of: `date`, or a text when none.
+    /// What a check is of: `date`, `time`, or a text when none.
     of: Option<String>,
     /// A notification's mail's subject; its name as a sentence when none.
     subject: Option<String>,
@@ -108,8 +147,8 @@ struct Part {
 pub(crate) struct Check {
     /// Its name: `CheckDigit`.
     pub(crate) name: String,
-    /// Whether it is of a date, not of a text.
-    pub(crate) is_of_date: bool,
+    /// What it is of.
+    pub(crate) of: Subject,
 }
 
 /// What `ignibyte make:<kind>` is given.
@@ -129,7 +168,7 @@ pub(crate) struct Arguments<'given> {
     pub(crate) via: Option<&'given str>,
     /// Whom a notification goes to: `address`, or a user when none.
     pub(crate) to: Option<&'given str>,
-    /// What a check is of: `text` or `date`.
+    /// What a check is of: `text`, `date` or `time`.
     pub(crate) of: Option<&'given str>,
     /// A notification's mail's subject.
     pub(crate) subject: Option<&'given str>,
@@ -178,7 +217,7 @@ struct View<'part> {
     app: bool,
     /// Whether a notification goes to an address, not to a user.
     address: bool,
-    /// What a check is of: `date`, or `text`.
+    /// What a check is of: `date`, `time` or `text`.
     of: &'part str,
     /// A notification's words, when its spec declares them.
     words: Option<Words>,
@@ -257,10 +296,10 @@ impl Part {
             (None, _) => {}
         }
         match (self.of.as_deref(), kind) {
-            (Some(OF_DATE), "check") | (None, _) => {}
-            (Some(_), "check") => out.push(format!(
-                "`of = \"{}\"` is no kind of check: `{OF_DATE}`, or a text when it says none",
-                self.of.as_deref().unwrap_or_default()
+            (None, _) => {}
+            (named, "check") if Subject::named(named).is_some() => {}
+            (Some(of), "check") => out.push(format!(
+                "`of = \"{of}\"` is no kind of check: `date`, `time`, or a text when it says none"
             )),
             (Some(_), _) => out.push(format!("a {kind} has no `of`; a check has")),
         }
@@ -452,6 +491,14 @@ pub(crate) fn make(
             ..part
         }
     };
+    if kind == "check" && part.of.as_deref() == Some(Subject::Time.word()) && !shell::present(root)?
+    {
+        return Err(Error::Refused(
+            "the app has no shell, whose pages read a time for its check; run `ignibyte \
+             make:shell` first"
+                .to_owned(),
+        ));
+    }
     let recipe = catalog::recipe(kind)?;
     let mut problems = part.problems();
     problems.extend(part.misplaced(kind));
@@ -865,7 +912,7 @@ pub(crate) fn checks(root: &Path) -> Result<Vec<Check>, Error> {
     Ok(all
         .into_iter()
         .map(|(_, part)| Check {
-            is_of_date: part.of.as_deref() == Some(OF_DATE),
+            of: Subject::named(part.of.as_deref()).unwrap_or(Subject::Text),
             name: part.name,
         })
         .collect())
@@ -873,24 +920,27 @@ pub(crate) fn checks(root: &Path) -> Result<Vec<Check>, Error> {
 
 /// A line for each of `fields` that names a check that is none of the app's
 /// `checks`, or one of another kind than the field: a date's check is of a
-/// date, and a text's of a text.
+/// date, a time's of a time, and a text's of a text.
 pub(crate) fn unchecked(fields: &[(String, Field)], checks: &[Check]) -> Vec<String> {
     let mut out = Vec::new();
     for (name, field) in fields {
         let Some(check) = field.check.as_ref() else {
             continue;
         };
-        let is_date = field.ty == Type::Date;
+        let needed = Subject::of(field.ty);
         match checks.iter().find(|known| known.name == *check) {
             None => out.push(format!(
                 "field `{name}` names the check `{check}`, and the app has none of that name; \
                  `ignibyte make:check {check} --about …{}` makes it",
-                if is_date { " --of date" } else { "" }
+                match needed {
+                    Subject::Text => String::new(),
+                    other => format!(" --of {}", other.word()),
+                }
             )),
-            Some(known) if known.is_of_date != is_date => out.push(format!(
-                "field `{name}` is a {}, and names the check `{check}`, which is of {}",
+            Some(known) if known.of != needed => out.push(format!(
+                "field `{name}` is a {}, and names the check `{check}`, which is of a {}",
                 field.ty.name(),
-                if known.is_of_date { "a date" } else { "a text" }
+                known.of.word()
             )),
             Some(_) => {}
         }

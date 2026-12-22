@@ -14,6 +14,7 @@ use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
+use laravel::time::civil::Time;
 use laravel::validation::invalid;
 use serde::Serialize;
 
@@ -40,6 +41,12 @@ pub struct Create {
     pub currency: SettingCurrency,
     #[validate(max_length(40), not_regex(r"\x00"))]
     pub opens: Option<String>,
+    #[validate(
+        required,
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30."
+    )]
+    pub desk_opens: Time,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -57,10 +64,16 @@ pub struct Edit {
     pub currency: SettingCurrency,
     #[validate(max_length(40), not_regex(r"\x00"))]
     pub opens: Option<String>,
+    #[validate(
+        required,
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30."
+    )]
+    pub desk_opens: Time,
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-pub(crate) const FIELDS: &[Field] = &[field::NAME, field::CURRENCY, field::OPENS];
+pub(crate) const FIELDS: &[Field] = &[field::NAME, field::CURRENCY, field::OPENS, field::DESK_OPENS];
 
 /// Each field, as the spec says it.
 mod field {
@@ -81,11 +94,16 @@ mod field {
         )
     };
     pub(super) const OPENS: Field = Field::new("opens", "Opens", Kind::Text);
+    pub(super) const DESK_OPENS: Field = Field {
+        is_required: true,
+        default: "09:00",
+        ..Field::new("desk_opens", "Desk opens", Kind::Time)
+    };
 }
 
 /// What the list is made of.
 const SHAPE: Shape = Shape {
-    columns: &[field::NAME, field::CURRENCY, field::OPENS],
+    columns: &[field::NAME, field::CURRENCY, field::OPENS, field::DESK_OPENS],
     filters: &[],
     sorts: &[],
     totals: &[],
@@ -151,6 +169,7 @@ struct Row {
     name: String,
     currency: SettingCurrency,
     opens: Option<String>,
+    desk_opens: Time,
 }
 
 impl From<Setting> for Row {
@@ -160,6 +179,7 @@ impl From<Setting> for Row {
             name: row.name,
             currency: row.currency,
             opens: row.opens,
+            desk_opens: row.desk_opens,
         }
     }
 }

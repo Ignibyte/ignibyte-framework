@@ -24,6 +24,8 @@ const FORM: &[&str] = &[
     "--field",
     "email:string:120:optional",
     "--field",
+    "call_at:time:optional",
+    "--field",
     "seen_at:datetime:optional",
     "--field",
     "reply:bool=false",

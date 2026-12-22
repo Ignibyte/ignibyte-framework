@@ -63,11 +63,11 @@
 ## Entities
 
 - `Announcement`: What everyone on the team must know; fields `title: string`, `body: text`, `urgent: bool`, `cost: decimal, seen by ["admin"]`, `picture: file`, `written_by: reference to User`; in `entities/announcement.entity.toml`
-- `Inquiry`: A question a visitor asked about a notice; fields `name: string`, `email: string`, `question: text`, `announcement: reference to Announcement`; in `entities/inquiry.entity.toml`
+- `Inquiry`: A question a visitor asked about a notice; fields `name: string`, `email: string`, `question: text`, `call_at: time`, `announcement: reference to Announcement`; in `entities/inquiry.entity.toml`
 - `Note`: A note a user keeps; fields `title: string`, `body: text`, `owner: reference to User`; in `entities/note.entity.toml`
 - `Parcel`: A parcel on its way to somebody; fields `number: string`, `ticket: bigint`, `barcode: string`, `handover: enum`, `email: string`, `year: int`, `weight: decimal`, `state: enum`, `sent_at: datetime`, `owner: reference to User`, `task: reference to Task`; in `entities/parcel.entity.toml`
-- `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
-- `Setting`: The business's own settings; fields `name: string`, `currency: enum`, `opens: string`; in `entities/setting.entity.toml`
+- `Sample`: One field of every type; fields `label: string`, `notes: text`, `quantity: int`, `total_cents: bigint`, `amount: decimal`, `active: bool`, `due: date`, `starts: time`, `sent_at: datetime`, `status: enum`, `note: reference to Note`, `data: json`; in `entities/sample.entity.toml`
+- `Setting`: The business's own settings; fields `name: string`, `currency: enum`, `opens: string`, `desk_opens: time`; in `entities/setting.entity.toml`
 - `Task`: A task a user tracks; fields `title: string`, `details: text`, `priority: int`, `estimate: bigint`, `budget: decimal`, `done: bool`, `due: date`, `status: enum`, `owner: reference to User`, `attachments: files`; in `entities/task.entity.toml`
 - `Book`: A book a user owns; fields `title: string`, `author: string`, `status: enum`, `owner: reference to User`; in `modules/library/entities/book.entity.toml`
 - `Loan`: A book a user lent, and to whom; fields `borrower: string`, `book: reference to Book`, `due_at: datetime`, `returned_at: datetime`, `owner: reference to User`; in `modules/library/entities/loan.entity.toml`
@@ -106,6 +106,7 @@
 ## Checks
 
 - `CheckDigit`: The last digit is the last one of the sum of the others; in `src/checks/check_digit.rs`
+- `OfficeHours`: The desk calls back from 08:00 to 18:00; in `src/checks/office_hours.rs`
 - `ThisCentury`: A task is due in this century: an earlier year is a slip of the keyboard; in `src/checks/this_century.rs`
 
 ## Jobs
@@ -217,7 +218,7 @@
 - `ErrorSummary`: What is wrong with a form that was refused, above its fields, each a link to its field. It has the focus as the page is drawn; fields `fields: list = []`; in `resources/views/components/ui/error-summary.html`
 - `ExportForms`: A button for each of a dashboard's exports, beside its heading: pressed, it asks for the panels as a CSV of the days the page shows, which the inbox says when it is ready; fields `panels: data`; in `resources/views/components/ui/export-forms.html`
 - `Facts`: What a thing is, a name and a value to a line; fields `items: list`; in `resources/views/components/ui/facts.html`
-- `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url|date = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `digits: no|whole|decimal = no`, `optional: flag = false`; in `resources/views/components/ui/field.html`
+- `Field`: A labeled line to type in, with its error. It keeps what was typed when the form is refused, but for a password; fields `label: text`, `name: text`, `type: text|email|password|search|tel|url|date|time = text`, `value: text = ""`, `help: text = ""`, `autocomplete: text = ""`, `digits: no|whole|decimal = no`, `optional: flag = false`; in `resources/views/components/ui/field.html`
 - `FieldFrame`: A control with its label over it, or beside it, and under it what helps and what is wrong; fields `label: text`, `name: text`, `help: text = ""`, `optional: flag = false`, `beside: flag = false`; in `resources/views/components/ui/field-frame.html`
 - `FieldInput`: The control of one field of a form, as `src/page/fields.rs` makes it; fields `field: data`; in `resources/views/components/ui/field-input.html`
 - `FieldValue`: One field's value, as `src/page/fields.rs` shows it. A field of files shows each, an image as itself and another as a link, and offers to add and remove one to who may; fields `value: data`; in `resources/views/components/ui/field-value.html`

@@ -97,6 +97,7 @@
         </div>
         <label>How many <input type="number" name="how-many" value="3"></label>
         <label>When <input type="datetime-local"></label>
+        <label>Opens <input type="time" value="09:00"></label>
     </div>
     <table>
         <thead>

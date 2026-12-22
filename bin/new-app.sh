@@ -111,7 +111,7 @@ fi
 "$ignibyte" make:middleware Timed --about "Times every page."
 "$ignibyte" make:module Billing
 "$ignibyte" make:entity Payment --module billing \
-    --field reference:string:40 --field amount:decimal:10,2 \
+    --field reference:string:40 --field amount:decimal:10,2 --field taken_at:time:optional \
     --field owner:reference:User --owner owner --at 2026_01_01_000100
 "$ignibyte" make:crud Payment
 # A table named as its entity, and an alter of a reference and of a whole number past 32 bits.
@@ -129,7 +129,7 @@ rm look.toml.bak
 "$ignibyte" make:role clerk --about "Stands at the till." --at 2026_01_01_000400
 # One of its fields is seen by that role alone.
 "$ignibyte" make:entity Coupon --field code:string:20 --field source:reference:Category:optional \
-    --field "cost:decimal:6,2:optional:read(clerk)" \
+    --field "cost:decimal:6,2:optional:read(clerk)" --field starts:time=09:00 \
     --read user --write clerk --at 2026_01_01_000410
 "$ignibyte" make:crud Coupon
 # The shop's own settings: one row, which the clerk keeps.
@@ -140,11 +140,12 @@ rm look.toml.bak
 # ones alone, and a slip to print for the clerk, by the row's id.
 "$ignibyte" make:entity Offer --field slug:string:60 --field title:string:80 --field price:decimal:8,2 \
     --field "margin:decimal:8,2:optional:read(clerk)" --field status:enum:open,closed=open \
+    --field shown_from:time=09:00 \
     --read user --write clerk --unique slug --at 2026_01_01_000420
 cat >>entities/offer.entity.toml <<'TOML'
 
 [public]
-fields = ["title", "price"]
+fields = ["title", "price", "shown_from"]
 when = "status"
 is = ["open"]
 TOML
@@ -153,7 +154,7 @@ TOML
 "$ignibyte" make:page Deal --path '/deals/{offer:slug}' --access anyone
 # The open offers as JSON and XML, for the sites that list them.
 "$ignibyte" make:feed Offers --about "The open offers, for the sites that list them." --entity Offer \
-    --field title --field price --order price:desc --json-path /api/offers --xml-path /feeds/offers.xml
+    --field title --field price --field shown_from --order price:desc --json-path /api/offers --xml-path /feeds/offers.xml
 "$ignibyte" make:page Slip --path '/offers/{offer}/slip' --layout Print --access clerk
 "$ignibyte" make:page Till --access clerk
 # The page that lists the users and adds one.
@@ -202,6 +203,58 @@ TOML
     --write Coupon --at 2026_01_01_000700
 "$ignibyte" make:action SuggestCategory --about "Someone says what else the shop should sell." --access anyone \
     --write Category --path /suggest --field "what:string:40"
+# A button that sets a coupon's time of day.
+"$ignibyte" make:action StartEarly --about "A coupon is taken from eight." --on Coupon --access clerk \
+    --write Coupon --sets starts=08:00
+# A time asked for only of who wants a drive, held to the shop's hours, on each of the three
+# forms a recipe makes: a crud's, an action's for anyone and one with no entity.
+"$ignibyte" make:check OpeningHour --about "The shop is open from 09:00 to 18:00." --of time
+python3 - <<'PY'
+import re
+path = "src/checks/opening_hour.rs"
+text = open(path).read()
+body = """    if time < civil::time(9, 0, 0, 0) || time > civil::time(18, 0, 0, 0) {
+        return Err("The :attribute is outside 09:00 to 18:00.".to_owned());
+    }
+    Ok(())
+}
+"""
+text, bodies = re.subn(r"(?s)    // Say here what is refused.*\Z", lambda _: body, text)
+text, uses = re.subn(r"use laravel::time::civil::Time;", "use laravel::time::civil::{self, Time};", text)
+if (bodies, uses) != (1, 1):
+    raise SystemExit(f"new-app: {path} is not as `make:check` wrote it")
+open(path, "w").write(text)
+PY
+lead=(--field name:string:80 --field "kind:enum:question,drive=question"
+    --field "drive_at:time:optional:required_if(kind,drive):check(OpeningHour):label(Drive at (09:00 to 18:00))")
+"$ignibyte" make:entity Lead "${lead[@]}" --read user --write clerk --at 2026_01_01_000720
+"$ignibyte" make:crud Lead
+"$ignibyte" make:action AskDrive --about "Someone asks about a car, or to drive it." --access anyone \
+    --write Lead --path /ask-drive "${lead[@]}"
+cat >src/actions/ask_drive.rs <<'RUST'
+//! The action `AskDrive`: someone asks about a car, or to drive it.
+
+use laravel::model::create;
+
+use crate::actions::half::ask_drive::{AskDriveKind, Input};
+use crate::models::{Lead, LeadKind};
+
+/// Keeps what was asked, and goes back to the form.
+pub async fn run(input: &Input) -> laravel::Result<String> {
+    create!(Lead {
+        name: input.name.clone(),
+        kind: match input.kind {
+            AskDriveKind::Question => LeadKind::Question,
+            AskDriveKind::Drive => LeadKind::Drive,
+        },
+        drive_at: input.drive_at,
+    })
+    .await?;
+
+    Ok("/ask-drive".to_owned())
+}
+RUST
+"$ignibyte" make:form DriveTimes "${lead[@]}"
 # A member of the staff an action asks for, held to a role, by whoever is signed in.
 "$ignibyte" make:action HandCoupon --about "A coupon is handed to a clerk to look after." --on Coupon --access user \
     --write Coupon --field to:reference:User
@@ -259,11 +312,14 @@ crud give-coupon Coupon coupons --actor clerk --use page:till --use page:staff -
     --use action:VoidCoupon --use action:HandCoupon \
     --use entity:Shop --use page:shops/show --use page:shops/edit \
     --use entity:Offer --use page:offers/index --use page:offers/create --use page:offers/show \
-    --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip
+    --use page:offers/edit --use "route:DELETE /offers/{id}" --use page:slip --use action:StartEarly \
+    --use entity:Lead --use page:leads/index --use page:leads/create --use page:leads/show --use page:leads/edit \
+    --use "route:DELETE /leads/{id}"
 "$ignibyte" make:capability run-shop --about "Everything else." --actor anyone --scenario from-home \
     --use entity:Category --use page:welcome --use page:help --use page:categories --use page:deal \
     --use page:members/invited \
     --use feed:Offers --use page:unpaid --use page:upcoming --use page:contact --use page:pause --use page:arrival \
+    --use page:drive-times --use action:AskDrive \
     --use job:CloseTill --use command:jobs:run --use page:inbox/index --use "route:POST /inbox/{id}" \
     --use command:month:close --use job:ChargeInvoice --use action:SuggestCategory --use block:OpeningHours --use block:TillNotes \
     --starts / --step "sign in" --outcome "the account page has the name"
@@ -701,29 +757,60 @@ done
 # The counter's alter migration, on rows put in before it (TICKET-084). The rows'
 # `created_at` are out of the order of their ids, so the numbers follow `by`.
 "$ignibyte" make:entity Batch --field label:string:40
+# A table so long that its times' guards are named alike until past what PostgreSQL keeps of
+# a name: two made with it, on a row put in, and one added after (TICKET-117).
+slots=regional_distribution_center_delivery_appointment_windows
+"$ignibyte" make:entity Slot --table "$slots" --field morning_starts:time --field morning_ends:time
 cargo build --quiet
 shop="$CARGO_TARGET_DIR/debug/shop"
 DATABASE_URL=$SCENARIO_DATABASE_URL "$shop" migrate >/dev/null
-batches() {
+query() {
     bash "$root/bin/db.sh" psql -d ignibyte_new_app -Atc "$1"
 }
-batches "insert into batches (label, created_at, updated_at) values
+query "insert into batches (label, created_at, updated_at) values
     ('third', '2026-01-03 09:00:00+00', now()),
     ('first', '2026-01-01 09:00:00+00', now()),
     ('second', '2026-01-02 09:00:00+00', now())" >/dev/null
+query "insert into $slots (morning_starts, morning_ends, created_at, updated_at)
+    values ('00:00', '23:59', now(), now())" >/dev/null
+printf '%s\n' 'morning_ends_early = { type = "time", default = "11:30" }' >>entities/slot.entity.toml
 printf '%s\n' 'number = { type = "string", counter = { from = 1, prefix = "B-", digits = 3, by = "created_at" } }' \
     >>entities/batch.entity.toml
 "$ignibyte" regenerate >/dev/null
+"$ignibyte" regenerate --check
 cargo build --quiet
 DATABASE_URL=$SCENARIO_DATABASE_URL "$shop" migrate >/dev/null
-batches "insert into batches (label, created_at, updated_at) values ('fourth', now(), now())" >/dev/null
-batches "delete from batches where label = 'fourth'" >/dev/null
-batches "insert into batches (label, created_at, updated_at) values ('fifth', now(), now())" >/dev/null
-numbered=$(batches "select string_agg(label || '=' || number, ' ' order by id) from batches")
+query "insert into batches (label, created_at, updated_at) values ('fourth', now(), now())" >/dev/null
+query "delete from batches where label = 'fourth'" >/dev/null
+query "insert into batches (label, created_at, updated_at) values ('fifth', now(), now())" >/dev/null
+numbered=$(query "select string_agg(label || '=' || number, ' ' order by id) from batches")
 if [[ "$numbered" != "third=B-003 first=B-001 second=B-002 fifth=B-005" ]]; then
     echo "new-app: a counter added to rows numbered them so: $numbered" >&2
     exit 1
 fi
 echo "new-app: a counter added to rows: $numbered"
+guards=$(query "select conname from pg_constraint where conrelid = '$slots'::regclass and contype = 'c' order by 1")
+if [[ $(sort -u <<<"$guards" | wc -l) != 3 ]]; then
+    printf '%s\n' "new-app: three guards were wanted on $slots:" "$guards" >&2
+    exit 1
+fi
+for column in morning_starts morning_ends morning_ends_early; do
+    for time in 09:30:15 09:30:00.5 24:00; do
+        if output=$(query "update $slots set $column = '$time'" 2>&1); then
+            echo "new-app: $column took $time" >&2
+            exit 1
+        fi
+        case "$output" in
+            *"violates check constraint"*_minute*) ;;
+            *) printf '%s\n' "new-app: $column refused $time otherwise:" "$output" >&2; exit 1 ;;
+        esac
+    done
+done
+kept=$(query "select morning_starts, morning_ends, morning_ends_early from $slots")
+if [[ "$kept" != "00:00:00|23:59:00|11:30:00" ]]; then
+    echo "new-app: a row of $slots is not as it was put in: $kept" >&2
+    exit 1
+fi
+printf '%s\n' "new-app: each time of a long table has its own guard:" "$guards"
 
 echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited as each identity, a page open to the wrong users refused, a counter added to rows"

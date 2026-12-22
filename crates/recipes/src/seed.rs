@@ -14,6 +14,7 @@ use toml::Value;
 
 use crate::catalog;
 use crate::catalog::Kind;
+use crate::clock;
 use crate::engine;
 use crate::engine::Mode;
 use crate::engine::Planned;
@@ -232,7 +233,7 @@ impl Seed {
             if field.optional || !is_findable(field) {
                 out.push(format!(
                     "`by` names `{name}`: a row is found by a required `string`, `text`, number, \
-                     `date`, `enum` or `reference`, and no counter"
+                     `date`, `time`, `enum` or `reference`, and no counter"
                 ));
             }
         }
@@ -410,6 +411,7 @@ fn rust(
                 .to_string(),
         ),
         Type::Date => date(value)?,
+        Type::Time => time(value)?,
         Type::Datetime => Rust::bare(format!("super::moment({:?})?", moment(value)?)),
         Type::Enum => {
             let word = value.as_str().unwrap_or_default();
@@ -514,6 +516,7 @@ fn is_findable(field: &Field) -> bool {
                 | Type::Int
                 | Type::Bigint
                 | Type::Date
+                | Type::Time
                 | Type::Enum
                 | Type::Reference
         )
@@ -712,6 +715,28 @@ fn date(value: &Value) -> Result<Rust, String> {
     ))
 }
 
+/// A time of day's value: `HH:MM`, as text.
+///
+/// # Errors
+///
+/// Why it does not read.
+fn time(value: &Value) -> Result<Rust, String> {
+    let wrong = |such: &str| format!("is a time of day, `HH:MM` as text: `\"{such}\"`");
+    let text = match value {
+        Value::String(text) => text,
+        // TOML has a time of its own, which it writes with seconds.
+        Value::Datetime(bare) if bare.date.is_none() => {
+            return Err(wrong(clock::said(&bare.to_string())));
+        }
+        _ => return Err(wrong("09:30")),
+    };
+    let (hour, minute) = clock::read(text).ok_or_else(|| wrong("09:30"))?;
+    Ok(Rust::using(
+        format!("civil::time({hour}, {minute}, 0, 0)"),
+        "use laravel::time::civil;",
+    ))
+}
+
 /// A moment's value, as its text: `YYYY-MM-DDTHH:MM:SSZ`, in UTC.
 ///
 /// # Errors
@@ -770,6 +795,7 @@ fn written(
         Type::Decimal => Value::String(least.to_string()),
         Type::Bool => Value::Boolean(false),
         Type::Date => Value::String(TODAY.to_owned()),
+        Type::Time => Value::String("09:00".to_owned()),
         Type::Datetime => Value::String("2026-01-01T09:00:00Z".to_owned()),
         Type::Enum => Value::String(
             field

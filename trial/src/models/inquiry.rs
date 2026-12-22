@@ -3,6 +3,7 @@
 
 use laravel::model::{BelongsTo, model};
 use laravel::time::Timestamp;
+use laravel::time::civil::Time;
 
 use crate::models::Announcement;
 
@@ -13,6 +14,7 @@ pub struct Inquiry {
     pub name: String,
     pub email: String,
     pub question: String,
+    pub call_at: Option<Time>,
     pub announcement_id: u64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

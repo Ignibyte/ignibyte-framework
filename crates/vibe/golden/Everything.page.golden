@@ -58,6 +58,7 @@ main:
     Textarea label=Text("Why") name=Text("why") rows=Number(3)
     Field label=Text("How many") name=Text("how_many") digits=Text("whole") value=Text("3")
     MomentInput label=Text("When") name=Text("when")
+    Field label=Text("Opens") name=Text("opens") type=Text("time") value=Text("09:00")
   Table columns=List([Text("Plan"), Named([("text", Text("Price")), ("align", Text("end"))]), Text("Standing"), Text("")]) rows=List([List([Named([("text", Text("Small")), ("strong", Flag(true))]), Named([("text", Text("$9.00")), ("tone", Text("muted"))]), Named([("text", Text("Open")), ("badge", Text("success"))]), List([Named([("text", Text("See it")), ("href", Text("/plans/small"))]), Text(" or "), Named([("text", Text("wait")), ("strong", Flag(true))])])]), List([Text("Large"), Text("$29.00"), Named([("text", Text("Soon")), ("badge", Text("warning"))]), Text("")])])
   Row gap=Text("sm")
     Icon name=Text("circle-check") size=Text("sm")

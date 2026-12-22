@@ -26,7 +26,7 @@ const LARAVEL_TABLES: &str = "users migrations sessions cache cache_locks jobs f
      workflow_steps workflow_waits";
 
 /// The types a generated file names when a field needs one.
-const FIELD_TYPES: &str = "BelongsTo Date Decimal Deserialize Enum Serialize Timestamp Value";
+const FIELD_TYPES: &str = "BelongsTo Date Decimal Deserialize Enum Serialize Time Timestamp Value";
 
 /// The widest line the app's formatter leaves alone (`vite.config.ts`,
 /// `fmt.printWidth`).

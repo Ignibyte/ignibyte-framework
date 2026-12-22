@@ -58,6 +58,13 @@ const ITEMS: &[Item] = &[
         group: "",
         who: Who::User,
     },
+    Item {
+        label: "Collections",
+        href: "/collections",
+        icon: "",
+        group: "",
+        who: Who::User,
+    },
 ];
 
 /// The links under one heading.

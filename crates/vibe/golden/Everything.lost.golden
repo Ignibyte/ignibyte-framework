@@ -8,7 +8,7 @@
 50: `#large` is no page of the app's; give the link one
 70: its items hold more than words, so it is drawn as a column and no list
 77: its `placeholder` is not kept; its label says what it is for
-114: `bg-green-100` is not kept
-120: `bg-yellow-200` is not kept
-135: the icon after its words is not kept
-138: `hr` is not kept: the library parts things by their distance
+115: `bg-green-100` is not kept
+121: `bg-yellow-200` is not kept
+136: the icon after its words is not kept
+139: `hr` is not kept: the library parts things by their distance

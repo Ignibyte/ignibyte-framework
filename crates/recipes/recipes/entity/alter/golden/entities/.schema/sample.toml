@@ -12,11 +12,13 @@ quantity = { type = "int", default = 1 }
 amount = { type = "decimal", precision = 12, scale = 2 }
 active = { type = "bool", default = true }
 due = { type = "date", optional = true }
+starts = { type = "time", optional = true }
 sent_at = { type = "datetime", optional = true }
 status = { type = "enum", values = ["draft", "sent", "paid", "void"], default = "draft" }
 note = { type = "reference", to = "Note", on_delete = "cascade" }
 data = { type = "json" }
 pinned = { type = "bool", default = false }
+closes = { type = "time", default = "17:30" }
 reviewer = { type = "reference", to = "User", on_delete = "set_null", optional = true }
 
 [[index]]

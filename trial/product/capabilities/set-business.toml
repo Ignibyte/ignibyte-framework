@@ -12,6 +12,13 @@ steps = ["rename the business"]
 outcome = "the reports page and the notice say the new name"
 
 [[scenario]]
+id = "opens-earlier"
+kind = "primary"
+starts = "an admin on the settings' form"
+steps = ["have the desk open at a quarter to eight"]
+outcome = "the settings say 07:45, and so does the form when it is opened again"
+
+[[scenario]]
 id = "stale"
 kind = "edge"
 starts = "two admins each have the settings' form open"

@@ -11,4 +11,5 @@ pub mod parcels;
 
 // @generated:begin ignibyte pages
 pub mod booking;
+pub mod collections;
 // @generated:end

@@ -34,7 +34,7 @@ with no script when its button is pressed.
 <span aria-hidden="true">{{ filter.label }}</span>
 {%- for end in ["from", "to"] %}
 <input id="list-{{ filter.name }}-{{ end }}" name="{{ filter.name }}_{{ end }}" aria-label="{{ filter.label }} {{ end }}" value="{{ filter.values[loop.index0] }}"
-{%- if filter.kind == "day" %} type="date" class="input w-38"{% else %} type="text" inputmode="decimal" placeholder="{{ end }}" class="input w-24"{% endif %}>
+{%- if filter.kind == "day" %} type="date" class="input w-38"{% elif filter.kind == "time" %} type="time" class="input w-32"{% else %} type="text" inputmode="decimal" placeholder="{{ end }}" class="input w-24"{% endif %}>
 {%- endfor %}
 </div>
 {%- endif %}

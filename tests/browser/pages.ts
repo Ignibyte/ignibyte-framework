@@ -144,6 +144,7 @@ async function inquired(page: Page): Promise<void> {
   await page.getByLabel('Name').fill('Ida Wells');
   await page.getByLabel('Email').fill('ida@example.test');
   await page.getByLabel('Question').fill(`Is the yard open on Sunday? ${tag}`);
+  await page.getByLabel('Call at').fill('09:30');
   await page.getByRole('button', { name: 'Ask about it' }).click();
   await expect(page).toHaveURL(notice);
   await signIn(page, createUser('Vera', 'admin'));

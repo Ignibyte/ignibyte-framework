@@ -4,6 +4,7 @@
 use laravel::Enum;
 use laravel::model::model;
 use laravel::time::Timestamp;
+use laravel::time::civil::Time;
 use serde::{Deserialize, Serialize};
 
 /// The values of `Setting`'s `currency`.
@@ -26,6 +27,8 @@ pub struct Setting {
     #[default]
     pub currency: SettingCurrency,
     pub opens: Option<String>,
+    #[default]
+    pub desk_opens: Time,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

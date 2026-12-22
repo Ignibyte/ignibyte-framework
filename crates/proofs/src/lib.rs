@@ -7,6 +7,8 @@
 #[cfg(kani)]
 pub mod blocks;
 #[cfg(kani)]
+pub mod clock;
+#[cfg(kani)]
 pub mod crud;
 #[cfg(kani)]
 pub mod dashboards;

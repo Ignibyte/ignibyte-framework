@@ -507,6 +507,19 @@ directory, or on `--root <dir>`.
   address, typed in a control for one), and `check`, the name of one of the app's.
   `required_if = { field, is }` (`:required_if(status,blocked)`) makes an `optional` field
   needed while an enum the same form posts has one of those values, and the form says so. They are the form's: a rule changes no column.
+  A `time` is a time of day, of no day and no zone: `HH:MM`, a whole minute from `00:00` to `23:59`,
+  typed in the browser's own control, posted, shown and written in a spec so (`--field opens:time=09:00`).
+  The server takes that text alone (`page::fields::TimeOfDay`; Laravel's own reading would take `0759`), so one
+  that is not is refused once, before its check, and nothing is written. Its column is a `time` with a check
+  constraint, `<table>_<column>_minute` (one past PostgreSQL's 63 bytes is shortened, with a hash of the whole, so that
+  each column of a long table has its own), so no other program gives it seconds or `24:00`. PostgreSQL rounds to a
+  microsecond before it asks, so `09:30:00.0000001` is kept as `09:30`. A value with seconds
+  there all the same is shown whole and its form saves nothing until it is made a minute. It has no `min` or
+  `max`: hours of business are a check's (`make:check … --of time`). `src/page/clock.rs`, pure, reads and says
+  it, which Kani proves (`crates/proofs/src/clock.rs`). A list filters it by a range and orders by it, a seed gives
+  `"09:30"` as text, an action `--sets opens=09:30`, and a feed says `09:30:00`, as JSON and as `xs:time`.
+  An app with its own look takes the three lines that draw one, `time` beside `date`, into its `ui/field-input.html`,
+  `ui/field.html` and `ui/list-filters.html`; until then its control is a line of text.
   `set_by = "app"` (`:app`) is shown and on no form. `counter` is a number the
   database gives once (`:counter(1000)`, or a string's `:counter(L-,5)` for
   `L-00001`); added to a table with rows, it numbers them in the order of the
@@ -534,7 +547,7 @@ directory, or on `--root <dir>`.
   `#[seeder]` for each, run by `db:seed <name>`, which finds each row by its `by` fields (`first_or_create`) and
   makes the ones that are not there, so a second run adds none. A required field a row leaves out takes its
   `example`, else its default; an optional one is none. A date is `YYYY-MM-DD`, `today`, or `today-<n>` and
-  `today+<n>` days; a moment `YYYY-MM-DDTHH:MM:SSZ`; a decimal text; `json` any TOML value. A reference names a
+  `today+<n>` days; a moment `YYYY-MM-DDTHH:MM:SSZ`; a time `"HH:MM"`; a decimal text; `json` any TOML value. A reference names a
   row of the target's own seed by its one `by` field, and that seeder runs first; a reference to `User`, and an
   entity's `owner` (the seed's `owner`), name a user by email, whom `user:create` made. A row's value is held to
   its field (`max`, `min`, an `enum`'s values, `lower`, `email`), and no file, `files` or counter is given. No
@@ -592,10 +605,10 @@ directory, or on `--root <dir>`.
   It is in the `WHERE` of the statement that writes, and the reason is read after, when
   nothing was written. The crud's middleware `there` answers an edit of a row that is gone
   with 404 before the form is read.
-- `ignibyte make:check <Name> --about <text> [--of date]` writes a check: one function of a
-  text, or with `--of date` of a `Date` (`of = "date"` in its spec), `src/checks/<name>.rs` (a seam),
-  named by an entity's field or a form's: a string's or a text's of a text, a date's of a date, held
-  when a form or a crud is made. A date that does not read is the date rule's, never the check's.
+- `ignibyte make:check <Name> --about <text> [--of date|time]` writes a check: one function of a
+  text, or with `--of date` of a `Date` and with `--of time` of a `Time` (`of` in its spec), `src/checks/<name>.rs`
+  (a seam), named by an entity's field or a form's: a string's or a text's of a text, a date's of a date, a time's
+  of a time, held when a form or a crud is made. A date or a time that does not read is its own rule's, never the check's.
   It refuses every value until it is written. A module has none.
 - `ignibyte make:service`, `make:command` (`--command <name>`), `make:job`,
   `make:notification` and `make:middleware` (`--on web|all`) each take
@@ -922,6 +935,9 @@ documents the fields, and `build.rs` embeds them.
   `make:module Library`, its `Book` and `Loan`, and a `make:crud` for each.
   Its `OpenTasks`, `Feedback`, `Callout` and `Focus` are the four commands
   in `tests/pins/list.rs`; `Feedback`'s spec then uses the other two.
+  Its times are the settings' `desk_opens`, an inquiry's `call_at`, held to `OfficeHours` on the visitor's
+  action, `Feedback`'s form and the crud, and a sample's `starts` (`tests/pins/time.rs`,
+  `tests/browser/functional/times.spec.ts`).
   Its `CheckDigit` and `Parcel` hold each rule of a field: `Parcel` got its two
   counters by `regenerate`, so the trial has that migration too. A page kind writes
   the first number over the one it was given (`numbered` in `pages.ts`).

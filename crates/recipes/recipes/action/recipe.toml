@@ -67,7 +67,7 @@ value_name = "FIELD"
 [[argument]]
 id = "sets"
 form = "many"
-help = "What it sets a field of the row it is on to, `<field>=<value>`: an `enum`'s value, `true` or `false`, a number, a text, `today` for a date, `now` for a moment, `user` for a `reference` to `User`, or `{<field>}` of its form; its body is then generated"
+help = "What it sets a field of the row it is on to, `<field>=<value>`: an `enum`'s value, `true` or `false`, a number, a text, `today` for a date, `HH:MM` for a time, `now` for a moment, `user` for a `reference` to `User`, or `{<field>}` of its form; its body is then generated"
 value_name = "FIELD=VALUE"
 
 [[argument]]

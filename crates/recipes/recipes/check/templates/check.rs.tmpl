@@ -2,6 +2,9 @@
 {% if of == "date" %}
 
 use laravel::time::civil::Date;
+{% elif of == "time" %}
+
+use laravel::time::civil::Time;
 {% endif %}
 
 /// {{ about }}
@@ -9,6 +12,9 @@ use laravel::time::civil::Date;
 {% if of == "date" %}
 /// The field's own rules are asked beside it: it is given only a date that
 /// reads, and one that does not is refused as no date.
+{% elif of == "time" %}
+/// The field's own rules are asked beside it: it is given only a time of day
+/// that reads, a whole minute, and one that does not is refused as no time.
 {% else %}
 /// The field's other rules are asked beside it: the text may be of any
 /// length, and it is not blank.
@@ -23,6 +29,12 @@ pub fn check(date: Date) -> Result<(), String> {
     // Say here what is refused, and take this out: it refuses every date, so
     // that a check no one wrote is not taken for one that passed.
     Err(format!("The :attribute {date} has no check yet: `{{ name }}` is not written."))
+}
+{% elif of == "time" %}
+pub fn check(time: Time) -> Result<(), String> {
+    // Say here what is refused, and take this out: it refuses every time, so
+    // that a check no one wrote is not taken for one that passed.
+    Err(format!("The :attribute {time} has no check yet: `{{ name }}` is not written."))
 }
 {% else %}
 pub fn check(text: &str) -> Result<(), String> {

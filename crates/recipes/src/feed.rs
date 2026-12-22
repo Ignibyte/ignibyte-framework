@@ -568,6 +568,7 @@ fn typed(spec: &Spec, name: &str) -> Typed {
         Some(Type::Decimal) => "xs:decimal",
         Some(Type::Bool) => "xs:boolean",
         Some(Type::Date) => "xs:date",
+        Some(Type::Time) => "xs:time",
         Some(Type::Datetime) => "xs:dateTime",
         _ => "xs:string",
     };

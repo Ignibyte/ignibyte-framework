@@ -10,10 +10,12 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::str;
 use laravel::str::Uuid;
+use laravel::time::civil::Time;
 use serde::Serialize;
 
 use crate::actions::ask_about_notice;
 use crate::actions::posts;
+use crate::checks;
 use crate::models::Announcement;
 use crate::page::fields::Offer;
 use crate::page::fields::{Choices, Detail, Field, Form};
@@ -34,6 +36,12 @@ pub struct Input {
     pub email: String,
     #[validate(required, max_length(65535), not_regex(r"\x00"))]
     pub question: String,
+    #[validate(
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30.",
+        checks::OfficeHours
+    )]
+    pub call_at: Option<Time>,
 }
 
 /// The rows it is given. Each is locked until it is done.
@@ -54,7 +62,7 @@ impl Page for ActionPage {
 }
 
 /// The fields of its form, in the spec's order.
-const FIELDS: &[Field] = &[field::NAME, field::EMAIL, field::QUESTION];
+const FIELDS: &[Field] = &[field::NAME, field::EMAIL, field::QUESTION, field::CALL_AT];
 
 /// Each field, as the spec says it.
 mod field {
@@ -72,6 +80,7 @@ mod field {
         is_required: true,
         ..Field::new("question", "Question", Kind::Long)
     };
+    pub(super) const CALL_AT: Field = Field::new("call_at", "Call at", Kind::Time);
 }
 
 /// What the address of its form may open each field with, as `?name=…`.
@@ -80,6 +89,7 @@ pub struct Given {
     pub name: Option<String>,
     pub email: Option<String>,
     pub question: Option<String>,
+    pub call_at: Option<String>,
 }
 
 /// The page of its form.
@@ -92,6 +102,7 @@ pub async fn show(Params(id): Params<u64>, Query(given): Query<Given>) -> larave
             ("name", given.name),
             ("email", given.email),
             ("question", given.question),
+            ("call_at", given.call_at),
         ])
         .keyed(Some(id), str::uuid().to_string());
 

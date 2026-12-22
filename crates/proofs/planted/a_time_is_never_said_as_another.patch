@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/shell/templates/page_clock.rs
++++ b/crates/recipes/recipes/shell/templates/page_clock.rs
+@@ -26,7 +26,7 @@
+ /// seconds it would be another time.
+ #[must_use]
+ pub(super) fn said(kept: &str) -> &str {
+-    match kept.strip_suffix(":00") {
++    match kept.get(..5) {
+         Some(minute) if read(minute).is_some() => minute,
+         _ => kept,
+     }

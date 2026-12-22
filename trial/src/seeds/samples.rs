@@ -50,6 +50,7 @@ pub async fn samples() -> laravel::Result<()> {
             amount: super::decimal("99.50")?,
             active: false,
             due: Some(today().minus(30.days())),
+            starts: Some(civil::time(23, 59, 0, 0)),
             sent_at: Some(super::moment("2026-03-01T09:30:00Z")?),
             status: SampleStatus::Paid,
             note_id: Note::query()
@@ -68,6 +69,7 @@ pub async fn samples() -> laravel::Result<()> {
             total_cents: 7,
             amount: super::decimal("12")?,
             due: Some(today().plus(7.days())),
+            starts: Some(civil::time(0, 0, 0, 0)),
             note_id: Note::query()
                 .filter(Note::title.eq("Call the plumber"))
                 .first_or_fail()

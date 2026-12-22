@@ -7,4 +7,5 @@ by = ["email"]
 name = "Grace Hopper"
 email = "visitor@example.test"
 question = "Is the office open on Saturday instead?"
+call_at = "10:30"
 announcement = "The office is closed on Friday"

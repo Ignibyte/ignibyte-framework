@@ -16,6 +16,10 @@ handover = { type = "enum", values = ["door", "desk"], default = "desk" }
 email = { type = "string", max = 120, lower = true, email = true, required_if = { field = "handover", is = [
     "door",
 ] }, optional = true }
+collect_at = { type = "time", check = "OfficeHours", required_if = { field = "handover", is = [
+    "desk",
+] }, label = "Collected (09:00 to 18:00)", optional = true }
+ready_by = { type = "time", default = "09:00" }
 year = { type = "int", min = 1900, max = "this_year+1" }
 weight = { type = "decimal", min = "0.01", max = 1000, unit = "kg", precision = 6, scale = 2 }
 insured = { type = "decimal", currency = "USD", precision = 8, scale = 2, optional = true }

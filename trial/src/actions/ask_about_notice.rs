@@ -17,6 +17,7 @@ pub async fn run(rows: Rows, input: &Input) -> laravel::Result<String> {
         name: input.name.clone(),
         email: input.email.clone(),
         question: input.question.clone(),
+        call_at: input.call_at,
         announcement: &notice,
     })
     .await?;

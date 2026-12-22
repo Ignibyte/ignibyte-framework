@@ -1,0 +1,20 @@
+name = "Collections"
+path = "/collections"
+label = "Collections"
+access = "user"
+template = "list"
+
+[frame]
+width = "wide"
+
+[[regions.main]]
+component = "ListView"
+props = { list = { from = "list" }, path = "/collections", item = "/parcels", empty = "There is nothing here yet." }
+
+[list]
+entity = "Parcel"
+columns = ["barcode", "collect_at"]
+filters = ["collect_at"]
+sort = ["collect_at"]
+order = "created_at:desc"
+per_page = 20

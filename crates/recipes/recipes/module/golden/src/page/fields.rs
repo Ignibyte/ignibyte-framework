@@ -6,9 +6,12 @@
 
 use std::collections::BTreeMap;
 
+use laravel::time::civil::Time;
+use laravel::validation::{self, RuleError, ValidationRule};
 use serde::Serialize;
 use serde_json::Value;
 
+use super::clock;
 use super::marks;
 
 /// What a new form opens with where its spec gives no default.
@@ -93,6 +96,8 @@ pub enum Kind {
     Flag,
     /// A day.
     Day,
+    /// A time of day to the minute, of no date and no zone.
+    Time,
     /// A moment, kept in UTC.
     Moment,
     /// One of these values, each with what it is called.
@@ -353,6 +358,7 @@ impl Shown {
                     let said = if *value == Value::Bool(true) { "Yes" } else { "No" };
                     (Look::Plain, said.to_owned(), String::new())
                 }
+                Kind::Time => (Look::Plain, clock::said(&text).to_owned(), String::new()),
                 Kind::Moment => (Look::Moment, in_utc(&text), text),
                 Kind::Choice(values) => {
                     let called = values.iter().find(|(value, _)| *value == text);
@@ -594,7 +600,7 @@ pub struct Control {
     /// Its label.
     pub label: &'static str,
     /// Which control it is: `text`, `email`, `long`, `secret`, `whole`, `decimal`, `flag`, `day`,
-    /// `moment`, `choice` or `found`.
+    /// `time`, `moment`, `choice` or `found`.
     pub kind: &'static str,
     /// For a `found`, the address that answers the rows whose name holds what is typed.
     pub from: &'static str,
@@ -614,6 +620,10 @@ impl Control {
     /// The control of `field` that opens with `value`. The rows a reference may
     /// be set to are in `choices`.
     fn of(field: &Field, value: String, choices: &mut Choices) -> Self {
+        let value = match field.kind {
+            Kind::Time => clock::said(&value).to_owned(),
+            _ => value,
+        };
         let (kind, choices) = match field.kind {
             Kind::Text => ("text", Vec::new()),
             Kind::Email => ("email", Vec::new()),
@@ -623,6 +633,10 @@ impl Control {
             Kind::Decimal(_) => ("decimal", Vec::new()),
             Kind::Flag => ("flag", Vec::new()),
             Kind::Day => ("day", Vec::new()),
+            // A browser's control for a time drops one it cannot hold, and the form would
+            // then post none: a line keeps it, and the rule refuses it.
+            Kind::Time if !value.is_empty() && clock::read(&value).is_none() => ("text", Vec::new()),
+            Kind::Time => ("time", Vec::new()),
             Kind::Moment => ("moment", Vec::new()),
             Kind::Choice(values) => ("choice", called(values)),
             Kind::Row { .. } => ("choice", choices.remove(field.name).unwrap_or_default()),
@@ -751,7 +765,10 @@ impl Form {
         for (name, value) in given {
             let field = self.fields.iter_mut().find(|field| field.name == name);
             if let Some((field, value)) = field.zip(value) {
-                field.value = value;
+                field.value = match field.kind {
+                    "time" => clock::said(&value).to_owned(),
+                    _ => value,
+                };
             }
         }
         self
@@ -786,6 +803,28 @@ impl Form {
             is_stale: true,
             ..self.marked()
         }
+    }
+}
+
+/// The time of day `text` says, when it is exactly `HH:MM`.
+#[must_use]
+pub fn time_of_day(text: &str) -> Option<Time> {
+    let (hour, minute) = clock::read(text)?;
+    Time::new(i8::try_from(hour).ok()?, i8::try_from(minute).ok()?, 0, 0).ok()
+}
+
+/// The rule of a field that is a time of day: what is posted is exactly `HH:MM`. The
+/// field's type reads more than that, as `0930`, and seconds the form would lose.
+#[derive(Clone, Copy, Debug)]
+pub struct TimeOfDay;
+
+impl ValidationRule for TimeOfDay {
+    async fn validate(&self, field: &validation::Field<'_>) -> Result<(), RuleError> {
+        let text = field.value.and_then(|value| value.as_str());
+        if text.and_then(time_of_day).is_some() {
+            return Ok(());
+        }
+        Err(field.reject("The :attribute field must be a time of day, such as 09:30."))
     }
 }
 

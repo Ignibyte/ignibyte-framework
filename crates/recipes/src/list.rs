@@ -245,7 +245,9 @@ enum Narrowing {
 const fn narrowing(ty: Type) -> Option<Narrowing> {
     match ty {
         Type::Enum | Type::Bool | Type::String | Type::Reference => Some(Narrowing::Value),
-        Type::Int | Type::Bigint | Type::Decimal | Type::Date => Some(Narrowing::Range),
+        Type::Int | Type::Bigint | Type::Decimal | Type::Date | Type::Time => {
+            Some(Narrowing::Range)
+        }
         Type::Text | Type::Datetime | Type::Json | Type::File | Type::Files => None,
     }
 }
@@ -297,6 +299,7 @@ fn parts(spec: &Spec, name: &str, field: &Field) -> Vec<Part> {
             Type::Int => plain("i32"),
             Type::Bigint => plain("i64"),
             Type::Date => plain("Date"),
+            Type::Time => plain("Time"),
             _ => plain("bool"),
         }
     };
@@ -946,6 +949,7 @@ impl Half {
         for rust in types {
             match rust {
                 "Decimal" => out.extend(crud::used(Type::Decimal).map(str::to_owned)),
+                "Time" => out.extend(crud::used(Type::Time).map(str::to_owned)),
                 "Date" => out.extend(crud::used(Type::Date).map(str::to_owned)),
                 _ => {}
             }

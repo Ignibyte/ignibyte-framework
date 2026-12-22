@@ -14,6 +14,7 @@ use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
 use laravel::time::Timestamp;
+use laravel::time::civil::Time;
 use laravel::validation::Rule;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -49,6 +50,20 @@ pub struct Create {
     #[transform(lowercase)]
     #[validate(max_length(120), not_regex(r"\x00"), required_if(handover, "door"), email)]
     pub email: Option<String>,
+    #[validate(
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30.",
+        required_if(handover, "desk"),
+        checks::OfficeHours,
+        label = "Collected (09:00 to 18:00)"
+    )]
+    pub collect_at: Option<Time>,
+    #[validate(
+        required,
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30."
+    )]
+    pub ready_by: Time,
     #[validate(required, min_value(1900), Rule::max_value(this_year(1)))]
     pub year: i32,
     #[validate(required, decimal(0, 2), between(-9999.99, 9999.99), min_value(0.01), max_value(1000))]
@@ -80,6 +95,20 @@ pub struct Edit {
     #[transform(lowercase)]
     #[validate(max_length(120), not_regex(r"\x00"), required_if(handover, "door"), email)]
     pub email: Option<String>,
+    #[validate(
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30.",
+        required_if(handover, "desk"),
+        checks::OfficeHours,
+        label = "Collected (09:00 to 18:00)"
+    )]
+    pub collect_at: Option<Time>,
+    #[validate(
+        required,
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30."
+    )]
+    pub ready_by: Time,
     #[validate(required, min_value(1900), Rule::max_value(this_year(1)))]
     pub year: i32,
     #[validate(required, decimal(0, 2), between(-9999.99, 9999.99), min_value(0.01), max_value(1000))]
@@ -94,6 +123,8 @@ pub(crate) const FIELDS: &[Field] = &[
     field::BARCODE,
     field::HANDOVER,
     field::EMAIL,
+    field::COLLECT_AT,
+    field::READY_BY,
     field::YEAR,
     field::WEIGHT,
     field::INSURED,
@@ -127,6 +158,15 @@ mod field {
     pub(super) const EMAIL: Field = Field {
         help: "Needed when Handover is Door.",
         ..Field::new("email", "Email", Kind::Email)
+    };
+    pub(super) const COLLECT_AT: Field = Field {
+        help: "Needed when Handover is Desk.",
+        ..Field::new("collect_at", "Collected (09:00 to 18:00)", Kind::Time)
+    };
+    pub(super) const READY_BY: Field = Field {
+        is_required: true,
+        default: "09:00",
+        ..Field::new("ready_by", "Ready by", Kind::Time)
     };
     pub(super) const YEAR: Field = Field {
         is_required: true,
@@ -165,6 +205,8 @@ const SHAPE: Shape = Shape {
         field::BARCODE,
         field::HANDOVER,
         field::EMAIL,
+        field::COLLECT_AT,
+        field::READY_BY,
         field::YEAR,
         field::WEIGHT,
         field::INSURED,
@@ -238,6 +280,8 @@ struct Row {
     barcode: String,
     handover: ParcelHandover,
     email: Option<String>,
+    collect_at: Option<Time>,
+    ready_by: Time,
     year: i32,
     weight: Decimal,
     insured: Option<Decimal>,
@@ -254,6 +298,8 @@ impl From<Parcel> for Row {
             barcode: row.barcode,
             handover: row.handover,
             email: row.email,
+            collect_at: row.collect_at,
+            ready_by: row.ready_by,
             year: row.year,
             weight: row.weight,
             insured: row.insured,

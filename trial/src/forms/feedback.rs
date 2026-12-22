@@ -5,6 +5,7 @@
 
 use laravel::Enum;
 use laravel::time::Timestamp;
+use laravel::time::civil::Time;
 use serde::{Deserialize, Serialize};
 
 use crate::page::fields;
@@ -31,6 +32,11 @@ pub struct Feedback {
     pub message: String,
     #[validate(max_length(120), not_regex(r"\x00"))]
     pub email: Option<String>,
+    #[validate(
+        crate::page::fields::TimeOfDay,
+        invalid = "The :attribute field must be a time of day, such as 09:30."
+    )]
+    pub call_at: Option<Time>,
     pub seen_at: Option<Timestamp>,
     #[serde(default)]
     pub reply: bool,
@@ -43,7 +49,14 @@ pub fn blank() -> fields::Form {
 }
 
 /// Its fields, in the spec's order.
-const FIELDS: &[fields::Field] = &[field::TOPIC, field::MESSAGE, field::EMAIL, field::SEEN_AT, field::REPLY];
+const FIELDS: &[fields::Field] = &[
+    field::TOPIC,
+    field::MESSAGE,
+    field::EMAIL,
+    field::CALL_AT,
+    field::SEEN_AT,
+    field::REPLY,
+];
 
 /// Each field, as the spec says it.
 mod field {
@@ -63,6 +76,7 @@ mod field {
         ..Field::new("message", "Message", Kind::Long)
     };
     pub(super) const EMAIL: Field = Field::new("email", "Email", Kind::Text);
+    pub(super) const CALL_AT: Field = Field::new("call_at", "Call at", Kind::Time);
     pub(super) const SEEN_AT: Field = Field::new("seen_at", "Seen at", Kind::Moment);
     pub(super) const REPLY: Field = Field {
         default: "false",

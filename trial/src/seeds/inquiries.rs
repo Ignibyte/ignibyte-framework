@@ -8,6 +8,7 @@
 
 use laravel::db::seeder;
 use laravel::model::create;
+use laravel::time::civil;
 
 use crate::models::Announcement;
 use crate::models::Inquiry;
@@ -25,6 +26,7 @@ pub async fn inquiries() -> laravel::Result<()> {
         create!(Inquiry {
             name: "Grace Hopper",
             question: "Is the office open on Saturday instead?",
+            call_at: Some(civil::time(10, 30, 0, 0)),
             announcement_id: Announcement::query()
                 .filter(Announcement::title.eq("The office is closed on Friday"))
                 .first_or_fail()

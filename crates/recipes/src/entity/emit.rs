@@ -3,7 +3,9 @@
 //! they decide nothing.
 
 use std::collections::BTreeMap;
+use std::iter;
 
+use rustal_wf::digest;
 use serde::Serialize;
 
 use crate::entity::diff::Change;
@@ -11,6 +13,9 @@ use crate::entity::file;
 use crate::entity::rule::Counter;
 use crate::entity::spec::{Field, Index, MAX_IDENTIFIER, OnDelete, Spec, Type};
 use crate::rules;
+
+/// How much of a hash tells one shortened name from another: 64 bits, as hexadecimal digits.
+const GUARD_HASH: usize = 16;
 
 /// The table of each model a reference may point at, by the model's name.
 pub(crate) type Tables = BTreeMap<String, String>;
@@ -204,6 +209,10 @@ pub(crate) fn model(path: &str, spec: &Spec, seen: impl Fn(&str) -> bool) -> Mod
                 uses.push("use laravel::time::civil::Date;".to_owned());
                 "Date".to_owned()
             }
+            Type::Time => {
+                uses.push("use laravel::time::civil::Time;".to_owned());
+                "Time".to_owned()
+            }
             Type::Enum => {
                 enums.push(enumeration(spec, name, field));
                 enum_name(spec, name)
@@ -273,7 +282,9 @@ pub(crate) fn create(path: &str, spec: &Spec, tables: &Tables) -> Migration {
         statements: spec
             .fields
             .iter()
-            .map(|(name, field)| column(spec, name, field, tables))
+            .flat_map(|(name, field)| {
+                iter::once(column(spec, name, field, tables)).chain(guard(spec, name, field))
+            })
             .collect(),
         indexes: spec
             .indexes
@@ -305,40 +316,47 @@ pub(crate) fn alter(
     changes: &[Change],
     tables: &Tables,
 ) -> Migration {
+    let statement = |change: &Change| match change {
+        Change::DropIndex(index) => index_statement(old, index, "drop_"),
+        Change::DropField(name, field) if field.ty == Type::Reference => {
+            format!(
+                "table.drop_constrained_foreign_id({:?})",
+                field.column(name)
+            )
+        }
+        Change::DropField(name, _) => format!("table.drop_column({name:?})"),
+        // It is filled before it asks a value of every row.
+        Change::AddField(name, field) if field.counter.is_some() => {
+            let bare = Field {
+                optional: true,
+                counter: None,
+                ..field.clone()
+            };
+            column(spec, name, &bare, tables)
+        }
+        Change::AddField(name, field) => column(spec, name, field, tables),
+        // Only whether it may be empty changes of a reference, and its
+        // foreign key stands: a change restates no constraint.
+        Change::AlterField(name, field) if field.ty == Type::Reference => {
+            let nullable = if field.optional { ".nullable()" } else { "" };
+            format!(
+                "table.foreign_id({:?}){nullable}.change()",
+                field.column(name)
+            )
+        }
+        Change::AlterField(name, field) => {
+            format!("{}.change()", column(spec, name, field, tables))
+        }
+        Change::AddIndex(index) => index_statement(spec, index, ""),
+    };
     let statements = changes
         .iter()
-        .map(|change| match change {
-            Change::DropIndex(index) => index_statement(old, index, "drop_"),
-            Change::DropField(name, field) if field.ty == Type::Reference => {
-                format!(
-                    "table.drop_constrained_foreign_id({:?})",
-                    field.column(name)
-                )
-            }
-            Change::DropField(name, _) => format!("table.drop_column({name:?})"),
-            // It is filled before it asks a value of every row.
-            Change::AddField(name, field) if field.counter.is_some() => {
-                let bare = Field {
-                    optional: true,
-                    counter: None,
-                    ..field.clone()
-                };
-                column(spec, name, &bare, tables)
-            }
-            Change::AddField(name, field) => column(spec, name, field, tables),
-            // Only whether it may be empty changes of a reference, and its
-            // foreign key stands: a change restates no constraint.
-            Change::AlterField(name, field) if field.ty == Type::Reference => {
-                let nullable = if field.optional { ".nullable()" } else { "" };
-                format!(
-                    "table.foreign_id({:?}){nullable}.change()",
-                    field.column(name)
-                )
-            }
-            Change::AlterField(name, field) => {
-                format!("{}.change()", column(spec, name, field, tables))
-            }
-            Change::AddIndex(index) => index_statement(spec, index, ""),
+        .flat_map(|change| {
+            let guard = match change {
+                Change::AddField(name, field) => guard(spec, name, field),
+                _ => None,
+            };
+            iter::once(statement(change)).chain(guard)
         })
         .collect();
     let added = || {
@@ -372,6 +390,7 @@ fn column(spec: &Spec, name: &str, field: &Field, tables: &Tables) -> String {
         Type::Bigint => format!("table.big_integer({column:?})"),
         Type::Bool => format!("table.boolean({column:?})"),
         Type::Date => format!("table.date({column:?})"),
+        Type::Time => format!("table.time({column:?})"),
         Type::Datetime => format!("table.timestamp({column:?})"),
         Type::Json => format!("table.json({column:?})"),
         // A row begins with no file.
@@ -420,6 +439,39 @@ fn column(spec: &Spec, name: &str, field: &Field, tables: &Tables) -> String {
         out.push_str(&format!(".references({table:?}).{action}()"));
     }
     out
+}
+
+/// The blueprint statement that keeps the column of `spec`'s `field` to what its form
+/// can post, when it is a time: a whole minute of the day. PostgreSQL's type also
+/// holds seconds, which an edit would lose, and `24:00`. A column that changes keeps
+/// its constraint, and one that is dropped takes it along.
+fn guard(spec: &Spec, name: &str, field: &Field) -> Option<String> {
+    if field.ty != Type::Time {
+        return None;
+    }
+    let constraint = guard_name(&spec.table, name);
+    let condition = literal(&format!(
+        "extract(second from \"{name}\") = 0 and \"{name}\" < '24:00'"
+    ));
+    Some(format!(
+        "table.check({constraint:?}, db::raw!({condition}))"
+    ))
+}
+
+/// The name of the guard of `column` in `table`: `<table>_<column>_minute`. PostgreSQL would cut
+/// one longer than its longest identifier, and two columns of a long table would then share it.
+/// Such a name is shortened here, with the start of the whole name's SHA-256 in what is left: it
+/// is of the two names alone, so a column has the same one made with its table or added later.
+fn guard_name(table: &str, column: &str) -> String {
+    let whole = format!("{table}_{column}_minute");
+    if whole.len() <= MAX_IDENTIFIER {
+        return whole;
+    }
+    let digest = digest(&whole);
+    let hash = digest.trim_start_matches("sha256:");
+    let end = format!("_{}_minute", hash.get(..GUARD_HASH).unwrap_or(hash));
+    let start = whole.get(..MAX_IDENTIFIER.saturating_sub(end.len()));
+    format!("{}{end}", start.unwrap_or_default())
 }
 
 /// The blueprint statement by which no two rows have the same `column`.

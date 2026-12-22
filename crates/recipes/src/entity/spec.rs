@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 use ignibyte_views::icons;
 use serde::Deserialize;
 
+use crate::clock;
 use crate::entity::file;
 use crate::entity::guard::Guard;
 use crate::entity::public::Public;
@@ -222,7 +223,7 @@ pub(crate) struct Field {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(
     untagged,
-    expecting = "an `example` is text, a whole number, `true` or `false`; write a decimal, a date or a moment as text"
+    expecting = "an `example` is text, a whole number, `true` or `false`; write a decimal, a date, a time or a moment as text"
 )]
 pub(crate) enum Example {
     /// Text, as it is typed.
@@ -261,6 +262,8 @@ pub(crate) enum Type {
     Bool,
     /// A calendar date.
     Date,
+    /// A time of day to the minute, of no date and no zone.
+    Time,
     /// A moment in time.
     Datetime,
     /// One of a list of values.
@@ -286,6 +289,7 @@ impl Type {
             Self::Decimal => "decimal",
             Self::Bool => "bool",
             Self::Date => "date",
+            Self::Time => "time",
             Self::Datetime => "datetime",
             Self::Enum => "enum",
             Self::Reference => "reference",
@@ -297,7 +301,7 @@ impl Type {
 
     /// The type named `name`.
     fn named(name: &str) -> Option<Self> {
-        const ALL: [Type; 13] = [
+        const ALL: [Type; 14] = [
             Type::String,
             Type::Text,
             Type::Int,
@@ -305,6 +309,7 @@ impl Type {
             Type::Decimal,
             Type::Bool,
             Type::Date,
+            Type::Time,
             Type::Datetime,
             Type::Enum,
             Type::Reference,
@@ -1231,6 +1236,7 @@ fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
             .values
             .as_ref()
             .is_some_and(|values| values.contains(text)),
+        (Type::Time, toml::Value::String(text)) => clock::read(text).is_some(),
         (Type::Int, toml::Value::Integer(number)) => i32::try_from(*number).is_ok(),
         (Type::Bigint, toml::Value::Integer(_)) | (Type::Bool, toml::Value::Boolean(_)) => true,
         _ => false,
@@ -1238,8 +1244,8 @@ fn default_problem(field: &Field, default: &toml::Value) -> Option<String> {
     (!fits).then(|| {
         format!(
             "has a `default` that a {} cannot take: a string, text or enum takes text (a \
-             string, no longer than its `max`; an enum, one of its values), an int or bigint a whole number, a bool `true` or \
-             `false`, and no other type a default",
+             string, no longer than its `max`; an enum, one of its values), a time `HH:MM` as text, an int or bigint a whole number, a bool \
+             `true` or `false`, and no other type a default",
             field.ty.name()
         )
     })

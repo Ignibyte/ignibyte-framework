@@ -6,6 +6,7 @@ use laravel::model::{BelongsTo, model};
 use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
+use laravel::time::civil::Time;
 use serde::{Deserialize, Serialize};
 
 use crate::models::Note;
@@ -34,6 +35,7 @@ pub struct Sample {
     #[default]
     pub active: bool,
     pub due: Option<Date>,
+    pub starts: Option<Time>,
     pub sent_at: Option<Timestamp>,
     #[default]
     pub status: SampleStatus,

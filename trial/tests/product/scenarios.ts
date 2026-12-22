@@ -47,6 +47,11 @@ export const scenarios = {
         steps: ['ask about it with an address that is no address'],
         outcome: 'the form says why, keeps what was typed, and nothing is mailed',
     },
+    'ask-about-notice/call-after-hours': {
+        starts: 'a visitor reads a notice',
+        steps: ['ask about it, and for a call a minute after the desk closes'],
+        outcome: 'the form says when the desk calls and keeps the time, and takes its last minute',
+    },
     'assign-announcement/to-an-editor': {
         starts: 'an admin reads an announcement, and one editor of the team is turned off',
         steps: ['open the form that gives it to an editor', 'give it to the editor it offers'],
@@ -296,6 +301,11 @@ export const scenarios = {
         starts: "an admin on the settings' form",
         steps: ['rename the business'],
         outcome: 'the reports page and the notice say the new name',
+    },
+    'set-business/opens-earlier': {
+        starts: "an admin on the settings' form",
+        steps: ['have the desk open at a quarter to eight'],
+        outcome: 'the settings say 07:45, and so does the form when it is opened again',
     },
     'set-business/stale': {
         starts: "two admins each have the settings' form open",

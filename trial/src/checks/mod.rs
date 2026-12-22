@@ -3,6 +3,7 @@
 //! The app's checks, each as a rule a form's input names.
 
 pub mod check_digit;
+pub mod office_hours;
 pub mod this_century;
 
 use laravel::validation::{Field, RuleError, ValidationRule};
@@ -16,6 +17,21 @@ impl ValidationRule for CheckDigit {
         let text = field.value.and_then(|value| value.as_str());
 
         text.map_or(Ok(()), check_digit::check)
+            .map_err(|reason| field.reject(reason))
+    }
+}
+
+/// The desk calls back from 08:00 to 18:00.
+#[derive(Clone, Copy, Debug)]
+pub struct OfficeHours;
+
+impl ValidationRule for OfficeHours {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let text = field.value.and_then(|value| value.as_str());
+        // A time that is not `HH:MM` is the field's own rule's to refuse.
+        let time = text.and_then(crate::page::fields::time_of_day);
+
+        time.map_or(Ok(()), office_hours::check)
             .map_err(|reason| field.reject(reason))
     }
 }

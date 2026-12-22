@@ -43,6 +43,7 @@ mod single;
 mod specs;
 mod support;
 mod surface;
+mod time;
 mod trace;
 mod uncreated;
 mod vibe;

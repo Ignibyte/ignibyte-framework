@@ -407,7 +407,7 @@ impl Rules<'_> {
                     }),
                 )
                 .word("value", value),
-            (_, "text" | "email" | "password" | "search" | "tel" | "url" | "date") => {
+            (_, "text" | "email" | "password" | "search" | "tel" | "url" | "date" | "time") => {
                 placed("Field")
                     .word("type", Some(kind).filter(|kind| *kind != "text"))
                     .word("value", value)
@@ -497,6 +497,7 @@ pub(crate) fn form(element: &Element) -> String {
                 (_, Some("checkbox")) => "bool=false",
                 (_, Some("number")) => "integer",
                 (_, Some("date")) => "date",
+                (_, Some("time")) => "time",
                 (_, Some("datetime-local")) => "datetime",
                 _ => "string",
             };

@@ -539,9 +539,9 @@ impl Field {
         if ty != Type::String && least.zip(most).is_some_and(|(least, most)| least > most) {
             out.push("has a `min` above its `max`".to_owned());
         }
-        if self.check.is_some() && !is_text && ty != Type::Date {
+        if self.check.is_some() && !is_text && !matches!(ty, Type::Date | Type::Time) {
             out.push(format!(
-                "is a {}, and `check` belongs to a string, a text or a date",
+                "is a {}, and `check` belongs to a string, a text, a date or a time",
                 ty.name()
             ));
         }

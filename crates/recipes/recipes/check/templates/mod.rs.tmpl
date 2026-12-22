@@ -20,6 +20,11 @@ impl ValidationRule for {{ part.name }} {
         let date = text.and_then(|text| text.parse::<laravel::time::civil::Date>().ok());
 
         date.map_or(Ok(()), {{ part.file }}::check)
+{% elif part.of == "time" %}
+        // A time that is not `HH:MM` is the field's own rule's to refuse.
+        let time = text.and_then(crate::page::fields::time_of_day);
+
+        time.map_or(Ok(()), {{ part.file }}::check)
 {% else %}
 
         text.map_or(Ok(()), {{ part.file }}::check)

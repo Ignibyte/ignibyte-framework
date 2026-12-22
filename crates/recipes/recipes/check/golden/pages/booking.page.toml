@@ -11,3 +11,4 @@ props = { form = { from = "form" }, action = "/booking", submit = "Send", cancel
 [form.fields]
 barcode = { type = "string", max = 17, check = "CheckDigit" }
 year = { type = "int", min = "this_year" }
+arrives = { type = "time", check = "OfficeHours" }

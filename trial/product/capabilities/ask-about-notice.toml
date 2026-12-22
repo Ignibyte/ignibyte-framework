@@ -17,3 +17,10 @@ kind = "refusal"
 starts = "a visitor reads a notice"
 steps = ["ask about it with an address that is no address"]
 outcome = "the form says why, keeps what was typed, and nothing is mailed"
+
+[[scenario]]
+id = "call-after-hours"
+kind = "refusal"
+starts = "a visitor reads a notice"
+steps = ["ask about it, and for a call a minute after the desk closes"]
+outcome = "the form says when the desk calls and keeps the time, and takes its last minute"

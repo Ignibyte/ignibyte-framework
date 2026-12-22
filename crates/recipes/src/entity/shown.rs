@@ -43,6 +43,7 @@ impl Field {
             Type::Decimal => format!("Kind::Decimal({})", self.counts()),
             Type::Bool => "Kind::Flag".to_owned(),
             Type::Date => "Kind::Day".to_owned(),
+            Type::Time => "Kind::Time".to_owned(),
             Type::Datetime => "Kind::Moment".to_owned(),
             Type::Reference if self.searches() => format!(
                 "Kind::Found {{ relation: {}, shows: {}, from: {} }}",

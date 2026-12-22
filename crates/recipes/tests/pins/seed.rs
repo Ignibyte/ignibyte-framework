@@ -58,6 +58,7 @@ total_cents = 12345
 amount = \"99.50\"
 active = false
 due = \"today-30\"
+starts = \"23:59\"
 sent_at = \"2026-03-01T09:30:00Z\"
 status = \"paid\"
 note = \"Shopping\"

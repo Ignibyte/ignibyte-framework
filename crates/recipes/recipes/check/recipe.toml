@@ -4,9 +4,9 @@
 id = "check"
 goal = "build"
 marks = []
-capability = "A check of a text or a date that no rule of a spec says, such as a check digit or an opening day: one function of the app's, which an entity's field and a form's name"
+capability = "A check of a text, a date or a time of day that no rule of a spec says, such as a check digit or an opening day: one function of the app's, which an entity's field and a form's name"
 command = "ignibyte make:check <Name>"
-about = "Make a check a field's spec may name, as `check = \"<Name>\"`: one function of a text, or with `--of date` of a date"
+about = "Make a check a field's spec may name, as `check = \"<Name>\"`: one function of a text, or with `--of date` or `--of time` of one"
 golden = "crates/recipes/recipes/check/golden"
 pin = "crates/recipes/tests/pins/rule.rs::a_field_with_every_rule_matches_its_golden"
 
@@ -24,14 +24,14 @@ value_name = "TEXT"
 [[argument]]
 id = "of"
 form = "option"
-help = "What it checks: `text`, the posted text, or `date`, a date field's value; `text` if left out"
+help = "What it checks: `text`, the posted text, `date`, a date field's value, or `time`, a time field's; `text` if left out"
 value_name = "KIND"
 
 [[output]]
 id = "spec"
 path = "parts/{{ file }}.check.toml"
 kind = "seam"
-note = "the check's spec: its `name`, `about`, what it is for, and `of = \"date\"` for a check of a date"
+note = "the check's spec: its `name`, `about`, what it is for, and `of = \"date\"` or `of = \"time\"` for a check of one"
 
 [[output]]
 id = "file"

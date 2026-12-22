@@ -1,5 +1,5 @@
 3: `onclick`: a page runs no script; take it out
 4: `style`: the app's policy lets no element have one; say it in classes
-5: a form comes from its own recipe, which answers it: `ignibyte make:form <Name> --field name:string --field message:text --field copy_me:bool=false`
-10: `onmouseover`: the app's policy lets no element have one; take it out
-11: a brace in its words: a page's spec reads a value's name there; write it without one
+5: a form comes from its own recipe, which answers it: `ignibyte make:form <Name> --field name:string --field message:text --field opens:time --field copy_me:bool=false`
+11: `onmouseover`: the app's policy lets no element have one; take it out
+12: a brace in its words: a page's spec reads a value's name there; write it without one

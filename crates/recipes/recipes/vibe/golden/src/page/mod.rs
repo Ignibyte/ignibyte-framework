@@ -6,6 +6,7 @@
 //! [`errors`] the page of an error, and [`messages`] what a handler says with a
 //! redirect.
 
+mod clock;
 mod core;
 pub mod draw;
 mod drawn;

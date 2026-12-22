@@ -30,7 +30,7 @@ value_name = "Entity"
 [[argument]]
 id = "by"
 form = "many"
-help = "A field a row is found by, so a second run adds none: a required text, number, date, `enum` or reference"
+help = "A field a row is found by, so a second run adds none: a required text, number, date, time, `enum` or reference"
 value_name = "FIELD"
 
 [[argument]]

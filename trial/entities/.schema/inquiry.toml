@@ -17,8 +17,17 @@ delete = ["admin"]
 name = { type = "string", max = 80 }
 email = { type = "string", max = 120, email = true, example = "visitor@example.test" }
 question = { type = "text" }
+call_at = { type = "time", check = "OfficeHours", optional = true }
 announcement = { type = "reference", to = "Announcement", on_delete = "restrict" }
 
 [[index]]
 fields = ["announcement"]
 unique = false
+
+[list]
+columns = ["name", "email", "call_at", "announcement"]
+search = ["name", "email", "question"]
+filters = ["call_at"]
+sort = ["name", "call_at"]
+order = "created_at:desc"
+per_page = 20
