@@ -6,7 +6,9 @@ pub mod runs;
 pub mod schedule;
 pub mod send_digest;
 pub mod send_reminders;
+pub mod tell_overdue;
 pub mod when;
 
 pub use send_digest::SendDigest;
 pub use send_reminders::SendReminders;
+pub use tell_overdue::TellOverdue;

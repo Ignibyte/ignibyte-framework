@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/job/templates/when.rs
++++ b/crates/recipes/recipes/job/templates/when.rs
+@@ -78,7 +78,7 @@
+ pub const fn after(found: Option<i64>, moment: i64, at: i64) -> Option<i64> {
+     match found {
+         Some(held) if held <= moment => found,
+-        _ if moment > at => Some(moment),
++        _ if moment >= at => Some(moment),
+         _ => found,
+     }
+ }

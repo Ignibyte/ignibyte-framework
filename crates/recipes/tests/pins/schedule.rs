@@ -1,12 +1,12 @@
 //! A job on a schedule and a notification kept in the app: their golden, the
 //! inbox they bring, and what is refused of a schedule and of a channel.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::support;
 
-/// The golden: the feed's, with a job on a schedule and two notifications kept
-/// in the inbox, one mailed too.
+/// The golden: the feed's, with a job on a schedule in UTC, one in a zone, and two
+/// notifications kept in the inbox, one mailed too.
 fn golden() -> PathBuf {
     support::folder("recipes/notification/inbox")
 }
@@ -21,6 +21,16 @@ const SWEEP: &[&str] = &[
     "weekly on Monday at 08:30",
     "--at",
     "2026_12_21_100000",
+];
+
+/// A job queued each evening by Chicago's clocks.
+const COUNT: &[&str] = &[
+    "make:job",
+    "CountSales",
+    "--about",
+    "Counts the day's sales as the lot closes.",
+    "--schedule",
+    "daily at 18:00 America/Chicago",
 ];
 
 /// A notification mailed and kept in the app.
@@ -49,6 +59,7 @@ const DROPPED: &[&str] = &[
 fn the_schedule_and_the_inbox_match_their_golden() -> Result<(), String> {
     let app = support::scratch("schedule-golden", &support::folder("recipes/feed/golden"))?;
     support::done(&app, SWEEP)?;
+    support::done(&app, COUNT)?;
     support::done(&app, STALE)?;
     support::done(&app, DROPPED)?;
     support::done(&app, &["regenerate", "--check"])?;
@@ -57,7 +68,7 @@ fn the_schedule_and_the_inbox_match_their_golden() -> Result<(), String> {
 
 /// What a part is refused for: the rest of what `make:<kind> Other` is given,
 /// and what the refusal says.
-const REFUSALS: [(&str, &[&str], &str); 8] = [
+const REFUSALS: [(&str, &[&str], &str); 17] = [
     (
         "job",
         &["--schedule", "every 7 minutes"],
@@ -89,6 +100,51 @@ const REFUSALS: [(&str, &[&str], &str); 8] = [
         "`weekly on <day> at <hh:mm>`",
     ),
     (
+        "job",
+        &["--schedule", "daily at 18:00 America/Chicgo"],
+        "`America/Chicgo` is no zone",
+    ),
+    (
+        "job",
+        &["--schedule", "daily at 18:00 america/chicago"],
+        "`america/chicago` is no zone",
+    ),
+    (
+        "job",
+        &["--schedule", "weekly on Monday at 18:00 CST"],
+        "`CST` is no zone",
+    ),
+    (
+        "job",
+        &["--schedule", "daily at 18:00 -06:00"],
+        "`-06:00` is no zone",
+    ),
+    (
+        "job",
+        &["--schedule", "daily at 18:00 Etc/Unknown"],
+        "`Etc/Unknown` is no zone",
+    ),
+    (
+        "job",
+        &["--schedule", "daily at 18:00 America/Chicago now"],
+        "is no schedule",
+    ),
+    (
+        "job",
+        &["--schedule", "daily at 25:00 America/Chicago"],
+        "is no schedule",
+    ),
+    (
+        "job",
+        &["--schedule", "hourly at 00 America/Chicago"],
+        "a zone goes with `daily` and `weekly` alone",
+    ),
+    (
+        "job",
+        &["--schedule", "every 15 minutes America/Chicago"],
+        "a zone goes with `daily` and `weekly` alone",
+    ),
+    (
         "notification",
         &["--via", "sms"],
         "`via = \"sms\"` names no channels",
@@ -110,6 +166,104 @@ fn a_schedule_or_a_channel_that_is_none_is_refused() -> Result<(), String> {
         support::refused(&app, &arguments, &[says])?;
     }
     Ok(())
+}
+
+/// The golden's job in UTC, by its spec.
+const SWEEP_SPEC: &str = "parts/sweep_stock.job.toml";
+
+/// The golden's job in a zone, by its spec.
+const COUNT_SPEC: &str = "parts/count_sales.job.toml";
+
+/// What only an app with a job in a zone has.
+const ZONED: &str = "src/jobs/schedule/zoned.rs";
+
+#[test]
+fn a_schedule_moves_to_a_zone_and_back_by_its_spec() -> Result<(), String> {
+    let app = support::scratch("schedule-moved", &golden())?;
+    let zone = "18:00 America/Chicago";
+    support::edit(&app, COUNT_SPEC, zone, "18:00 UTC")?;
+    support::done(&app, &["regenerate"])?;
+    if app.join(ZONED).exists() {
+        return Err(format!("no job is in a zone, and `{ZONED}` is still there"));
+    }
+    support::edit(&app, COUNT_SPEC, "18:00 UTC", zone)?;
+    let (utc, sunday) = ("Monday at 08:30", "sunday at 08:30 Europe/London");
+    support::edit(&app, SWEEP_SPEC, utc, sunday)?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    support::edit(&app, SWEEP_SPEC, sunday, utc)?;
+    support::done(&app, &["regenerate"])?;
+    let differences = support::differences(&support::tree(&golden())?, &support::tree(&app)?);
+    if differences.is_empty() {
+        Ok(())
+    } else {
+        Err(differences.join("\n"))
+    }
+}
+
+/// The text of the file `path` of `app`.
+fn text(app: &Path, path: &str) -> Result<String, String> {
+    std::fs::read_to_string(app.join(path)).map_err(|error| format!("cannot read {path}: {error}"))
+}
+
+#[test]
+fn a_schedule_writes_over_no_job_of_the_apps() -> Result<(), String> {
+    let at = ["--at", "2026_12_21_100000"];
+    let app = support::scratch("schedule-taken", &support::folder("recipes/feed/golden"))?;
+    support::done(&app, &["make:job", "Runs", "--about", "Runs a report."])?;
+    let seam = "src/jobs/runs.rs";
+    let body = "        // The app's own.\n        Ok(())";
+    support::edit(&app, seam, "        Ok(())", body)?;
+    // With no job on a schedule, the name is as good as any.
+    support::done(&app, &["make:job", "Later", "--about", "Runs later."])?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    let held = text(&app, seam)?;
+    let taken = "needs `src/jobs/runs.rs`, which is the job `Runs`'s";
+    support::refused(&app, SWEEP, &[taken])?;
+    let spec = "parts/later.job.toml";
+    let about = "about = \"Runs later.\"\n";
+    let due = format!("{about}schedule = \"daily at 07:00\"\n");
+    support::edit(&app, spec, about, &due)?;
+    support::refused(&app, &["regenerate"], &[taken])?;
+    support::edit(&app, spec, &due, about)?;
+    support::done(&app, &["regenerate", "--check"])?;
+    if text(&app, seam)? != held {
+        return Err(format!("`{seam}` is the app's, and was written over"));
+    }
+    let spec = "parts/runs.job.toml";
+    support::edit(
+        &app,
+        spec,
+        "about = \"Runs a report.\"\n",
+        "about = \"Runs a report.\"\nschedule = \"daily at 07:00 Asia/Tokyo\"\n",
+    )?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &["needs `src/jobs/runs.rs`, which is the job `Runs`'s"],
+    )?;
+
+    let app = support::scratch("schedule-beside", &support::folder("recipes/feed/golden"))?;
+    support::done(&app, &["make:job", "Zoned", "--about", "Marks each zone."])?;
+    let seam = "src/jobs/zoned.rs";
+    let body = "        // The app's own.\n        Ok(())";
+    support::edit(&app, seam, "        Ok(())", body)?;
+    support::done(&app, &[COUNT, &at].concat())?;
+    support::done(&app, &["regenerate", "--check"])?;
+    if !text(&app, seam)?.contains("// The app's own.") {
+        return Err(format!("`{seam}` is the app's, and was written over"));
+    }
+
+    let app = support::scratch("schedule-owned", &golden())?;
+    let line = "// @generated by `ignibyte make:job` (recipe `job`). Never edit this file: \
+                `ignibyte regenerate` rewrites it.\n";
+    support::edit(&app, ZONED, line, "// By hand.\n")?;
+    support::refused(
+        &app,
+        &["regenerate"],
+        &["`src/jobs/schedule/zoned.rs` is the app's, with no `@generated` line"],
+    )
 }
 
 /// The migration of a notice's body in the golden, which an older inbox lacks.

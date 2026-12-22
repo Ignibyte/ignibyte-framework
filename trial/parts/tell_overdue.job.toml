@@ -1,0 +1,3 @@
+name = "TellOverdue"
+about = "Tells each user, in the night after a day ends in London, which of their tasks were due by it."
+schedule = "daily at 01:30 Europe/London"

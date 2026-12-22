@@ -542,7 +542,7 @@ the customer, locked, in a transaction. What it writes is written together, or n
 it refuses, and a refusal is said at the field it names with what was typed still there. A form
 sent twice is done once. Until you write it, it refuses.
 
-What runs by the clock is a job with a schedule, in UTC:
+What runs by the clock is a job with a schedule, in UTC, or by the clocks of a zone it names:
 
 ```sh
 ignibyte make:job SendReminders --about "Reminds each user of their tasks due that day." \
@@ -552,7 +552,12 @@ ignibyte make:notification DueReminder --about "Tasks due by a day." --via mail,
 
 The job is given the moment it runs for, and judges by it, so `jobs:run send_reminders --for
 2026-12-01T07:30:00Z` is the first of December's run, done by hand. A job is queued once for a
-moment, however many times it is asked. `schedule:list` says when each runs next.
+moment, however many times it is asked. `schedule:list` says when each runs next, in UTC.
+
+A daily or a weekly schedule may end with a zone, as `daily at 18:00 America/Chicago`. The job then
+runs at 18:00 there in summer and in winter, and its code checks no hour. On the day the clocks go
+forward over its time, it runs as much later; on the day its time comes twice, it runs the first
+time alone.
 
 A notification `via` `app` is kept in the inbox, `/inbox`, which its user alone reads; opening
 one reads it and goes where it leads. Queued, a mail that fails is tried again, kept with its

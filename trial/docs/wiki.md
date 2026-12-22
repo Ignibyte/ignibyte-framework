@@ -42,6 +42,7 @@
 - `see-what-is-left`: See what there is still to do, beside the reports and an announcement; uses `block:YourTasks`; in `product/capabilities/see-what-is-left.toml`
 - `send-parcel`: Say that a parcel is on its way, and when it left; uses `action:SendParcel`, `entity:Parcel`, `page:parcels/show`; in `product/capabilities/send-parcel.toml`
 - `set-business`: Say what the business is called, for every page that names it; uses `entity:Setting`, `page:settings/show`, `page:settings/edit`; in `product/capabilities/set-business.toml`
+- `tell-overdue`: Tell each user, in the night, which of their tasks were due by the day that ended in London; uses `job:TellOverdue`, `command:jobs:run`; in `product/capabilities/tell-overdue.toml`
 - `track-tasks`: Note what there is to do, by when and how much it matters; uses `entity:Task`, `page:tasks/index`, `page:tasks/create`, `page:tasks/show`, `page:tasks/edit`, `route:DELETE /tasks/{id}`, `page:task-sheet`, `page:task-card`; in `product/capabilities/track-tasks.toml`
 - `turn-off-member`: Turn a member off, who is signed out at once and cannot sign in, and on again by a new invitation; uses `page:staff/member`; in `product/capabilities/turn-off-member.toml`
 - `work-out-loan`: Work out what a loan for a car costs a month, before asking about one; uses `page:loan-calculator`; in `product/capabilities/work-out-loan.toml`
@@ -109,6 +110,7 @@
 
 - `SendDigest`: Sends one user their digest; in `src/jobs/send_digest.rs`
 - `SendReminders`: Reminds each user of their tasks due by the day it runs for; in `src/jobs/send_reminders.rs`
+- `TellOverdue`: Tells each user, in the night after a day ends in London, which of their tasks were due by it; in `src/jobs/tell_overdue.rs`
 
 ## Notifications
 

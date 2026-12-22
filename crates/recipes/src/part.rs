@@ -22,7 +22,7 @@ use crate::outputs;
 use crate::record::{self, Record};
 use crate::render;
 use crate::rules;
-use crate::schedule;
+use crate::schedule::{self, When};
 use crate::surface::{self, Item};
 use crate::words::{self, Mail, Notice, Words};
 use crate::written;
@@ -43,6 +43,9 @@ const KINDS: [&str; 6] = [
 /// The outputs of the `job` recipe that only an app with a job on a schedule
 /// has.
 const SCHEDULED: [&str; 3] = ["when", "runs", "schedule"];
+
+/// The output of the `job` recipe that only an app with a job in a zone has.
+const ZONED: &str = "zoned";
 
 /// What `to` says of a notification to someone with no account.
 const ADDRESS: &str = "address";
@@ -149,12 +152,20 @@ struct View<'part> {
     command: &'part str,
     /// A job's schedule in words, or nothing.
     schedule: &'part str,
-    /// Minutes between two moments the schedule is due.
+    /// Minutes between two moments the schedule is due; 0 for one in a zone.
     period: u32,
     /// Minutes after the epoch of a moment it is due.
     offset: u32,
-    /// Laravel's cron line for it.
+    /// Laravel's cron line for it; empty for one in a zone.
     cron: String,
+    /// The zone the schedule is in; empty for one in UTC.
+    zone: String,
+    /// The hour it is due there.
+    hour: u32,
+    /// The minute.
+    minute: u32,
+    /// The day of the week it is due there, as `Monday`; empty for each day.
+    day: &'static str,
     /// Whether a notification is mailed.
     mail: bool,
     /// Whether a notification is kept in the app.
@@ -318,6 +329,12 @@ impl Part {
         out
     }
 
+    /// Whether this job's schedule is in a zone.
+    fn is_zoned(&self) -> bool {
+        let words = self.schedule.as_deref();
+        words.is_some_and(|words| matches!(schedule::read(words), Ok(When::Zoned { .. })))
+    }
+
     /// Whether its spec declares its words, which are then generated.
     fn is_declared(&self) -> bool {
         self.fields.is_some()
@@ -327,7 +344,22 @@ impl Part {
     fn view(&self) -> View<'_> {
         let file = rules::snake(&self.name);
         let words = self.schedule.as_deref().unwrap_or_default();
-        let when = schedule::read(words).ok();
+        let (mut period, mut offset, mut cron) = (0, 0, String::new());
+        let (mut zone, mut hour, mut minute, mut day) = (String::new(), 0, 0, "");
+        match schedule::read(words) {
+            Ok(When::Every {
+                period: every,
+                offset: from,
+                cron: line,
+            }) => (period, offset, cron) = (every, from, line),
+            Ok(When::Zoned {
+                zone: name,
+                hour: at,
+                minute: past,
+                day: on,
+            }) => (zone, hour, minute, day) = (name, at, past, on.unwrap_or_default()),
+            Err(_) => {}
+        }
         let subject = self
             .subject
             .clone()
@@ -337,9 +369,13 @@ impl Part {
                 words::words(&subject, fields, self.mail.as_ref(), self.notice.as_ref())
             }),
             schedule: words,
-            period: when.as_ref().map_or(0, |when| when.period),
-            offset: when.as_ref().map_or(0, |when| when.offset),
-            cron: when.map(|when| when.cron).unwrap_or_default(),
+            period,
+            offset,
+            cron,
+            zone,
+            hour,
+            minute,
+            day,
             mail: self.goes("mail"),
             app: self.goes("app"),
             address: self.to.as_deref() == Some(ADDRESS),
@@ -464,6 +500,9 @@ pub(crate) fn make(
             plan.push(second);
         }
     }
+    if kind == "job" {
+        unowned(root, &recipe, &plan)?;
+    }
     let mut out = engine::apply(root, &plan, mode)?;
     // The inbox's link is the nav's, which the pages write.
     if keeps && !kept && mode == Mode::Write {
@@ -489,6 +528,9 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
         if kind == "notification" {
             handed(root, &planned)?;
         }
+        if kind == "job" {
+            unowned(root, &recipe, &planned)?;
+        }
         // With the last part of a kind gone, what declared them is rewritten
         // empty, and an app that never had one is left alone.
         let mut had = !all.is_empty();
@@ -501,6 +543,57 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
         moved(root, &recipe, &all)?;
     }
     Ok(out)
+}
+
+/// Refuses a job whose file is one that a schedule needs, as `Runs`, whose
+/// `src/jobs/runs.rs` the first job on a schedule would write over.
+fn displaced(recipe: &Recipe, parts: &[(String, Part)]) -> Result<(), Error> {
+    let mut problems = Vec::new();
+    for id in SCHEDULED {
+        let needed = &recipe.output(id)?.path;
+        for (path, part) in parts {
+            let file = rules::snake(&part.name);
+            if render::path(recipe, &recipe.output("file")?.path, &[("file", &file)])? == *needed {
+                problems.push(format!(
+                    "{path}: a job on a schedule needs `{needed}`, which is the job `{}`'s; give \
+                     that job another name",
+                    part.name
+                ));
+            }
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Specs(problems))
+    }
+}
+
+/// Refuses to write what a schedule needs over a file that is the app's.
+fn unowned(root: &Path, recipe: &Recipe, planned: &[Planned]) -> Result<(), Error> {
+    let mut problems = Vec::new();
+    for id in SCHEDULED.into_iter().chain([ZONED]) {
+        let path = &recipe.output(id)?.path;
+        let is_written = planned
+            .iter()
+            .any(|one| one.kind == Kind::Generated && one.path == *path);
+        // A job's own seam may be there, as `Runs`'s is, while no job has a schedule.
+        if !is_written {
+            continue;
+        }
+        let text = engine::read(&root.join(path))?;
+        if text.is_some_and(|text| !written::is_generated(&text)) {
+            problems.push(format!(
+                "`{path}` is the app's, with no `@generated` line, and a job on a schedule needs \
+                 that file: move what it holds elsewhere, then delete it"
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Specs(problems))
+    }
 }
 
 /// Refuses to write a notification's declared words over a file that is the
@@ -648,9 +741,15 @@ fn parts(root: &Path, kind: &str) -> Result<Vec<(String, Part)>, Error> {
 fn plan(recipe: &Recipe, parts: &[(String, Part)]) -> Result<Vec<Planned>, Error> {
     let mut out = Vec::new();
     let is_scheduled = parts.iter().any(|(_, part)| part.schedule.is_some());
+    let is_zoned = parts.iter().any(|(_, part)| part.is_zoned());
+    if is_scheduled {
+        displaced(recipe, parts)?;
+    }
     for output in &recipe.outputs {
         let is_inbox = output.id.starts_with(inbox::OUTPUTS);
-        if is_inbox || (!is_scheduled && SCHEDULED.contains(&output.id.as_str())) {
+        let is_left_out = (!is_scheduled && SCHEDULED.contains(&output.id.as_str()))
+            || (!is_zoned && output.id == ZONED);
+        if is_inbox || is_left_out {
             continue;
         }
         match output.kind {

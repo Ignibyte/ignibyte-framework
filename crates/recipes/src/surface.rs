@@ -202,7 +202,7 @@ pub(crate) struct Item {
     /// The entities an action writes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) writes: Vec<String>,
-    /// When a job is queued by the clock, in UTC; its next time is the app's
+    /// When a job is queued by the clock, as its spec says it; its next time is the app's
     /// `schedule:list`, as a committed file holds no clock.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) schedule: Option<String>,

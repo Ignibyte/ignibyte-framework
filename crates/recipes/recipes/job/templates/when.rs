@@ -2,7 +2,9 @@
 
 //! When a job on a schedule is due. Pure: no clock and no I/O, so a moment is
 //! given, and Kani proves it (`crates/proofs/src/schedules.rs`). A moment is a
-//! minute after the epoch, as a `u32`, which holds them to the year 10136.
+//! minute after the epoch, as a `u32`, which holds them to the year 10136. Of a
+//! schedule in a zone, whose days are not all as long, [`last`] and [`first`] are
+//! given its moments, in seconds.
 
 /// A schedule: due every `period` minutes, at `offset` minutes after the epoch
 /// and each `period` from there, with `offset` less than `period`. A day's
@@ -34,5 +36,49 @@ impl Every {
             Some(due) => due.checked_add(self.period),
             None => None,
         }
+    }
+}
+
+/// The last of `moments` at `at` or before; none when each is after it.
+#[must_use]
+pub fn last(moments: &[i64], at: i64) -> Option<i64> {
+    each(moments, |found, moment| before(found, moment, at))
+}
+
+/// The first of `moments` after `at`; none when none is.
+#[must_use]
+pub fn first(moments: &[i64], at: i64) -> Option<i64> {
+    each(moments, |found, moment| after(found, moment, at))
+}
+
+/// What is found once `step` has looked at each of `moments` in its turn, given
+/// what it found before; none of no moments.
+pub fn each(moments: &[i64], mut step: impl FnMut(Option<i64>, i64) -> Option<i64>) -> Option<i64> {
+    let mut found = None;
+    for moment in moments {
+        found = step(found, *moment);
+    }
+    found
+}
+
+/// One step of [`last`]: `moment` when it is at `at` or before and later than the
+/// one `found` so far, which stays otherwise.
+#[must_use]
+pub const fn before(found: Option<i64>, moment: i64, at: i64) -> Option<i64> {
+    match found {
+        Some(held) if held >= moment => found,
+        _ if moment <= at => Some(moment),
+        _ => found,
+    }
+}
+
+/// One step of [`first`]: `moment` when it is after `at` and earlier than the one
+/// `found` so far, which stays otherwise.
+#[must_use]
+pub const fn after(found: Option<i64>, moment: i64, at: i64) -> Option<i64> {
+    match found {
+        Some(held) if held <= moment => found,
+        _ if moment > at => Some(moment),
+        _ => found,
     }
 }

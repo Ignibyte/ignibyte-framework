@@ -1,0 +1,3 @@
+name = "CountSales"
+about = "Counts the day's sales as the lot closes."
+schedule = "daily at 18:00 America/Chicago"

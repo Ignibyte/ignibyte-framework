@@ -21,6 +21,9 @@ ignibyte-vibe = { path = "crates/vibe" }
 ignibyte-views = { path = "crates/views" }
 rustal_wf = { path = "crates/workflow" }
 clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "string"] }
+# The zones an app's own jiff, through Laravel Rust, knows; the bundled copy alone,
+# so that what is refused is the same on every machine.
+jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 minijinja = "2.24"
 # The markup detector reads a Rust file's tokens; a literal's line needs
 # proc-macro2's span locations outside a proc macro.

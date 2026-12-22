@@ -287,6 +287,16 @@ export const scenarios = {
         steps: ['the first renames the business', 'the second sets the currency'],
         outcome: 'the second is told the name changed, the currency did not, and nothing of theirs was saved',
     },
+    'tell-overdue/once-when-the-hour-comes-twice': {
+        starts: 'Ana has a task due on the day before the clocks go back in London',
+        steps: ['run the job at the first half past one', 'run it again at the second', 'work the queue'],
+        outcome: 'Ana has one notice, for the first half past one; the second run queued nothing',
+    },
+    'tell-overdue/a-night-with-no-half-past-one': {
+        starts: 'Ana has a task due on the day before the clocks go forward in London',
+        steps: ['run the job for the night before, for that night and for the one after', 'work the queue'],
+        outcome: 'each night has its own moment, and Ana is told on the two nights after the task was due',
+    },
     'track-tasks/add-a-task': {
         starts: '/tasks',
         steps: ['add a task with a title and a due date', 'mark it done'],

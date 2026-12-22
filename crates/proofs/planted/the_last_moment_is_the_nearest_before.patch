@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/job/templates/when.rs
++++ b/crates/recipes/recipes/job/templates/when.rs
+@@ -66,7 +66,7 @@
+ #[must_use]
+ pub const fn before(found: Option<i64>, moment: i64, at: i64) -> Option<i64> {
+     match found {
+-        Some(held) if held >= moment => found,
++        Some(held) if held <= moment => found,
+         _ if moment <= at => Some(moment),
+         _ => found,
+     }

@@ -606,7 +606,15 @@ directory, or on `--root <dir>`.
   or a workflow; a seeder is `make:seed`'s.
 - A job may have a `schedule` (`make:job … --schedule "daily at 07:00"`), in UTC:
   `every <n> minutes` (n divides 60), `hourly at <mm>`, `daily at <hh:mm>` or `weekly on
-  <day> at <hh:mm>` (`crates/recipes/src/schedule.rs`). Its seam then has `pub moment:
+  <day> at <hh:mm>` (`crates/recipes/src/schedule.rs`). The last two may end with a zone, by its
+  IANA name (`daily at 18:00 America/Chicago`), and are then due at that time there, summer and
+  winter: a time the clocks skip is due as much later as they went forward, one that comes twice
+  the first time. `src/jobs/schedule/zoned.rs`, generated only in an app with such a job, finds its
+  moments; `last` and `first` of `when.rs` choose among them, which Kani proves. Laravel's scheduler
+  knows UTC alone, and `schedule:list` looks strictly after the present minute: so each such job has a
+  task whose cron line, worked out as the process starts, is its one next minute after this one, and
+  the task `jobs:due-in-zones`, every minute, queues those due in this one. A job named as a file
+  a schedule needs (`Runs`, `When`, `Schedule`) is refused in an app with a schedule. The seam of a job on a schedule has `pub moment:
   Timestamp`, the moment it runs for, which its body judges by. `src/jobs/schedule.rs`,
   generated, is the scheduler's task for each, and `jobs:run <job> [--for <moment>]`, which
   queues one by hand for the moment it was last due then. Either claims the job and the
@@ -937,6 +945,10 @@ documents the fields, and `build.rs` embeds them.
   together: `digests:send` queues a job a user, and `queue:work` mails it.
   Its `Notes`, `Announcements` and `Samples` are seeds (`Samples` of every type a seed takes), whose owner is
   `trial@example.test`; the golden's are in `recipes/seed/golden`, made by `tests/pins/seed.rs`.
+  Its `TellOverdue`, daily at 01:30 in Europe/London, a time the clocks there both skip and repeat, tells
+  who has tasks due by the day that ended there; its scenarios run over both nights, in 2021, before
+  any other scenario's tasks. The golden's `CountSales`, in America/Chicago, is in
+  `recipes/notification/inbox`, beside `SweepStock` in UTC.
   Its `SendReminders`, daily at 07:00, queues `DueReminder`, mailed and kept in the inbox,
   for each user with tasks due by the day it runs for; `DueReminder`'s words are its spec's. The
   golden's declared notifications are in `recipes/notification/words` (`tests/pins/words.rs`).

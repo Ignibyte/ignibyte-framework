@@ -1,0 +1,19 @@
+name = "tell-overdue"
+about = "Tell each user, in the night, which of their tasks were due by the day that ended in London."
+actor = "system"
+uses = ["job:TellOverdue", "command:jobs:run"]
+rules = []
+
+[[scenario]]
+id = "once-when-the-hour-comes-twice"
+kind = "primary"
+starts = "Ana has a task due on the day before the clocks go back in London"
+steps = ["run the job at the first half past one", "run it again at the second", "work the queue"]
+outcome = "Ana has one notice, for the first half past one; the second run queued nothing"
+
+[[scenario]]
+id = "a-night-with-no-half-past-one"
+kind = "edge"
+starts = "Ana has a task due on the day before the clocks go forward in London"
+steps = ["run the job for the night before, for that night and for the one after", "work the queue"]
+outcome = "each night has its own moment, and Ana is told on the two nights after the task was due"

@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/job/templates/when.rs
++++ b/crates/recipes/recipes/job/templates/when.rs
+@@ -55,7 +55,7 @@
+ /// what it found before; none of no moments.
+ pub fn each(moments: &[i64], mut step: impl FnMut(Option<i64>, i64) -> Option<i64>) -> Option<i64> {
+     let mut found = None;
+-    for moment in moments {
++    for moment in moments.iter().skip(1) {
+         found = step(found, *moment);
+     }
+     found

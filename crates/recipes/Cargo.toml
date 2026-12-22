@@ -24,6 +24,8 @@ clap = { workspace = true }
 # How a template is read, and the icons there are.
 ignibyte-vibe = { workspace = true }
 ignibyte-views = { workspace = true }
+# The zones there are, which a schedule may name.
+jiff = { workspace = true }
 minijinja = { workspace = true }
 # The laws a run keeps; `ignibyte wf` is the shell around them.
 rustal_wf = { workspace = true }

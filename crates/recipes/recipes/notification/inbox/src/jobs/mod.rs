@@ -2,9 +2,11 @@
 
 //! The app's jobs.
 
+pub mod count_sales;
 pub mod runs;
 pub mod schedule;
 pub mod sweep_stock;
 pub mod when;
 
+pub use count_sales::CountSales;
 pub use sweep_stock::SweepStock;

@@ -5,7 +5,7 @@ id = "job"
 goal = "build"
 marks = ["job", "model", "command", "schedule"]
 beside = ["model", "command", "schedule"]
-capability = "A queued job: work the app hands to `queue:work` with its fields, to run later and away from a request; on a schedule, queued by the clock once for each moment it is due, or by hand with `jobs:run`"
+capability = "A queued job: work the app hands to `queue:work` with its fields, to run later and away from a request; on a schedule, queued by the clock once for each moment it is due, in UTC or by a zone's own clocks, or by hand with `jobs:run`"
 command = "ignibyte make:job <Name>"
 about = "Make a queued job"
 golden = "crates/recipes/recipes/service/golden"
@@ -25,7 +25,7 @@ value_name = "TEXT"
 [[argument]]
 id = "schedule"
 form = "option"
-help = "When the clock queues it, in UTC: `every <n> minutes`, `hourly at <mm>`, `daily at <hh:mm>` or `weekly on <day> at <hh:mm>`; never if left out"
+help = "When the clock queues it, in UTC: `every <n> minutes`, `hourly at <mm>`, `daily at <hh:mm>` or `weekly on <day> at <hh:mm>`; the last two may end with a zone, as `daily at 18:00 America/Chicago`, and keep that time there, summer and winter; never if left out"
 value_name = "WHEN"
 
 [[argument]]
@@ -60,6 +60,13 @@ path = "src/jobs/when.rs"
 template = "when.rs"
 kind = "generated"
 note = "when a schedule is due: the last moment at or before a given one, and the next; pure, and proved by Kani"
+
+[[output]]
+id = "zoned"
+path = "src/jobs/schedule/zoned.rs"
+template = "zoned.rs"
+kind = "generated"
+note = "when a job on a schedule in a zone is due, whatever that zone's clocks did to the day; only in an app that has one"
 
 [[output]]
 id = "runs"

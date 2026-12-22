@@ -220,6 +220,7 @@
 {"kind":"check","name":"ThisCentury","about":"A task is due in this century: an earlier year is a slip of the keyboard.","path":"src/checks/this_century.rs"}
 {"kind":"job","name":"SendDigest","about":"Sends one user their digest.","path":"src/jobs/send_digest.rs"}
 {"kind":"job","name":"SendReminders","about":"Reminds each user of their tasks due by the day it runs for.","schedule":"daily at 07:00","path":"src/jobs/send_reminders.rs"}
+{"kind":"job","name":"TellOverdue","about":"Tells each user, in the night after a day ends in London, which of their tasks were due by it.","schedule":"daily at 01:30 Europe/London","path":"src/jobs/tell_overdue.rs"}
 {"kind":"notification","name":"DueReminder","about":"The tasks a user has due by a day, not yet done.","path":"src/notifications/due_reminder.rs"}
 {"kind":"notification","name":"TaskDigest","about":"What a user has left to do.","path":"src/notifications/task_digest.rs"}
 {"kind":"notification","name":"Thanks","about":"A visitor is thanked for the question they asked.","path":"src/notifications/thanks.rs"}
@@ -338,6 +339,7 @@
 {"kind":"capability","name":"see-what-is-left","about":"See what there is still to do, beside the reports and an announcement.","uses":["block:YourTasks"],"path":"product/capabilities/see-what-is-left.toml"}
 {"kind":"capability","name":"send-parcel","about":"Say that a parcel is on its way, and when it left.","uses":["action:SendParcel","entity:Parcel","page:parcels/show"],"path":"product/capabilities/send-parcel.toml"}
 {"kind":"capability","name":"set-business","about":"Say what the business is called, for every page that names it.","uses":["entity:Setting","page:settings/show","page:settings/edit"],"path":"product/capabilities/set-business.toml"}
+{"kind":"capability","name":"tell-overdue","about":"Tell each user, in the night, which of their tasks were due by the day that ended in London.","uses":["job:TellOverdue","command:jobs:run"],"path":"product/capabilities/tell-overdue.toml"}
 {"kind":"capability","name":"track-tasks","about":"Note what there is to do, by when and how much it matters.","uses":["entity:Task","page:tasks/index","page:tasks/create","page:tasks/show","page:tasks/edit","route:DELETE /tasks/{id}","page:task-sheet","page:task-card"],"path":"product/capabilities/track-tasks.toml"}
 {"kind":"capability","name":"turn-off-member","about":"Turn a member off, who is signed out at once and cannot sign in, and on again by a new invitation.","uses":["page:staff/member"],"path":"product/capabilities/turn-off-member.toml"}
 {"kind":"capability","name":"work-out-loan","about":"Work out what a loan for a car costs a month, before asking about one.","uses":["page:loan-calculator"],"path":"product/capabilities/work-out-loan.toml"}
