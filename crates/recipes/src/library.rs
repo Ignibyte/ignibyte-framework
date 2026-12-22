@@ -377,7 +377,7 @@ pub(crate) fn shelved(root: &Path, planned: &[Planned]) -> Result<Library, Error
             }
         }
     }
-    let mut blocks = block::all(root)?;
+    let mut blocks = block::placed(root)?;
     blocks.sort_by(|(_, left), (_, right)| {
         (left.weight, &left.name).cmp(&(right.weight, &right.name))
     });

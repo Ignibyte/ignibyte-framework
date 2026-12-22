@@ -31,7 +31,7 @@ fn each_fault_of_the_planted_golden_is_named_and_no_other() -> Result<(), String
 }
 
 #[test]
-fn each_identity_is_due_what_the_surface_and_the_marks_of_the_app_say() -> Result<(), String> {
+fn each_identity_is_due_what_the_golden_of_the_app_says() -> Result<(), String> {
     // One app has roles, a home of its own and a page for guests; the other has none of them.
     for app in ["app", "plain"] {
         let folder = support::folder(&format!("{PLANTED}/{app}"));

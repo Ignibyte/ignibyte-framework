@@ -266,6 +266,125 @@ fn a_schedule_writes_over_no_job_of_the_apps() -> Result<(), String> {
     )
 }
 
+/// The app's migrations, by their files' names.
+fn migrations(app: &Path) -> Result<support::Tree, String> {
+    support::tree(&app.join("database/migrations"))
+}
+
+/// Deletes each of `paths` of `app`.
+fn delete(app: &Path, paths: &[&str]) -> Result<(), String> {
+    for path in paths {
+        std::fs::remove_file(app.join(path))
+            .map_err(|error| format!("cannot delete {path}: {error}"))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_schedule_that_comes_again_has_the_migration_it_had() -> Result<(), String> {
+    let app = support::scratch("schedule-again", &golden())?;
+    let held = migrations(&app)?;
+    delete(
+        &app,
+        &[
+            SWEEP_SPEC,
+            "src/jobs/sweep_stock.rs",
+            COUNT_SPEC,
+            "src/jobs/count_sales.rs",
+        ],
+    )?;
+    support::done(&app, &["regenerate"])?;
+    let again = [
+        "make:job",
+        "Sweep",
+        "--about",
+        "Sweeps the lot.",
+        "--schedule",
+        "daily at 07:00",
+    ];
+    support::done(&app, &again)?;
+    support::done(&app, &["regenerate", "--check"])?;
+    let differences = support::differences(&held, &migrations(&app)?);
+    if differences.is_empty() {
+        Ok(())
+    } else {
+        Err(differences.join("\n"))
+    }
+}
+
+/// What the golden's two notifications kept in the app are.
+const KEPT: [&str; 5] = [
+    "parts/price_dropped.notification.toml",
+    "src/notifications/price_dropped.rs",
+    "parts/stale_stock.notification.toml",
+    "src/notifications/stale_stock.rs",
+    "resources/views/mail/stale-stock.html",
+];
+
+#[test]
+fn an_inbox_that_comes_again_has_the_migrations_it_had() -> Result<(), String> {
+    for is_older in [false, true] {
+        let app = support::scratch("inbox-again", &golden())?;
+        if is_older {
+            delete(&app, &[BODY])?;
+        }
+        let held = migrations(&app)?;
+        delete(&app, &KEPT)?;
+        support::done(&app, &["regenerate"])?;
+        if app.join("src/inbox/mod.rs").exists() {
+            return Err("no notification is kept in the app, and its inbox is there".to_owned());
+        }
+        support::done(
+            &app,
+            &[
+                "make:notification",
+                "Again",
+                "--about",
+                "Again.",
+                "--via",
+                "app",
+            ],
+        )?;
+        support::done(&app, &["regenerate", "--check"])?;
+        // An older inbox has the table alone, and is given the column.
+        let mut now = migrations(&app)?;
+        let new: Vec<String> = now
+            .keys()
+            .filter(|name| !held.contains_key(*name))
+            .cloned()
+            .collect();
+        let is_right = match new.as_slice() {
+            [] => !is_older,
+            [one] => {
+                is_older
+                    && one.ends_with("_add_body_to_inbox_items_table.rs")
+                    && held.keys().all(|name| name < one)
+            }
+            _ => false,
+        };
+        for name in &new {
+            now.remove(name);
+        }
+        if !is_right || now != held {
+            return Err(format!(
+                "with the body's migration gone: {is_older}, the new migrations are {new:?}, and \
+                 the old are changed: {:?}",
+                support::differences(&held, &now)
+            ));
+        }
+        for (path, line) in [
+            ("src/page/nav.rs", "/inbox"),
+            ("src/lib.rs", "pub mod inbox;"),
+            ("src/routes/web.rs", "inbox::routes(route)"),
+        ] {
+            if !text(&app, path)?.contains(line) {
+                return Err(format!("`{path}` has not `{line}`, and the inbox is back"));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The migration of a notice's body in the golden, which an older inbox lacks.
 const BODY: &str = "database/migrations/2026_12_21_100101_add_body_to_inbox_items_table.rs";
 

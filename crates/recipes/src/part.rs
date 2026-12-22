@@ -56,6 +56,12 @@ const OF_DATE: &str = "date";
 /// The channels a notification may name in `via`.
 const CHANNELS: [&str; 2] = ["mail", "app"];
 
+/// Where the app's migrations are.
+const MIGRATIONS: &str = "database/migrations";
+
+/// What a Rust file's name ends in.
+const RUST: &str = ".rs";
+
 /// The outputs of a notification whose spec declares its words.
 const DECLARED: &str = "declared";
 
@@ -479,27 +485,13 @@ pub(crate) fn make(
     if keeps {
         plan.extend(inbox::plan(root, &recipe, &library::shelf(root)?)?);
     }
-    let first = match kind {
-        "job" if given.schedule.is_some() && !had => Some("migration"),
-        "notification" if keeps && !kept => Some("inbox-migration"),
-        _ => None,
+    let first: &[&str] = match kind {
+        "job" if given.schedule.is_some() && !had => &["migration"],
+        // The column of a notice's body comes a second after the inbox's table.
+        "notification" if keeps && !kept => &["inbox-migration", "inbox-body-migration"],
+        _ => &[],
     };
-    if let Some(first) = first {
-        let migration = recipe.output(first)?;
-        let version = entity::version(root, given.at)?;
-        let mut first = outputs::planned(&recipe, migration)?;
-        first.path = render::path(&recipe, &migration.path, &[("version", &version)])?;
-        plan.push(first);
-        // The column of a notice's body comes a second after the inbox's table,
-        // so `regenerate` finds it there.
-        if kind == "notification" {
-            let body = recipe.output("inbox-body-migration")?;
-            let later = rules::next_version(&version);
-            let mut second = outputs::planned(&recipe, body)?;
-            second.path = render::path(&recipe, &body.path, &[("version", &later)])?;
-            plan.push(second);
-        }
-    }
+    plan.extend(unmigrated(root, &recipe, first, given.at)?);
     if kind == "job" {
         unowned(root, &recipe, &plan)?;
     }
@@ -507,6 +499,47 @@ pub(crate) fn make(
     // The inbox's link is the nav's, which the pages write.
     if keeps && !kept && mode == Mode::Write {
         out.extend(entity::regenerate(root, Drops::Refused, None, mode)?);
+    }
+    Ok(out)
+}
+
+/// The migrations `ids` of `recipe` that the app has not, in order: the first at the
+/// version `at`, or the app's next, and each a second after the one before. An app
+/// whose last schedule or inbox went has its table still, and the migration of it.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `at` is no later version, and [`Error::Io`] when the
+/// app's migrations cannot be listed.
+fn unmigrated(
+    root: &Path,
+    recipe: &Recipe,
+    ids: &[&str],
+    at: Option<&str>,
+) -> Result<Vec<Planned>, Error> {
+    let stems = engine::stems(&root.join(MIGRATIONS), RUST)?;
+    let mut out = Vec::new();
+    let mut last: Option<String> = None;
+    for id in ids {
+        let output = recipe.output(id)?;
+        let path = |version: &str| render::path(recipe, &output.path, &[("version", version)]);
+        let unversioned = path("")?;
+        let name = unversioned
+            .strip_prefix(MIGRATIONS)
+            .and_then(|rest| rest.trim_start_matches('/').strip_suffix(RUST))
+            .unwrap_or(&unversioned);
+        if stems.iter().any(|stem| stem.ends_with(name)) {
+            continue;
+        }
+        let version = match &last {
+            Some(last) => rules::next_version(last),
+            None => entity::version(root, at)?,
+        };
+        out.push(Planned {
+            path: path(&version)?,
+            ..outputs::planned(recipe, output)?
+        });
+        last = Some(version);
     }
     Ok(out)
 }

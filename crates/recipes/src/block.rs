@@ -23,11 +23,13 @@ use crate::error::Error;
 use crate::library;
 use crate::live;
 use crate::outputs;
+use crate::page;
 use crate::record;
 use crate::record::Record;
 use crate::render;
 use crate::role;
 use crate::role::Access;
+use crate::row;
 use crate::rules;
 use crate::shell;
 use crate::surface;
@@ -70,7 +72,7 @@ pub(crate) struct Block {
     /// Its place in the region: under 0 is before what the page has there.
     #[serde(default)]
     pub(crate) weight: i64,
-    /// The pages it stands on, by their routes.
+    /// The pages it stands on, by their routes or by the paths of their specs.
     pages: Vec<String>,
     /// Those of them it does not stand on.
     #[serde(default)]
@@ -232,7 +234,7 @@ impl Record for Block {
             let is_ended = path.len() == pattern.len() || path.is_empty() || path.ends_with('/');
             let is_plain = path
                 .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "/-_{}".contains(c));
+                .all(|c| c.is_ascii_alphanumeric() || "/-_{}:".contains(c));
             if pattern.is_empty() || !is_whole || !is_ended || !is_plain {
                 out.push(format!(
                     "`{pattern}` is no page's: a path (`/vehicles/{{id}}`), a path that ends in \
@@ -303,7 +305,25 @@ impl Block {
         )
     }
 
-    /// Whether it stands on the page whose route is `route`.
+    /// It with each pattern by the route, as the server compares it: one that covers
+    /// a page's path in its spec, of `paths`, names a row by its entity.
+    fn routed(&self, paths: &[String]) -> Self {
+        let by_route = |pattern: &String| {
+            if paths.iter().any(|path| placing::covers(pattern, path)) {
+                row::route(pattern)
+            } else {
+                pattern.clone()
+            }
+        };
+        Self {
+            pages: self.pages.iter().map(by_route).collect(),
+            except: self.except.iter().map(by_route).collect(),
+            ..self.clone()
+        }
+    }
+
+    /// Whether it stands on the page whose route is `route`. It is asked of one that
+    /// is [`Self::routed`].
     pub(crate) fn stands(&self, route: &str) -> bool {
         let pages: Vec<&str> = self.pages.iter().map(String::as_str).collect();
         let except: Vec<&str> = self.except.iter().map(String::as_str).collect();
@@ -404,13 +424,30 @@ pub(crate) fn present(root: &Path) -> Result<bool, Error> {
     Ok(!engine::stems(&root.join(FOLDER), SUFFIX)?.is_empty())
 }
 
-/// The app's blocks, each with its spec's path, in path order.
+/// The app's blocks as their specs have them, each with its spec's path, in path order.
 ///
 /// # Errors
 ///
 /// [`Error::Specs`] naming each spec that is refused.
 pub(crate) fn all(root: &Path) -> Result<Vec<(String, Block)>, Error> {
     record::load(root, FOLDER, SUFFIX)
+}
+
+/// The app's blocks, their pages by route, each with its spec's path, in path order.
+///
+/// # Errors
+///
+/// What [`all`] and [`page::paths`] return.
+pub(crate) fn placed(root: &Path) -> Result<Vec<(String, Block)>, Error> {
+    Ok(routed(&all(root)?, &page::paths(root)?))
+}
+
+/// `blocks` with their pages by route, in an app whose pages' specs have the `paths`.
+fn routed(blocks: &[(String, Block)], paths: &[String]) -> Vec<(String, Block)> {
+    blocks
+        .iter()
+        .map(|(at, block)| (at.clone(), block.routed(paths)))
+        .collect()
 }
 
 /// The routes of the app's pages, each once.
@@ -467,7 +504,9 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
     let file = rules::snake(&block.name);
     let path = render::path(&recipe, &recipe.output("spec")?.path, &[("file", &file)])?;
     let mut problems = block.problems();
+    let paths = page::paths(root)?;
     if problems.is_empty() {
+        let block = block.routed(&paths);
         problems.extend(block.misplaced(
             &path,
             &role::names(root)?,
@@ -482,14 +521,14 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
     entity::regenerate(root, Drops::Refused, None, Mode::Check)?;
     let mut blocks = all(root)?;
     let new = [(path, block)];
-    let own: Vec<Planned> = plan(&new)?
+    let own: Vec<Planned> = plan(&new, &paths)?
         .into_iter()
         .filter(|one| one.kind == Kind::Seam)
         .collect();
     record::absent(root, &format!("make:block {}", given.name), &own)?;
     blocks.extend(new);
     blocks.sort_by(|(left, _), (right, _)| left.cmp(right));
-    let mut out = engine::apply(root, &plan(&blocks)?, mode)?;
+    let mut out = engine::apply(root, &plan(&blocks, &paths)?, mode)?;
     if mode == Mode::Write {
         out.extend(entity::regenerate(root, Drops::Refused, given.at, mode)?);
     }
@@ -539,8 +578,9 @@ fn unfit(root: &Path, path: &str, block: &Block) -> Result<Vec<String>, Error> {
 ///
 /// [`Error::Specs`] naming each spec that is refused.
 pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
-    let blocks = all(root)?;
-    let mut planned = plan(&blocks)?;
+    let (blocks, paths) = (all(root)?, page::paths(root)?);
+    let mut planned = plan(&blocks, &paths)?;
+    let blocks = routed(&blocks, &paths);
     // An app that had a part has the files of them, and they are then empty.
     if blocks.iter().any(|(_, block)| block.is_part()) {
         planned.extend(parts(&blocks)?);
@@ -597,9 +637,11 @@ pub(crate) fn items(root: &Path) -> Result<Vec<(&'static str, Item)>, Error> {
         .collect())
 }
 
-/// Everything the recipe writes for `blocks`.
-fn plan(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
+/// Everything the recipe writes for `blocks`, in an app whose pages' specs have the
+/// `paths`: each spec in its author's words, and the rest by route.
+fn plan(blocks: &[(String, Block)], paths: &[String]) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("block")?;
+    let routed = routed(blocks, paths);
     let mut out = Vec::new();
     // The live parts' outputs are `live`'s to plan.
     let own = recipe
@@ -619,7 +661,7 @@ fn plan(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
                 }));
             }
             Kind::Seam => {
-                for (path, block) in blocks {
+                for (path, block) in &routed {
                     let view = block.view(path);
                     let names = [("file", view.file.as_str()), ("kebab", view.kebab.as_str())];
                     out.push(outputs::rendered(&recipe, output, &names, &view)?);
@@ -628,13 +670,13 @@ fn plan(blocks: &[(String, Block)]) -> Result<Vec<Planned>, Error> {
             Kind::Wire => out.push(outputs::planned(&recipe, output)?),
             Kind::Generated | Kind::Region | Kind::Once => {
                 if output.id == PLACE {
-                    for (path, block) in blocks.iter().filter(|(_, block)| block.is_part()) {
+                    for (path, block) in routed.iter().filter(|(_, block)| block.is_part()) {
                         let view = block.view(path);
                         let names = [("kebab", view.kebab.as_str())];
                         out.push(outputs::rendered(&recipe, output, &names, &view)?);
                     }
                 } else if !OF_PARTS.contains(&output.id.as_str()) {
-                    out.push(outputs::rendered(&recipe, output, &[], &listed(blocks))?);
+                    out.push(outputs::rendered(&recipe, output, &[], &listed(&routed))?);
                 }
             }
         }

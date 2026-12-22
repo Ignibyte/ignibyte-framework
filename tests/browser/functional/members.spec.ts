@@ -90,9 +90,27 @@ test('a link changed in any part, or invited again, is refused', async ({ page }
   const later = new URL(url);
   later.searchParams.set('expires', String(expires + 3600));
   await gotoExpecting(page, `${later.pathname}${later.search}`, 403);
-  await expect(page.getByText('Invalid signature.')).toBeVisible();
+  await expect(page.getByText(REFUSED)).toBeVisible();
   const other = first.replace(/\/invited\/\d+\//, '/invited/1/');
-  await gotoExpecting(page, other, 403);
+  const unsigned = new URL(url);
+  unsigned.searchParams.delete('signature');
+  const forged = new URL(url);
+  forged.searchParams.set('signature', '0'.repeat(64));
+  for (const changed of [other, `${unsigned.pathname}${unsigned.search}`, `${forged.pathname}${forged.search}`]) {
+    await gotoExpecting(page, changed, 403);
+    await expect(page.getByText(REFUSED)).toBeVisible();
+  }
+
+  // The form of the good link, posted to a changed one, is refused as well.
+  await page.goto(first);
+  await page.locator('[data-slot="form-view"]').evaluate((element, action) => {
+    element.setAttribute('action', action);
+  }, `${later.pathname}${later.search}`);
+  await page.getByLabel('Password', { exact: true }).fill(hal.password);
+  await page.getByLabel('The password again').fill(hal.password);
+  expectAnswer(`${later.pathname}${later.search}`, 403);
+  await page.getByRole('button', { name: 'Set the password' }).click();
+  await expect(page.getByText(REFUSED)).toBeVisible();
 
   await openMember(page, hal);
   await turnOff(page);

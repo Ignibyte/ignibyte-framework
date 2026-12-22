@@ -49,10 +49,12 @@ trial-serve:
     bash bin/trial.sh serve
 
 # Rewrite the recipes' goldens from what the recipes write now, the
-# shell's first. Review the diff.
+# shell's, the roles' and the row pages' first, which others are made from.
+# Review the diff.
 goldens:
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-recipes --test pins shell_recipe_matches_its_golden
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-recipes --test pins role_recipe_matches_its_golden
+    . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -q -p ignibyte-recipes --test pins a_page_about_a_row_matches_its_golden
     . bin/env.sh && IGNIBYTE_GOLDEN=write cargo test -p ignibyte-recipes --test pins golden -- --test-threads=1
 
 # Rewrite the trial's surface and its wiki from what its binary says. Review

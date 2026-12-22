@@ -16,6 +16,7 @@ use super::address;
 use super::address::Address;
 use super::address::Goes;
 use super::address::Route;
+use super::drawn;
 use super::finding::Finding;
 use super::finding::Rule;
 use super::given;
@@ -130,6 +131,7 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
         named.extend(ungiven(&templates, given, shared));
     }
     named.extend(keyless(&templates));
+    named.extend(unsaid(&templates));
     if let Some(routes) = address::routes(root)? {
         for template in templates.values() {
             named.extend(nowhere(template, &routes));
@@ -372,6 +374,35 @@ fn keyless(templates: &Templates) -> Option<Finding> {
                   server asks; put `{% from \"components.ui.form-keys\" import form_keys %}` at \
                   the top and `{{ form_keys(form) }}` inside the form, after its `csrf_field()`, \
                   in place of any hidden `once`, `version` or `seen` of its own"
+            .to_owned(),
+    })
+}
+
+/// The macro of [`FORM_VIEW`].
+const FORM_MACRO: &str = "form_view";
+
+/// What of a field says its value changed after the form was opened.
+const CHANGED: &str = "is_changed";
+
+/// A finding when nothing the app's form view draws reads [`CHANGED`], itself or in a
+/// component it calls or a part it includes: a stale edit then says that the row
+/// changed, and not what of it. An app's own look made before the library said so is
+/// one, and its files are the app's.
+fn unsaid(templates: &Templates) -> Option<Finding> {
+    let template = templates.get(FORM_VIEW)?;
+    let form = (FORM_VIEW.to_owned(), Some(FORM_MACRO.to_owned()));
+    let source = |name: &str| templates.get(name).map(|one| one.source.as_str());
+    if drawn::reads(form, CHANGED, source) {
+        return None;
+    }
+    Some(Finding {
+        path: template.path.clone(),
+        line: line(&template.source, FORM_MACRO),
+        rule: Rule::Unsaid,
+        message: "a form whose row changed after it was opened does not say which fields did; \
+                  where it says so, under `{% if form.is_stale %}`, put `{{ \
+                  form.fields|selectattr(\"is_changed\")|map(attribute=\"label\")|join(\", \") }}`, or \
+                  have `ui/field-input.html` say it of each field whose `field.is_changed` is set"
             .to_owned(),
     })
 }

@@ -380,7 +380,7 @@ impl Spec {
                 &recipe.output("page")?.path,
                 &[("kebab", &self.kebab())],
             )?,
-            route: Some(&self.path),
+            route: Some(&row::route(&self.path)),
         };
         compose::file(root, at, &text, &composed, target, library)
     }
@@ -1024,6 +1024,17 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
         out.extend(members::served());
     }
     Ok(out)
+}
+
+/// The path of each of the app's own pages as its spec has it, which names a row by
+/// its entity: `/cars/{vehicle:slug}`.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn paths(root: &Path) -> Result<Vec<String>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    Ok(pages.into_iter().map(|(_, spec)| spec.path).collect())
 }
 
 /// The app's own pages a scenario may open by their path alone: each with its

@@ -23,6 +23,8 @@ pub enum Rule {
     Prop,
     /// The library's form view does not send a form's keys through `form_keys`.
     Keyless,
+    /// The library's form view does not say which fields of a stale form changed.
+    Unsaid,
     /// A form posts, or a cancel link goes, to an address no route answers.
     Nowhere,
 }
@@ -40,6 +42,7 @@ impl Rule {
             Self::Undeclared => "undeclared",
             Self::Prop => "prop",
             Self::Keyless => "keyless",
+            Self::Unsaid => "unsaid",
             Self::Nowhere => "nowhere",
         }
     }

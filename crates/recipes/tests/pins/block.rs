@@ -175,6 +175,154 @@ fn a_page_made_later_has_the_blocks_that_match_it() -> Result<(), String> {
     }
 }
 
+/// The templates under `resources/views/pages/` that draw the block `name`, in order.
+fn drawing(app: &Path, name: &str) -> Result<Vec<String>, String> {
+    let folder = app.join("resources/views/pages");
+    let call = format!("blocks.{name} is defined");
+    let found = support::tree(&folder)?
+        .into_iter()
+        .filter(|(_, bytes)| String::from_utf8_lossy(bytes).contains(&call))
+        .map(|(path, _)| path);
+    Ok(found.collect())
+}
+
+/// A block placed on a page by its route or by its spec's path stands on it in the
+/// template and on the server alike, whose routes are what `src/blocks/mod.rs` holds.
+#[test]
+fn a_block_stands_by_either_name_of_a_page() -> Result<(), String> {
+    /// The patterns given, those the server compares, and the pages drawn with the block.
+    type Placed<'case> = (&'case [&'case str], &'case str, &'case [&'case str]);
+    let by_either = ["bill.html", "car.html", "showroom.html"];
+    let under = ["bill.html", "vehicles/edit.html"];
+    let cases: [Placed<'_>; 6] = [
+        (
+            &[
+                "--on",
+                "/vehicles/{id}/bill",
+                "--on",
+                "/cars/{slug}",
+                "--on",
+                "/showroom/{id}",
+            ],
+            "&[\"/vehicles/{id}/bill\", \"/cars/{slug}\", \"/showroom/{id}\"], &[]",
+            &by_either,
+        ),
+        (
+            &[
+                "--on",
+                "/vehicles/{vehicle}/bill",
+                "--on",
+                "/cars/{vehicle:slug}",
+                "--on",
+                "/showroom/{vehicle}",
+            ],
+            "&[\"/vehicles/{id}/bill\", \"/cars/{slug}\", \"/showroom/{id}\"], &[]",
+            &by_either,
+        ),
+        (
+            &["--on", "/vehicles/{vehicle}/*"],
+            "&[\"/vehicles/{id}/*\"], &[]",
+            &under,
+        ),
+        (
+            &["--on", "/vehicles/{id}/*"],
+            "&[\"/vehicles/{id}/*\"], &[]",
+            &under,
+        ),
+        (
+            &[
+                "--on",
+                "/lot",
+                "--on",
+                "/cars/*",
+                "--except",
+                "/cars/{vehicle:slug}",
+            ],
+            "&[\"/lot\", \"/cars/*\"], &[\"/cars/{slug}\"]",
+            &["lot.html"],
+        ),
+        (
+            &[
+                "--on",
+                "/lot",
+                "--on",
+                "/cars/*",
+                "--except",
+                "/cars/{slug}",
+            ],
+            "&[\"/lot\", \"/cars/*\"], &[\"/cars/{slug}\"]",
+            &["lot.html"],
+        ),
+    ];
+    let mut faults = Vec::new();
+    for (patterns, routes, pages) in cases {
+        let app = support::scratch("block-either", &support::folder("recipes/page/rows"))?;
+        let mut arguments = vec![
+            "make:block",
+            "Seen",
+            "--about",
+            "Seen.",
+            "--region",
+            "main",
+            "--access",
+            "anyone",
+        ];
+        arguments.extend(patterns);
+        let run = support::run(&app, &arguments)?;
+        if run.code != Some(0) {
+            faults.push(format!("{patterns:?} is refused: {}", run.stderr));
+            continue;
+        }
+        support::done(&app, &["regenerate", "--check"])?;
+        let drawn = drawing(&app, "seen")?;
+        if drawn != pages {
+            faults.push(format!(
+                "{patterns:?} is drawn on {drawn:?}, not on {pages:?}"
+            ));
+        }
+        // The generated file is laid out by rustfmt, which may break its lines.
+        let words = |text: &str| {
+            text.split_whitespace()
+                .collect::<String>()
+                .replace(",]", "]")
+        };
+        if !words(&read(&app, "src/blocks/mod.rs")?).contains(&words(routes)) {
+            faults.push(format!("{patterns:?} is not read on `{routes}`"));
+        }
+        let spec = read(&app, "blocks/seen.block.toml")?;
+        let given = patterns.iter().filter(|word| word.starts_with('/'));
+        for word in given {
+            if !spec.contains(&format!("\"{word}\"")) {
+                faults.push(format!(
+                    "the spec has not `{word}` as it was given:\n{spec}"
+                ));
+            }
+        }
+    }
+    let app = support::scratch("block-neither", &support::folder("recipes/page/rows"))?;
+    for unknown in ["/cars/{nobody}", "/cars/{vehicle}", "/vehicles/{vehicle}"] {
+        support::refused(
+            &app,
+            &[
+                "make:block",
+                "Seen",
+                "--about",
+                "Seen.",
+                "--region",
+                "main",
+                "--on",
+                unknown,
+            ],
+            &[&format!("`{unknown}` matches no page of the app")],
+        )?;
+    }
+    if faults.is_empty() {
+        Ok(())
+    } else {
+        Err(faults.join("\n"))
+    }
+}
+
 #[test]
 fn a_pages_own_spec_names_no_block() -> Result<(), String> {
     let app = support::scratch("block-named", &golden())?;

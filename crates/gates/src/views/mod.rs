@@ -11,6 +11,8 @@
 //!   hide from the layout;
 //! - `loose`: a call of `view` outside `src/page/`, whose values nothing holds
 //!   to its template;
+//! - `keyless`: a form view that does not send a form's keys;
+//! - `unsaid`: a form view that draws nothing that says which fields changed;
 //! - `nowhere`: a form that posts, or a cancel link that goes, to a written
 //!   address that no route of the committed `surface.jsonl` answers. A value in
 //!   it stands for one segment, and an address that is wholly a value is not
@@ -25,6 +27,7 @@
 
 mod address;
 mod check;
+mod drawn;
 mod finding;
 mod given;
 mod names;

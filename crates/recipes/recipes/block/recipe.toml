@@ -31,7 +31,7 @@ value_name = "REGION"
 [[argument]]
 id = "on"
 form = "many"
-help = "A page it stands on, by its route: a path (`/vehicles/{id}`), every page under one (`/vehicles/*`), or `*`, every page"
+help = "A page it stands on, by its route (`/vehicles/{id}`) or by the path of its spec (`/cars/{vehicle:slug}`), every page under one (`/vehicles/*`), or `*`, every page"
 value_name = "PATTERN"
 
 [[argument]]

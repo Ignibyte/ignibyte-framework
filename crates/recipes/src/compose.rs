@@ -22,7 +22,6 @@ use crate::engine;
 use crate::engine::Planned;
 use crate::entity;
 use crate::error::Error;
-use crate::row;
 
 /// The name of the app's own layout, which a page that names none has.
 pub(crate) const APP: &str = "App";
@@ -188,8 +187,7 @@ impl Library {
         for one in regions.values().flatten() {
             one.names(&mut held);
         }
-        // A row's page names its parameter by what it holds: `/cars/{vehicle}`.
-        let is_acted = |route: &str| self.acted.contains(&row::route(route));
+        let is_acted = |route: &str| self.acted.iter().any(|one| one == route);
         // The app may have put it in another place of the page.
         if route.is_some_and(is_acted) && !held.contains(&ACTIONS.0) {
             let placed = Block::new(ACTIONS.0, vec![("row", from("row"))]);

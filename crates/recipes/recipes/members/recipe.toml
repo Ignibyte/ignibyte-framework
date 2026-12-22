@@ -3,8 +3,8 @@
 
 id = "members"
 goal = "build"
-marks = ["handler", "input", "mailable"]
-beside = ["handler", "input"]
+marks = ["handler", "input", "mailable", "middleware"]
+beside = ["handler", "input", "middleware"]
 capability = "The page on which the app's users are listed and one is invited, with a name, an email and a role, and turned off or on, for the roles it names: staff, members, accounts. Its query, what its form posts and the user it makes are generated"
 command = "ignibyte make:members <Name>"
 about = "Make the page that lists the app's users, invites one with a role, and turns one off or on: its spec and its handlers, and from the spec its template, its query and its form"

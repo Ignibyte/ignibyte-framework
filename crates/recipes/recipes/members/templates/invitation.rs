@@ -7,7 +7,7 @@
 //! the last one sent works.
 
 use laravel::hash::Password;
-use laravel::http::middleware::ValidateSignature;
+use laravel::http::{Next, middleware};
 use laravel::mail::{self, Mailable};
 use laravel::model::update;
 use laravel::prelude::*;
@@ -26,7 +26,8 @@ const PATH: &str = "/invited/{id}/{version}";
 /// The hours a link lasts.
 const HOURS: i64 = 24;
 
-/// What a refused link says, whether it was used, replaced or names no one.
+/// What a refused link says, whether it was used, replaced or changed, is out of date
+/// or names no one.
 const REFUSED: &str = "This link was used or is out of date. Ask for a new one.";
 
 /// The mail that asks `name` to choose a password, by `link`.
@@ -64,9 +65,20 @@ pub async fn send(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Lets a request through whose address the app signed and whose day is not over, and
+/// answers any other as a link that was used, with a 403 that says no more of why.
+#[middleware]
+pub async fn signed(request: Request, next: Next) -> laravel::Result<Response> {
+    if request.has_valid_signature() {
+        Ok(next.run(request).await)
+    } else {
+        Err(laravel::abort_with(403, REFUSED))
+    }
+}
+
 /// The routes of the links, for anyone with one, each signed.
 pub fn routes(route: &mut Router) {
-    route.middleware(ValidateSignature).group(|route| {
+    route.middleware(signed).group(|route| {
         route.get(PATH, show);
         route.post(PATH, accept);
     });

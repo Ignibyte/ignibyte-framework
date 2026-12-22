@@ -385,9 +385,9 @@ directory, or on `--root <dir>`.
   `make:form` has one.
 - A person invited is given an unknown password and mailed a link,
   `/invited/{id}/{version}`, signed for a day (`src/members/invitation.rs`), where they
-  choose their own. `ValidateSignature` refuses a link changed or out of date. The version
+  choose their own. The middleware `signed` refuses a link changed or out of date (`has_valid_signature`). The version
   is their `updated_at`, and setting the password writes only while it is the same, so a
-  link works once, and a later invitation ends an earlier one: either is 403, "This link
+  link works once, and a later invitation ends an earlier one: each refusal, `signed`'s too, is 403, "This link
   was used or is out of date.". A member's page, `/<path>/{id}` (`member.page.toml`, a
   seam), turns them off (`PUT …/off`): `deactivated_at` is set and the password changed,
   which signs out each session they have. Turned on (`PUT …/on`), they are mailed a new
@@ -439,7 +439,8 @@ directory, or on `--root <dir>`.
   [--weight <n>] [--load after|visible --height <n>] [--refresh <n>s] [--live <Entity>]…` writes a block: something shown on many pages. Its spec
   (`blocks/<name>.block.toml`), what the server reads (`src/blocks/<name>.rs`) and its
   component (`resources/views/components/blocks/`) are seams. A pattern is a route
-  (`/vehicles/{id}`), every page under one (`/vehicles/*`) or `*`. It is put into the pages
+  (`/vehicles/{id}`), the path of a page's spec (`/cars/{vehicle:slug}`), every page under one (`/vehicles/*`) or `*`;
+  the spec keeps it as it was written, and what is generated has the route. It is put into the pages
   that match as they are composed, so a page made later has it, and no page's spec names
   it. `draw` reads it (`src/blocks/mod.rs`) once the handler has answered with a page, for who may
   see the block; one that cannot be read is reported and left out. Where a block stands is
@@ -815,8 +816,9 @@ documents the fields, and `build.rs` embeds them.
   role is one of `Role::NAMES`. In an app with a members page, a new choice is an active member alone,
   in a crud's form and an action's, and the server holds a post to them; a row keeps a member turned off, whom its
   edit form offers beside them. A crud,
-  a list's column and filter and a dashboard's group take it (`crud::reference`); it is
-  refused in an app with no role, and as an action's field, whose body is given `user`.
+  a list's column and filter, a dashboard's group and an action's field take it (`crud::reference`); it is
+  refused in an app with no role, and of an action for anyone or with an `[only.<field>]`. Who posted an action
+  is `user` in its body, and needs no field.
   A row others refer to is kept on delete, and its page says why.
 - A reference may search its choices (`choices = "search"`, `:search` in `--field`): a crud's form
   then reads no rows for it but the one the row names, and draws `ui/find-input.html`, a line with a
@@ -872,7 +874,8 @@ documents the fields, and `build.rs` embeds them.
   is not judged), and a call of a component with a prop it has not, without one it requires, or with a
   value of another type, and as `keyless` a `ui/form-view.html` (an own look's) that does not
   send a form's keys through `ui/form-keys.html`, which is generated in either look: `once`,
-  `version` and `seen`. `crates/views` reads the templates.
+  `version` and `seen`; and as `unsaid` one that, with what it draws, never reads a field's `is_changed`, so that a stale
+  form does not say what changed: an own look from before the library did. What it calls or includes is drawn (`drawn.rs`), what it only imports is not. `crates/views` reads the templates.
 - A capability in `src/` comes from its recipe. The hand-built detector
   names a Laravel mark (`#[model]`, `#[command]`, `#[middleware]`,
   `#[job]`, `#[singleton]`, …, a `with_services` call, or a function a
