@@ -1,19 +1,55 @@
+Listed as clerk: `/listed` was to be opened once, and is asked for 0 times
+Listed as boss: `/listed` was to be opened once, and is asked for 2 times
 `plans`: the form at `/plans/create` made no example row: The code field must start with P.; give the field an `example` it takes, in `entities/plans.entity.toml`
 `kinds`: `kinds:add One`, the `example` of `entities/kinds.entity.toml`, gave no row to open: it was not tried
 `seats`: no example row was made, for want of a row of `plans`
-Pale (dark): [color-contrast] Elements must meet minimum color contrast ratio thresholds: p (#444444 on #0a0a0a is 2.03, and needs 4.5:1)
-Broken (light and dark): the region `footer` is missing
-Broken (light and dark): [label] Form elements must have labels: #field-title
-Doubled (light and dark): the region `main` is there 2 times
-Renamed (light and dark): the region `footer` is missing
-Renamed (light and dark): a region has no name
-Renamed (light and dark): `foot` is no region of the layout `app`; it has `header`, `main`, `footer`
-Elsewhere (light and dark): `/elsewhere` answered 200 with the page `auth/SignIn`, not 200 with the page `Elsewhere`
-Failing (light and dark): `/failing` answered 500 with the page `Error`, not 200 with the page `Failing`
-Thrown (light and dark): an error no one caught: it draws nothing
-Unopened (light and dark): it was not opened
-Once (dark): it was not opened
-Unknown (light and dark): it stands in the layout `lost`, which the app has not
-plans/Show: not opened, for want of a row of `plans`
-kinds/Show: not opened, for want of a row of `kinds`
-seats/Show: not opened, for want of a row of `seats`
+`gone`: the form at `/gone/create` made no example row: The name field is required.; give the field an `example` it takes, in `entities/gone.entity.toml`
+the round of boss: clerk and boss are both the user 2
+the round of boss: late was not signed in
+the round of late: what was seen is of the round of boss
+the round of never: it was not run
+DoorKept as a user with no role: `/doorkept` answered 200 with the page `DoorKept`, not sent to `/desk`, and 200 there with the page `desk`
+DoorWrongHome as a user with no role: `/doorwronghome` sent them to `/reports` (302), and `/reports` answered 200 with the page `reports`, not sent to `/desk`, and 200 there with the page `desk`
+DoorOtherPage as a user with no role: `/doorotherpage` sent them to `/desk` (302), and `/desk` answered 200 with the page `reports`, not sent to `/desk`, and 200 there with the page `desk`
+DoorOtherUser as a user with no role: `/doorotheruser` was drawn for the user 2, not for the user 1, who opened it
+DoorPassedOn as a user with no role: `/doorpassedon` sent them to `/desk` (302) and `/reports` (302), and `/reports` answered 200 with the page `reports`, not sent to `/desk`, and 200 there with the page `desk`
+Pale as a user with no role (dark): [color-contrast] Elements must meet minimum color contrast ratio thresholds: p (#444444 on #0a0a0a is 2.03, and needs 4.5:1)
+Broken as a user with no role (light and dark): the region `footer` is missing
+Broken as a user with no role (light and dark): [label] Form elements must have labels: #field-title
+Doubled as a user with no role (light and dark): the region `main` is there 2 times
+Renamed as a user with no role (light and dark): the region `footer` is missing
+Renamed as a user with no role (light and dark): a region has no name
+Renamed as a user with no role (light and dark): `foot` is no region of the layout `app`; it has `header`, `main`, `footer`
+Elsewhere as a user with no role (light and dark): `/elsewhere` answered 200 with the page `auth/SignIn`, not 200 with the page `Elsewhere`
+Failing as a user with no role (light and dark): `/failing` answered 500 with the page `Error`, not 200 with the page `Failing`
+Thrown as a user with no role (light and dark): an error no one caught: it draws nothing
+Unopened as a user with no role (light and dark): it was not opened
+Once as a user with no role (dark): it was not opened
+Unknown as a user with no role (light and dark): it stands in the layout `lost`, which the app has not
+plans/Show as a user with no role: not opened, for want of a row of `plans`
+kinds/Show as a user with no role: not opened, for want of a row of `kinds`
+seats/Show as a user with no role: not opened, for want of a row of `seats`
+GuestGiven as a guest: `/guestgiven` answered 200 with the page `GuestGiven`, not sent to `/sign-in`, and 200 there with the page `sign-in`
+GuestRefused as a guest: `/guestrefused` answered 403 with the page `error`, not sent to `/sign-in`, and 200 there with the page `sign-in`
+GuestElsewhere as a guest: `/guestelsewhere` sent them to `/store` (302), and `/store` answered 200 with the page `store-front`, not sent to `/sign-in`, and 200 there with the page `sign-in`
+GuestDetour as a guest: `/guestdetour` sent them to `/store` (302) and `/sign-in` (302), and `/sign-in` answered 200 with the page `sign-in`, not sent to `/sign-in`, and 200 there with the page `sign-in`
+GuestHomeElsewhere as a guest: `/guesthomeelsewhere` sent them to `/guide` (302), and `/guide` answered 200 with the page `guide`, not sent to `/store`, and 200 there with the page `store-front`
+SharedFault as a user with no role, clerk (light and dark): an error no one caught: it draws nothing
+OneRole as clerk (light and dark): [color-contrast] Elements must meet minimum color contrast ratio thresholds: nav a (#999999 on #ffffff is 2.84, and needs 4.5:1)
+Barred as clerk (light and dark): `/barred` answered 403 with the page `error`, not 200 with the page `Barred`
+PutOut as clerk (light and dark): `/putout` sent them to `/sign-in` (302), and `/sign-in` answered 200 with the page `sign-in`, not 200 with the page `PutOut`
+OtherUser as clerk (light and dark): `/otheruser` was drawn for the user 1, not for the user 2, who opened it
+RefusedGiven as a user with no role: `/refusedgiven` answered 200 with the page `RefusedGiven`, not 403 with the page `error`
+RefusedSignIn as a user with no role: `/refusedsignin` sent them to `/sign-in` (302), and `/sign-in` answered 200 with the page `sign-in`, not 403 with the page `error`
+RefusedMissing as a user with no role: `/refusedmissing` answered 404 with the page `error`, not 403 with the page `error`
+RefusedBare as a user with no role: `/refusedbare` answered 403 with no page, not 403 with the page `error`
+RefusedMisframed as a user with no role: `/refusedmisframed` answered 403 with the page `error-public`, not 403 with the page `error`
+RefusedOtherUser as a user with no role: `/refusedotheruser` was drawn for the user 2, not for the user 1, who opened it
+RefusedUnseen as a user with no role: it was not opened
+RefusedUnshown as clerk (light and dark): `/refusedunshown` answered 500 with the page `error`, not 200 with the page `RefusedUnshown`
+RefusedUnshown as a user with no role: `/refusedunshown` answered 403 with the page `error`, which shows nothing: the page did not open there, on that row, for clerk, whom it is for
+RowOtherId as a user with no role: `/slips/9/b` answered 403 with the page `error`, which shows nothing: the page did not open there, on that row, for clerk, whom it is for
+RowOtherMaker as a user with no role: `/slips/1/c` answered 403 with the page `error`, which shows nothing: the page did not open there, on that row, for clerk, whom it is for
+RowNotAsked as clerk (light and dark): `/slips/2/d` was opened, on the row 1, which is not the address of the row made for it
+BorrowedRound as a user with no role: `/borrowed/1` answered 403 with the page `error`, which shows nothing: the page did not open there, on that row, for clerk, whom it is for
+RowUnmade as clerk, a user with no role: not opened, for want of a row of `gone`

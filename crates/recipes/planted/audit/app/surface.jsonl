@@ -1,0 +1,28 @@
+{"kind":"surface","schema":"ignibyte.surface/1"}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::home::show","path":"src/http/handlers/home.rs","page":"welcome","middleware":["app::page::draw::draw"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/sign-in","handler":"app::http::handlers::auth::show","path":"src/http/handlers/auth.rs","page":"sign-in","middleware":["app::page::draw::draw","laravel::auth::middleware::RedirectIfAuthenticated"]}
+{"kind":"route","methods":["POST"],"uri":"/sign-in","handler":"app::http::handlers::auth::store","path":"src/http/handlers/auth.rs","page":"sign-in","middleware":["app::page::draw::draw","laravel::auth::middleware::RedirectIfAuthenticated"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/desk","handler":"app::http::handlers::desk::show","path":"src/http/handlers/desk.rs","page":"desk","middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/store","handler":"app::http::handlers::store_front::show","path":"src/http/handlers/store_front.rs","page":"store-front","middleware":["app::page::draw::draw"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/deals/{slug}","handler":"app::http::handlers::deal::show","path":"src/http/handlers/deal.rs","page":"deal","middleware":["app::page::draw::draw"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/deals/{slug}/notes","handler":"app::http::handlers::deal_notes::show","path":"src/http/handlers/deal_notes.rs","page":"deal-notes","roles":["clerk"],"middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate","app::roles::only"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/offers/{id}","handler":"app::http::handlers::offers::show","path":"src/http/handlers/offers.rs","page":"offers/show","middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/offers/{id}/slip","handler":"app::http::handlers::slip::show","path":"src/http/handlers/slip.rs","page":"slip","roles":["clerk"],"middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate","app::roles::only"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/offers/{id}/picture/{name}","handler":"app::http::handlers::offers::picture","path":"src/http/handlers/offers.rs","page":"offers/show","files":"picture","middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/offers/choices/book","handler":"app::http::handlers::offers::choices","path":"src/http/handlers/offers.rs","page":"offers/show","choices":"book","middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/till","handler":"app::http::handlers::till::show","path":"src/http/handlers/till.rs","page":"till","roles":["clerk"],"middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate","app::roles::only"]}
+{"kind":"route","methods":["POST"],"uri":"/till","handler":"app::http::handlers::till::submit","path":"src/http/handlers/till.rs","page":"till","roles":["clerk"],"middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate","app::roles::only"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/books","handler":"app::http::handlers::books::show","path":"src/http/handlers/books.rs","page":"books","roles":["boss","clerk"],"middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate","app::roles::only"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/api/offers","handler":"app::http::handlers::offers::feed","path":"src/http/handlers/offers.rs","feed":"Offers","middleware":["app::page::draw::draw"]}
+{"kind":"page","name":"welcome","path":"resources/views/pages/welcome.html"}
+{"kind":"page","name":"sign-in","path":"resources/views/pages/sign-in.html"}
+{"kind":"page","name":"desk","path":"resources/views/pages/desk.html"}
+{"kind":"page","name":"store-front","path":"resources/views/pages/store-front.html","layout":"Public"}
+{"kind":"page","name":"deal","path":"resources/views/pages/deal.html","layout":"Public"}
+{"kind":"page","name":"deal-notes","path":"resources/views/pages/deal-notes.html"}
+{"kind":"page","name":"offers/show","path":"resources/views/pages/offers/show.html"}
+{"kind":"page","name":"slip","path":"resources/views/pages/slip.html","layout":"Print"}
+{"kind":"page","name":"till","path":"resources/views/pages/till.html"}
+{"kind":"page","name":"books","path":"resources/views/pages/books.html"}
+{"kind":"role","name":"boss","about":"Answers for the shop.","path":"roles/boss.role.toml"}
+{"kind":"role","name":"clerk","about":"Stands at the till.","path":"roles/clerk.role.toml"}

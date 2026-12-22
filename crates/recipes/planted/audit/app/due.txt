@@ -1,0 +1,40 @@
+welcome `/` as a guest: sent to `/store`, and 200 there with the page `store-front`, in the round of a user with no role
+welcome `/` as a user with no role: 200
+welcome `/` as boss: 200
+welcome `/` as clerk: 200
+sign-in `/sign-in` as a guest: 200
+sign-in `/sign-in` as a user with no role: sent to `/desk`, and 200 there with the page `desk`, in the round of a guest
+sign-in `/sign-in` as boss: sent to `/desk`, and 200 there with the page `desk`, in the round of a guest
+sign-in `/sign-in` as clerk: sent to `/desk`, and 200 there with the page `desk`, in the round of a guest
+desk `/desk` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of a user with no role
+desk `/desk` as a user with no role: 200
+desk `/desk` as boss: 200
+desk `/desk` as clerk: 200
+store-front `/store` as a guest: 200
+store-front `/store` as a user with no role: 200
+store-front `/store` as boss: 200
+store-front `/store` as clerk: 200
+deal `/deals/{slug}` as a guest: 200
+deal `/deals/{slug}` as a user with no role: 200
+deal `/deals/{slug}` as boss: 200
+deal `/deals/{slug}` as clerk: 200
+deal-notes `/deals/{slug}/notes` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of clerk
+deal-notes `/deals/{slug}/notes` as a user with no role: 403 with the page `error-public`, in the round of clerk
+deal-notes `/deals/{slug}/notes` as boss: 403 with the page `error-public`, in the round of clerk
+deal-notes `/deals/{slug}/notes` as clerk: 200
+offers/show `/offers/{id}` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of a user with no role
+offers/show `/offers/{id}` as a user with no role: 200
+offers/show `/offers/{id}` as boss: 200
+offers/show `/offers/{id}` as clerk: 200
+slip `/offers/{id}/slip` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of clerk
+slip `/offers/{id}/slip` as a user with no role: 403 with the page `error-print`, in the round of clerk
+slip `/offers/{id}/slip` as boss: 403 with the page `error-print`, in the round of clerk
+slip `/offers/{id}/slip` as clerk: 200
+till `/till` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of clerk
+till `/till` as a user with no role: 403 with the page `error`, in the round of clerk
+till `/till` as boss: 403 with the page `error`, in the round of clerk
+till `/till` as clerk: 200
+books `/books` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of clerk
+books `/books` as a user with no role: 403 with the page `error`, in the round of clerk
+books `/books` as boss: 200
+books `/books` as clerk: 200

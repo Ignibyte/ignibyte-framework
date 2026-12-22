@@ -1145,6 +1145,18 @@ pub(crate) fn rowed(root: &Path) -> Result<Vec<Rowed>, Error> {
         .collect())
 }
 
+/// The path and the name of the page a guest who opens `/` is sent to in the app at
+/// `root`; none when no page is the guests' home.
+///
+/// # Errors
+///
+/// What [`record::load`] returns.
+pub(crate) fn guests(root: &Path) -> Result<Option<(String, String)>, Error> {
+    let pages: Vec<(String, Spec)> = record::load(root, SPECS, SUFFIX)?;
+    let home = pages.into_iter().find(|(_, spec)| spec.for_guests);
+    Ok(home.map(|(_, spec)| (spec.path.clone(), spec.kebab())))
+}
+
 /// What else the app has that a page names, or must keep clear of.
 struct Known {
     /// Its roles.

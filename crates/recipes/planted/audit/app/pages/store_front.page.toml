@@ -1,0 +1,11 @@
+name = "StoreFront"
+path = "/store"
+label = "The store"
+access = "anyone"
+template = "plain"
+layout = "Public"
+for_guests = true
+
+[[regions.main]]
+component = "Text"
+text = "What the shop sells."

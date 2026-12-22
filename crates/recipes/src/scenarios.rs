@@ -211,6 +211,37 @@ impl Ready {
             ("SCENARIO_ADDRESS", &self.address),
         ]
     }
+
+    /// The same app at `root`, with its database emptied and migrated again and another
+    /// address, for a run that begins anew.
+    ///
+    /// # Errors
+    ///
+    /// What [`ready`] returns, but for a build's.
+    pub(crate) fn renewed(self, root: &Path) -> Result<Self, Error> {
+        Self::emptied(root, self.binary)
+    }
+
+    /// The app at `root`, built as `binary`, on the scenarios' database, which is read and
+    /// refused here each time, and only then emptied and migrated.
+    fn emptied(root: &Path, binary: String) -> Result<Self, Error> {
+        let database = database(root)?;
+        let of = [(OWN, database.as_str())];
+        tool::run(root, &binary, &["migrate:fresh", "--force"], &of)?;
+        // The files of the rows just emptied go with them.
+        let disk = root.join(DISK_ROOT);
+        match fs::remove_dir_all(&disk) {
+            Err(error) if error.kind() != ErrorKind::NotFound => {
+                return Err(Error::io(format!("empty {}", disk.display()))(error));
+            }
+            _ => {}
+        }
+        Ok(Self {
+            database,
+            binary,
+            address: free()?,
+        })
+    }
 }
 
 /// Builds the app at `root`, and empties and migrates the scenarios'
@@ -221,7 +252,8 @@ impl Ready {
 /// [`Error::Refused`] when the app names no database for the scenarios or
 /// names its own, and when a build or the migrations fail.
 pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
-    let database = database(root)?;
+    // An app with no database for them is not built.
+    database(root)?;
     tool::run(root, "cargo", &["build", "--quiet", "--locked"], &[])?;
     // An app with nothing to build has no such script.
     tool::run(
@@ -232,22 +264,7 @@ pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
     )?;
     let binary = std::path::absolute(root.join(surface::built(root)?))
         .map_err(Error::io("find the app's binary"))?;
-    let binary = binary.to_string_lossy().into_owned();
-    let of = [(OWN, database.as_str())];
-    tool::run(root, &binary, &["migrate:fresh", "--force"], &of)?;
-    // The files of the rows just emptied go with them.
-    let disk = root.join(DISK_ROOT);
-    match fs::remove_dir_all(&disk) {
-        Err(error) if error.kind() != ErrorKind::NotFound => {
-            return Err(Error::io(format!("empty {}", disk.display()))(error));
-        }
-        _ => {}
-    }
-    Ok(Ready {
-        database,
-        binary,
-        address: free()?,
-    })
+    Ready::emptied(root, binary.to_string_lossy().into_owned())
 }
 
 /// The most times `--repeat` runs each scenario.

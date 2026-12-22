@@ -32,7 +32,7 @@ This app grows through `ignibyte`, and this section comes before the rest of thi
 - A page may begin as a draft, `vibe/<Name>.html`, written in any markup, which needs no run. The skills `vibe-page` and `vibe-intake` say how one is written and how it becomes a page.
 - Never edit a file whose first lines say that `ignibyte` generated it. Change its spec, in `entities/` or `pages/`, and run `ignibyte regenerate`.
 - After a route, a command or a page changes, run `cargo build` and `ignibyte surface`.
-- Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it. It ends with `ignibyte audit`, which opens every page light and dark and is red for what breaks WCAG 2.1 A or AA; no setting turns a rule off, so mend the component it names.
+- Before work is done, `ignibyte check` passes. It names what is wrong and the command that fixes it. It ends with `ignibyte audit`, which opens every page as a guest, as a user with no role and as a user of each role, on rows it makes: a page is held, light and dark, to WCAG 2.1 A and AA for each of those it is for, and must answer 403, or lead a guest to sign in, for the rest. No setting turns a rule off, so mend the component it names, or the `access` of the spec. That a page opens for each role needs no scenario.
 <!-- @generated:end -->
 
 ## Project Layout

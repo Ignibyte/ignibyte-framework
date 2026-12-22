@@ -680,13 +680,21 @@ directory, or on `--root <dir>`.
   runs those alone, each 1 to 100 times; a name the model has not is refused before anything is built. `check`
   and `wf pass` run them all, once. A scenario that needs more than 30 s says so in its spec (`test.setTimeout`).
   On the trial: `bash bin/trial.sh scenarios`.
-- `ignibyte audit` opens each page of the committed surface, light and dark, with
-  axe (WCAG 2.1 A and AA) and the region census, on the scenarios' database.
+- `ignibyte audit` opens each page of the committed surface as each identity of the app: a
+  guest, a user with no role, and one of each role. What each is due is worked out from the
+  route's middleware and `roles` (`audit/due.rs`): the page, light and dark, with
+  axe (WCAG 2.1 A and AA) and the region census; a 403 with the error page of the address's
+  layout; or one redirect, a guest's to the handler marked `page(login)`, a signed-in user's from
+  a page for guests to the one marked `page(home)`, a guest's from `/` to the page with
+  `for_guests`. Each identity has a round, on the scenarios' database emptied anew
+  (`Ready::renewed`, which refuses the app's own database each time), so an owned row is its own;
+  a refusal is opened in the round of one the page is for, and counts only when it opened for
+  them at that address, on that row. Whose a page is comes from its `tessera-layout`.
   `crates/recipes/src/audit/audit.ts` is the browser's side, written into the app's
-  `target/audit/` on each run, and measures; `audit.rs` judges, pinned by the planted
-  `crates/recipes/planted/audit/` (`just goldens` writes its `faults.txt`). There is
-  no way to turn a rule off, and none is to be added. Who opens a page is read from
-  its route's middleware. A row for `/{table}/{id}` is made by the crud's form, what
+  `target/audit/` on each run, and measures (`seen-<n>.json`, one a round); `audit/verdict.rs`
+  judges, pinned by the planted `crates/recipes/planted/audit/` (`just goldens` writes its
+  `faults.txt`, and the `due.txt` of its two apps). There is
+  no way to turn a rule off, or to leave a role out, and none is to be added. A row for `/{table}/{id}` is made by the crud's form, what
   it refers to first; a field's `example`, or an entity's (a command), is in the
   entity's spec and alters no column. On the trial: `bash bin/trial.sh audit`.
 - `ignibyte make:spec <name> --intent --capability <name>… [--recipe

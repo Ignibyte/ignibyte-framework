@@ -191,16 +191,25 @@ own) and runs them all, and `ignibyte check` runs it.
 
 ### Every page is audited
 
-`ignibyte audit` opens each page of the app's surface in a browser, light and dark,
-signed in or out as its route says, and is red for:
+`ignibyte audit` opens each page of the app's surface in a browser as a guest, as a user
+with no role and as a user of each role. A page that is for them opens, light and dark, and
+the audit is red for:
 
-- an element that breaks a rule of WCAG 2.1 A or AA, named with the page, the rule
-  and, for a contrast, the two colors and what was measured;
+- an element that breaks a rule of WCAG 2.1 A or AA, named with the page, who opened it, the
+  rule and, for a contrast, the two colors and what was measured;
 - a region its layout requires that is missing, one that is there twice, and one the
   layout has not;
-- a page that answers an error, throws one, or cannot be opened.
+- a page that answers an error, throws one, cannot be opened, or is drawn for another user.
 
-It runs on the scenarios' database, and `ignibyte check` ends with it. A crud's page
+A page that is not for them is held to what they are due: a 403 with the app's error page for
+a user whose role may not open it, the sign-in page for a guest, and the page marked
+`#[laravel::auth::page(home)]` for a signed-in user at a page for guests. The address each is
+sent to is held too. A 403 counts only when the page opened at that same address, on that
+same row, for someone it is for: a refusal comes before the row is read, so an address with
+nothing at it gives one as well.
+
+It runs on the scenarios' database, which it empties for each of these users so that the rows
+are their own, and `ignibyte check` ends with it. A crud's page
 of one row needs a row: the audit makes one through the crud's own form, with values
 that fit the fields. When the app has a rule of its own that refuses one, the entity's
 spec says what to give: `code = { type = "string", example = "P-100" }`. An entity

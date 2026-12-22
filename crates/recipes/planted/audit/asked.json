@@ -1,155 +1,1280 @@
 {
-  "rows": [
-    {
-      "table": "tasks",
-      "spec": "entities/tasks.entity.toml",
-      "form": "/tasks/create",
-      "command": [],
-      "values": [],
-      "needs": []
-    },
-    {
-      "table": "plans",
-      "spec": "entities/plans.entity.toml",
-      "form": "/plans/create",
-      "command": [],
-      "values": [],
-      "needs": []
-    },
-    {
-      "table": "kinds",
-      "spec": "entities/kinds.entity.toml",
-      "form": null,
-      "command": [
-        "kinds:add",
-        "One"
-      ],
-      "values": [],
-      "needs": []
-    },
-    {
-      "table": "seats",
-      "spec": "entities/seats.entity.toml",
-      "form": "/seats/create",
-      "command": [],
-      "values": [],
-      "needs": [
-        "plans"
-      ]
-    }
+  "identities": [
+    "guest",
+    "no-role",
+    "role:clerk",
+    "role:boss",
+    "role:late"
   ],
-  "visits": [
+  "pages": [
+    [
+      "Listed",
+      "/listed"
+    ]
+  ],
+  "rounds": [
     {
-      "page": "Sound",
-      "path": "/sound",
-      "signed_in": true,
-      "row": null,
-      "status": 200
+      "who": "guest",
+      "rows": [],
+      "visits": [
+        {
+          "page": "Error",
+          "path": "/nowhere",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 404
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Listed",
+          "path": "/listed",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "sign-in",
+          "path": "/sign-in",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "sign-in",
+          "path": "/sign-in",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/desk",
+              "page": "desk"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorKept",
+          "path": "/doorkept",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorKept",
+          "path": "/doorkept",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/desk",
+              "page": "desk"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorWrongHome",
+          "path": "/doorwronghome",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorWrongHome",
+          "path": "/doorwronghome",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/desk",
+              "page": "desk"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorOtherPage",
+          "path": "/doorotherpage",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorOtherPage",
+          "path": "/doorotherpage",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/desk",
+              "page": "desk"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorOtherUser",
+          "path": "/doorotheruser",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorOtherUser",
+          "path": "/doorotheruser",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/desk",
+              "page": "desk"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorPassedOn",
+          "path": "/doorpassedon",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "DoorPassedOn",
+          "path": "/doorpassedon",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/desk",
+              "page": "desk"
+            }
+          },
+          "mailed": false
+        }
+      ]
     },
     {
-      "page": "Pale",
-      "path": "/pale",
-      "signed_in": true,
-      "row": null,
-      "status": 200
+      "who": "no-role",
+      "rows": [
+        {
+          "key": "no-role/tasks",
+          "table": "tasks",
+          "spec": "entities/tasks.entity.toml",
+          "form": "/tasks/create",
+          "command": [],
+          "values": [],
+          "needs": [],
+          "who": "no-role",
+          "keys": []
+        },
+        {
+          "key": "no-role/plans",
+          "table": "plans",
+          "spec": "entities/plans.entity.toml",
+          "form": "/plans/create",
+          "command": [],
+          "values": [],
+          "needs": [],
+          "who": "no-role",
+          "keys": []
+        },
+        {
+          "key": "no-role/kinds",
+          "table": "kinds",
+          "spec": "entities/kinds.entity.toml",
+          "form": null,
+          "command": [
+            "kinds:add",
+            "One"
+          ],
+          "values": [],
+          "needs": [],
+          "who": "no-role",
+          "keys": []
+        },
+        {
+          "key": "no-role/seats",
+          "table": "seats",
+          "spec": "entities/seats.entity.toml",
+          "form": "/seats/create",
+          "command": [],
+          "values": [],
+          "needs": [
+            "no-role/plans"
+          ],
+          "who": "no-role",
+          "keys": []
+        }
+      ],
+      "visits": [
+        {
+          "page": "Sound",
+          "path": "/sound",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Pale",
+          "path": "/pale",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Broken",
+          "path": "/broken",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Doubled",
+          "path": "/doubled",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Renamed",
+          "path": "/renamed",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Elsewhere",
+          "path": "/elsewhere",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Failing",
+          "path": "/failing",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Thrown",
+          "path": "/thrown",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Unopened",
+          "path": "/unopened",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Once",
+          "path": "/once",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Unknown",
+          "path": "/unknown",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "tasks/Show",
+          "path": "/tasks/{id}",
+          "who": "no-role",
+          "row": "no-role/tasks",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "plans/Show",
+          "path": "/plans/{id}",
+          "who": "no-role",
+          "row": "no-role/plans",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "kinds/Show",
+          "path": "/kinds/{id}",
+          "who": "no-role",
+          "row": "no-role/kinds",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "seats/Show",
+          "path": "/seats/{id}",
+          "who": "no-role",
+          "row": "no-role/seats",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Listed",
+          "path": "/listed",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestSent",
+          "path": "/guestsent",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestSent",
+          "path": "/guestsent",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/sign-in",
+              "page": "sign-in"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestGiven",
+          "path": "/guestgiven",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestGiven",
+          "path": "/guestgiven",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/sign-in",
+              "page": "sign-in"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestRefused",
+          "path": "/guestrefused",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestRefused",
+          "path": "/guestrefused",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/sign-in",
+              "page": "sign-in"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestElsewhere",
+          "path": "/guestelsewhere",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestElsewhere",
+          "path": "/guestelsewhere",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/sign-in",
+              "page": "sign-in"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestDetour",
+          "path": "/guestdetour",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestDetour",
+          "path": "/guestdetour",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/sign-in",
+              "page": "sign-in"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestHome",
+          "path": "/guesthome",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestHome",
+          "path": "/guesthome",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/store",
+              "page": "store-front"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestHomeElsewhere",
+          "path": "/guesthomeelsewhere",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "GuestHomeElsewhere",
+          "path": "/guesthomeelsewhere",
+          "who": "guest",
+          "row": null,
+          "key": null,
+          "due": {
+            "sent": {
+              "to": "/store",
+              "page": "store-front"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "PublicPage",
+          "path": "/public",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "SharedFault",
+          "path": "/shared",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "OneRole",
+          "path": "/onerole",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Barred",
+          "path": "/barred",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "BorrowedRound",
+          "path": "/borrowed/1",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        }
+      ]
     },
     {
-      "page": "Broken",
-      "path": "/broken",
-      "signed_in": true,
-      "row": null,
-      "status": 200
+      "who": "role:clerk",
+      "rows": [
+        {
+          "key": "role:clerk/slips",
+          "table": "slips",
+          "spec": "entities/slips.entity.toml",
+          "form": "/slips/create",
+          "command": [],
+          "values": [],
+          "needs": [],
+          "who": "role:clerk",
+          "keys": []
+        },
+        {
+          "key": "no-role/slips",
+          "table": "slips",
+          "spec": "entities/slips.entity.toml",
+          "form": "/slips/create",
+          "command": [],
+          "values": [],
+          "needs": [],
+          "who": "no-role",
+          "keys": []
+        },
+        {
+          "key": "role:clerk/gone",
+          "table": "gone",
+          "spec": "entities/gone.entity.toml",
+          "form": "/gone/create",
+          "command": [],
+          "values": [],
+          "needs": [],
+          "who": "role:clerk",
+          "keys": []
+        }
+      ],
+      "visits": [
+        {
+          "page": "SharedFault",
+          "path": "/shared",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "OneRole",
+          "path": "/onerole",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Barred",
+          "path": "/barred",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "PutOut",
+          "path": "/putout",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "OtherUser",
+          "path": "/otheruser",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Refused",
+          "path": "/refused",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Refused",
+          "path": "/refused",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedPrint",
+          "path": "/refusedprint",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedPrint",
+          "path": "/refusedprint",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error-print"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedGiven",
+          "path": "/refusedgiven",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedGiven",
+          "path": "/refusedgiven",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedSignIn",
+          "path": "/refusedsignin",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedSignIn",
+          "path": "/refusedsignin",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedMissing",
+          "path": "/refusedmissing",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedMissing",
+          "path": "/refusedmissing",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedBare",
+          "path": "/refusedbare",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedBare",
+          "path": "/refusedbare",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedMisframed",
+          "path": "/refusedmisframed",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedMisframed",
+          "path": "/refusedmisframed",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedOtherUser",
+          "path": "/refusedotheruser",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedOtherUser",
+          "path": "/refusedotheruser",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedUnseen",
+          "path": "/refusedunseen",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedUnseen",
+          "path": "/refusedunseen",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedUnshown",
+          "path": "/refusedunshown",
+          "who": "role:clerk",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RefusedUnshown",
+          "path": "/refusedunshown",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowRefused",
+          "path": "/slips/{id}",
+          "who": "role:clerk",
+          "row": "role:clerk/slips",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowRefused",
+          "path": "/slips/{id}",
+          "who": "no-role",
+          "row": "role:clerk/slips",
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowOtherId",
+          "path": "/slips/{id}/b",
+          "who": "role:clerk",
+          "row": "role:clerk/slips",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowOtherId",
+          "path": "/slips/{id}/b",
+          "who": "no-role",
+          "row": "role:clerk/slips",
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowOtherMaker",
+          "path": "/slips/{id}/c",
+          "who": "role:clerk",
+          "row": "role:clerk/slips",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowOtherMaker",
+          "path": "/slips/{id}/c",
+          "who": "no-role",
+          "row": "no-role/slips",
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowNotAsked",
+          "path": "/slips/{id}/d",
+          "who": "role:clerk",
+          "row": "role:clerk/slips",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "BorrowedRound",
+          "path": "/borrowed/1",
+          "who": "no-role",
+          "row": null,
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowUnmade",
+          "path": "/gone/{id}",
+          "who": "role:clerk",
+          "row": "role:clerk/gone",
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "RowUnmade",
+          "path": "/gone/{id}",
+          "who": "no-role",
+          "row": "role:clerk/gone",
+          "key": null,
+          "due": {
+            "refused": {
+              "page": "error"
+            }
+          },
+          "mailed": false
+        }
+      ]
     },
     {
-      "page": "Doubled",
-      "path": "/doubled",
-      "signed_in": true,
-      "row": null,
-      "status": 200
+      "who": "role:boss",
+      "rows": [],
+      "visits": [
+        {
+          "page": "Listed",
+          "path": "/listed",
+          "who": "role:boss",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        },
+        {
+          "page": "Listed",
+          "path": "/listed",
+          "who": "role:boss",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        }
+      ]
     },
     {
-      "page": "Renamed",
-      "path": "/renamed",
-      "signed_in": true,
-      "row": null,
-      "status": 200
+      "who": "role:late",
+      "rows": [],
+      "visits": [
+        {
+          "page": "Listed",
+          "path": "/listed",
+          "who": "role:late",
+          "row": null,
+          "key": null,
+          "due": {
+            "opened": {
+              "status": 200
+            }
+          },
+          "mailed": false
+        }
+      ]
     },
     {
-      "page": "Elsewhere",
-      "path": "/elsewhere",
-      "signed_in": true,
-      "row": null,
-      "status": 200
-    },
-    {
-      "page": "Failing",
-      "path": "/failing",
-      "signed_in": true,
-      "row": null,
-      "status": 200
-    },
-    {
-      "page": "Thrown",
-      "path": "/thrown",
-      "signed_in": true,
-      "row": null,
-      "status": 200
-    },
-    {
-      "page": "Unopened",
-      "path": "/unopened",
-      "signed_in": true,
-      "row": null,
-      "status": 200
-    },
-    {
-      "page": "Once",
-      "path": "/once",
-      "signed_in": true,
-      "row": null,
-      "status": 200
-    },
-    {
-      "page": "Unknown",
-      "path": "/unknown",
-      "signed_in": true,
-      "row": null,
-      "status": 200
-    },
-    {
-      "page": "tasks/Show",
-      "path": "/tasks/{id}",
-      "signed_in": true,
-      "row": "tasks",
-      "status": 200
-    },
-    {
-      "page": "plans/Show",
-      "path": "/plans/{id}",
-      "signed_in": true,
-      "row": "plans",
-      "status": 200
-    },
-    {
-      "page": "kinds/Show",
-      "path": "/kinds/{id}",
-      "signed_in": true,
-      "row": "kinds",
-      "status": 200
-    },
-    {
-      "page": "Error",
-      "path": "/nowhere",
-      "signed_in": false,
-      "row": null,
-      "status": 404
-    },
-    {
-      "page": "seats/Show",
-      "path": "/seats/{id}",
-      "signed_in": true,
-      "row": "seats",
-      "status": 200
+      "who": "role:never",
+      "rows": [],
+      "visits": []
     }
   ],
   "layouts": {
@@ -160,6 +1285,10 @@
     ],
     "focus": [
       "main"
+    ],
+    "public": [
+      "main"
     ]
-  }
+  },
+  "home": "/desk"
 }

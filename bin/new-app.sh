@@ -17,7 +17,8 @@
 # 6. a model written by hand turns `ignibyte check` red, and so does a service;
 # 7. the app takes its look for its own and restyles it, and is green; a
 #    component short of a prop, a layout short of a region, a color no one can
-#    read, a field with no label and a region drawn twice are refused;
+#    read, a field with no label, a region drawn twice and a page open to the wrong users
+#    are refused;
 # 8. a counter added to a table with rows numbers them in the order of its `by`,
 #    and goes on from the last, never taking a deleted number again.
 #
@@ -541,8 +542,8 @@ cargo build --quiet
 grep '^vibe = "sha256:' pages/pricing.page.toml pages/activity.page.toml
 "$ignibyte" vibe likeness
 # The draft was drawn light, and has two colors no one held to a rule.
-faulty "a draft's pale green behind white words" "activity (light and dark): [color-contrast]"
-faulty "a draft's white box on a dark page" "activity (dark): [color-contrast]"
+faulty "a draft's pale green behind white words" "activity as a guest, a user with no role, clerk (light and dark): [color-contrast]"
+faulty "a draft's white box on a dark page" "activity as a guest, a user with no role, clerk (dark): [color-contrast]"
 sed -i.bak 's/bg-emerald-600/bg-emerald-800/' resources/views/components/app/initials.html
 sed -i.bak -e 's/bg-gray-100/bg-base-200/' -e 's/bg-white/bg-base-100/' -e 's/text-gray-600/text-base-content/' \
     resources/views/components/app/filter.html
@@ -649,6 +650,43 @@ unfit "a region drawn twice" resources/views/layouts/app.html \
 {{ self.region_footer() }}
 </div>" "the region \`footer\` is there 2 times" audit
 
+# Who may open a page, broken both ways at once: the staff page given to every user, and
+# the till refused to the clerk it is for, who would show it refused to anyone else.
+echo "=== planted: a page given to whom it is not for, and one refused to whom it is ==="
+cp src/routes/pages.rs "$home/pages.rs"
+cp src/http/handlers/till.rs "$home/till.rs"
+python3 - <<'PY'
+import sys
+plants = [
+    ("src/routes/pages.rs",
+     "        route.middleware(only(&[Role::Clerk])).group(|route| {\n            route.get(\"/staff\"",
+     "        route.middleware(Authenticate).group(|route| {\n            route.get(\"/staff\""),
+    ("src/http/handlers/till.rs",
+     "pub async fn show() -> Drawn {\n    page(TillPage {})\n}",
+     "pub async fn show() -> laravel::Result<Drawn> {\n    laravel::abort_unless(false, 403)?;\n\n    Ok(page(TillPage {}))\n}"),
+]
+for path, before, after in plants:
+    text = open(path).read()
+    if text.count(before) != 1:
+        sys.exit(f"{path} holds {before!r} {text.count(before)} times, not once")
+    open(path, "w").write(text.replace(before, after))
+PY
+if output=$("$ignibyte" audit 2>&1); then
+    echo "new-app: the audit passed pages open to the wrong users" >&2
+    exit 1
+fi
+cp "$home/pages.rs" src/routes/pages.rs
+cp "$home/till.rs" src/http/handlers/till.rs
+for want in \
+    "staff as a user with no role: \`/staff\` answered 200 with the page \`staff\`, not 403 with the page \`error\`" \
+    "till as clerk (light and dark): \`/till\` answered 403 with the page \`error\`, not 200 with the page \`till\`" \
+    "till as a user with no role: \`/till\` answered 403 with the page \`error\`, which shows nothing"; do
+    case "$output" in
+        *"$want"*) echo "$want" ;;
+        *) printf '%s\n' "new-app: the audit did not say: $want" "$output" >&2; exit 1 ;;
+    esac
+done
+
 # The counter's alter migration, on rows put in before it (TICKET-084). The rows'
 # `created_at` are out of the order of their ids, so the numbers follow `by`.
 "$ignibyte" make:entity Batch --field label:string:40
@@ -677,4 +715,4 @@ if [[ "$numbered" != "third=B-003 first=B-001 second=B-002 fifth=B-005" ]]; then
 fi
 echo "new-app: a counter added to rows: $numbered"
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited, a counter added to rows"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited as each identity, a page open to the wrong users refused, a counter added to rows"

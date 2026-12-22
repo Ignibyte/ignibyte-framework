@@ -145,7 +145,7 @@ fn command() -> Result<Command, Error> {
             "Say what was written into each of the app's seams beyond what its recipe writes, as Markdown",
         ))
         .subcommand(Command::new("audit").about(
-            "Open each page of the app's surface in a browser, light and dark, and hold it to WCAG 2.1 A and AA and to its layout's regions, on the database `SCENARIO_DATABASE_URL` names, which it empties",
+            "Open each page of the app's surface in a browser as a guest, as a user with no role and as a user of each role: a page that is for them, light and dark, is held to WCAG 2.1 A and AA and to its layout's regions, and one that is not is refused with 403 or leads where the app says. It runs on the database `SCENARIO_DATABASE_URL` names, which it empties for each",
         ))
         .subcommand(look_command())
         .subcommand(workflow_command())

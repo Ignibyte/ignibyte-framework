@@ -1,0 +1,7 @@
+{"kind":"surface","schema":"ignibyte.surface/1"}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/","handler":"app::http::handlers::home::show","path":"src/http/handlers/home.rs","page":"welcome","middleware":["app::page::draw::draw"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/sign-in","handler":"app::http::handlers::auth::show","path":"src/http/handlers/auth.rs","page":"sign-in","middleware":["app::page::draw::draw","laravel::auth::middleware::RedirectIfAuthenticated"]}
+{"kind":"route","methods":["GET","HEAD"],"uri":"/notes/{id}","handler":"app::http::handlers::notes::show","path":"src/http/handlers/notes.rs","page":"notes/show","middleware":["app::page::draw::draw","laravel::auth::middleware::Authenticate"]}
+{"kind":"page","name":"welcome","path":"resources/views/pages/welcome.html"}
+{"kind":"page","name":"sign-in","path":"resources/views/pages/sign-in.html"}
+{"kind":"page","name":"notes/show","path":"resources/views/pages/notes/show.html"}

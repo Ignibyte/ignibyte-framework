@@ -1,384 +1,2984 @@
-{
-  "rows": [
-    {
-      "table": "tasks",
-      "refused": []
-    },
-    {
-      "table": "plans",
-      "refused": [
-        "The code field must start with P."
-      ]
-    }
-  ],
-  "visits": [
-    {
-      "page": "Sound",
-      "path": "/sound",
-      "theme": "light",
-      "status": 200,
-      "opened": "Sound",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Sound",
-      "path": "/sound",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Sound",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Pale",
-      "path": "/pale",
-      "theme": "light",
-      "status": 200,
-      "opened": "Pale",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Pale",
-      "path": "/pale",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Pale",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": [
-        {
-          "rule": "color-contrast",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "element": "p",
-          "measured": "#444444 on #0a0a0a is 2.03, and needs 4.5:1"
-        }
-      ]
-    },
-    {
-      "page": "Broken",
-      "path": "/broken",
-      "theme": "light",
-      "status": 200,
-      "opened": "Broken",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main"
-      ],
-      "thrown": [],
-      "violations": [
-        {
-          "rule": "label",
-          "help": "Form elements must have labels",
-          "element": "#field-title",
-          "measured": null
-        }
-      ]
-    },
-    {
-      "page": "Broken",
-      "path": "/broken",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Broken",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main"
-      ],
-      "thrown": [],
-      "violations": [
-        {
-          "rule": "label",
-          "help": "Form elements must have labels",
-          "element": "#field-title",
-          "measured": null
-        }
-      ]
-    },
-    {
-      "page": "Doubled",
-      "path": "/doubled",
-      "theme": "light",
-      "status": 200,
-      "opened": "Doubled",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer",
-        "main"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Doubled",
-      "path": "/doubled",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Doubled",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer",
-        "main"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Renamed",
-      "path": "/renamed",
-      "theme": "light",
-      "status": 200,
-      "opened": "Renamed",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "foot",
-        ""
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Renamed",
-      "path": "/renamed",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Renamed",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "foot",
-        ""
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Elsewhere",
-      "path": "/elsewhere",
-      "theme": "light",
-      "status": 200,
-      "opened": "auth/SignIn",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Elsewhere",
-      "path": "/elsewhere",
-      "theme": "dark",
-      "status": 200,
-      "opened": "auth/SignIn",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Failing",
-      "path": "/failing",
-      "theme": "light",
-      "status": 500,
-      "opened": "Error",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Failing",
-      "path": "/failing",
-      "theme": "dark",
-      "status": 500,
-      "opened": "Error",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Thrown",
-      "path": "/thrown",
-      "theme": "light",
-      "status": 200,
-      "opened": "Thrown",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [
-        "it draws nothing"
-      ],
-      "violations": []
-    },
-    {
-      "page": "Thrown",
-      "path": "/thrown",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Thrown",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [
-        "it draws nothing"
-      ],
-      "violations": []
-    },
-    {
-      "page": "Once",
-      "path": "/once",
-      "theme": "light",
-      "status": 200,
-      "opened": "Once",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Unknown",
-      "path": "/unknown",
-      "theme": "light",
-      "status": 200,
-      "opened": "Unknown",
-      "layout": "lost",
-      "regions": [
-        "main"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Unknown",
-      "path": "/unknown",
-      "theme": "dark",
-      "status": 200,
-      "opened": "Unknown",
-      "layout": "lost",
-      "regions": [
-        "main"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "tasks/Show",
-      "path": "/tasks/1",
-      "theme": "light",
-      "status": 200,
-      "opened": "tasks/Show",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "tasks/Show",
-      "path": "/tasks/1",
-      "theme": "dark",
-      "status": 200,
-      "opened": "tasks/Show",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Error",
-      "path": "/nowhere",
-      "theme": "light",
-      "status": 404,
-      "opened": "Error",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    },
-    {
-      "page": "Error",
-      "path": "/nowhere",
-      "theme": "dark",
-      "status": 404,
-      "opened": "Error",
-      "layout": "app",
-      "regions": [
-        "header",
-        "main",
-        "footer"
-      ],
-      "thrown": [],
-      "violations": []
-    }
-  ]
-}
+[
+  {
+    "who": "guest",
+    "users": [
+      {
+        "who": "no-role",
+        "id": "1"
+      },
+      {
+        "who": "role:clerk",
+        "id": "2"
+      },
+      {
+        "who": "role:boss",
+        "id": "3"
+      },
+      {
+        "who": "role:late",
+        "id": "4"
+      }
+    ],
+    "rows": [],
+    "visits": [
+      {
+        "page": "Error",
+        "asked": "/nowhere",
+        "who": "guest",
+        "path": "/nowhere",
+        "row": null,
+        "redirects": [],
+        "at": "/nowhere",
+        "theme": "light",
+        "status": 404,
+        "opened": "Error",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Error",
+        "asked": "/nowhere",
+        "who": "guest",
+        "path": "/nowhere",
+        "row": null,
+        "redirects": [],
+        "at": "/nowhere",
+        "theme": "dark",
+        "status": 404,
+        "opened": "Error",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Listed",
+        "asked": "/listed",
+        "who": "guest",
+        "path": "/listed",
+        "row": null,
+        "redirects": [],
+        "at": "/listed",
+        "theme": "light",
+        "status": 200,
+        "opened": "Listed",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Listed",
+        "asked": "/listed",
+        "who": "guest",
+        "path": "/listed",
+        "row": null,
+        "redirects": [],
+        "at": "/listed",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Listed",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "sign-in",
+        "asked": "/sign-in",
+        "who": "guest",
+        "path": "/sign-in",
+        "row": null,
+        "redirects": [],
+        "at": "/sign-in",
+        "theme": "light",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "sign-in",
+        "asked": "/sign-in",
+        "who": "guest",
+        "path": "/sign-in",
+        "row": null,
+        "redirects": [],
+        "at": "/sign-in",
+        "theme": "dark",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "sign-in",
+        "asked": "/sign-in",
+        "who": "no-role",
+        "path": "/sign-in",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/desk"
+          }
+        ],
+        "at": "/desk",
+        "theme": "light",
+        "status": 200,
+        "opened": "desk",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorKept",
+        "asked": "/doorkept",
+        "who": "guest",
+        "path": "/doorkept",
+        "row": null,
+        "redirects": [],
+        "at": "/doorkept",
+        "theme": "light",
+        "status": 200,
+        "opened": "DoorKept",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorKept",
+        "asked": "/doorkept",
+        "who": "guest",
+        "path": "/doorkept",
+        "row": null,
+        "redirects": [],
+        "at": "/doorkept",
+        "theme": "dark",
+        "status": 200,
+        "opened": "DoorKept",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorKept",
+        "asked": "/doorkept",
+        "who": "no-role",
+        "path": "/doorkept",
+        "row": null,
+        "redirects": [],
+        "at": "/doorkept",
+        "theme": "light",
+        "status": 200,
+        "opened": "DoorKept",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorWrongHome",
+        "asked": "/doorwronghome",
+        "who": "guest",
+        "path": "/doorwronghome",
+        "row": null,
+        "redirects": [],
+        "at": "/doorwronghome",
+        "theme": "light",
+        "status": 200,
+        "opened": "DoorWrongHome",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorWrongHome",
+        "asked": "/doorwronghome",
+        "who": "guest",
+        "path": "/doorwronghome",
+        "row": null,
+        "redirects": [],
+        "at": "/doorwronghome",
+        "theme": "dark",
+        "status": 200,
+        "opened": "DoorWrongHome",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorWrongHome",
+        "asked": "/doorwronghome",
+        "who": "no-role",
+        "path": "/doorwronghome",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/reports"
+          }
+        ],
+        "at": "/reports",
+        "theme": "light",
+        "status": 200,
+        "opened": "reports",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorOtherPage",
+        "asked": "/doorotherpage",
+        "who": "guest",
+        "path": "/doorotherpage",
+        "row": null,
+        "redirects": [],
+        "at": "/doorotherpage",
+        "theme": "light",
+        "status": 200,
+        "opened": "DoorOtherPage",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorOtherPage",
+        "asked": "/doorotherpage",
+        "who": "guest",
+        "path": "/doorotherpage",
+        "row": null,
+        "redirects": [],
+        "at": "/doorotherpage",
+        "theme": "dark",
+        "status": 200,
+        "opened": "DoorOtherPage",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorOtherPage",
+        "asked": "/doorotherpage",
+        "who": "no-role",
+        "path": "/doorotherpage",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/desk"
+          }
+        ],
+        "at": "/desk",
+        "theme": "light",
+        "status": 200,
+        "opened": "reports",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorOtherUser",
+        "asked": "/doorotheruser",
+        "who": "guest",
+        "path": "/doorotheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/doorotheruser",
+        "theme": "light",
+        "status": 200,
+        "opened": "DoorOtherUser",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorOtherUser",
+        "asked": "/doorotheruser",
+        "who": "guest",
+        "path": "/doorotheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/doorotheruser",
+        "theme": "dark",
+        "status": 200,
+        "opened": "DoorOtherUser",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorOtherUser",
+        "asked": "/doorotheruser",
+        "who": "no-role",
+        "path": "/doorotheruser",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/desk"
+          }
+        ],
+        "at": "/desk",
+        "theme": "light",
+        "status": 200,
+        "opened": "desk",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorPassedOn",
+        "asked": "/doorpassedon",
+        "who": "guest",
+        "path": "/doorpassedon",
+        "row": null,
+        "redirects": [],
+        "at": "/doorpassedon",
+        "theme": "light",
+        "status": 200,
+        "opened": "DoorPassedOn",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorPassedOn",
+        "asked": "/doorpassedon",
+        "who": "guest",
+        "path": "/doorpassedon",
+        "row": null,
+        "redirects": [],
+        "at": "/doorpassedon",
+        "theme": "dark",
+        "status": 200,
+        "opened": "DoorPassedOn",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "DoorPassedOn",
+        "asked": "/doorpassedon",
+        "who": "no-role",
+        "path": "/doorpassedon",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/desk"
+          },
+          {
+            "status": 302,
+            "to": "/reports"
+          }
+        ],
+        "at": "/reports",
+        "theme": "light",
+        "status": 200,
+        "opened": "reports",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      }
+    ]
+  },
+  {
+    "who": "no-role",
+    "users": [
+      {
+        "who": "no-role",
+        "id": "1"
+      },
+      {
+        "who": "role:clerk",
+        "id": "2"
+      },
+      {
+        "who": "role:boss",
+        "id": "3"
+      },
+      {
+        "who": "role:late",
+        "id": "4"
+      }
+    ],
+    "rows": [
+      {
+        "key": "no-role/tasks",
+        "refused": []
+      },
+      {
+        "key": "no-role/plans",
+        "refused": [
+          "The code field must start with P."
+        ]
+      }
+    ],
+    "visits": [
+      {
+        "page": "Sound",
+        "asked": "/sound",
+        "who": "no-role",
+        "path": "/sound",
+        "row": null,
+        "redirects": [],
+        "at": "/sound",
+        "theme": "light",
+        "status": 200,
+        "opened": "Sound",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Sound",
+        "asked": "/sound",
+        "who": "no-role",
+        "path": "/sound",
+        "row": null,
+        "redirects": [],
+        "at": "/sound",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Sound",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Pale",
+        "asked": "/pale",
+        "who": "no-role",
+        "path": "/pale",
+        "row": null,
+        "redirects": [],
+        "at": "/pale",
+        "theme": "light",
+        "status": 200,
+        "opened": "Pale",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Pale",
+        "asked": "/pale",
+        "who": "no-role",
+        "path": "/pale",
+        "row": null,
+        "redirects": [],
+        "at": "/pale",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Pale",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": [
+          {
+            "rule": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "element": "p",
+            "measured": "#444444 on #0a0a0a is 2.03, and needs 4.5:1"
+          }
+        ]
+      },
+      {
+        "page": "Broken",
+        "asked": "/broken",
+        "who": "no-role",
+        "path": "/broken",
+        "row": null,
+        "redirects": [],
+        "at": "/broken",
+        "theme": "light",
+        "status": 200,
+        "opened": "Broken",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main"
+        ],
+        "thrown": [],
+        "violations": [
+          {
+            "rule": "label",
+            "help": "Form elements must have labels",
+            "element": "#field-title",
+            "measured": null
+          }
+        ]
+      },
+      {
+        "page": "Broken",
+        "asked": "/broken",
+        "who": "no-role",
+        "path": "/broken",
+        "row": null,
+        "redirects": [],
+        "at": "/broken",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Broken",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main"
+        ],
+        "thrown": [],
+        "violations": [
+          {
+            "rule": "label",
+            "help": "Form elements must have labels",
+            "element": "#field-title",
+            "measured": null
+          }
+        ]
+      },
+      {
+        "page": "Doubled",
+        "asked": "/doubled",
+        "who": "no-role",
+        "path": "/doubled",
+        "row": null,
+        "redirects": [],
+        "at": "/doubled",
+        "theme": "light",
+        "status": 200,
+        "opened": "Doubled",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer",
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Doubled",
+        "asked": "/doubled",
+        "who": "no-role",
+        "path": "/doubled",
+        "row": null,
+        "redirects": [],
+        "at": "/doubled",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Doubled",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer",
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Renamed",
+        "asked": "/renamed",
+        "who": "no-role",
+        "path": "/renamed",
+        "row": null,
+        "redirects": [],
+        "at": "/renamed",
+        "theme": "light",
+        "status": 200,
+        "opened": "Renamed",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "foot",
+          ""
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Renamed",
+        "asked": "/renamed",
+        "who": "no-role",
+        "path": "/renamed",
+        "row": null,
+        "redirects": [],
+        "at": "/renamed",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Renamed",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "foot",
+          ""
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Elsewhere",
+        "asked": "/elsewhere",
+        "who": "no-role",
+        "path": "/elsewhere",
+        "row": null,
+        "redirects": [],
+        "at": "/elsewhere",
+        "theme": "light",
+        "status": 200,
+        "opened": "auth/SignIn",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Elsewhere",
+        "asked": "/elsewhere",
+        "who": "no-role",
+        "path": "/elsewhere",
+        "row": null,
+        "redirects": [],
+        "at": "/elsewhere",
+        "theme": "dark",
+        "status": 200,
+        "opened": "auth/SignIn",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Failing",
+        "asked": "/failing",
+        "who": "no-role",
+        "path": "/failing",
+        "row": null,
+        "redirects": [],
+        "at": "/failing",
+        "theme": "light",
+        "status": 500,
+        "opened": "Error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Failing",
+        "asked": "/failing",
+        "who": "no-role",
+        "path": "/failing",
+        "row": null,
+        "redirects": [],
+        "at": "/failing",
+        "theme": "dark",
+        "status": 500,
+        "opened": "Error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Thrown",
+        "asked": "/thrown",
+        "who": "no-role",
+        "path": "/thrown",
+        "row": null,
+        "redirects": [],
+        "at": "/thrown",
+        "theme": "light",
+        "status": 200,
+        "opened": "Thrown",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [
+          "it draws nothing"
+        ],
+        "violations": []
+      },
+      {
+        "page": "Thrown",
+        "asked": "/thrown",
+        "who": "no-role",
+        "path": "/thrown",
+        "row": null,
+        "redirects": [],
+        "at": "/thrown",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Thrown",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [
+          "it draws nothing"
+        ],
+        "violations": []
+      },
+      {
+        "page": "Once",
+        "asked": "/once",
+        "who": "no-role",
+        "path": "/once",
+        "row": null,
+        "redirects": [],
+        "at": "/once",
+        "theme": "light",
+        "status": 200,
+        "opened": "Once",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Unknown",
+        "asked": "/unknown",
+        "who": "no-role",
+        "path": "/unknown",
+        "row": null,
+        "redirects": [],
+        "at": "/unknown",
+        "theme": "light",
+        "status": 200,
+        "opened": "Unknown",
+        "layout": "lost",
+        "whose": "1",
+        "regions": [
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Unknown",
+        "asked": "/unknown",
+        "who": "no-role",
+        "path": "/unknown",
+        "row": null,
+        "redirects": [],
+        "at": "/unknown",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Unknown",
+        "layout": "lost",
+        "whose": "1",
+        "regions": [
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "tasks/Show",
+        "asked": "/tasks/{id}",
+        "who": "no-role",
+        "path": "/tasks/1",
+        "row": {
+          "key": "no-role/tasks",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/tasks/1",
+        "theme": "light",
+        "status": 200,
+        "opened": "tasks/Show",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "tasks/Show",
+        "asked": "/tasks/{id}",
+        "who": "no-role",
+        "path": "/tasks/1",
+        "row": {
+          "key": "no-role/tasks",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/tasks/1",
+        "theme": "dark",
+        "status": 200,
+        "opened": "tasks/Show",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Listed",
+        "asked": "/listed",
+        "who": "no-role",
+        "path": "/listed",
+        "row": null,
+        "redirects": [],
+        "at": "/listed",
+        "theme": "light",
+        "status": 200,
+        "opened": "Listed",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Listed",
+        "asked": "/listed",
+        "who": "no-role",
+        "path": "/listed",
+        "row": null,
+        "redirects": [],
+        "at": "/listed",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Listed",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestSent",
+        "asked": "/guestsent",
+        "who": "no-role",
+        "path": "/guestsent",
+        "row": null,
+        "redirects": [],
+        "at": "/guestsent",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestSent",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestSent",
+        "asked": "/guestsent",
+        "who": "no-role",
+        "path": "/guestsent",
+        "row": null,
+        "redirects": [],
+        "at": "/guestsent",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestSent",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestSent",
+        "asked": "/guestsent",
+        "who": "guest",
+        "path": "/guestsent",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/sign-in"
+          }
+        ],
+        "at": "/sign-in",
+        "theme": "light",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestGiven",
+        "asked": "/guestgiven",
+        "who": "no-role",
+        "path": "/guestgiven",
+        "row": null,
+        "redirects": [],
+        "at": "/guestgiven",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestGiven",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestGiven",
+        "asked": "/guestgiven",
+        "who": "no-role",
+        "path": "/guestgiven",
+        "row": null,
+        "redirects": [],
+        "at": "/guestgiven",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestGiven",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestGiven",
+        "asked": "/guestgiven",
+        "who": "guest",
+        "path": "/guestgiven",
+        "row": null,
+        "redirects": [],
+        "at": "/guestgiven",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestGiven",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestRefused",
+        "asked": "/guestrefused",
+        "who": "no-role",
+        "path": "/guestrefused",
+        "row": null,
+        "redirects": [],
+        "at": "/guestrefused",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestRefused",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestRefused",
+        "asked": "/guestrefused",
+        "who": "no-role",
+        "path": "/guestrefused",
+        "row": null,
+        "redirects": [],
+        "at": "/guestrefused",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestRefused",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestRefused",
+        "asked": "/guestrefused",
+        "who": "guest",
+        "path": "/guestrefused",
+        "row": null,
+        "redirects": [],
+        "at": "/guestrefused",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestElsewhere",
+        "asked": "/guestelsewhere",
+        "who": "no-role",
+        "path": "/guestelsewhere",
+        "row": null,
+        "redirects": [],
+        "at": "/guestelsewhere",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestElsewhere",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestElsewhere",
+        "asked": "/guestelsewhere",
+        "who": "no-role",
+        "path": "/guestelsewhere",
+        "row": null,
+        "redirects": [],
+        "at": "/guestelsewhere",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestElsewhere",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestElsewhere",
+        "asked": "/guestelsewhere",
+        "who": "guest",
+        "path": "/guestelsewhere",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/store"
+          }
+        ],
+        "at": "/store",
+        "theme": "light",
+        "status": 200,
+        "opened": "store-front",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestDetour",
+        "asked": "/guestdetour",
+        "who": "no-role",
+        "path": "/guestdetour",
+        "row": null,
+        "redirects": [],
+        "at": "/guestdetour",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestDetour",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestDetour",
+        "asked": "/guestdetour",
+        "who": "no-role",
+        "path": "/guestdetour",
+        "row": null,
+        "redirects": [],
+        "at": "/guestdetour",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestDetour",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestDetour",
+        "asked": "/guestdetour",
+        "who": "guest",
+        "path": "/guestdetour",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/store"
+          },
+          {
+            "status": 302,
+            "to": "/sign-in"
+          }
+        ],
+        "at": "/sign-in",
+        "theme": "light",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestHome",
+        "asked": "/guesthome",
+        "who": "no-role",
+        "path": "/guesthome",
+        "row": null,
+        "redirects": [],
+        "at": "/guesthome",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestHome",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestHome",
+        "asked": "/guesthome",
+        "who": "no-role",
+        "path": "/guesthome",
+        "row": null,
+        "redirects": [],
+        "at": "/guesthome",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestHome",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestHome",
+        "asked": "/guesthome",
+        "who": "guest",
+        "path": "/guesthome",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/store"
+          }
+        ],
+        "at": "/store",
+        "theme": "light",
+        "status": 200,
+        "opened": "store-front",
+        "layout": "public",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestHomeElsewhere",
+        "asked": "/guesthomeelsewhere",
+        "who": "no-role",
+        "path": "/guesthomeelsewhere",
+        "row": null,
+        "redirects": [],
+        "at": "/guesthomeelsewhere",
+        "theme": "light",
+        "status": 200,
+        "opened": "GuestHomeElsewhere",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestHomeElsewhere",
+        "asked": "/guesthomeelsewhere",
+        "who": "no-role",
+        "path": "/guesthomeelsewhere",
+        "row": null,
+        "redirects": [],
+        "at": "/guesthomeelsewhere",
+        "theme": "dark",
+        "status": 200,
+        "opened": "GuestHomeElsewhere",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "GuestHomeElsewhere",
+        "asked": "/guesthomeelsewhere",
+        "who": "guest",
+        "path": "/guesthomeelsewhere",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/guide"
+          }
+        ],
+        "at": "/guide",
+        "theme": "light",
+        "status": 200,
+        "opened": "guide",
+        "layout": "public",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "PublicPage",
+        "asked": "/public",
+        "who": "no-role",
+        "path": "/public",
+        "row": null,
+        "redirects": [],
+        "at": "/public",
+        "theme": "light",
+        "status": 200,
+        "opened": "PublicPage",
+        "layout": "public",
+        "whose": "guest",
+        "regions": [
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "PublicPage",
+        "asked": "/public",
+        "who": "no-role",
+        "path": "/public",
+        "row": null,
+        "redirects": [],
+        "at": "/public",
+        "theme": "dark",
+        "status": 200,
+        "opened": "PublicPage",
+        "layout": "public",
+        "whose": "guest",
+        "regions": [
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "SharedFault",
+        "asked": "/shared",
+        "who": "no-role",
+        "path": "/shared",
+        "row": null,
+        "redirects": [],
+        "at": "/shared",
+        "theme": "light",
+        "status": 200,
+        "opened": "SharedFault",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [
+          "it draws nothing"
+        ],
+        "violations": []
+      },
+      {
+        "page": "SharedFault",
+        "asked": "/shared",
+        "who": "no-role",
+        "path": "/shared",
+        "row": null,
+        "redirects": [],
+        "at": "/shared",
+        "theme": "dark",
+        "status": 200,
+        "opened": "SharedFault",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [
+          "it draws nothing"
+        ],
+        "violations": []
+      },
+      {
+        "page": "OneRole",
+        "asked": "/onerole",
+        "who": "no-role",
+        "path": "/onerole",
+        "row": null,
+        "redirects": [],
+        "at": "/onerole",
+        "theme": "light",
+        "status": 200,
+        "opened": "OneRole",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "OneRole",
+        "asked": "/onerole",
+        "who": "no-role",
+        "path": "/onerole",
+        "row": null,
+        "redirects": [],
+        "at": "/onerole",
+        "theme": "dark",
+        "status": 200,
+        "opened": "OneRole",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Barred",
+        "asked": "/barred",
+        "who": "no-role",
+        "path": "/barred",
+        "row": null,
+        "redirects": [],
+        "at": "/barred",
+        "theme": "light",
+        "status": 200,
+        "opened": "Barred",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Barred",
+        "asked": "/barred",
+        "who": "no-role",
+        "path": "/barred",
+        "row": null,
+        "redirects": [],
+        "at": "/barred",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Barred",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "BorrowedRound",
+        "asked": "/borrowed/1",
+        "who": "no-role",
+        "path": "/borrowed/1",
+        "row": null,
+        "redirects": [],
+        "at": "/borrowed/1",
+        "theme": "light",
+        "status": 200,
+        "opened": "BorrowedRound",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "BorrowedRound",
+        "asked": "/borrowed/1",
+        "who": "no-role",
+        "path": "/borrowed/1",
+        "row": null,
+        "redirects": [],
+        "at": "/borrowed/1",
+        "theme": "dark",
+        "status": 200,
+        "opened": "BorrowedRound",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      }
+    ]
+  },
+  {
+    "who": "role:clerk",
+    "users": [
+      {
+        "who": "no-role",
+        "id": "1"
+      },
+      {
+        "who": "role:clerk",
+        "id": "2"
+      },
+      {
+        "who": "role:boss",
+        "id": "3"
+      },
+      {
+        "who": "role:late",
+        "id": "4"
+      }
+    ],
+    "rows": [
+      {
+        "key": "role:clerk/slips",
+        "refused": []
+      },
+      {
+        "key": "no-role/slips",
+        "refused": []
+      },
+      {
+        "key": "role:clerk/gone",
+        "refused": [
+          "The name field is required."
+        ]
+      }
+    ],
+    "visits": [
+      {
+        "page": "SharedFault",
+        "asked": "/shared",
+        "who": "role:clerk",
+        "path": "/shared",
+        "row": null,
+        "redirects": [],
+        "at": "/shared",
+        "theme": "light",
+        "status": 200,
+        "opened": "SharedFault",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [
+          "it draws nothing"
+        ],
+        "violations": []
+      },
+      {
+        "page": "SharedFault",
+        "asked": "/shared",
+        "who": "role:clerk",
+        "path": "/shared",
+        "row": null,
+        "redirects": [],
+        "at": "/shared",
+        "theme": "dark",
+        "status": 200,
+        "opened": "SharedFault",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [
+          "it draws nothing"
+        ],
+        "violations": []
+      },
+      {
+        "page": "OneRole",
+        "asked": "/onerole",
+        "who": "role:clerk",
+        "path": "/onerole",
+        "row": null,
+        "redirects": [],
+        "at": "/onerole",
+        "theme": "light",
+        "status": 200,
+        "opened": "OneRole",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": [
+          {
+            "rule": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "element": "nav a",
+            "measured": "#999999 on #ffffff is 2.84, and needs 4.5:1"
+          }
+        ]
+      },
+      {
+        "page": "OneRole",
+        "asked": "/onerole",
+        "who": "role:clerk",
+        "path": "/onerole",
+        "row": null,
+        "redirects": [],
+        "at": "/onerole",
+        "theme": "dark",
+        "status": 200,
+        "opened": "OneRole",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": [
+          {
+            "rule": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "element": "nav a",
+            "measured": "#999999 on #ffffff is 2.84, and needs 4.5:1"
+          }
+        ]
+      },
+      {
+        "page": "Barred",
+        "asked": "/barred",
+        "who": "role:clerk",
+        "path": "/barred",
+        "row": null,
+        "redirects": [],
+        "at": "/barred",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Barred",
+        "asked": "/barred",
+        "who": "role:clerk",
+        "path": "/barred",
+        "row": null,
+        "redirects": [],
+        "at": "/barred",
+        "theme": "dark",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "PutOut",
+        "asked": "/putout",
+        "who": "role:clerk",
+        "path": "/putout",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/sign-in"
+          }
+        ],
+        "at": "/sign-in",
+        "theme": "light",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "PutOut",
+        "asked": "/putout",
+        "who": "role:clerk",
+        "path": "/putout",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/sign-in"
+          }
+        ],
+        "at": "/sign-in",
+        "theme": "dark",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "OtherUser",
+        "asked": "/otheruser",
+        "who": "role:clerk",
+        "path": "/otheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/otheruser",
+        "theme": "light",
+        "status": 200,
+        "opened": "OtherUser",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "OtherUser",
+        "asked": "/otheruser",
+        "who": "role:clerk",
+        "path": "/otheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/otheruser",
+        "theme": "dark",
+        "status": 200,
+        "opened": "OtherUser",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Refused",
+        "asked": "/refused",
+        "who": "role:clerk",
+        "path": "/refused",
+        "row": null,
+        "redirects": [],
+        "at": "/refused",
+        "theme": "light",
+        "status": 200,
+        "opened": "Refused",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Refused",
+        "asked": "/refused",
+        "who": "role:clerk",
+        "path": "/refused",
+        "row": null,
+        "redirects": [],
+        "at": "/refused",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Refused",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Refused",
+        "asked": "/refused",
+        "who": "no-role",
+        "path": "/refused",
+        "row": null,
+        "redirects": [],
+        "at": "/refused",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedPrint",
+        "asked": "/refusedprint",
+        "who": "role:clerk",
+        "path": "/refusedprint",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedprint",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedPrint",
+        "layout": "focus",
+        "whose": "2",
+        "regions": [
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedPrint",
+        "asked": "/refusedprint",
+        "who": "role:clerk",
+        "path": "/refusedprint",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedprint",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedPrint",
+        "layout": "focus",
+        "whose": "2",
+        "regions": [
+          "main"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedPrint",
+        "asked": "/refusedprint",
+        "who": "no-role",
+        "path": "/refusedprint",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedprint",
+        "theme": "light",
+        "status": 403,
+        "opened": "error-print",
+        "layout": "print",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedGiven",
+        "asked": "/refusedgiven",
+        "who": "role:clerk",
+        "path": "/refusedgiven",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedgiven",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedGiven",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedGiven",
+        "asked": "/refusedgiven",
+        "who": "role:clerk",
+        "path": "/refusedgiven",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedgiven",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedGiven",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedGiven",
+        "asked": "/refusedgiven",
+        "who": "no-role",
+        "path": "/refusedgiven",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedgiven",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedGiven",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedSignIn",
+        "asked": "/refusedsignin",
+        "who": "role:clerk",
+        "path": "/refusedsignin",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedsignin",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedSignIn",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedSignIn",
+        "asked": "/refusedsignin",
+        "who": "role:clerk",
+        "path": "/refusedsignin",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedsignin",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedSignIn",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedSignIn",
+        "asked": "/refusedsignin",
+        "who": "no-role",
+        "path": "/refusedsignin",
+        "row": null,
+        "redirects": [
+          {
+            "status": 302,
+            "to": "/sign-in"
+          }
+        ],
+        "at": "/sign-in",
+        "theme": "light",
+        "status": 200,
+        "opened": "sign-in",
+        "layout": "app",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedMissing",
+        "asked": "/refusedmissing",
+        "who": "role:clerk",
+        "path": "/refusedmissing",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedmissing",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedMissing",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedMissing",
+        "asked": "/refusedmissing",
+        "who": "role:clerk",
+        "path": "/refusedmissing",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedmissing",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedMissing",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedMissing",
+        "asked": "/refusedmissing",
+        "who": "no-role",
+        "path": "/refusedmissing",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedmissing",
+        "theme": "light",
+        "status": 404,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedBare",
+        "asked": "/refusedbare",
+        "who": "role:clerk",
+        "path": "/refusedbare",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedbare",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedBare",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedBare",
+        "asked": "/refusedbare",
+        "who": "role:clerk",
+        "path": "/refusedbare",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedbare",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedBare",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedBare",
+        "asked": "/refusedbare",
+        "who": "no-role",
+        "path": "/refusedbare",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedbare",
+        "theme": "light",
+        "status": 403,
+        "opened": null,
+        "layout": "",
+        "whose": "",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedMisframed",
+        "asked": "/refusedmisframed",
+        "who": "role:clerk",
+        "path": "/refusedmisframed",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedmisframed",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedMisframed",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedMisframed",
+        "asked": "/refusedmisframed",
+        "who": "role:clerk",
+        "path": "/refusedmisframed",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedmisframed",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedMisframed",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedMisframed",
+        "asked": "/refusedmisframed",
+        "who": "no-role",
+        "path": "/refusedmisframed",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedmisframed",
+        "theme": "light",
+        "status": 403,
+        "opened": "error-public",
+        "layout": "public",
+        "whose": "guest",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedOtherUser",
+        "asked": "/refusedotheruser",
+        "who": "role:clerk",
+        "path": "/refusedotheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedotheruser",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedOtherUser",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedOtherUser",
+        "asked": "/refusedotheruser",
+        "who": "role:clerk",
+        "path": "/refusedotheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedotheruser",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedOtherUser",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedOtherUser",
+        "asked": "/refusedotheruser",
+        "who": "no-role",
+        "path": "/refusedotheruser",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedotheruser",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedUnseen",
+        "asked": "/refusedunseen",
+        "who": "role:clerk",
+        "path": "/refusedunseen",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedunseen",
+        "theme": "light",
+        "status": 200,
+        "opened": "RefusedUnseen",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedUnseen",
+        "asked": "/refusedunseen",
+        "who": "role:clerk",
+        "path": "/refusedunseen",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedunseen",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RefusedUnseen",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedUnshown",
+        "asked": "/refusedunshown",
+        "who": "role:clerk",
+        "path": "/refusedunshown",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedunshown",
+        "theme": "light",
+        "status": 500,
+        "opened": "error",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedUnshown",
+        "asked": "/refusedunshown",
+        "who": "role:clerk",
+        "path": "/refusedunshown",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedunshown",
+        "theme": "dark",
+        "status": 500,
+        "opened": "error",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RefusedUnshown",
+        "asked": "/refusedunshown",
+        "who": "no-role",
+        "path": "/refusedunshown",
+        "row": null,
+        "redirects": [],
+        "at": "/refusedunshown",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowRefused",
+        "asked": "/slips/{id}",
+        "who": "role:clerk",
+        "path": "/slips/1",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1",
+        "theme": "light",
+        "status": 200,
+        "opened": "RowRefused",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowRefused",
+        "asked": "/slips/{id}",
+        "who": "role:clerk",
+        "path": "/slips/1",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RowRefused",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowRefused",
+        "asked": "/slips/{id}",
+        "who": "no-role",
+        "path": "/slips/1",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowOtherId",
+        "asked": "/slips/{id}/b",
+        "who": "role:clerk",
+        "path": "/slips/1/b",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1/b",
+        "theme": "light",
+        "status": 200,
+        "opened": "RowOtherId",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowOtherId",
+        "asked": "/slips/{id}/b",
+        "who": "role:clerk",
+        "path": "/slips/1/b",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1/b",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RowOtherId",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowOtherId",
+        "asked": "/slips/{id}/b",
+        "who": "no-role",
+        "path": "/slips/9/b",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "9"
+        },
+        "redirects": [],
+        "at": "/slips/9/b",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowOtherMaker",
+        "asked": "/slips/{id}/c",
+        "who": "role:clerk",
+        "path": "/slips/1/c",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1/c",
+        "theme": "light",
+        "status": 200,
+        "opened": "RowOtherMaker",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowOtherMaker",
+        "asked": "/slips/{id}/c",
+        "who": "role:clerk",
+        "path": "/slips/1/c",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1/c",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RowOtherMaker",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowOtherMaker",
+        "asked": "/slips/{id}/c",
+        "who": "no-role",
+        "path": "/slips/1/c",
+        "row": {
+          "key": "no-role/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/1/c",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowNotAsked",
+        "asked": "/slips/{id}/d",
+        "who": "role:clerk",
+        "path": "/slips/2/d",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/2/d",
+        "theme": "light",
+        "status": 200,
+        "opened": "RowNotAsked",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "RowNotAsked",
+        "asked": "/slips/{id}/d",
+        "who": "role:clerk",
+        "path": "/slips/2/d",
+        "row": {
+          "key": "role:clerk/slips",
+          "id": "1"
+        },
+        "redirects": [],
+        "at": "/slips/2/d",
+        "theme": "dark",
+        "status": 200,
+        "opened": "RowNotAsked",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "BorrowedRound",
+        "asked": "/borrowed/1",
+        "who": "no-role",
+        "path": "/borrowed/1",
+        "row": null,
+        "redirects": [],
+        "at": "/borrowed/1",
+        "theme": "light",
+        "status": 403,
+        "opened": "error",
+        "layout": "app",
+        "whose": "1",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      }
+    ]
+  },
+  {
+    "who": "role:boss",
+    "users": [
+      {
+        "who": "no-role",
+        "id": "1"
+      },
+      {
+        "who": "role:clerk",
+        "id": "2"
+      },
+      {
+        "who": "role:boss",
+        "id": "2"
+      }
+    ],
+    "rows": [],
+    "visits": [
+      {
+        "page": "Listed",
+        "asked": "/listed",
+        "who": "role:boss",
+        "path": "/listed",
+        "row": null,
+        "redirects": [],
+        "at": "/listed",
+        "theme": "light",
+        "status": 200,
+        "opened": "Listed",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      },
+      {
+        "page": "Listed",
+        "asked": "/listed",
+        "who": "role:boss",
+        "path": "/listed",
+        "row": null,
+        "redirects": [],
+        "at": "/listed",
+        "theme": "dark",
+        "status": 200,
+        "opened": "Listed",
+        "layout": "app",
+        "whose": "2",
+        "regions": [
+          "header",
+          "main",
+          "footer"
+        ],
+        "thrown": [],
+        "violations": []
+      }
+    ]
+  },
+  {
+    "who": "role:boss",
+    "users": [],
+    "rows": [],
+    "visits": []
+  }
+]

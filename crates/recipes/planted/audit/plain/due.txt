@@ -1,0 +1,6 @@
+welcome `/` as a guest: 200
+welcome `/` as a user: 200
+sign-in `/sign-in` as a guest: 200
+sign-in `/sign-in` as a user: sent to `/`, and 200 there with the page `welcome`, in the round of a guest
+notes/show `/notes/{id}` as a guest: sent to `/sign-in`, and 200 there with the page `sign-in`, in the round of a user
+notes/show `/notes/{id}` as a user: 200
