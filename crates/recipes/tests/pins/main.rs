@@ -8,6 +8,7 @@ mod audit;
 mod block;
 mod calculator;
 mod catalog;
+mod clock;
 mod compose;
 mod crud;
 mod dashboard;

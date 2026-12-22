@@ -66,7 +66,7 @@ value_name = "TEXT"
 id = "spec"
 path = "product/capabilities/{{ file }}.toml"
 kind = "seam"
-note = "the capability: `about`, `actor`, `uses`, `rules`, and a `[[scenario]]` for each case (`id`, `kind`, `starts`, `steps`, `outcome`)"
+note = "the capability: `about`, `actor`, `uses`, `rules`, and a `[[scenario]]` for each case (`id`, `kind`, `starts`, `steps`, `outcome`); `clock = true` on one whose steps travel in time, with `travel` of `../clock`, as past the expiration of a link: `ignibyte regenerate` writes that file, and the scenario runs on a server and a database of its own"
 
 [[output]]
 id = "scenario"

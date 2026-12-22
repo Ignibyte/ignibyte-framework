@@ -31,3 +31,11 @@ kind = "refusal"
 starts = "a person was invited, and chose a password by their link"
 steps = ["open the link again"]
 outcome = "it is refused, and says why"
+
+[[scenario]]
+id = "link-out-of-date"
+kind = "edge"
+starts = "a person was invited, and has not opened their link"
+steps = ["open the link a minute before its day ends", "open the same link a minute after"]
+outcome = "it is refused, and says why; while its day lasts, the same link opens"
+clock = true

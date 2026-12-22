@@ -1,0 +1,15 @@
+promise = "Keeps a person's tasks, and says each day what is left."
+audience = "One person with more to do than they can remember."
+never = ["Share a task with another user."]
+
+[[untold]]
+use = "page:error"
+reason = "what a visitor sees when a page is missing or fails"
+
+[[untold]]
+use = "route:GET /{fallback}"
+reason = "answers 404 for an unknown path"
+
+[[untold]]
+use = "route:GET /api/version"
+reason = "Laravel's starter answers its version there"

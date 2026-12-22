@@ -3,6 +3,8 @@
 //! `tests/product/`: its steps by name, for the app to fill in. `ignibyte
 //! scenarios` runs them on the built app and a database of their own.
 
+pub(crate) mod clock;
+
 use std::fs;
 use std::io::ErrorKind;
 use std::net::TcpListener;
@@ -87,11 +89,14 @@ pub(crate) fn planned(capabilities: &[(String, Capability)]) -> Result<Vec<Plann
     };
     let mut out = Vec::new();
     let runner = catalog::recipe("product")?;
-    // The helpers of the app's pages are written from the app, by `helpers`.
-    let listed = runner
-        .outputs
+    let has_clock = capabilities
         .iter()
-        .filter(|one| one.template.is_some() && one.id != "pages");
+        .any(|(_, capability)| capability.scenarios.iter().any(|one| one.clock));
+    // The helpers of the app's pages are written from the app, by `helpers`, and the
+    // clock's only where a scenario moves it.
+    let listed = runner.outputs.iter().filter(|one| {
+        one.template.is_some() && one.id != "pages" && (one.id != "clock" || has_clock)
+    });
     for output in listed {
         out.push(outputs::rendered(&runner, output, &[], &listing)?);
     }
@@ -270,92 +275,161 @@ pub(crate) fn ready(root: &Path) -> Result<Ready, Error> {
 /// The most times `--repeat` runs each scenario.
 const MOST_REPEATS: usize = 100;
 
+/// A scenario a run was asked for.
+#[derive(Debug)]
+struct Chosen<'model> {
+    /// Its capability's name.
+    capability: &'model str,
+    /// Its id.
+    id: &'model str,
+    /// Whether its steps move the app's clock.
+    has_clock: bool,
+}
+
+impl Chosen<'_> {
+    /// Its spec, which is what Playwright is given to run it alone.
+    fn file(&self) -> String {
+        format!("{FOLDER}/{}/{}.spec.ts", self.capability, self.id)
+    }
+}
+
 /// `ignibyte scenarios`: builds the app at `root`, empties and migrates the
 /// scenarios' database, and runs the specs of `names` on it, each `repeat`
 /// times. A name is a capability, every scenario of it, or
 /// `<capability>/<scenario>`; with none, every scenario runs, once unless said.
 ///
+/// One whose steps move the clock runs after the others, each time in a round of its own
+/// ([`clock`]). A run that fails stops none after it.
+///
 /// # Errors
 ///
 /// [`Error::Refused`] before anything is built when the app has no product
 /// model, a name is no capability or scenario of it, or `repeat` is not 1 to
-/// [`MOST_REPEATS`]; when a scenario fails; and what [`ready`] returns.
+/// [`MOST_REPEATS`]; when a scenario fails; and what [`ready`] and [`clock::built`] return.
 pub(crate) fn run(
     root: &Path,
     names: &[String],
     repeat: Option<&str>,
 ) -> Result<Vec<String>, Error> {
     let model = product::model(root)?;
-    let (filters, count) = chosen(&model, names)?;
+    let chosen = chosen(&model, names)?;
     let times = repeats(repeat)?;
+    let count = chosen.len().saturating_mul(times);
+    let (clocked, others): (Vec<Chosen<'_>>, Vec<Chosen<'_>>) =
+        chosen.into_iter().partition(|one| one.has_clock);
     let ready = ready(root)?;
-    let times_text = times.to_string();
-    let mut arguments = vec!["--no-install", "playwright", "test", "--config", FOLDER];
-    if times > 1 {
-        arguments.extend(["--repeat-each", times_text.as_str()]);
-    }
-    arguments.extend(filters.iter().map(String::as_str));
-    tool::run(root, "npx", &arguments, &ready.environment())?;
-    let ran = count.saturating_mul(times);
-    Ok(vec![format!("ignibyte scenarios: {ran} passed")])
-}
-
-/// What Playwright is given to run `names` of `model`, a folder or a spec each,
-/// and how many scenarios that is. No name is every scenario.
-fn chosen(model: &product::Model, names: &[String]) -> Result<(Vec<String>, usize), Error> {
-    let every: usize = model
-        .capabilities
-        .iter()
-        .map(|(_, one)| one.scenarios.len())
-        .sum();
-    if names.is_empty() {
-        return Ok((Vec::new(), every));
-    }
-    let mut filters = Vec::new();
-    let mut count = 0;
-    for name in names {
-        let (wanted, scenario) = name
-            .split_once('/')
-            .map_or((name.as_str(), None), |(one, id)| (one, Some(id)));
-        let Some(capability) = model
-            .capabilities
-            .iter()
-            .map(|(_, one)| one)
-            .find(|one| one.name == wanted)
-        else {
-            let known: Vec<&str> = model
-                .capabilities
-                .iter()
-                .map(|(_, one)| one.name.as_str())
-                .collect();
-            return Err(Error::Refused(format!(
-                "`{name}`: the product model has no capability `{wanted}`; it has {}",
-                known.join(", ")
-            )));
+    // Built before anything runs, so that one that does not build is told at once.
+    let program = if clocked.is_empty() {
+        None
+    } else {
+        Some(clock::built(root)?)
+    };
+    let mut failed: Vec<(String, Error)> = Vec::new();
+    // Playwright given no file runs every one, so a part with none in it is not run.
+    if !others.is_empty() || clocked.is_empty() {
+        let files: Vec<String> = if clocked.is_empty() {
+            names.iter().map(|name| filter(name)).collect()
+        } else {
+            others.iter().map(Chosen::file).collect()
         };
-        match scenario {
-            None => {
-                filters.push(format!("{FOLDER}/{wanted}/"));
-                count += capability.scenarios.len();
+        let times_text = times.to_string();
+        let mut arguments: Vec<&str> = Vec::new();
+        if times > 1 {
+            arguments.extend(["--repeat-each", times_text.as_str()]);
+        }
+        arguments.extend(files.iter().map(String::as_str));
+        if let Err(error) = play(root, &arguments, &ready.environment()) {
+            if clocked.is_empty() {
+                return Err(error);
             }
-            Some(id) if capability.scenarios.iter().any(|one| one.id == id) => {
-                filters.push(format!("{FOLDER}/{wanted}/{id}.spec.ts"));
-                count += 1;
-            }
-            Some(id) => {
-                let known: Vec<&str> = capability
-                    .scenarios
-                    .iter()
-                    .map(|one| one.id.as_str())
-                    .collect();
-                return Err(Error::Refused(format!(
-                    "`{name}`: the capability `{wanted}` has no scenario `{id}`; it has {}",
-                    known.join(", ")
-                )));
+            failed.push(("the scenarios with no clock".to_owned(), error));
+        }
+    }
+    if let Some(program) = program {
+        for one in &clocked {
+            for nth in 1..=times {
+                if let Err(error) = clock::round(root, &program, one, nth) {
+                    let name = format!("{}/{}, time {nth} of {times}", one.capability, one.id);
+                    failed.push((name, error));
+                }
             }
         }
     }
-    Ok((filters, count))
+    if failed.is_empty() {
+        return Ok(vec![format!("ignibyte scenarios: {count} passed")]);
+    }
+    let lines: Vec<String> = failed
+        .iter()
+        .map(|(name, error)| format!("{name}: {error}"))
+        .collect();
+    Err(Error::Refused(format!(
+        "the scenarios failed, each as its run says above:\n  {}",
+        lines.join("\n  ")
+    )))
+}
+
+/// What Playwright is given for `name`, as it was asked for: a capability's folder, or a
+/// scenario's spec.
+fn filter(name: &str) -> String {
+    if name.contains('/') {
+        format!("{FOLDER}/{name}.spec.ts")
+    } else {
+        format!("{FOLDER}/{name}/")
+    }
+}
+
+/// Runs Playwright on the specs in the app at `root`, with `arguments` after its own.
+fn play(root: &Path, arguments: &[&str], environment: &[(&str, &str)]) -> Result<(), Error> {
+    let own = ["--no-install", "playwright", "test", "--config", FOLDER];
+    tool::run(root, "npx", &[&own, arguments].concat(), environment)
+}
+
+/// The scenarios `names` ask for of `model`, each once, in the model's order. No name is
+/// every scenario.
+fn chosen<'model>(
+    model: &'model product::Model,
+    names: &[String],
+) -> Result<Vec<Chosen<'model>>, Error> {
+    let capabilities: Vec<&Capability> = model.capabilities.iter().map(|(_, one)| one).collect();
+    let mut wanted: Vec<(&str, Option<&str>)> = Vec::new();
+    for name in names {
+        let (capability, scenario) = name
+            .split_once('/')
+            .map_or((name.as_str(), None), |(one, id)| (one, Some(id)));
+        let Some(found) = capabilities.iter().find(|one| one.name == capability) else {
+            let known: Vec<&str> = capabilities.iter().map(|one| one.name.as_str()).collect();
+            return Err(Error::Refused(format!(
+                "`{name}`: the product model has no capability `{capability}`; it has {}",
+                known.join(", ")
+            )));
+        };
+        if let Some(id) = scenario
+            && !found.scenarios.iter().any(|one| one.id == id)
+        {
+            let known: Vec<&str> = found.scenarios.iter().map(|one| one.id.as_str()).collect();
+            return Err(Error::Refused(format!(
+                "`{name}`: the capability `{capability}` has no scenario `{id}`; it has {}",
+                known.join(", ")
+            )));
+        }
+        wanted.push((capability, scenario));
+    }
+    let is_wanted = |capability: &str, id: &str| {
+        wanted.is_empty()
+            || wanted
+                .iter()
+                .any(|(of, one)| *of == capability && one.is_none_or(|one| one == id))
+    };
+    Ok(capabilities
+        .iter()
+        .flat_map(|capability| capability.scenarios.iter().map(|one| (*capability, one)))
+        .filter(|(capability, one)| is_wanted(&capability.name, &one.id))
+        .map(|(capability, one)| Chosen {
+            capability: &capability.name,
+            id: &one.id,
+            has_clock: one.clock,
+        })
+        .collect())
 }
 
 /// How many times each scenario runs: `repeat`, 1 to [`MOST_REPEATS`], or once.

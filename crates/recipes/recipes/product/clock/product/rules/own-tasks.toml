@@ -1,0 +1,3 @@
+name = "own-tasks"
+says = "A user sees and changes only their own tasks."
+held_by = "scenario:finish-task/from-the-list"

@@ -40,6 +40,7 @@ use crate::role;
 use crate::role::Access;
 use crate::row::Show;
 use crate::scenarios;
+use crate::scenarios::clock;
 use crate::seed;
 use crate::shell;
 use crate::specs;
@@ -416,6 +417,33 @@ impl<'line> Given<'line> {
     }
 }
 
+/// Has the command `name` held when it runs scenarios that move the clock ([`clock::held`]).
+fn hold(root: &Path, name: &str, given: &Given<'_>) -> Result<(), Error> {
+    let names = if name == "scenarios" {
+        given.many("name")
+    } else {
+        Vec::new()
+    };
+    let mut arguments = vec![name.to_owned()];
+    match name {
+        "scenarios" => {
+            arguments.extend(names.iter().cloned());
+            arguments.extend(given.one("repeat").map(|times| format!("--repeat={times}")));
+        }
+        "check" => {}
+        "wf" => {
+            let Some(("pass", passed)) = given.0.subcommand() else {
+                return Ok(());
+            };
+            arguments.push("pass".to_owned());
+            let because = Given(passed).one("because");
+            arguments.extend(because.map(|why| format!("--because={why}")));
+        }
+        _ => return Ok(()),
+    }
+    clock::held(root, &names, &arguments)
+}
+
 /// Runs the subcommand `matches` names, and returns the lines to print.
 fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
     // The command works in the app: rustfmt then reads the app's own
@@ -440,6 +468,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         return Err(Error::Recipe("no subcommand was given".to_owned()));
     };
     let given = Given(given);
+    hold(&root, name, &given)?;
     match name {
         "surface" => {
             let mode = if given.flag("check") {

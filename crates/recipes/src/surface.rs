@@ -464,6 +464,11 @@ fn handled(root: &Path, handler: &str, modules: &[String]) -> Option<String> {
     }
 }
 
+/// The folder cargo builds the app into, from its root.
+pub(crate) fn target() -> String {
+    std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "target".to_owned())
+}
+
 /// The app's binary where cargo builds it, `<target>/debug/<name>`: the
 /// folder `CARGO_TARGET_DIR` names, or the app's own `target/`.
 pub(crate) fn built(root: &Path) -> Result<String, Error> {
@@ -483,7 +488,7 @@ pub(crate) fn built(root: &Path) -> Result<String, Error> {
                 .to_owned(),
         ));
     };
-    let target = std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "target".to_owned());
+    let target = target();
     let path = format!("{target}/debug/{name}");
     if root.join(&path).is_file() {
         Ok(path)

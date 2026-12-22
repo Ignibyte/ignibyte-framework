@@ -420,6 +420,13 @@ if output=$("$ignibyte" scenarios 2>&1); then
 fi
 printf '%s\n' "$output" | sed -n 's/^  \([0-9]* \(passed\|failed\)\)/\1/p'
 mv tests/product/run-shop/from-home.spec.ts.bak tests/product/run-shop/from-home.spec.ts
+# No scenario of the shop moves the clock, so nothing of one is written or built.
+for path in tests/product/clock.ts target/clock "$CARGO_TARGET_DIR/debug/ignibyte-clock"; do
+    if [ -e "$path" ]; then
+        echo "new-app: $path is there, and no scenario moves the clock" >&2
+        exit 1
+    fi
+done
 
 # One change worked as a run, from plan to complete.
 # saved <message>: the app's files as they are, in its own history. Without a

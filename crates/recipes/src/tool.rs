@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::error::Error;
+use crate::scenarios::clock;
 
 /// Runs `program` in the app at `root`, with `environment` beside this
 /// process's own and its output to this process's.
@@ -22,6 +23,8 @@ pub(crate) fn run(
     let command = format!("{program} {}", arguments.join(" "));
     let status = Command::new(program)
         .args(arguments)
+        // A clock is one round's, which names it: none is taken from whoever runs this.
+        .env_remove(clock::SOCKET)
         .envs(environment.iter().copied())
         .current_dir(root)
         .status()

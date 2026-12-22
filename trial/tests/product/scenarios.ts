@@ -22,6 +22,11 @@ export const scenarios = {
         steps: ['open the link again'],
         outcome: 'it is refused, and says why',
     },
+    'add-member/link-out-of-date': {
+        starts: 'a person was invited, and has not opened their link',
+        steps: ['open the link a minute before its day ends', 'open the same link a minute after'],
+        outcome: 'it is refused, and says why; while its day lasts, the same link opens',
+    },
     'add-user/from-the-console': {
         starts: 'no account has the email',
         steps: ['run user:create with the email and a password'],

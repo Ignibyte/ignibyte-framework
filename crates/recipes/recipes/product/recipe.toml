@@ -70,6 +70,13 @@ kind = "generated"
 note = "the helpers of a step on the app's own pages: a form filled; each crud's `create<Model>`, `edit<Model>` and `delete<Model>`; each action on a row, by its name; each page of the app's own, `open<Page>`"
 
 [[output]]
+id = "clock"
+path = "tests/product/clock.ts"
+template = "clock.ts.tmpl"
+kind = "generated"
+note = "`travel` and `travelBack`, which move the app's clock; written while a scenario of the model says `clock = true`"
+
+[[output]]
 id = "shared"
 path = "tests/product/shared.ts"
 template = "shared.ts.tmpl"

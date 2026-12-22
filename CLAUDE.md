@@ -696,6 +696,17 @@ directory, or on `--root <dir>`.
   runs those alone, each 1 to 100 times; a name the model has not is refused before anything is built. `check`
   and `wf pass` run them all, once. A scenario that needs more than 30 s says so in its spec (`test.setTimeout`).
   On the trial: `bash bin/trial.sh scenarios`.
+- A scenario may move the app's clock: `clock = true` on its `[[scenario]]`, then `regenerate`, which writes
+  `tests/product/clock.ts` (`travel(<seconds>)`, whole and from 1, ten years in all from the present, and `travelBack()`) while one says so.
+  `ignibyte scenarios` runs those after the others, each and each repeat of it in a round of its own: the database emptied, and a
+  server whose clock a Unix socket sets, `SCENARIO_CLOCK`, which no other run inherits. The server is a program beside the app
+  (`crates/recipes/src/scenarios/clock/program.rs`), written into `target/clock/` and built there on the app's own lock, so the app has
+  no route, command or setting for it. A run that fails stops none after it, and the command names each; what its browser
+  left is in `target/clock/results/<capability>/<scenario>/<n>`. Such a run (`scenarios`, `check`, `wf pass`) is held by `clock/hold.cjs`: `ignibyte` becomes node with
+  the same process id and starts itself again in a group of its own, so that a signal to that one process, or Ctrl+C, stops the round's server before the command ends. Once moved, the clock
+  stands still, and it is the server's alone: a command a step runs, the browser and the database keep the host's time, and a session ends as it
+  would by then. An app with a `[patch]` or `[replace]` is refused one. Clippy reads no text, so after an edit of the program lint
+  `trial/target/clock/Cargo.toml` by hand (`--target-dir target`). The trial's is `add-member/link-out-of-date`; the golden is `recipes/product/clock`.
 - `ignibyte audit` opens each page of the committed surface as each identity of the app: a
   guest, a user with no role, and one of each role. What each is due is worked out from the
   route's middleware and `roles` (`audit/due.rs`): the page, light and dark, with

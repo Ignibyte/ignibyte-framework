@@ -158,6 +158,10 @@ pub(crate) struct Scenario {
     pub(crate) steps: Vec<String>,
     /// What is then true.
     pub(crate) outcome: String,
+    /// Whether its steps move the app's clock, so that it runs on a server of its own. It
+    /// says how the scenario is run, not what it promises: a spec's record has none of it.
+    #[serde(default)]
+    pub(crate) clock: bool,
 }
 
 /// What a scenario shows.
@@ -465,6 +469,9 @@ impl Capability {
                 entity::array("steps", &one.steps),
                 entity::quote(&one.outcome)
             ));
+            if one.clock {
+                out.push_str("clock = true\n");
+            }
         }
         out
     }
@@ -582,6 +589,7 @@ pub(crate) fn capability(
             starts: given.starts.to_owned(),
             steps: given.steps.clone(),
             outcome: given.outcome.to_owned(),
+            clock: false,
         }],
     };
     refuse(capability.problems())?;
