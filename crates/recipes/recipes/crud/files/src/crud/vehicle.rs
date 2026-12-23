@@ -294,7 +294,9 @@ pub async fn blank(_user: &User) -> laravel::Result<Form> {
 ///
 /// When the row cannot be written.
 pub async fn store(_user: &User, input: Create) -> laravel::Result<Vehicle> {
-    create!(Vehicle { ..input }).await
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    db::transaction(async |_| create!(Vehicle { ..input }).await).await
 }
 
 /// The edit form for the row `id`.

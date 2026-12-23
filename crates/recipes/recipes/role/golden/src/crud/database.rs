@@ -16,7 +16,7 @@ pub fn version(at: Timestamp) -> String {
 
 /// Whether `error` says a row was kept because others refer to it.
 /// PostgreSQL 18 answers a `RESTRICT` with a code of its own, 23001, which
-/// Laravel Rust 0.4.0 does not read as a foreign key's; older ones answer
+/// Laravel Rust 0.5.0 does not read as a foreign key's; older ones answer
 /// 23503.
 #[must_use]
 pub fn referred(error: &laravel::Error) -> bool {

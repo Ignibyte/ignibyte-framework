@@ -48,6 +48,13 @@ const SCHEDULED: [&str; 3] = ["when", "runs", "schedule"];
 /// The output of the `job` recipe that only an app with a job in a zone has.
 const ZONED: &str = "zoned";
 
+/// The migrations of an app with a job on a schedule, in order: the table of the
+/// runs, and a second later the job each was queued as.
+const RUNS: [&str; 2] = ["migration", QUEUED];
+
+/// The one of [`RUNS`] that an app whose schedule is older lacks.
+const QUEUED: &str = "queued-migration";
+
 /// What `to` says of a notification to someone with no account.
 const ADDRESS: &str = "address";
 
@@ -523,7 +530,6 @@ pub(crate) fn make(
         &format!("make:{kind} {}", given.name),
         &plan(&recipe, &new)?,
     )?;
-    let had = all.iter().any(|(_, part)| part.schedule.is_some());
     let kept = all.iter().any(|(_, part)| part.goes("app"));
     let keeps = new.iter().any(|(_, part)| part.goes("app"));
     all.extend(new);
@@ -533,7 +539,8 @@ pub(crate) fn make(
         plan.extend(inbox::plan(root, &recipe, &library::shelf(root)?)?);
     }
     let first: &[&str] = match kind {
-        "job" if given.schedule.is_some() && !had => &["migration"],
+        // What `runs.rs` reads: an app whose schedule is older lacks the second.
+        "job" if all.iter().any(|(_, part)| part.schedule.is_some()) => &RUNS,
         // The column of a notice's body comes a second after the inbox's table.
         "notification" if keeps && !kept => &["inbox-migration", "inbox-body-migration"],
         _ => &[],
@@ -568,27 +575,109 @@ fn unmigrated(
     let mut out = Vec::new();
     let mut last: Option<String> = None;
     for id in ids {
-        let output = recipe.output(id)?;
-        let path = |version: &str| render::path(recipe, &output.path, &[("version", version)]);
-        let unversioned = path("")?;
-        let name = unversioned
-            .strip_prefix(MIGRATIONS)
-            .and_then(|rest| rest.trim_start_matches('/').strip_suffix(RUST))
-            .unwrap_or(&unversioned);
-        if stems.iter().any(|stem| stem.ends_with(name)) {
+        if is_there(&stems, recipe, id)? {
             continue;
         }
         let version = match &last {
             Some(last) => rules::next_version(last),
             None => entity::version(root, at)?,
         };
-        out.push(Planned {
-            path: path(&version)?,
-            ..outputs::planned(recipe, output)?
-        });
+        out.push(migration(recipe, id, &version)?);
         last = Some(version);
     }
     Ok(out)
+}
+
+/// Whether one of `stems`, the app's migrations, is the migration `id` of `recipe`,
+/// at whatever version.
+fn is_there(stems: &[String], recipe: &Recipe, id: &str) -> Result<bool, Error> {
+    let unversioned = migration(recipe, id, "")?.path;
+    let name = unversioned
+        .strip_prefix(MIGRATIONS)
+        .and_then(|rest| rest.trim_start_matches('/').strip_suffix(RUST))
+        .unwrap_or(&unversioned);
+    Ok(stems.iter().any(|stem| stem.ends_with(name)))
+}
+
+/// The migration `id` of `recipe`, at `version`.
+fn migration(recipe: &Recipe, id: &str, version: &str) -> Result<Planned, Error> {
+    let output = recipe.output(id)?;
+    Ok(Planned {
+        path: render::path(recipe, &output.path, &[("version", version)])?,
+        ..outputs::planned(recipe, output)?
+    })
+}
+
+/// Whether the app at `root` lacks the migration `id` of `recipe`.
+///
+/// # Errors
+///
+/// [`Error::Io`] when its migrations cannot be listed.
+pub(crate) fn lacks(root: &Path, recipe: &Recipe, id: &str) -> Result<bool, Error> {
+    let stems = engine::stems(&root.join(MIGRATIONS), RUST)?;
+    Ok(!is_there(&stems, recipe, id)?)
+}
+
+/// The migration `id` of `recipe`, which an older app is given: its version is `at`,
+/// or a second after `newest`, which it then is.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `at` is no later version.
+pub(crate) fn later(
+    root: &Path,
+    recipe: &Recipe,
+    id: &str,
+    at: Option<&str>,
+    newest: &mut Option<String>,
+) -> Result<Planned, Error> {
+    let version = if newest.is_some() {
+        rules::version(at, newest.as_deref()).map_err(Error::Refused)?
+    } else {
+        entity::version(root, at)?
+    };
+    let planned = migration(recipe, id, &version)?;
+    *newest = Some(version);
+    Ok(planned)
+}
+
+/// Whether the app at `root` has a job on a schedule and lacks the migration of
+/// `job_runs.queued_id`.
+fn is_unqueued(root: &Path, recipe: &Recipe) -> Result<bool, Error> {
+    let is_scheduled = parts(root, "job")?
+        .iter()
+        .any(|(_, part)| part.schedule.is_some());
+    Ok(is_scheduled && lacks(root, recipe, QUEUED)?)
+}
+
+/// The migration of `job_runs.queued_id`, when the app has a job on a schedule and
+/// lacks it, as [`later`] gives it.
+///
+/// # Errors
+///
+/// What [`later`] returns, and [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn queued(
+    root: &Path,
+    at: Option<&str>,
+    newest: &mut Option<String>,
+) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("job")?;
+    if !is_unqueued(root, &recipe)? {
+        return Ok(Vec::new());
+    }
+    Ok(vec![later(root, &recipe, QUEUED, at, newest)?])
+}
+
+/// What `regenerate --check` says of the migration a schedule lacks.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each spec that is refused.
+pub(crate) fn missing(root: &Path) -> Result<Vec<String>, Error> {
+    Ok(is_unqueued(root, &catalog::recipe("job")?)?
+        .then(|| "missing the migration of `job_runs.queued_id` (recipe `job`)".to_owned())
+        .into_iter()
+        .collect())
 }
 
 /// What `regenerate` writes for the app's parts.

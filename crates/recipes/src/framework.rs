@@ -100,7 +100,7 @@ fn names(line: &str) -> bool {
         .is_some_and(|(name, _)| name.trim() == PACKAGE)
 }
 
-/// The version `line` asks for exactly, as `0.4.0` of `"=0.4.0"`.
+/// The version `line` asks for exactly, as `0.5.0` of `"=0.5.0"`.
 fn exact(line: &str) -> Option<&str> {
     let (_, after) = line.split_once("\"=")?;
     let (version, _) = after.split_once('"')?;

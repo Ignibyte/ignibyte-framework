@@ -44,7 +44,7 @@ says what it is for and declares each prop (`@prop tone: neutral|info = neutral 
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
-at tag `v0.4.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
+at tag `v0.5.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
 entity specs, the templates Rust draws pages with, the gate and the workflow
 engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
 tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out
@@ -635,7 +635,15 @@ directory, or on `--root <dir>`.
   generated, is the scheduler's task for each, and `jobs:run <job> [--for <moment>]`, which
   queues one by hand for the moment it was last due then. Either claims the job and the
   moment in `job_runs` (`src/jobs/runs.rs`) before it queues, and a unique index refuses a
-  second claim, so a job is queued once for a moment. `src/jobs/when.rs` counts the
+  second claim, so a job is queued once for a moment. On the `database` queue, in the app's default
+  database and the table `jobs`, the job is sent with `deduplication_id("ignibyte:job-run:<claim id>")`, and
+  the trigger `job_runs_once` on `jobs` writes its id into the claim's `queued_id` in the same statement, or
+  leaves it out when the claim has one; `queue` asks once more after an error, and a claim with no
+  `queued_id` may be asked again. The trigger reads that mark alone, never a job's name or moment: the app's own
+  dispatch and `queue:retry`, which clears the field, are queued. On another queue there is no mark, and the claim
+  is `unmarked`, as are those from before the column (its default). The migration `add_queued_id_to_job_runs_table`
+  comes with the first schedule, and by `regenerate` in an older app (`part::queued`). It says nothing of a job run
+  twice. `tests/browser/functional/schedule.spec.ts` holds it. `src/jobs/when.rs` counts the
   moments, and Kani proves it (`crates/proofs/src/schedules.rs`) over every period a
   schedule may have. The surface lists a job's schedule; its next time is the app's
   `schedule:list`, as a committed file holds no clock.
@@ -874,7 +882,8 @@ documents the fields, and `build.rs` embeds them.
 - `make:entity` writes an index for each reference into the spec, the
   owner's with `created_at`. A reference added later needs its `[[index]]`
   added with it. A unique index is answered at the form's field.
-- Sign-in takes five attempts a minute for an email and an address.
+- Sign-in takes five attempts a minute for an email and an address. By upstream's code (0.5.0, read and not run), an IPv6 address
+  counts as its whole `/64`, here, in a visitor's form and in a feed.
 - A `datetime` is posted and stored in UTC, and typed and shown in the
   browser's zone. The suite's browser is in `America/Chicago`, so a moment
   that skips its conversion fails.
@@ -930,6 +939,8 @@ documents the fields, and `build.rs` embeds them.
   type (a row's version, a form's choices, why a write was refused) is in
   `src/crud/database.rs`. Keep a new decision in the first, with a proof and a
   planted break.
+- A row that generated code adds stands in `db::transaction`: outside one, Laravel Rust sends a statement again when the connection
+  drops, and the row may be there twice. A seeder needs none, for `db:seed` runs in one. A new template that adds a row does the same.
 - A migration is written once. Never edit one that exists: change the spec.
 - `regenerate` refuses a change that makes a column hold less (a shorter
   `max`, fewer digits, an enum value gone, `text` to `string`): a row may

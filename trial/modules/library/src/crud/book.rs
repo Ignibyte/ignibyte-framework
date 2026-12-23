@@ -6,6 +6,7 @@
 //! row another user owns is a 404. The handlers in
 //! `src/http/handlers/books.rs` are the module's half.
 
+use laravel::db;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
@@ -276,13 +277,17 @@ pub async fn blank(_user: &Owner) -> laravel::Result<Form> {
 /// The form's error when another row has what must be unique.
 /// When the row cannot be written.
 pub async fn store(user: &Owner, input: Create) -> laravel::Result<Book> {
-    taken(
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    let made = db::transaction(async |_| {
         create!(Book {
             owner_id: user.id,
             ..input
         })
-        .await,
-    )
+        .await
+    })
+    .await;
+    taken(made)
 }
 
 /// The edit form for `user`'s row `id`.

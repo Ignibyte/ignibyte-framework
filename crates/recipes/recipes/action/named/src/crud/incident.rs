@@ -8,6 +8,7 @@
 //! `src/http/handlers/incidents.rs` are the app's half.
 
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
@@ -387,7 +388,9 @@ pub async fn store(user: &User, mut input: Create) -> laravel::Result<Incident> 
         input.insurer = None;
     }
     chosen(user, None, input.notice_id, input.cause_id, input.reported_by_id).await?;
-    create!(Incident { ..input }).await
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    db::transaction(async |_| create!(Incident { ..input }).await).await
 }
 
 /// The edit form for the row `id`.

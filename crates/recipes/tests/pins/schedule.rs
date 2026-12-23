@@ -411,3 +411,77 @@ fn an_inbox_without_the_column_of_a_body_is_given_it() -> Result<(), String> {
     }
     support::done(&app, &["regenerate", "--check"]).map(|_| ())
 }
+
+/// The golden's migration of the job a claim was queued as, which an app whose
+/// schedule is older lacks.
+const QUEUED: &str = "database/migrations/2026_12_21_100001_add_queued_id_to_job_runs_table.rs";
+
+/// The one migration `app` has beside `held`, which are as they were.
+fn added(app: &Path, held: &support::Tree) -> Result<String, String> {
+    let mut now = migrations(app)?;
+    let new: Vec<String> = now
+        .keys()
+        .filter(|name| !held.contains_key(*name))
+        .cloned()
+        .collect();
+    let [one] = new.as_slice() else {
+        return Err(format!("the new migrations are {new:?}, not one"));
+    };
+    now.remove(one);
+    if now == *held {
+        Ok(one.clone())
+    } else {
+        Err(support::differences(held, &now).join("\n"))
+    }
+}
+
+#[test]
+fn an_older_schedule_is_given_the_job_a_claim_was_queued_as() -> Result<(), String> {
+    let later = [
+        "make:job",
+        "Later",
+        "--about",
+        "Runs later.",
+        "--schedule",
+        "daily at 07:00",
+    ];
+    // By `regenerate`, or by the next job on a schedule, whose `runs.rs` reads it.
+    for by in [&["regenerate"][..], &later[..]] {
+        let app = support::scratch("schedule-queued", &golden())?;
+        delete(&app, &[QUEUED])?;
+        let held = migrations(&app)?;
+        support::refused(
+            &app,
+            &["regenerate", "--check"],
+            &["missing the migration of `job_runs.queued_id` (recipe `job`)"],
+        )?;
+        support::done(&app, by)?;
+        let one = added(&app, &held)?;
+        if !one.ends_with("_add_queued_id_to_job_runs_table.rs")
+            || held.keys().any(|name| *name >= one)
+        {
+            return Err(format!("`{one}` is not the migration, after every other"));
+        }
+        support::done(&app, &["regenerate", "--check"])?;
+        let written = migrations(&app)?;
+        support::done(&app, &["regenerate"])?;
+        if migrations(&app)? != written {
+            return Err("a second `regenerate` wrote a migration again".to_owned());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn an_app_with_no_schedule_has_no_migration_of_one() -> Result<(), String> {
+    let app = support::scratch("schedule-none", &support::folder("recipes/feed/golden"))?;
+    let held = migrations(&app)?;
+    support::done(&app, &["make:job", "Later", "--about", "Runs later."])?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    if migrations(&app)? == held {
+        Ok(())
+    } else {
+        Err("a job on no schedule brought a migration".to_owned())
+    }
+}

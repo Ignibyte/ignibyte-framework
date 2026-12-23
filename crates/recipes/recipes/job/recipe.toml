@@ -90,6 +90,13 @@ kind = "once"
 note = "the table of the runs, written with the first job on a schedule"
 
 [[output]]
+id = "queued-migration"
+path = "database/migrations/{{ version }}_add_queued_id_to_job_runs_table.rs"
+template = "queued.rs"
+kind = "once"
+note = "the job a claim was queued as, and the trigger on `jobs` that writes it, by the schedule's own mark alone; written by `regenerate` in an app that has a schedule and lacks it"
+
+[[output]]
 id = "module-wire"
 path = "src/lib.rs"
 kind = "wire"

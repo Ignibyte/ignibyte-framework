@@ -8,6 +8,7 @@
 //! `src/http/handlers/assets.rs` are the app's half.
 
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
@@ -288,7 +289,10 @@ pub async fn blank(user: &User) -> laravel::Result<Form> {
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Asset> {
     chosen(user, input.keeper_id).await?;
-    taken(create!(Asset { ..input }).await)
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    let made = db::transaction(async |_| create!(Asset { ..input }).await).await;
+    taken(made)
 }
 
 /// The edit form for the row `id`.

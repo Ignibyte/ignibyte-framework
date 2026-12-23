@@ -5,6 +5,7 @@
 //! where it leads.
 
 use laravel::auth::Authenticate;
+use laravel::db;
 use laravel::model::{create, model, update};
 use laravel::notification::{self, Receives};
 use laravel::prelude::*;
@@ -85,11 +86,15 @@ pub struct Inbox;
 #[notification::channel(name = "app")]
 impl Inbox {
     async fn send(user: u64, notice: Notice) -> laravel::Result<()> {
-        create!(InboxItem {
-            user_id: user,
-            title: notice.title,
-            body: notice.body,
-            link: notice.link,
+        // In a transaction, a statement whose reply is lost is not sent again.
+        db::transaction(async |_| {
+            create!(InboxItem {
+                user_id: user,
+                title: notice.title,
+                body: notice.body,
+                link: notice.link,
+            })
+            .await
         })
         .await?;
 

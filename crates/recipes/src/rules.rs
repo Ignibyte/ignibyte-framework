@@ -11,14 +11,14 @@ const KEYWORDS: &str = "abstract as async await become box break const continue 
      unsized use virtual where while yield";
 
 /// The functions `#[model]` generates, which no field may be named: Laravel
-/// Rust 0.4.0's `GENERATED`, in `macros/model/src/model.rs`. The list moves
+/// Rust 0.5.0's `GENERATED`, in `macros/model/src/model.rs`. The list moves
 /// with the pin.
 const MODEL_METHODS: &str = "query all find find_or_fail find_many first_where create destroy \
      first_or_create update_or_create insert upsert update increment decrement delete fresh \
      refresh is is_not load load_where load_missing load_count load_exists load_sum load_max load_min \
      load_avg without_relations replicate delete_quietly fill quietly factory";
 
-/// The tables Laravel Rust 0.4.0's own migrations make, which are no
+/// The tables Laravel Rust 0.5.0's own migrations make, which are no
 /// entity's: `macros/database/src/tables.rs`, its `migrations`, and the
 /// starter's `users`. The list moves with the pin.
 const LARAVEL_TABLES: &str = "users migrations sessions cache cache_locks jobs failed_jobs \

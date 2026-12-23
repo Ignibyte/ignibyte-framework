@@ -251,11 +251,16 @@ pub fn blank() -> fields::Form {
 /// The form's error when the email has an account, and any other when the user
 /// cannot be written or the mail cannot be queued.
 pub async fn add(joining: Joining) -> laravel::Result<User> {
-    let made = create!(User {
-        name: joining.name,
-        email: joining.email,
-        password: str::random(UNKNOWN).as_str(),
-        role: joining.role.name(),
+    // In a transaction, a statement whose reply is lost is not sent again: it would
+    // find the user it had just made, and say that the email is taken.
+    let made = db::transaction(async |_| {
+        create!(User {
+            name: joining.name,
+            email: joining.email,
+            password: str::random(UNKNOWN).as_str(),
+            role: joining.role.name(),
+        })
+        .await
     })
     .await;
     let user = match made {

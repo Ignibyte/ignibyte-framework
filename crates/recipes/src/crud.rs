@@ -78,7 +78,8 @@ const EXACT_DIGITS: u32 = 15;
 pub(crate) const JSON: &str = "use serde_json::{Value, json};";
 
 /// The `use` lines every crud has.
-const USES: [&str; 6] = [
+const USES: [&str; 7] = [
+    "use laravel::db;",
     "use laravel::http::{Next, Request, Response, middleware};",
     "use laravel::routing::Params;",
     "use laravel::model::{create, update};",
@@ -95,8 +96,7 @@ const FOUND_MAX: u32 = 300;
 const KILOBYTES: u32 = 1024;
 
 /// What a crud's half needs beside [`USES`] when its entity keeps files.
-const HOLDING: [&str; 4] = [
-    "use laravel::db;",
+const HOLDING: [&str; 3] = [
     "use laravel::http::Redirect;",
     "use laravel::http::UploadedFile;",
     "use laravel::validation::Valid;",

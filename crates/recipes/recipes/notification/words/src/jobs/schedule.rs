@@ -71,19 +71,12 @@ fn jobs(schedule: &mut Schedule) {
 ///
 /// # Errors
 ///
-/// When the database cannot be written or the job cannot be queued; the claim
-/// is then taken back.
+/// What [`runs::queue`] returns.
 async fn count_sales(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
     let moment = COUNT_SALES.last(at)?;
-    if !runs::claim("count_sales", moment).await? {
-        return Ok((moment, false));
-    }
-    if let Err(error) = (CountSales { moment }).dispatch().await {
-        runs::release("count_sales", moment).await?;
-        return Err(error);
-    }
+    let queued = runs::queue("count_sales", moment, || CountSales { moment }).await?;
 
-    Ok((moment, true))
+    Ok((moment, queued))
 }
 
 /// Queues `SweepStock` for the moment it was last due at `at`, unless it was
@@ -91,19 +84,12 @@ async fn count_sales(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
 ///
 /// # Errors
 ///
-/// When the database cannot be written or the job cannot be queued; the claim
-/// is then taken back.
+/// What [`runs::queue`] returns.
 async fn sweep_stock(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
     let moment = runs::moment(SWEEP_STOCK, at)?;
-    if !runs::claim("sweep_stock", moment).await? {
-        return Ok((moment, false));
-    }
-    if let Err(error) = (SweepStock { moment }).dispatch().await {
-        runs::release("sweep_stock", moment).await?;
-        return Err(error);
-    }
+    let queued = runs::queue("sweep_stock", moment, || SweepStock { moment }).await?;
 
-    Ok((moment, true))
+    Ok((moment, queued))
 }
 
 /// Queue a job on a schedule by hand, for the moment it was last due at `--for`,

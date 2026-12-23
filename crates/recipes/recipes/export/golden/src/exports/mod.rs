@@ -8,6 +8,7 @@ pub mod insight_report;
 
 use laravel::auth::{Authenticate, Authenticated};
 use laravel::console::{Console, command};
+use laravel::db;
 use laravel::model::model;
 use laravel::notification;
 use laravel::prelude::*;
@@ -90,11 +91,15 @@ impl Ready {
 ///
 /// When the database cannot be written or the notice cannot be kept.
 async fn kept(user: &User, name: &str, label: &'static str, file: &str, days: i64) -> laravel::Result<()> {
-    let export = laravel::model::create!(Export {
-        user_id: user.id,
-        name: name,
-        file: file,
-        expires_at: laravel::now() + days.days(),
+    // In a transaction, a statement whose reply is lost is not sent again.
+    let export = db::transaction(async |_| {
+        laravel::model::create!(Export {
+            user_id: user.id,
+            name: name,
+            file: file,
+            expires_at: laravel::now() + days.days(),
+        })
+        .await
     })
     .await?;
 

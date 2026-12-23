@@ -318,7 +318,14 @@ pub async fn store({% if shared and not asks and not kept %}_{% endif %}user: &{
 {% for reference in finds %}
     let {{ reference.column }} = {{ reference.relation }}_named(user, {% if reference.optional %}input.{{ reference.column }}.as_deref(){% else %}&input.{{ reference.column }}{% endif %}).await?;
 {% endfor %}
-    {% if uniques %}taken({% endif %}create!({{ name }} { {% for reference in finds %}{{ reference.column }}, {% endfor %}{% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await{% if uniques %}){% endif %}
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    {% if uniques %}let made = {% endif %}db::transaction(async |_| {
+        create!({{ name }} { {% for reference in finds %}{{ reference.column }}, {% endfor %}{% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await
+    })
+    .await{% if uniques %};
+    taken(made){% endif %}
+
 
 }
 

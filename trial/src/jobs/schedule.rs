@@ -71,19 +71,12 @@ fn jobs(schedule: &mut Schedule) {
 ///
 /// # Errors
 ///
-/// When the database cannot be written or the job cannot be queued; the claim
-/// is then taken back.
+/// What [`runs::queue`] returns.
 async fn send_reminders(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
     let moment = runs::moment(SEND_REMINDERS, at)?;
-    if !runs::claim("send_reminders", moment).await? {
-        return Ok((moment, false));
-    }
-    if let Err(error) = (SendReminders { moment }).dispatch().await {
-        runs::release("send_reminders", moment).await?;
-        return Err(error);
-    }
+    let queued = runs::queue("send_reminders", moment, || SendReminders { moment }).await?;
 
-    Ok((moment, true))
+    Ok((moment, queued))
 }
 
 /// Queues `TellOverdue` for the moment it was last due at `at`, unless it was
@@ -91,19 +84,12 @@ async fn send_reminders(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
 ///
 /// # Errors
 ///
-/// When the database cannot be written or the job cannot be queued; the claim
-/// is then taken back.
+/// What [`runs::queue`] returns.
 async fn tell_overdue(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
     let moment = TELL_OVERDUE.last(at)?;
-    if !runs::claim("tell_overdue", moment).await? {
-        return Ok((moment, false));
-    }
-    if let Err(error) = (TellOverdue { moment }).dispatch().await {
-        runs::release("tell_overdue", moment).await?;
-        return Err(error);
-    }
+    let queued = runs::queue("tell_overdue", moment, || TellOverdue { moment }).await?;
 
-    Ok((moment, true))
+    Ok((moment, queued))
 }
 
 /// Queue a job on a schedule by hand, for the moment it was last due at `--for`,

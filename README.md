@@ -564,6 +564,22 @@ The job is given the moment it runs for, and judges by it, so `jobs:run send_rem
 2026-12-01T07:30:00Z` is the first of December's run, done by hand. A job is queued once for a
 moment, however many times it is asked. `schedule:list` says when each runs next, in UTC.
 
+On the app's own database queue that holds when the connection drops too. `job_runs` keeps a
+claim for each moment, and a trigger on `jobs` writes the job's id into its claim as the job goes
+in, or leaves out a second one. The schedule asks once more after an error; a fault that lasts is
+an error in the log, and `jobs:run <job> --for <moment>` asks again when it is over. The trigger
+reads a mark that the schedule alone gives, so a job your own code dispatches, for the same
+moment too, is queued, and so is one sent again by `queue:retry`. Three limits:
+
+- Only putting a job on the queue is held to once. A worker that dies runs its job again, so a job's body
+  should bear a second run.
+- On Redis, SQS, another database or another table than `jobs`, the claim is written first and no
+  trigger ties the two: a lost reply may leave a moment with no job, or with two.
+- An app with a schedule from before gets the column and the trigger by `ignibyte regenerate`, as
+  one migration. Migrate first, then start the new program: until then the new one queues no
+  scheduled job and says why, while the old one runs on the new table as before. Claims from before
+  count as queued.
+
 A daily or a weekly schedule may end with a zone, as `daily at 18:00 America/Chicago`. The job then
 runs at 18:00 there in summer and in winter, and its code checks no hour. On the day the clocks go
 forward over its time, it runs as much later; on the day its time comes twice, it runs the first
@@ -578,6 +594,21 @@ string, text, int, bigint, decimal, bool, date, datetime, enum, reference
 and json. `--dry-run` (with `--json` for a document) prints what a command
 would write and writes nothing. `ignibyte make:entity --help` lists the
 rest.
+
+### When the connection to the database drops
+
+Laravel Rust sends a statement again, once, when the connection drops outside a transaction. If only
+the reply was lost, the statement runs twice. The rows a recipe's code adds stand in a transaction,
+where nothing is sent again:
+
+- The reply to the `INSERT` is lost: the row is rolled back, and the app answers with an error.
+- The reply to the `COMMIT` is lost: the row is there, once, and the app answers with an error all the
+  same, as it cannot know. Look before you send the form again.
+
+Yours to guard: a `create!` in code you write (`db::transaction`, as the recipes do), and a job you
+dispatch, whose row in `jobs` Laravel adds outside any transaction, so that it may be queued twice.
+An update or a delete that ran twice leaves the right rows, and may answer that the row had changed
+or was gone.
 
 ## Layout
 
@@ -634,7 +665,7 @@ rest.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the
   gate's lanes hold the tree to.
 - `trial/`: the trial app, Laravel's starter (`laravel/rust`) with
-  `laravel-rust` pinned at exactly 0.4.0 and a strict content security
+  `laravel-rust` pinned at exactly 0.5.0 and a strict content security
   policy. The recipes write into it: its three entities, `Note`, `Sample`
   and `Task` (`trial/entities/`), are generated and committed, and the
   gate's `drift` lane holds them to their specs. `Note` and `Task` have

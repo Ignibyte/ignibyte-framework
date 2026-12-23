@@ -155,28 +155,31 @@ fn an_older_app_is_moved_to_the_framework() -> Result<(), String> {
     support::done(&app, &["make:module", "Library"])?;
     let manifests = ["Cargo.toml", "modules/library/Cargo.toml"];
     let version = version_of(&app, "Cargo.toml")?;
-    for path in manifests {
-        support::edit(&app, path, &format!("\"={version}\""), "\"=0.3.0\"")?;
-    }
-    support::refused(
-        &app,
-        &["regenerate", "--check"],
-        &["stale Cargo.toml", "stale modules/library/Cargo.toml"],
-    )?;
-    let run = support::done(&app, &["regenerate"])?;
-    if !run.stdout.contains("docs/upgrade.md") {
-        return Err(format!(
-            "the move does not say what is left: {}",
-            run.stdout
-        ));
-    }
-    for path in manifests {
-        let found = version_of(&app, path)?;
-        if found != version {
-            return Err(format!("{path} asks for {found}, not {version}"));
+    for older in ["0.3.0", "0.4.0"] {
+        for path in manifests {
+            let (now, then) = (format!("\"={version}\""), format!("\"={older}\""));
+            support::edit(&app, path, &now, &then)?;
         }
+        support::refused(
+            &app,
+            &["regenerate", "--check"],
+            &["stale Cargo.toml", "stale modules/library/Cargo.toml"],
+        )?;
+        let run = support::done(&app, &["regenerate"])?;
+        if !run.stdout.contains("docs/upgrade.md") {
+            return Err(format!(
+                "the move from {older} does not say what is left: {}",
+                run.stdout
+            ));
+        }
+        for path in manifests {
+            let found = version_of(&app, path)?;
+            if found != version {
+                return Err(format!("{path} asks for {found}, not {version}"));
+            }
+        }
+        support::done(&app, &["regenerate", "--check"])?;
     }
-    support::done(&app, &["regenerate", "--check"])?;
     // Planted: an app a newer `ignibyte` made, and one that asks loosely.
     for (planted, reason) in [
         ("\"=99.0.0\"", "use the newer `ignibyte`"),

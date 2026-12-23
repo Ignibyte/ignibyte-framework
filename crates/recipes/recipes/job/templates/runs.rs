@@ -4,15 +4,34 @@
 //! the moment it is for, before the job is queued, and a unique index on the two
 //! refuses a second: so a job is queued once for a moment, by the scheduler or
 //! by hand, however often it is asked.
+//!
+//! On the app's own database queue the two are tied. The job is sent with a mark
+//! that names its claim, and the trigger `job_runs_once` on `jobs` writes the job
+//! into the claim as it is put there, or leaves it out when the claim has one. So
+//! a reply lost on the way neither doubles the job nor loses it, and a claim with
+//! no job may be asked again. A job the app dispatches itself has no mark, and is
+//! queued as any other.
 
-use laravel::db::DatabaseError;
+use laravel::config::queue::ConnectionConfig;
+use laravel::db::{self, DatabaseError};
 use laravel::model::{create, model};
+use laravel::queue::{self, Job};
 use laravel::time::Timestamp;
 
 use super::when::Every;
 
 /// The index that keeps a job's moment from being there twice.
 const ONCE: &str = "job_runs_job_moment_unique";
+
+/// What the mark of a scheduled job begins with, before its claim's id. The
+/// trigger on `jobs` reads it.
+const MARK: &str = "ignibyte:job-run:";
+
+/// The table the trigger is on.
+const JOBS: &str = "jobs";
+
+/// What a claim says in place of a job's id when no mark was sent with the job.
+const UNMARKED: &str = "unmarked";
 
 /// Seconds in a minute, which a schedule counts in.
 const MINUTE: i64 = 60;
@@ -25,6 +44,9 @@ pub struct JobRun {
     pub job: String,
     /// The moment it was queued for.
     pub moment: Timestamp,
+    /// The id of the job it was queued as; none until it is in `jobs`, and
+    /// `unmarked` when the queue is another, or the claim older than the mark.
+    pub queued_id: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -43,13 +65,83 @@ pub fn moment(every: Every, at: Timestamp) -> laravel::Result<Timestamp> {
     Timestamp::from_second(i64::from(due) * MINUTE).map_err(|error| laravel::Error::msg(error.to_string()))
 }
 
-/// Writes down that `job` is queued for `moment`: false when it was already.
+/// Queues `job`, whose name on the queue is `name`, for `moment`, unless it was
+/// queued for that moment already: whether it was queued now.
 ///
 /// # Errors
 ///
-/// When the database cannot be written.
-pub async fn claim(job: &str, moment: Timestamp) -> laravel::Result<bool> {
-    match create!(JobRun { job: job, moment: moment }).await {
+/// When the database cannot be written or the job cannot be queued, twice over
+/// on the app's own queue. The moment may then be asked again.
+pub async fn queue<J: Job>(name: &str, moment: Timestamp, job: impl Fn() -> J + Send + Sync) -> laravel::Result<bool> {
+    if !is_marked() {
+        return unmarked(name, moment, job()).await;
+    }
+    match marked(name, moment, job()).await {
+        // What was written before the error is found again, so this doubles nothing.
+        Err(error) => {
+            tracing::warn!(job = name, %moment, %error, "a job on a schedule is asked for once more");
+            marked(name, moment, job()).await
+        }
+        done => done,
+    }
+}
+
+/// Whether the queue is the table the trigger is on, in the app's own database.
+fn is_marked() -> bool {
+    let config = laravel::config();
+    let Some(ConnectionConfig::Database(queue)) = config.queue.connections.get(&config.queue.default) else {
+        return false;
+    };
+    let is_own = queue.connection.as_ref().is_none_or(|name| *name == config.database.default);
+
+    is_own && queue.table == JOBS
+}
+
+/// Queues `job` with the mark of its claim, which the trigger answers for.
+async fn marked<J: Job>(name: &str, moment: Timestamp, job: J) -> laravel::Result<bool> {
+    // In a transaction, a statement whose reply is lost is not sent again.
+    let run = db::transaction(async |_| {
+        JobRun::first_or_create(
+            JobRun::job.eq(name) & JobRun::moment.eq(moment),
+            create!(JobRun { job: name, moment: moment, queued_id: None }),
+        )
+        .await
+    })
+    .await?;
+    if run.queued_id.is_some() {
+        return Ok(false);
+    }
+    let Some(id) = queue::dispatch(job).deduplication_id(format!("{MARK}{}", run.id)).await? else {
+        return Ok(false);
+    };
+    // Of two that ask at once, the claim names the one that is in `jobs`.
+    let run = JobRun::find_or_fail(run.id).await?;
+
+    Ok(run.queued_id == Some(id.to_string()))
+}
+
+/// Queues `job` on a queue the trigger does not see: its claim is taken first,
+/// and taken back when the job cannot be queued.
+async fn unmarked<J: Job>(name: &str, moment: Timestamp, job: J) -> laravel::Result<bool> {
+    if !claim(name, moment).await? {
+        return Ok(false);
+    }
+    if let Err(error) = queue::dispatch(job).await {
+        release(name, moment).await?;
+        return Err(error);
+    }
+
+    Ok(true)
+}
+
+/// Writes down that `job` is queued for `moment`: false when it was already.
+async fn claim(job: &str, moment: Timestamp) -> laravel::Result<bool> {
+    // In a transaction, a statement whose reply is lost is not sent again.
+    let made = db::transaction(async |_| {
+        create!(JobRun { job: job, moment: moment, queued_id: Some(UNMARKED) }).await
+    })
+    .await;
+    match made {
         Ok(_) => Ok(true),
         Err(error) if refused(&error) == Some(ONCE) => Ok(false),
         Err(error) => Err(error),
@@ -58,11 +150,7 @@ pub async fn claim(job: &str, moment: Timestamp) -> laravel::Result<bool> {
 
 /// Takes back the claim of `job` for `moment`, when it could not be queued, so
 /// that it may be asked again.
-///
-/// # Errors
-///
-/// When the database cannot be written.
-pub async fn release(job: &str, moment: Timestamp) -> laravel::Result<()> {
+async fn release(job: &str, moment: Timestamp) -> laravel::Result<()> {
     JobRun::query()
         .filter(JobRun::job.eq(job))
         .filter(JobRun::moment.eq(moment))

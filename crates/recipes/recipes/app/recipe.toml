@@ -17,10 +17,10 @@ remove = [".agents/skills/inertia-frontend", ".github", "CONTRIBUTING.md", "reso
 
 [starter]
 url = "https://github.com/laravel/rust"
-# laravel/rust, 2026-12-16, which requires `laravel-rust 0.4`.
-hash = "7ea488936809e5f708c9a137fec987337a674cbc"
+# laravel/rust, 2026-12-22, which requires `laravel-rust 0.5`.
+hash = "2b825621c61a6118256dcc3186a084f18ef2da4b"
 # The framework an app is held to. `ignibyte regenerate` brings an older app to it.
-framework = "0.4.0"
+framework = "0.5.0"
 
 [[argument]]
 id = "name"
@@ -68,7 +68,7 @@ note = "the app's package and its binary, in a workspace of its own"
 
 [[edit]]
 path = "Cargo.toml"
-from = 'laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs"] }'
+from = 'laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }'
 to = '''
 # Pinned exactly: `ignibyte` knows this version, and the two move together.
 laravel-rust = { version = "={{ framework }}", default-features = false, features = ["database-postgres", "minijinja"] }'''

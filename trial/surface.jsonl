@@ -119,6 +119,7 @@
 {"kind":"command","name":"inspire","about":"Display an inspiring quote..."}
 {"kind":"command","name":"jobs:run","about":"Queue a job on a schedule by hand, for the moment it was last due at `--for`, or now. A moment it was queued for already is said, and queued no more"}
 {"kind":"command","name":"key:generate","about":"Generate an application key"}
+{"kind":"command","name":"lang:publish","about":"Add Laravel's messages to a language file to translate"}
 {"kind":"command","name":"list","about":"List the available commands"}
 {"kind":"command","name":"make:migration","about":"Create a migration"}
 {"kind":"command","name":"migrate","about":"Run the pending migrations"}

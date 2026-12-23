@@ -431,7 +431,9 @@ pub async fn store(user: &User, mut input: Create) -> laravel::Result<Announceme
         input.cost = None;
     }
     chosen(user, None, input.written_by_id).await?;
-    create!(Announcement { ..input }).await
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    db::transaction(async |_| create!(Announcement { ..input }).await).await
 }
 
 /// The edit form for the row `id`.

@@ -7,6 +7,7 @@
 //! `src/http/handlers/parcels.rs` are the app's half.
 
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
@@ -374,7 +375,9 @@ pub async fn blank(_user: &User) -> laravel::Result<Form> {
 ///
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Parcel> {
-    create!(Parcel { owner: user, ..input }).await
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    db::transaction(async |_| create!(Parcel { owner: user, ..input }).await).await
 }
 
 /// The edit form for `user`'s row `id`.

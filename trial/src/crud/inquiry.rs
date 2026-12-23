@@ -8,6 +8,7 @@
 //! `src/http/handlers/inquiries.rs` are the app's half.
 
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
@@ -356,7 +357,9 @@ pub async fn blank(user: &User) -> laravel::Result<Form> {
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Inquiry> {
     chosen(user, input.announcement_id).await?;
-    create!(Inquiry { ..input }).await
+    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
+    // statement again when the connection drops, and its reply may be all that was lost.
+    db::transaction(async |_| create!(Inquiry { ..input }).await).await
 }
 
 /// The edit form for the row `id`.

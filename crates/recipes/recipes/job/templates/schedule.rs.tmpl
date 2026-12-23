@@ -89,23 +89,16 @@ fn jobs(schedule: &mut Schedule) {
 ///
 /// # Errors
 ///
-/// When the database cannot be written or the job cannot be queued; the claim
-/// is then taken back.
+/// What [`runs::queue`] returns.
 async fn {{ part.file }}(at: Timestamp) -> laravel::Result<(Timestamp, bool)> {
 {% if part.zone %}
     let moment = {{ part.file | upper }}.last(at)?;
 {% else %}
     let moment = runs::moment({{ part.file | upper }}, at)?;
 {% endif %}
-    if !runs::claim("{{ part.file }}", moment).await? {
-        return Ok((moment, false));
-    }
-    if let Err(error) = ({{ part.name }} { moment }).dispatch().await {
-        runs::release("{{ part.file }}", moment).await?;
-        return Err(error);
-    }
+    let queued = runs::queue("{{ part.file }}", moment, || {{ part.name }} { moment }).await?;
 
-    Ok((moment, true))
+    Ok((moment, queued))
 }
 {% endfor %}
 

@@ -236,7 +236,12 @@ pub(crate) fn regenerate(
         }
         plan.extend(members);
     }
-    plan.extend(inbox::migration(root, left, &mut newest)?);
+    let inbox = inbox::migration(root, left, &mut newest)?;
+    if !inbox.is_empty() {
+        left = None;
+    }
+    plan.extend(inbox);
+    plan.extend(part::queued(root, left, &mut newest)?);
     plan.extend(everything(root, &recipe, &entities)?);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
@@ -290,6 +295,7 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
         lines.extend(members::missing(root)?);
     }
     lines.extend(inbox::missing(root)?);
+    lines.extend(part::missing(root)?);
     let written: BTreeSet<String> = planned(root)?.into_iter().map(|one| one.path).collect();
     lines.extend(written::orphans(root, &written)?.into_iter().map(|path| {
         format!("behind {path}: no recipe writes it now; `ignibyte regenerate` deletes it")
