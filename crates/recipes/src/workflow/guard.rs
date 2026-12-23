@@ -13,6 +13,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use rustal_wf::Area;
+use rustal_wf::Counting;
 use rustal_wf::Phase;
 use rustal_wf::Run;
 use rustal_wf::Standing;
@@ -198,8 +199,9 @@ fn delivered(root: &Path) -> Result<(), Error> {
     let Some(head) = git::commit(root)? else {
         return Ok(());
     };
-    let tree = git::tree(root)?;
-    if git::tree_of(root, &head)? == tree {
+    let tree = git::listing(root)?;
+    let was = git::listing_of(root, &head)?;
+    if was.digest(Counting::Now) == tree.digest(Counting::Now) {
         return Ok(());
     }
     if wall::made(root, root, &head, &tree)?.is_some() {

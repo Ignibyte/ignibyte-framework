@@ -12,6 +12,7 @@
 
 mod area;
 mod broken;
+mod counting;
 mod digest;
 mod event;
 mod log;
@@ -21,6 +22,7 @@ mod run;
 pub use self::area::Area;
 pub use self::area::GAPS;
 pub use self::broken::Broken;
+pub use self::counting::Counting;
 pub use self::digest::digest;
 pub use self::event::Event;
 pub use self::log::Log;

@@ -57,15 +57,15 @@ const QUESTIONS: [&str; 7] = [
     "see", "change", "private", "delete", "told", "kept", "amount",
 ];
 
-/// Makes the run's spec in `app`, with an answer to each of `answered`.
-fn asked(app: &Path, answered: &[&str]) -> Result<String, String> {
+/// Makes the spec `name` in `app`, with an answer to each of `answered`.
+fn asked(app: &Path, name: &str, answered: &[&str]) -> Result<String, String> {
     let answers: Vec<String> = answered
         .iter()
         .map(|question| format!("--answer={question}=as it is"))
         .collect();
     let mut arguments = vec![
         "make:spec",
-        NAME,
+        name,
         "--intent",
         "A finished task leaves the list.",
         "--capability",
@@ -77,7 +77,12 @@ fn asked(app: &Path, answered: &[&str]) -> Result<String, String> {
 
 /// Makes the run's spec in `app`, with every question answered.
 pub(crate) fn spec(app: &Path) -> Result<(), String> {
-    asked(app, &QUESTIONS).map(|_| ())
+    spec_named(app, NAME)
+}
+
+/// Makes the spec `name` in `app`, with every question answered.
+pub(crate) fn spec_named(app: &Path, name: &str) -> Result<(), String> {
+    asked(app, name, &QUESTIONS).map(|_| ())
 }
 
 /// Holds `wf <arguments>` in `app` to exit 1 with `wanted` in its reason. A
@@ -145,7 +150,7 @@ fn a_plan_waits_for_its_questions() -> Result<(), String> {
     let file = "specs/clear-the-list.spec.toml";
     support::done(&app, &["wf", "start", NAME])?;
     let (_, others) = QUESTIONS.split_at(1);
-    let said = asked(&app, others)?;
+    let said = asked(&app, NAME, others)?;
     if !said.contains("`[answers.see]`: Who may see it?") || said.contains("[answers.change]") {
         return Err(format!(
             "make:spec must name the question left open: {said}"

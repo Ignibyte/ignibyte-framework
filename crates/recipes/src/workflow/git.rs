@@ -6,7 +6,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
 
-use rustal_wf::Area;
+use rustal_wf::Counting;
 use rustal_wf::digest;
 
 use crate::error::Error;
@@ -257,13 +257,45 @@ fn named(listed: &str) -> Vec<String> {
         .collect()
 }
 
-/// The digest of the app's tree as it is on disk: each file git would keep
-/// and [`Area::counted`] counts, with its mode and what it holds.
+/// The files of the app as git lists a tree, whichever of them a rule counts.
+#[derive(Debug)]
+pub(crate) struct Listing {
+    /// Each file's path in the app, with its `<mode> <object>`.
+    files: Vec<(String, String)>,
+}
+
+impl Listing {
+    /// The entries of `listed`, each `<meta>\t<path>`, where `held` reads
+    /// `<mode> <object>` out of a meta.
+    fn new(listed: &str, held: impl Fn(&str) -> Option<String>) -> Self {
+        let files = listed
+            .split('\0')
+            .filter_map(|entry| entry.split_once('\t'))
+            .filter_map(|(meta, path)| Some((path.to_owned(), held(meta)?)))
+            .collect();
+        Self { files }
+    }
+
+    /// The digest of the files `counting` counts, each with its mode and what
+    /// it holds.
+    pub(crate) fn digest(&self, counting: Counting) -> String {
+        let mut lines: Vec<String> = self
+            .files
+            .iter()
+            .filter(|(path, _)| counting.counts(path))
+            .map(|(path, held)| format!("{path}\0{held}\n"))
+            .collect();
+        lines.sort();
+        digest(&lines.concat())
+    }
+}
+
+/// The app's files as they are on disk: each one git would keep.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] when git fails.
-pub(crate) fn tree(root: &Path) -> Result<String, Error> {
+pub(crate) fn listing(root: &Path) -> Result<Listing, Error> {
     let index = folder(root)?.join(format!("ignibyte-index-{}", std::process::id()));
     // The app's own index is never touched.
     let listed = asked(root, &["add", "--all", "--", "."], Some(&index)).and_then(|_| {
@@ -274,36 +306,32 @@ pub(crate) fn tree(root: &Path) -> Result<String, Error> {
         )
     });
     let _ = fs::remove_file(&index);
-    Ok(digested(&listed?, |meta| {
+    Ok(Listing::new(&listed?, |meta| {
         // `<mode> <object> <stage>`
         meta.rsplit_once(' ').map(|(held, _)| held.to_owned())
     }))
 }
 
-/// The digest of the app's tree in `commit`: the same as [`tree`]'s for the
-/// same files.
+/// The app's files in `commit`: the same as [`listing`]'s for the same files.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] when git fails.
-pub(crate) fn tree_of(root: &Path, commit: &str) -> Result<String, Error> {
+pub(crate) fn listing_of(root: &Path, commit: &str) -> Result<Listing, Error> {
     let listed = asked(root, &["ls-tree", "-r", "-z", commit, "--", "."], None)?;
-    Ok(digested(&listed, |meta| {
+    Ok(Listing::new(&listed, |meta| {
         // `<mode> <type> <object>`
         let (mode, rest) = meta.split_once(' ')?;
         Some(format!("{mode} {}", rest.split_once(' ')?.1))
     }))
 }
 
-/// The digest of `listed`, git's entries of a tree, each `<meta>\t<path>`,
-/// where `held` reads `<mode> <object>` out of a meta.
-fn digested(listed: &str, held: impl Fn(&str) -> Option<String>) -> String {
-    let mut lines: Vec<String> = listed
-        .split('\0')
-        .filter_map(|entry| entry.split_once('\t'))
-        .filter(|(_, path)| Area::of(path).counted())
-        .filter_map(|(meta, path)| Some(format!("{path}\0{}\n", held(meta)?)))
-        .collect();
-    lines.sort();
-    digest(&lines.concat())
+/// The digest of the app's tree as it is on disk, by today's rule: what a
+/// record is given.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails.
+pub(crate) fn tree(root: &Path) -> Result<String, Error> {
+    Ok(listing(root)?.digest(Counting::Now))
 }

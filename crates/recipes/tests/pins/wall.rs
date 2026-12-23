@@ -10,10 +10,10 @@ use crate::support;
 use crate::workflow;
 
 /// The run's spec, in the app.
-const SPEC: &str = "specs/clear-the-list.spec.toml";
+pub(crate) const SPEC: &str = "specs/clear-the-list.spec.toml";
 
 /// Writes `text` to `path` in `app`.
-fn put(app: &Path, path: &str, text: &str) -> Result<(), String> {
+pub(crate) fn put(app: &Path, path: &str, text: &str) -> Result<(), String> {
     let file = app.join(path);
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(|error| error.to_string())?;
@@ -22,18 +22,18 @@ fn put(app: &Path, path: &str, text: &str) -> Result<(), String> {
 }
 
 /// The text of `path` in `app`.
-fn text(app: &Path, path: &str) -> Result<String, String> {
+pub(crate) fn text(app: &Path, path: &str) -> Result<String, String> {
     fs::read_to_string(app.join(path)).map_err(|error| format!("{path}: {error}"))
 }
 
 /// Commits everything in `app`.
-fn save(app: &Path, message: &str) -> Result<(), String> {
+pub(crate) fn save(app: &Path, message: &str) -> Result<(), String> {
     workflow::git(app, &["add", "--all"])?;
     workflow::git(app, &["commit", "--quiet", "--message", message])
 }
 
 /// The value of `field` in the record `record`, where it is first told.
-fn field(record: &str, name: &str) -> String {
+pub(crate) fn field(record: &str, name: &str) -> String {
     record
         .split_once(&format!("\"{name}\":\""))
         .and_then(|(_, after)| after.split('"').next())
@@ -41,17 +41,23 @@ fn field(record: &str, name: &str) -> String {
         .to_owned()
 }
 
-/// The record of a run that passed `phases`, with the base, the tree and the
-/// promise of the real one `record`.
-fn told(record: &str, phases: &[&str]) -> String {
+/// The record of a run that passed `phases`, with the name, the base, the tree
+/// and the promise of the real one `record`.
+pub(crate) fn told(record: &str, phases: &[&str]) -> String {
+    let tree = field(record, "tree");
+    told_by(record, phases, |_| tree.clone())
+}
+
+/// The same, with the tree `tree` says each phase passed on.
+pub(crate) fn told_by(record: &str, phases: &[&str], tree: impl Fn(&str) -> String) -> String {
     let begun = format!(
         "\"event\":\"begun\",\"run\":\"{}\",\"base\":\"{}\"",
-        workflow::NAME,
+        field(record, "run"),
         field(record, "base")
     );
     let passes: Vec<String> = phases
         .iter()
-        .map(|phase| workflow::passed(phase, &field(record, "tree"), &field(record, "promise")))
+        .map(|phase| workflow::passed(phase, &tree(phase), &field(record, "promise")))
         .collect();
     let mut events = vec![begun.as_str()];
     events.extend(passes.iter().map(String::as_str));
@@ -59,7 +65,7 @@ fn told(record: &str, phases: &[&str]) -> String {
 }
 
 /// Every phase, in order.
-const WHOLE: [&str; 5] = ["plan", "code", "test", "document", "complete"];
+pub(crate) const WHOLE: [&str; 5] = ["plan", "code", "test", "document", "complete"];
 
 /// An app named `name` whose run is planned on a changed model, and the
 /// record's text. Its files are not committed. `extra` is done before plan
@@ -69,19 +75,28 @@ fn planned(
     extra: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<(PathBuf, String), String> {
     let app = workflow::committed(name)?;
-    support::done(&app, &["wf", "start", workflow::NAME])?;
-    workflow::spec(&app)?;
-    support::edit(&app, "product/product.toml", "One person", "A person")?;
-    extra(&app)?;
-    support::done(&app, &["wf", "pass"])?;
-    let record = text(&app, workflow::RECORD)?;
-    support::edit(&app, SPEC, "state = \"open\"", "state = \"done\"")?;
+    let record = planned_in(&app, extra)?;
     Ok((app, record))
+}
+
+/// The same, in the app `app`, which is committed.
+pub(crate) fn planned_in(
+    app: &Path,
+    extra: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<String, String> {
+    support::done(app, &["wf", "start", workflow::NAME])?;
+    workflow::spec(app)?;
+    support::edit(app, "product/product.toml", "One person", "A person")?;
+    extra(app)?;
+    support::done(app, &["wf", "pass"])?;
+    let record = text(app, workflow::RECORD)?;
+    support::edit(app, SPEC, "state = \"open\"", "state = \"done\"")?;
+    Ok(record)
 }
 
 /// Holds the wall's answer for the last commit of `app`: refused, with
 /// `Some` text in its reason, or held, saying the text.
-fn answers(app: &Path, wanted: Result<&str, &str>) -> Result<(), String> {
+pub(crate) fn answers(app: &Path, wanted: Result<&str, &str>) -> Result<(), String> {
     match wanted {
         Err(reason) => support::refused(app, &["wf", "wall"], &["does not hold", reason]),
         Ok(said) => {

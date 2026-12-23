@@ -9,6 +9,7 @@ use std::fs;
 use std::path::Path;
 
 use rustal_wf::Area;
+use rustal_wf::Counting;
 use rustal_wf::Run;
 use rustal_wf::Standing;
 
@@ -17,6 +18,7 @@ use crate::error::Error;
 use crate::specs;
 use crate::specs::State;
 use crate::workflow::git;
+use crate::workflow::git::Listing;
 use crate::workflow::store;
 
 /// The folders a commit's evidence is in.
@@ -70,8 +72,9 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
         }
     }
     let runs = store::all(folder)?;
-    let tree = git::tree_of(root, commit)?;
-    if tree == git::tree_of(root, parent)? {
+    let tree = git::listing_of(root, commit)?;
+    let was = git::listing_of(root, parent)?;
+    if tree.digest(Counting::Now) == was.digest(Counting::Now) {
         return Ok("changes nothing of the app".to_owned());
     }
     let Some(run) = made(root, folder, parent, &tree)? else {
@@ -110,6 +113,10 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
 /// records in `folder`; none when no run did. A run the parent already has
 /// as it is made another commit, not this one.
 ///
+/// A record does not say which rule its digest was taken by, so each is tried.
+/// One rule is held to the whole of it: the tree code passed on, and what the
+/// run began from.
+///
 /// # Errors
 ///
 /// What [`store::all`] returns, and [`Error::Refused`] when git fails.
@@ -117,12 +124,17 @@ pub(crate) fn made(
     root: &Path,
     folder: &Path,
     parent: &str,
-    tree: &str,
+    tree: &Listing,
 ) -> Result<Option<Run>, Error> {
-    let was = git::tree_of(root, parent)?;
+    let was = git::listing_of(root, parent)?;
+    let rules = Counting::ALL.map(|rule| (rule, tree.digest(rule), was.digest(rule)));
     let told = git::files(root, parent, &[store::RUNS])?;
     for run in store::all(folder)? {
-        if run.standing() != Standing::Completed || run.tree() != Some(tree) {
+        let passed: Vec<_> = rules
+            .iter()
+            .filter(|(_, tree, _)| run.tree() == Some(tree))
+            .collect();
+        if run.standing() != Standing::Completed || passed.is_empty() {
             continue;
         }
         let path = store::path(run.name());
@@ -130,7 +142,11 @@ pub(crate) fn made(
             && engine::read(&folder.join(&path))?.as_deref()
                 == Some(git::text(root, parent, &path)?.as_str());
         // A commit of prose may come between, so it is the trees that agree.
-        let from = git::tree_of(root, run.base()).is_ok_and(|from| from == was);
+        let from = git::listing_of(root, run.base()).is_ok_and(|from| {
+            passed
+                .iter()
+                .any(|(rule, _, was)| from.digest(*rule) == *was)
+        });
         if !old && from {
             return Ok(Some(run));
         }

@@ -772,7 +772,11 @@ directory, or on `--root <dir>`.
   records they carry, from git alone and never from the working tree. Its
   planted commits are `crates/recipes/tests/pins/wall.rs`; a new way past it
   gets one there. The guard asks the same question (`wall::made`) of a commit
-  about to be made.
+  about to be made. A record keeps its tree's digest and not the rule it was taken by. So
+  `rustal_wf::Counting` (`crates/workflow/src/counting.rs`) keeps today's rule, `Now`, and the one from before
+  top-level Markdown was prose, `BeforeTopMarkdown`, and a run is held by one of them, whole. A change of what
+  `Area` counts adds the rule it replaces there, frozen, with its column in the pin
+  `a_rule_of_what_is_counted_does_not_move` (`tests/pins/older.rs`), or every earlier run is refused.
 - The laws are `crates/workflow` (`rustal_wf`): no file, clock or process in
   it, ever. Kani proves them (`src/run/proofs.rs`, `src/area/proofs.rs`). A
   changed law changes its proof and its planted break,

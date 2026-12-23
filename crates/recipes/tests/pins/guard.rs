@@ -45,7 +45,7 @@ fn codex(app: &Path, path: &str) -> String {
 }
 
 /// Either client about to run `command`.
-fn bash(app: &Path, command: &str) -> String {
+pub(crate) fn bash(app: &Path, command: &str) -> String {
     let command = command
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
@@ -55,7 +55,7 @@ fn bash(app: &Path, command: &str) -> String {
 
 /// Holds the guard's answer to `sent` in `app`: refused, with `Some` text in
 /// its reason, or let through.
-fn answers(app: &Path, sent: &str, wanted: Option<&str>) -> Result<(), String> {
+pub(crate) fn answers(app: &Path, sent: &str, wanted: Option<&str>) -> Result<(), String> {
     let fault = |error: std::io::Error| format!("cannot run the guard: {error}");
     let mut child = Command::new(env!("CARGO_BIN_EXE_ignibyte"))
         .args(["wf", "guard"])

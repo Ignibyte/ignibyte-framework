@@ -244,7 +244,8 @@ A hook helps an agent that forgot. It stops nobody who means to get past it.
 changes the app must carry a completed run that began from the tree before it
 and passed on the tree it has, with the spec it was planned with. A skipped
 phase, an unfinished run, an old run used again and a record that lost a line
-are each refused. `ignibyte wf wall --since origin/main` holds each commit
+are each refused. A run that an older `ignibyte` completed is held to the rule of
+its day for which files count, and to all the rest. `ignibyte wf wall --since origin/main` holds each commit
 about to be pushed. A record can still be forged by whoever can commit, so run
 the wall together with `ignibyte check` and `ignibyte scenarios` on a machine
 the agent does not own.
