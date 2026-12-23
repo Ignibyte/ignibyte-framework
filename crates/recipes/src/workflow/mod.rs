@@ -7,6 +7,7 @@ mod git;
 mod guard;
 mod pack;
 mod phases;
+mod replay;
 mod store;
 mod wall;
 mod work;

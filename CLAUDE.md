@@ -767,6 +767,10 @@ directory, or on `--root <dir>`.
   document of a run's; nor is any other Markdown file at the app's top but `AGENTS.md` and `CLAUDE.md`
   (`Area::of`).
   A run starts beside a changed `GAPS.md`, and beside what `regenerate` writes on the last commit.
+  Both, `wf start` and plan, run `regenerate` again on that commit (`crates/recipes/src/workflow/replay.rs`) and compare each changed file.
+  A new migration, which no replay dates alike, is held by its folder, its name after the version and its text, one file to one, at any
+  real version later than the newest migration of the commit; out of the recipes' order, none of them is taken. Plan names one that is
+  missing (`tests/pins/upgrade.rs`).
   Codex ignores the hooks of a project its user has not trusted.
 - `ignibyte wf wall [<commit>] [--since <commit>]` holds commits to the
   records they carry, from git alone and never from the working tree. Its

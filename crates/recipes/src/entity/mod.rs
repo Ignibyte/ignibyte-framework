@@ -17,7 +17,7 @@ pub(crate) use diff::Drops;
 pub(crate) use emit::{Enumeration, enum_name, enumeration, unique_name};
 pub(crate) use file::{is_files, kilobytes};
 pub(crate) use guard::Write;
-pub(crate) use make::{make, planned, regenerate, specs, version};
+pub(crate) use make::{make, migrations, newest, planned, regenerate, specs, version};
 pub(crate) use referred::MOST;
 pub(crate) use rule::{ADDRESS, Limit, Needs};
 pub(crate) use spec::{

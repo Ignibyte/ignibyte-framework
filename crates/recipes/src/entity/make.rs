@@ -615,12 +615,30 @@ pub(crate) fn version(root: &Path, at: Option<&str>) -> Result<String, Error> {
 
 /// The stem of the newest migration of the app and its modules, which run
 /// in one order.
-fn newest(root: &Path) -> Result<Option<String>, Error> {
+///
+/// # Errors
+///
+/// [`Error::Io`] when a folder of them cannot be listed.
+pub(crate) fn newest(root: &Path) -> Result<Option<String>, Error> {
     let mut newest = None;
     for folder in folders(root, MIGRATIONS)? {
         newest = newest.max(engine::stems(&root.join(folder), ".rs")?.pop());
     }
     Ok(newest)
+}
+
+/// The path of each migration of the app at `root` and of its modules.
+///
+/// # Errors
+///
+/// [`Error::Io`] when a folder of them cannot be listed.
+pub(crate) fn migrations(root: &Path) -> Result<Vec<String>, Error> {
+    let mut out = Vec::new();
+    for folder in folders(root, MIGRATIONS)? {
+        let stems = engine::stems(&root.join(&folder), ".rs")?;
+        out.extend(stems.iter().map(|stem| format!("{folder}/{stem}.rs")));
+    }
+    Ok(out)
 }
 
 /// The empty declaration of models for the app, and for each module, whose

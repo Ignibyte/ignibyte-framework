@@ -48,6 +48,7 @@ mod surface;
 mod time;
 mod trace;
 mod uncreated;
+mod upgrade;
 mod vibe;
 mod wall;
 mod words;

@@ -87,7 +87,7 @@ pub(crate) fn spec_named(app: &Path, name: &str) -> Result<(), String> {
 
 /// Holds `wf <arguments>` in `app` to exit 1 with `wanted` in its reason. A
 /// phase that is held writes a line, so the files are not compared.
-fn held(app: &Path, arguments: &[&str], wanted: &str) -> Result<(), String> {
+pub(crate) fn held(app: &Path, arguments: &[&str], wanted: &str) -> Result<(), String> {
     let run = support::run(app, arguments)?;
     if run.code == Some(1) && run.stderr.contains(wanted) {
         Ok(())
@@ -103,7 +103,7 @@ fn held(app: &Path, arguments: &[&str], wanted: &str) -> Result<(), String> {
 }
 
 /// Holds `wf status` in `app` to saying `wanted`.
-fn says(app: &Path, wanted: &str) -> Result<(), String> {
+pub(crate) fn says(app: &Path, wanted: &str) -> Result<(), String> {
     let said = support::done(app, &["wf", "status"])?.stdout;
     if said.contains(wanted) {
         Ok(())

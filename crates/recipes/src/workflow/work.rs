@@ -16,6 +16,7 @@ use crate::specs::State;
 use crate::workflow::git;
 use crate::workflow::phases;
 use crate::workflow::phases::Outcome;
+use crate::workflow::replay;
 use crate::workflow::store;
 
 /// `ignibyte wf start <name>`: begins a run at plan, from HEAD.
@@ -43,10 +44,10 @@ pub(crate) fn start(root: &Path, name: &str) -> Result<Vec<String>, Error> {
         .into_iter()
         .filter(|path| path != GAPS)
         .collect();
-    let regenerated = phases::regenerated(root, &base, &changed)?;
+    let replay = replay::replay(root, &base, &changed)?;
     let changed: Vec<String> = changed
         .into_iter()
-        .filter(|path| !regenerated.contains(path))
+        .filter(|path| !replay.taken.contains(path))
         .collect();
     if !changed.is_empty() {
         return Err(Error::Refused(format!(

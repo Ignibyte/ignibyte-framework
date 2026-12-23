@@ -156,6 +156,12 @@ pub(crate) fn version(at: Option<&str>, newest: Option<&str>) -> Result<String, 
     }
 }
 
+/// A migration's file name `file` as its version and what follows it; none when
+/// it is shorter than a version. Whether the version is one is not asked.
+pub(crate) fn versioned(file: &str) -> Option<(&str, &str)> {
+    file.split_at_checked(VERSION_LEN)
+}
+
 /// Whether `text` is `yyyy_mm_dd_hhmmss` at a real date and time.
 fn is_version(text: &str) -> bool {
     let bytes = text.as_bytes();
