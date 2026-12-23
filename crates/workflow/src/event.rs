@@ -5,6 +5,25 @@ use serde::Serialize;
 
 use crate::phase::Phase;
 
+/// What a part of a page said, its layout aside.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+pub struct Said {
+    /// The page, by its path in the app.
+    pub page: String,
+    /// A digest of each statement and of each run of words that was new there.
+    /// What an agent writes and takes out again is in no record.
+    pub marks: Vec<String>,
+}
+
+/// What a file held.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+pub struct Held {
+    /// The file, by its path in the app.
+    pub path: String,
+    /// The hash git gives what it held; none when it was not there.
+    pub hash: Option<String>,
+}
+
 /// One thing that happened in a run, as its record holds it.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(tag = "event", rename_all = "lowercase")]
@@ -46,6 +65,16 @@ pub enum Event {
     Noted {
         /// The note.
         note: String,
+    },
+    /// The pages of `docs/` said something for the first time. It moves no run:
+    /// it is kept so that what they said is never taken for words on files that
+    /// changed later.
+    Explained {
+        /// Each part of a page that said something new, with the marks of it.
+        says: Vec<Said>,
+        /// Each file a page may explain that is not as the moment before had
+        /// it.
+        files: Vec<Held>,
     },
     /// The run ended unfinished.
     Abandoned {

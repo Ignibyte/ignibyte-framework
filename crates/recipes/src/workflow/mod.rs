@@ -2,16 +2,18 @@
 //! `rustal_wf`'s. This is the shell: it reads the app and its repository,
 //! runs each phase's checks, and writes the record.
 
+mod after;
 mod calls;
-mod git;
+pub(crate) mod git;
 mod guard;
 mod pack;
 mod phases;
 mod replay;
-mod store;
+pub(crate) mod store;
 mod wall;
 mod work;
 
+pub(crate) use self::after::after;
 pub(crate) use self::git::FIRST;
 pub(crate) use self::guard::guard;
 pub(crate) use self::pack::current;

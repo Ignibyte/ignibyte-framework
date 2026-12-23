@@ -10,6 +10,8 @@ use rustal_wf::Run;
 use rustal_wf::Standing;
 
 use crate::error::Error;
+use crate::explain;
+use crate::explain::Depth;
 use crate::product;
 use crate::specs;
 use crate::specs::State;
@@ -107,7 +109,8 @@ pub(crate) fn pass(root: &Path, because: Option<&str>) -> Result<Vec<String>, Er
             store::add(root, run.name(), &mut log, event)?;
             if phase == Phase::Complete {
                 let mut out = vec![format!(
-                    "the run `{}` is complete, and its spec is done; commit the change with {}",
+                    "the run `{}` is complete, and its spec is done; stage the change with {}, then \
+                     commit it in a command of its own",
                     run.name(),
                     store::path(run.name())
                 )];
@@ -230,6 +233,7 @@ pub(crate) fn status(root: &Path) -> Result<Vec<String>, Error> {
     if phase > Phase::Code {
         out.extend(unkept(root, run.name())?);
     }
+    out.extend(owing(root));
     out.push(format!("`ignibyte wf pass` holds it to: {}", asks(phase)));
     Ok(out)
 }
@@ -247,6 +251,15 @@ fn unkept(root: &Path, name: &str) -> Result<Vec<String>, Error> {
         .into_iter()
         .chain(lines.into_iter().map(|line| format!("  {line}")))
         .collect())
+}
+
+/// What the pages of `docs/` are owed; nothing when they owe nothing.
+fn owing(root: &Path) -> Vec<String> {
+    match explain::verdict(root, Depth::Quick) {
+        Ok(pages) => pages.lines(),
+        // Where the run stands is told all the same.
+        Err(error) => vec![format!("the pages of `docs/` cannot be held: {error}")],
+    }
 }
 
 /// What the spec `name` assumes, and what to do about it; nothing when it
@@ -278,6 +291,15 @@ fn told(event: &Event) -> String {
         }
         Event::Reopened { phase, because } => format!("`{phase}` opened again: {because}"),
         Event::Noted { note } => format!("note: {note}"),
+        Event::Explained { says, files } => {
+            let mut pages: Vec<&str> = says.iter().map(|said| said.page.as_str()).collect();
+            pages.dedup();
+            format!(
+                "new words in {}, with {} changed since the last",
+                pages.join(", "),
+                explain::counted(files.len(), "file")
+            )
+        }
         Event::Abandoned { because } => format!("abandoned: {because}"),
         _ => "an event this `ignibyte` does not know".to_owned(),
     }
@@ -293,8 +315,9 @@ const fn asks(phase: Phase) -> &'static str {
              writes of a newer `ignibyte`"
         }
         Phase::Code => {
-            "every check of `ignibyte check` but the scenarios and the audit, and no ruler \
-             changed that the spec does not name"
+            "every check of `ignibyte check` but the scenarios and the audit, no ruler \
+             changed that the spec does not name, and each file that changed explained in \
+             `docs/`, as it is now"
         }
         Phase::Test => "the scenarios and the audit, on the app as code passed on it",
         Phase::Document => {

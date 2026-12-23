@@ -150,7 +150,7 @@ theorem earned_after {events : List (Event T P)} {run next : Run T P} {event : E
         exact ⟨p, t, one, two, built.goes_on (by simp [Event.keeps])⟩
     | completed => simp [after] at step
     | abandoned => simp [after] at step
-  | noted =>
+  | noted | explained =>
     cases standing with
     | now here =>
       simp [after] at step

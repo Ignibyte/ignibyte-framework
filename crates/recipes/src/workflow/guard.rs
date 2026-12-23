@@ -6,6 +6,8 @@
 //! and the folder it works in. Both take exit 2 as a refusal and show the
 //! agent what is on stderr; any other failure lets the call through, so
 //! every fault here is a refusal.
+//!
+//! What a call did is told after it, by [`after`](mod@super::after).
 
 use std::io::Read as _;
 use std::path::Component;
@@ -21,6 +23,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::error::Error;
+use crate::explain;
 use crate::specs;
 use crate::workflow::calls;
 use crate::workflow::git;
@@ -70,6 +73,14 @@ fn judged(root: &Path, text: &str) -> Result<(), Error> {
     let payload: Payload = serde_json::from_str(text)
         .map_err(|error| Error::Blocked(format!("the hook's payload is not one: {error}")))?;
     let given = |key: &str| payload.tool_input.get(key).and_then(Value::as_str);
+    // What the pages say now is kept before anything changes. A record that
+    // cannot be read is told by what asks for it below.
+    if matches!(
+        payload.tool_name.as_str(),
+        "Write" | "Edit" | "NotebookEdit" | "apply_patch" | "Bash"
+    ) {
+        let _ = explain::observe(root);
+    }
     let missing = |key: &str| {
         Error::Blocked(format!(
             "the call of `{}` names no `{key}`",
@@ -171,7 +182,8 @@ fn refused(root: &Path, open: Option<&Run>, path: &str) -> Result<Option<String>
 /// Judges the calls of git in `command`, run in the folder `cwd`.
 fn shell(root: &Path, cwd: &Path, command: &str) -> Result<(), Error> {
     let home = whole(root)?;
-    for call in calls::git(command) {
+    let calls = calls::git(command);
+    for (at, call) in calls.iter().enumerate() {
         if call.verb != "commit" {
             continue;
         }
@@ -182,6 +194,8 @@ fn shell(root: &Path, cwd: &Path, command: &str) -> Result<(), Error> {
         // Another repository's commit is not the app's.
         if place.starts_with(&home) {
             delivered(root)?;
+            let before = calls.get(..at).unwrap_or_default();
+            proposed(root, calls::unsure(command, before, call))?;
         }
     }
     Ok(())
@@ -212,6 +226,30 @@ fn delivered(root: &Path) -> Result<(), Error> {
              work the change with `ignibyte wf start <name>`"
                 .to_owned(),
         ))
+    }
+}
+
+/// Holds the commit git would make of what is staged, its record, its spec, its
+/// pages and its files together, as the wall holds one that was made. `unsure`
+/// says why it cannot be told from what is staged.
+fn proposed(root: &Path, unsure: Option<String>) -> Result<(), Error> {
+    // An app's first commit is of no change.
+    let Some(head) = git::commit(root)? else {
+        return Ok(());
+    };
+    if let Some(reason) = unsure {
+        return Err(Error::Blocked(format!(
+            "what this would commit cannot be told before it runs: {reason}. Stage in a command of \
+             its own (`git add -A`, or each path), then `git commit -m <message>` in the next, \
+             which commits what is staged and nothing else"
+        )));
+    }
+    let tree = git::staged(root)?;
+    match wall::proposed(root, &tree, &head) {
+        Err(Error::Refused(reason)) => Err(Error::Blocked(format!(
+            "what is staged does not hold as a commit: {reason}"
+        ))),
+        other => other,
     }
 }
 

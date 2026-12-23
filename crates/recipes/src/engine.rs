@@ -65,6 +65,18 @@ pub(crate) struct Planned {
     pub(crate) anchor: Option<Anchor>,
 }
 
+impl Planned {
+    /// The lines that open and close its region; none when it is no region.
+    pub(crate) fn markers(&self) -> Option<(String, String)> {
+        let name = self.region.as_deref()?;
+        let (begin, end) = comment(&self.path);
+        Some((
+            opening(&self.path, name).trim_end().to_owned(),
+            format!("{begin}{REGION_END}{end}"),
+        ))
+    }
+}
+
 /// The line of a file that a wire is put beside.
 #[derive(Clone, Debug)]
 pub(crate) struct Anchor {
@@ -347,7 +359,7 @@ fn sorted(lines: &[&str], anchor: usize, name: &str) -> usize {
 ///
 /// The reason, when the file has the first marker and not the last: what
 /// follows may be the app's.
-fn region(planned: &Planned, current: &str) -> Result<String, String> {
+pub(crate) fn region(planned: &Planned, current: &str) -> Result<String, String> {
     let name = planned.region.as_deref().unwrap_or_default();
     let begin = opening(&planned.path, name);
     let (opens, closes) = comment(&planned.path);

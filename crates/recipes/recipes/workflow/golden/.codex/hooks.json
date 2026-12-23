@@ -11,6 +11,28 @@
                     }
                 ]
             }
+        ],
+        "PostToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$(git rev-parse --show-toplevel)\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$(git rev-parse --show-toplevel)\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
         ]
     }
 }

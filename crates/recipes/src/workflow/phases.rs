@@ -16,6 +16,10 @@ use crate::engine::Mode;
 use crate::entity;
 use crate::entity::Drops;
 use crate::error::Error;
+use crate::explain;
+use crate::explain::Depth;
+use crate::explain::Owed;
+use crate::explain::Verdict;
 use crate::scenarios;
 use crate::specs;
 use crate::specs::State;
@@ -64,7 +68,16 @@ pub(crate) fn judge(
         ]));
     }
     let mut reasons = Vec::new();
-    let proofs = match phase {
+    let mut pages = Verdict::default();
+    if phase > Phase::Plan {
+        pages = explain::verdict(root, Depth::Whole)?;
+        reasons.extend(owing(&pages));
+        // The phases after code take minutes, and none can pass so.
+        if phase > Phase::Code && !reasons.is_empty() {
+            return Ok(Outcome::Held(reasons));
+        }
+    }
+    let mut proofs = match phase {
         Phase::Plan => plan(root, run, &mut reasons)?,
         Phase::Code => {
             measured(root, run, &mut reasons)?;
@@ -74,6 +87,16 @@ pub(crate) fn judge(
         Phase::Document => document(root, run, because, &mut reasons)?,
         Phase::Complete => complete(root, run, &mut reasons)?,
     };
+    match phase {
+        Phase::Code | Phase::Complete => proofs.extend(pages.owes),
+        Phase::Document => {
+            for section in &pages.rewritten {
+                println!("says something new: {section}");
+            }
+            proofs.extend(pages.rewritten);
+        }
+        Phase::Plan | Phase::Test => {}
+    }
     if reasons.is_empty() && git::tree(root)? != before {
         reasons.push("the app changed while the checks ran; pass it again".to_owned());
     }
@@ -92,6 +115,19 @@ pub(crate) fn judge(
         tree: before,
         promise,
         proofs,
+    })
+}
+
+/// What `pages` owe, as a reason of its own; none when they owe nothing.
+fn owing(pages: &Verdict) -> Option<String> {
+    let owed: Vec<String> = pages.owed.iter().map(Owed::kept).collect();
+    (!owed.is_empty()).then(|| {
+        format!(
+            "the pages of `docs/` are owed {}, and nothing waives one; `ignibyte wiki check` says \
+             how each is mended:\n    {}",
+            explain::counted(owed.len(), "update"),
+            owed.join("\n    ")
+        )
     })
 }
 
@@ -154,7 +190,7 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
 ///
 /// What git, the surface and the model return.
 fn untold(root: &Path, base: &str) -> Result<Vec<String>, Error> {
-    let folder = git::folder(root)?.join(format!("ignibyte-model-{}", std::process::id()));
+    let folder = git::scratch(root)?.join(format!("model-{}", std::process::id()));
     let outcome =
         git::copy(root, base, &["product"], &folder).and_then(|()| trace::unplanned(root, &folder));
     let _ = fs::remove_dir_all(&folder);

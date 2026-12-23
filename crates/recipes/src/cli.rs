@@ -19,6 +19,7 @@ use crate::dashboard::Panel;
 use crate::engine::Mode;
 use crate::entity::{self, Drops, Shared, Spec};
 use crate::error::Error;
+use crate::explain;
 use crate::export;
 use crate::feed;
 use crate::find;
@@ -150,6 +151,7 @@ fn command() -> Result<Command, Error> {
         ))
         .subcommand(look_command())
         .subcommand(workflow_command())
+        .subcommand(wiki_command())
         .subcommand(find_command())
         .subcommand(regenerate_command()))
 }
@@ -248,6 +250,28 @@ fn vibe_command() -> Command {
         )
 }
 
+/// `ignibyte wiki`.
+fn wiki_command() -> Command {
+    Command::new("wiki")
+        .about("Hold the pages of `docs/` to the files each of their sections explains")
+        .subcommand_required(true)
+        .subcommand(Command::new("check").about(
+            "Say which sections are owed new words, and which files that changed are owed a section",
+        ))
+        .subcommand(
+            Command::new("record")
+                .about("Write the hash of each file beside it, once the section says what is so now")
+                .arg(
+                    Arg::new("page")
+                        .required(true)
+                        .value_name("PAGE")
+                        .action(ArgAction::Append)
+                        .num_args(1..)
+                        .help("A page, such as `docs/holds.md`"),
+                ),
+        )
+}
+
 /// `ignibyte wf`.
 fn workflow_command() -> Command {
     let because = |help: &'static str| {
@@ -272,6 +296,9 @@ fn workflow_command() -> Command {
         .subcommand(Command::new("status").about("Say where the open run stands"))
         .subcommand(Command::new("guard").about(
             "Judge the call a client's hook sends on stdin: exit 2 refuses it, with the reason",
+        ))
+        .subcommand(Command::new("after").about(
+            "Tell a client's hook, once a call is over, which pages of `docs/` are owed for what changed",
         ))
         .subcommand(
             Command::new("pass")
@@ -481,6 +508,7 @@ fn dispatch(matches: &ArgMatches) -> Result<Vec<String>, Error> {
         "find" => find::run(&root, given.required("text"), given.one("kind")),
         "check" => check::run(&root),
         "wf" => work(&root, &given),
+        "wiki" => pages(&root, &given),
         "trace" => trace::run(&root),
         "scenarios" => scenarios::run(&root, &given.many("name"), given.one("repeat")),
         "audit" => audit::run(&root),
@@ -534,6 +562,17 @@ fn draft(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     }
 }
 
+/// Runs the subcommand of `ignibyte wiki` that `given` names.
+fn pages(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
+    let Some((name, matches)) = given.0.subcommand() else {
+        return Err(Error::Recipe("no subcommand was given".to_owned()));
+    };
+    match name {
+        "record" => explain::record(root, &Given(matches).many("page")),
+        _ => explain::check(root),
+    }
+}
+
 /// Runs the subcommand of `ignibyte wf` that `given` names.
 fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let Some((name, matches)) = given.0.subcommand() else {
@@ -542,6 +581,7 @@ fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let given = Given(matches);
     match name {
         "guard" => workflow::guard(root),
+        "after" => workflow::after(root),
         "wall" => workflow::wall(
             root,
             given.one("commit").unwrap_or("HEAD"),

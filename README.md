@@ -240,6 +240,46 @@ completed run made. Codex runs a project's hooks only once you have trusted
 the project, and the hook itself with `/hooks`; until then it writes freely.
 A hook helps an agent that forgot. It stops nobody who means to get past it.
 
+A page of `docs/` that you write says which files each of its sections explains, right
+under the section's heading:
+
+```markdown
+## How long a hold lasts
+
+<!-- explains
+src/services/hold.rs
+-->
+
+A held vehicle is kept for 24 hours.
+```
+
+`ignibyte wiki record docs/holds.md` writes git's hash of each file beside its path. When
+a file's bytes change, by an edit, a patch, a command or a generator, both clients run
+`ignibyte wf after` once the call is over, and the agent is told the file and each section
+that explains it. The section is then owed new words: a sentence, a list item or a cell the
+pages did not have before the file changed. A new hash, a new layout, a heading, a comment,
+other words of last month's, or a change in another section is no update. `ignibyte wiki
+check` says what is owed at any time, and `ignibyte check` runs it.
+
+From `code` on, `ignibyte wf pass` waits for each of those sections, and for a section on
+each file the run added or changed that no page explains; `--because` waives neither. A
+file a recipe writes is not asked for, and its spec is. The guard judges what is staged as
+the commit it would make, so stage in one command and commit in the next, and the wall
+judges each commit the same way. An app takes this up as it goes: a file no page names is
+left alone until it changes, and once a page names one, no commit can let all of them go.
+Whether the new words are true is for whoever reviews the change.
+
+The run's record keeps digests of what the pages were seen to say, and never the words, so
+a draft you take out again stays out of the commit. A short sentence can be guessed from its
+digest: keep secrets out of drafts all the same.
+
+What no command saw cannot be told: when a file changes twice with no hook, check or pass
+between, words written for the first change count for the second. Both clients see each
+change as it is made when their hooks run. What `ignibyte` keeps for
+itself is in `target/ignibyte/`, which git ignores, so a client whose sandbox keeps `.git`
+read-only, as Codex's `workspace-write` does, runs `wiki record` and `wf pass` as it is. Only
+the commit needs `.git`.
+
 `ignibyte wf wall` judges what was committed, from git alone. A commit that
 changes the app must carry a completed run that began from the tree before it
 and passed on the tree it has, with the spec it was planned with. A skipped

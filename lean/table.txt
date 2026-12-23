@@ -31,6 +31,7 @@ nothing:
   reopened document -> refused: NotBegun
   reopened complete -> refused: NotBegun
   noted -> refused: NotBegun
+  explained -> refused: NotBegun
   abandoned -> refused: NotBegun
 at plan no-promise no-tree unplanned:
   begun -> refused: AlreadyBegun
@@ -65,6 +66,7 @@ at plan no-promise no-tree unplanned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at plan no-promise no-tree unplanned
+  explained -> at plan no-promise no-tree unplanned
   abandoned -> abandoned no-promise no-tree unplanned
 at code promise-0 no-tree planned:
   begun -> refused: AlreadyBegun
@@ -99,6 +101,7 @@ at code promise-0 no-tree planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at code promise-0 no-tree planned
+  explained -> at code promise-0 no-tree planned
   abandoned -> abandoned promise-0 no-tree planned
 at code promise-1 no-tree planned:
   begun -> refused: AlreadyBegun
@@ -133,6 +136,7 @@ at code promise-1 no-tree planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at code promise-1 no-tree planned
+  explained -> at code promise-1 no-tree planned
   abandoned -> abandoned promise-1 no-tree planned
 abandoned no-promise no-tree unplanned:
   begun -> at plan no-promise no-tree unplanned
@@ -167,6 +171,7 @@ abandoned no-promise no-tree unplanned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at test promise-0 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -201,6 +206,7 @@ at test promise-0 tree-0 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at test promise-0 tree-0 planned
+  explained -> at test promise-0 tree-0 planned
   abandoned -> abandoned promise-0 tree-0 planned
 at test promise-0 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -235,6 +241,7 @@ at test promise-0 tree-1 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at test promise-0 tree-1 planned
+  explained -> at test promise-0 tree-1 planned
   abandoned -> abandoned promise-0 tree-1 planned
 at plan no-promise no-tree planned:
   begun -> refused: AlreadyBegun
@@ -269,6 +276,7 @@ at plan no-promise no-tree planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at plan no-promise no-tree planned
+  explained -> at plan no-promise no-tree planned
   abandoned -> abandoned no-promise no-tree planned
 abandoned promise-0 no-tree planned:
   begun -> at plan no-promise no-tree unplanned
@@ -303,6 +311,7 @@ abandoned promise-0 no-tree planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at test promise-1 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -337,6 +346,7 @@ at test promise-1 tree-0 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at test promise-1 tree-0 planned
+  explained -> at test promise-1 tree-0 planned
   abandoned -> abandoned promise-1 tree-0 planned
 at test promise-1 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -371,6 +381,7 @@ at test promise-1 tree-1 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at test promise-1 tree-1 planned
+  explained -> at test promise-1 tree-1 planned
   abandoned -> abandoned promise-1 tree-1 planned
 abandoned promise-1 no-tree planned:
   begun -> at plan no-promise no-tree unplanned
@@ -405,6 +416,7 @@ abandoned promise-1 no-tree planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at document promise-0 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -439,6 +451,7 @@ at document promise-0 tree-0 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at document promise-0 tree-0 planned
+  explained -> at document promise-0 tree-0 planned
   abandoned -> abandoned promise-0 tree-0 planned
 abandoned promise-0 tree-0 planned:
   begun -> at plan no-promise no-tree unplanned
@@ -473,6 +486,7 @@ abandoned promise-0 tree-0 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at document promise-0 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -507,6 +521,7 @@ at document promise-0 tree-1 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at document promise-0 tree-1 planned
+  explained -> at document promise-0 tree-1 planned
   abandoned -> abandoned promise-0 tree-1 planned
 abandoned promise-0 tree-1 planned:
   begun -> at plan no-promise no-tree unplanned
@@ -541,6 +556,7 @@ abandoned promise-0 tree-1 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 abandoned no-promise no-tree planned:
   begun -> at plan no-promise no-tree unplanned
@@ -575,6 +591,7 @@ abandoned no-promise no-tree planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at document promise-1 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -609,6 +626,7 @@ at document promise-1 tree-0 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at document promise-1 tree-0 planned
+  explained -> at document promise-1 tree-0 planned
   abandoned -> abandoned promise-1 tree-0 planned
 abandoned promise-1 tree-0 planned:
   begun -> at plan no-promise no-tree unplanned
@@ -643,6 +661,7 @@ abandoned promise-1 tree-0 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at document promise-1 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -677,6 +696,7 @@ at document promise-1 tree-1 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at document promise-1 tree-1 planned
+  explained -> at document promise-1 tree-1 planned
   abandoned -> abandoned promise-1 tree-1 planned
 abandoned promise-1 tree-1 planned:
   begun -> at plan no-promise no-tree unplanned
@@ -711,6 +731,7 @@ abandoned promise-1 tree-1 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 at complete promise-0 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -745,6 +766,7 @@ at complete promise-0 tree-0 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at complete promise-0 tree-0 planned
+  explained -> at complete promise-0 tree-0 planned
   abandoned -> abandoned promise-0 tree-0 planned
 at complete promise-0 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -779,6 +801,7 @@ at complete promise-0 tree-1 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at complete promise-0 tree-1 planned
+  explained -> at complete promise-0 tree-1 planned
   abandoned -> abandoned promise-0 tree-1 planned
 at complete promise-1 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -813,6 +836,7 @@ at complete promise-1 tree-0 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at complete promise-1 tree-0 planned
+  explained -> at complete promise-1 tree-0 planned
   abandoned -> abandoned promise-1 tree-0 planned
 at complete promise-1 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -847,6 +871,7 @@ at complete promise-1 tree-1 planned:
   reopened document -> refused: NoWayBack document
   reopened complete -> refused: NoWayBack complete
   noted -> at complete promise-1 tree-1 planned
+  explained -> at complete promise-1 tree-1 planned
   abandoned -> abandoned promise-1 tree-1 planned
 completed promise-0 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -881,6 +906,7 @@ completed promise-0 tree-0 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 completed promise-0 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -915,6 +941,7 @@ completed promise-0 tree-1 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 completed promise-1 tree-0 planned:
   begun -> refused: AlreadyBegun
@@ -949,6 +976,7 @@ completed promise-1 tree-0 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended
 completed promise-1 tree-1 planned:
   begun -> refused: AlreadyBegun
@@ -983,4 +1011,5 @@ completed promise-1 tree-1 planned:
   reopened document -> refused: Ended
   reopened complete -> refused: Ended
   noted -> refused: Ended
+  explained -> refused: Ended
   abandoned -> refused: Ended

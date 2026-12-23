@@ -226,8 +226,9 @@ fn a_ruler_in_a_commit_is_one_its_spec_names() -> Result<(), String> {
 
 /// The digest the engine takes of the files in `app`, read from the plan of
 /// a run begun and passed on a copy of them.
-fn digest_of(app: &Path) -> Result<String, String> {
-    let copy = support::scratch("wall-digest", app)?;
+pub(crate) fn digest_of(app: &Path) -> Result<String, String> {
+    let name = app.file_name().unwrap_or_default().to_string_lossy();
+    let copy = support::scratch(&format!("{name}-digest"), app)?;
     let git = copy.join(".git");
     if git.exists() {
         fs::remove_dir_all(&git).map_err(|error| error.to_string())?;

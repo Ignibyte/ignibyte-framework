@@ -218,7 +218,7 @@ directory, or on `--root <dir>`.
   text it replaces, and refuses another starter), the shell, npm, cargo, the
   key, the surface and an empty git repository.
 - `ignibyte check` is an app's gate: `generated`, `markup`, `scaffold`,
-  `handbuilt`, `data`, `views`, `surface`, `trace`, `fmt`, `clippy`, `types`, `lint`, `likeness`, `scenarios` and `audit`, each run to
+  `handbuilt`, `data`, `views`, `surface`, `trace`, `wiki`, `fmt`, `clippy`, `types`, `lint`, `likeness`, `scenarios` and `audit`, each run to
   its end with a `check-result:` line. `types` and `lint` are over `tests/product/` and `vite.config.ts` alone. It needs `ignibyte-gates` beside
   `ignibyte`: build both.
 - `ignibyte make:module <Name>` makes a module: a Laravel package in
@@ -753,12 +753,28 @@ directory, or on `--root <dir>`.
   those two, on the tree code passed on; document, a change to `docs/` or `README.md`, or
   why none; complete, the spec done and code's checks again. Each step is a
   line of `runs/<name>.run.jsonl`, chained by hash.
+- A page of `docs/` the app's agent writes is held to the files it explains (`crates/recipes/src/explain/`). Right under a
+  section's heading, `<!-- explains`, a file on each line and `-->`; `ignibyte wiki record <page>…` writes `git:<hash>`
+  beside each, and `ignibyte wiki check` says what is owed. When a file's bytes change, each section that names it is owed
+  **new words**: each statement of it (a sentence, an item, a cell) is of the moment it was first seen, and the section is of
+  its newest one's (`rustal_wf::beside`, which Kani proves). So a hash, a layout, a heading, a comment or old words pay
+  nothing. The moments are lines of the run's record (`Event::Explained`), kept whenever a hook or a command sees one, as digests of the statements and of each five words on end (`explain/seen.rs`): a draft may never ship, so no word of one is in a record, nor in a held pass's reasons (what `ignibyte` keeps for itself is in the app's `target/ignibyte/`, `git::scratch`, and never in `.git`, which Codex's sandbox closes); what
+  none saw is not told. A file that changed and no section names is `bare`, unless the recipes' plan has it byte for byte, or
+  its regions and wires alone changed (`cover.rs`): a label proves nothing. A section of the base whose file changed may not
+  go (`lost`) but by `was <page> "<heading>"` in the one that took its place. `wf pass` holds it from code on, and
+  `--because` waives none of it; the wall and the guard ask `hold.rs` the same of git's trees. An app is held once a page
+  has a marker or a completed run kept `check:wiki`, and cannot go back. `docs/wiki.md` is no such page.
+- `ignibyte wf after` is both clients' hook once a call is over and as a session begins (`workflow/after.rs`): it tells the
+  agent what is newly owed, as `additionalContext` with exit 0, for a block or exit 2 takes the place of the tool's output in
+  Codex. It reads the app and never the call. The guard judges a `git commit` by the tree of what is staged
+  (`git::staged`, on a copy of the index), so it refuses `-a`, a path, and any git call before it that may stage
+  (`calls::unsure`): stage in a command of its own.
 - `ignibyte make:workflow` writes `.claude/settings.json` and
   `.codex/hooks.json`, and the skills `vibe-page` and `vibe-intake` in
   `.claude/skills/` and `.agents/skills/`, all generated, and the region `agents` of the
   app's `AGENTS.md` (between two comments, `@generated:begin ignibyte agents`), whose text is
   `recipes/workflow/templates/agents.md`; `ignibyte new` runs it, and the trial
-  has none. Each hook calls `ignibyte wf guard`, which answers 0 or 2: only
+  has none. The hook before a call is `ignibyte wf guard`, which answers 0 or 2: only
   exit 2 refuses a call in either client. What a path is to a run, and the
   phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).
   A **ruler** is a file that measures the app: a run changes one only when its

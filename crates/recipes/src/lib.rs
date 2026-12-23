@@ -23,6 +23,7 @@ mod dashboard;
 mod engine;
 mod entity;
 mod error;
+mod explain;
 mod export;
 mod feed;
 mod find;

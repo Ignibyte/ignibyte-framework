@@ -303,6 +303,7 @@ fn the_hook_lets_an_older_completed_run_be_committed() -> Result<(), String> {
     let app = lettered("older-hook")?;
     let record = wall::planned_in(&app, NOTHING)?;
     completed(&app, &record, &WHOLE)?;
+    workflow::git(&app, &["add", "--all"])?;
     let commit = guard::bash(&app, "git commit -m x");
     guard::answers(&app, &commit, None)?;
     wall::put(&app, "src/late.rs", "")?;

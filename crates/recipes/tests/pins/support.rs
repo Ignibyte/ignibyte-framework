@@ -179,9 +179,16 @@ pub(crate) fn edit(app: &Path, path: &str, from: &str, to: &str) -> Result<(), S
 }
 
 /// Runs `arguments` in `app` and holds the run to exit 1, each of `wanted`
-/// in its reason, and no file written.
+/// in its reason, and no file written. `target/ignibyte/` is no file of the
+/// app's: git ignores it, and `ignibyte` works there.
 pub(crate) fn refused(app: &Path, arguments: &[&str], wanted: &[&str]) -> Result<(), String> {
-    let before = tree(app)?;
+    let kept = || {
+        tree(app).map(|mut files| {
+            files.retain(|path, _| !path.starts_with("target/ignibyte/"));
+            files
+        })
+    };
+    let before = kept()?;
     let run = run(app, arguments)?;
     let command = arguments.join(" ");
     if run.code != Some(1) {
@@ -198,7 +205,7 @@ pub(crate) fn refused(app: &Path, arguments: &[&str], wanted: &[&str]) -> Result
             ));
         }
     }
-    let written = differences(&before, &tree(app)?);
+    let written = differences(&before, &kept()?);
     if written.is_empty() {
         Ok(())
     } else {

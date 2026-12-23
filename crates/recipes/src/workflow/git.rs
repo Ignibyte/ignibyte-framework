@@ -5,14 +5,52 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
+use std::process::Stdio;
 
 use rustal_wf::Counting;
 use rustal_wf::digest;
 
 use crate::error::Error;
 
+/// How many files are asked of one git: a pipe holds 64 KiB, and a hash is at
+/// most 65 bytes with its line's end.
+const AT_ONCE: usize = 500;
+
+/// The folder of what `ignibyte` writes for itself, in the app. Git's own folder
+/// may be closed to an agent, which must still say what it changed.
+const SCRATCH: &str = "target/ignibyte";
+
+/// The folder, in [`SCRATCH`], of the objects of files no commit has.
+const OBJECTS: &str = "objects";
+
+/// The variable that names a further folder of objects git reads.
+const ALTERNATES: &str = "GIT_ALTERNATE_OBJECT_DIRECTORIES";
+
 /// The command that makes an app's first commit.
 pub(crate) const FIRST: &str = "`git add -A && git commit -m \"Make the app\"`";
+
+/// The folder of what `ignibyte` writes for itself in the app at `root`, made
+/// when it is not there. Git ignores it, whatever the app says.
+///
+/// # Errors
+///
+/// [`Error::Io`] when it cannot be made.
+pub(crate) fn scratch(root: &Path) -> Result<PathBuf, Error> {
+    let fault = || Error::io(format!("make {SCRATCH}"));
+    let folder = root.join(SCRATCH);
+    fs::create_dir_all(&folder).map_err(fault())?;
+    let ignored = folder.join(".gitignore");
+    if !ignored.exists() {
+        fs::write(&ignored, "*\n").map_err(fault())?;
+    }
+    // Git reads a path from the top of its repository, which may be above.
+    folder.canonicalize().map_err(fault())
+}
+
+/// `folder` as [`ALTERNATES`] names one, whatever is in its path.
+fn quoted(folder: &str) -> String {
+    format!("\"{}\"", folder.replace('\\', "\\\\").replace('"', "\\\""))
+}
 
 /// What `git` prints for `arguments` in the app at `root`, with `index` as
 /// its index when one is given.
@@ -21,15 +59,15 @@ pub(crate) const FIRST: &str = "`git add -A && git commit -m \"Make the app\"`";
 ///
 /// [`Error::Refused`] with git's own reason when it fails.
 fn asked(root: &Path, arguments: &[&str], index: Option<&Path>) -> Result<String, Error> {
-    let mut command = Command::new("git");
-    command.args(arguments).current_dir(root);
-    // A hook runs with git's own variables, which would name another tree.
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
-        command.env_remove(name);
-    }
+    let mut command = command(root, arguments);
     if let Some(index) = index {
         command.env("GIT_INDEX_FILE", index);
     }
+    printed(command, arguments)
+}
+
+/// What `command`, git with `arguments`, prints.
+fn printed(mut command: Command, arguments: &[&str]) -> Result<String, Error> {
     let output = command
         .output()
         .map_err(|error| Error::Refused(format!("`git` cannot be run: {error}")))?;
@@ -42,6 +80,17 @@ fn asked(root: &Path, arguments: &[&str], index: Option<&Path>) -> Result<String
             String::from_utf8_lossy(&output.stderr).trim()
         )))
     }
+}
+
+/// `git` with `arguments` in the app at `root`.
+fn command(root: &Path, arguments: &[&str]) -> Command {
+    let mut command = Command::new("git");
+    command.args(arguments).current_dir(root);
+    // A hook runs with git's own variables, which would name another tree.
+    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
+        command.env_remove(name);
+    }
+    command
 }
 
 /// The commit HEAD is; none before the first one.
@@ -228,6 +277,78 @@ pub(crate) fn text(root: &Path, commit: &str, path: &str) -> Result<String, Erro
     )
 }
 
+/// The text of each of `objects`, files git holds, in order.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails, or lacks one of them.
+pub(crate) fn texts(root: &Path, objects: &[&str]) -> Result<Vec<String>, Error> {
+    let mut out = Vec::with_capacity(objects.len());
+    // Git reads a hash while it writes a file: so few are asked for at once
+    // that they all wait in the pipe.
+    for some in objects.chunks(AT_ONCE) {
+        let printed = answered(root, &["cat-file", "--batch"], &some.join("\n"))?;
+        let mut rest = printed.as_slice();
+        for object in some {
+            // `<object> blob <size>\n<bytes>\n`
+            let missing = || Error::Refused(format!("git does not hold the file {object}"));
+            let end = rest.iter().position(|byte| *byte == b'\n');
+            let (head, after) = end
+                .and_then(|end| rest.split_at_checked(end))
+                .ok_or_else(missing)?;
+            let size: usize = String::from_utf8_lossy(head)
+                .split_once(" blob ")
+                .and_then(|(_, size)| size.parse().ok())
+                .ok_or_else(missing)?;
+            let after = after.get(1..).unwrap_or_default();
+            let (text, after) = after.split_at_checked(size).ok_or_else(missing)?;
+            out.push(String::from_utf8_lossy(text).into_owned());
+            rest = after.get(1..).unwrap_or_default();
+        }
+    }
+    Ok(out)
+}
+
+/// What `git` prints for `arguments` in the app at `root`, given `text`.
+fn answered(root: &Path, arguments: &[&str], text: &str) -> Result<Vec<u8>, Error> {
+    use std::io::Write as _;
+
+    let failed = |error: std::io::Error| Error::Refused(format!("`git` cannot be run: {error}"));
+    let mut command = command(root, arguments);
+    // Git's own objects are read first, so none here stands in for a commit's.
+    let objects = root.join(SCRATCH).join(OBJECTS);
+    if let Ok(objects) = objects.canonicalize() {
+        command.env(ALTERNATES, quoted(&objects.to_string_lossy()));
+    }
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(failed)?;
+    // Closed at the end of the statement, by which git knows that is all.
+    if let Some(mut input) = child.stdin.take() {
+        writeln!(input, "{text}").map_err(failed)?;
+    }
+    Ok(child.wait_with_output().map_err(failed)?.stdout)
+}
+
+/// The tree of what is staged in the app's repository: the one `git commit`
+/// makes a commit of. The index is copied, and the app's own is never touched.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails, as for a merge with a conflict left, and
+/// [`Error::Io`] when the index cannot be copied.
+pub(crate) fn staged(root: &Path) -> Result<String, Error> {
+    let folder = folder(root)?;
+    let index = folder.join(format!("ignibyte-staged-{}", std::process::id()));
+    fs::copy(folder.join("index"), &index).map_err(Error::io("copy what is staged"))?;
+    let tree = asked(root, &["write-tree"], Some(&index));
+    let _ = fs::remove_file(&index);
+    tree.map(|tree| tree.trim().to_owned())
+}
+
 /// Writes the files the commit `commit` holds in the app's `folders` into
 /// the folder `to`, by their paths in the app.
 ///
@@ -265,6 +386,15 @@ pub(crate) struct Listing {
 }
 
 impl Listing {
+    /// Each plain file, a link and a repository within aside, with the hash of
+    /// what it holds.
+    pub(crate) fn plain(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.files.iter().filter_map(|(path, held)| {
+            let (mode, object) = held.split_once(' ')?;
+            mode.starts_with("100").then_some((path.as_str(), object))
+        })
+    }
+
     /// The entries of `listed`, each `<meta>\t<path>`, where `held` reads
     /// `<mode> <object>` out of a meta.
     fn new(listed: &str, held: impl Fn(&str) -> Option<String>) -> Self {
@@ -296,9 +426,28 @@ impl Listing {
 ///
 /// [`Error::Refused`] when git fails.
 pub(crate) fn listing(root: &Path) -> Result<Listing, Error> {
-    let index = folder(root)?.join(format!("ignibyte-index-{}", std::process::id()));
-    // The app's own index is never touched.
-    let listed = asked(root, &["add", "--all", "--", "."], Some(&index)).and_then(|_| {
+    let scratch = scratch(root)?;
+    let index = scratch.join(format!("index-{}", std::process::id()));
+    let objects = scratch.join(OBJECTS);
+    fs::create_dir_all(&objects).map_err(Error::io(format!("create {}", objects.display())))?;
+    let own = asked(
+        root,
+        &[
+            "rev-parse",
+            "--path-format=absolute",
+            "--git-path",
+            "objects",
+        ],
+        None,
+    )?;
+    // The app's own index is never touched, nor its objects.
+    let add = ["add", "--all", "--", "."];
+    let mut adding = command(root, &add);
+    adding
+        .env("GIT_INDEX_FILE", &index)
+        .env("GIT_OBJECT_DIRECTORY", &objects)
+        .env(ALTERNATES, quoted(own.trim_end_matches('\n')));
+    let listed = printed(adding, &add).and_then(|_| {
         asked(
             root,
             &["ls-files", "--stage", "-z", "--", "."],

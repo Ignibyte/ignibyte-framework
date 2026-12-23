@@ -38,7 +38,7 @@ pub(crate) fn replay(root: &Path, base: &str, paths: &[String]) -> Result<Replay
     if paths.is_empty() {
         return Ok(Replay::default());
     }
-    let folder = git::folder(root)?.join(format!("ignibyte-base-{}", std::process::id()));
+    let folder = git::scratch(root)?.join(format!("base-{}", std::process::id()));
     let outcome =
         git::copy(root, base, &["."], &folder).and_then(|()| compared(root, &folder, paths));
     let _ = fs::remove_dir_all(&folder);

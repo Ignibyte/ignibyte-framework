@@ -11,6 +11,39 @@
                     }
                 ]
             }
+        ],
+        "PostToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "PostToolUseFailure": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
         ]
     }
 }

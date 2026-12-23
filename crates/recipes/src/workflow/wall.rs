@@ -15,6 +15,7 @@ use rustal_wf::Standing;
 
 use crate::engine;
 use crate::error::Error;
+use crate::explain;
 use crate::specs;
 use crate::specs::State;
 use crate::workflow::git;
@@ -53,15 +54,31 @@ fn held(root: &Path, commit: &str) -> Result<String, Error> {
     let Some(parent) = git::parent(root, commit)? else {
         return Ok("is the app's first commit".to_owned());
     };
-    let folder = git::folder(root)?.join(format!("ignibyte-wall-{}", std::process::id()));
+    compared(root, commit, &parent)
+}
+
+/// Holds `tree`, what a commit after `parent` would be made of, as [`wall`]
+/// holds one that was made.
+///
+/// # Errors
+///
+/// [`Error::Refused`] saying why it does not hold.
+pub(crate) fn proposed(root: &Path, tree: &str, parent: &str) -> Result<(), Error> {
+    compared(root, tree, parent).map(|_| ())
+}
+
+/// Judges `commit`, a commit or a tree, against its `parent`.
+fn compared(root: &Path, commit: &str, parent: &str) -> Result<String, Error> {
+    let folder = git::scratch(root)?.join(format!("wall-{}", std::process::id()));
     let outcome = git::copy(root, commit, &EVIDENCE, &folder)
-        .and_then(|()| judged(root, &folder, commit, &parent));
+        .and_then(|()| judged(root, &folder, commit, parent));
     let _ = fs::remove_dir_all(&folder);
     outcome
 }
 
 /// Judges `commit`, whose evidence is in `folder`, against its `parent`.
 fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<String, Error> {
+    let mut records = Vec::new();
     for path in git::files(root, parent, &[store::RUNS])? {
         let before = git::text(root, parent, &path)?;
         let now = engine::read(&folder.join(&path))?.unwrap_or_default();
@@ -70,11 +87,13 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
                 "{path} lost a line it had: a record only grows"
             )));
         }
+        records.push(before);
     }
     let runs = store::all(folder)?;
     let tree = git::listing_of(root, commit)?;
     let was = git::listing_of(root, parent)?;
     if tree.digest(Counting::Now) == was.digest(Counting::Now) {
+        explain::held(root, parent, commit, None, &records)?;
         return Ok("changes nothing of the app".to_owned());
     }
     let Some(run) = made(root, folder, parent, &tree)? else {
@@ -106,6 +125,8 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
             )));
         }
     }
+    let log = store::load(folder, name)?;
+    explain::held(root, parent, commit, Some(&log), &records)?;
     Ok(format!("is the run `{name}`, complete"))
 }
 

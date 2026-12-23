@@ -14,6 +14,7 @@ use crate::audit;
 use crate::engine::Mode;
 use crate::entity::{self, Drops};
 use crate::error::Error;
+use crate::explain;
 use crate::likeness;
 use crate::scenarios;
 use crate::surface;
@@ -52,7 +53,7 @@ const TOOLS: [(&str, &str, &[&str]); 4] = [
 pub(crate) fn names() -> impl Iterator<Item = &'static str> {
     iter::once("generated")
         .chain(DETECTORS)
-        .chain(["surface", "trace"])
+        .chain(["surface", "trace", explain::CHECK])
         .chain(TOOLS.iter().map(|(name, _, _)| *name))
         .chain(["likeness", "scenarios", "audit"])
 }
@@ -135,6 +136,7 @@ pub(crate) fn judged(root: &Path, scope: Scope) -> Judged {
         surface::make(root, None, Mode::Check)
     });
     judge("trace", &|| trace::run(root));
+    judge(explain::CHECK, &|| explain::check(root));
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));
     }

@@ -125,6 +125,13 @@ fn events() -> Vec<(String, Event)> {
         },
     ));
     events.push((
+        "explained".to_owned(),
+        Event::Explained {
+            says: Vec::new(),
+            files: Vec::new(),
+        },
+    ));
+    events.push((
         "abandoned".to_owned(),
         Event::Abandoned {
             because: String::new(),

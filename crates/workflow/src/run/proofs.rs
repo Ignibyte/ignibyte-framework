@@ -113,7 +113,7 @@ impl History {
                 }
                 self.complete = None;
             }
-            Step::Held(_) | Step::Noted | Step::Abandoned => {}
+            Step::Held(_) | Step::Noted | Step::Explained | Step::Abandoned => {}
         }
         self
     }
@@ -153,6 +153,8 @@ enum Step {
     Reopened(Phase),
     /// [`Event::Noted`].
     Noted,
+    /// [`Event::Explained`].
+    Explained,
     /// [`Event::Abandoned`].
     Abandoned,
 }
@@ -182,6 +184,10 @@ impl Step {
             Self::Noted => Event::Noted {
                 note: String::new(),
             },
+            Self::Explained => Event::Explained {
+                says: Vec::new(),
+                files: Vec::new(),
+            },
             Self::Abandoned => Event::Abandoned {
                 because: String::new(),
             },
@@ -197,6 +203,7 @@ const fn told(event: &Event) {
         | Event::Held { .. }
         | Event::Reopened { .. }
         | Event::Noted { .. }
+        | Event::Explained { .. }
         | Event::Abandoned { .. } => {}
     }
 }
@@ -336,7 +343,7 @@ fn no_phase_is_skipped() {
                 after.standing == Standing::Abandoned,
                 "an abandoned run goes on"
             ),
-            Step::Held(_) | Step::Noted => {
+            Step::Held(_) | Step::Noted | Step::Explained => {
                 assert!(after.standing == before, "a run moved with no pass");
             }
             Step::Begun => assert!(false, "a run began while it was open"),

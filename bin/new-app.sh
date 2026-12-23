@@ -9,7 +9,8 @@
 # 3. before its product model is written, and with a route or a deleted
 #    capability the model does not cover, `ignibyte trace` is red;
 # 4. one change is worked as a run, `ignibyte wf`, from plan to complete, held
-#    where it should be, and its record is refused once it is tampered with;
+#    where it should be, its page of `docs/` told of and held to what it built, and
+#    its record is refused once it is tampered with;
 #    the hooks of both clients, run as a client runs them, refuse a write and a
 #    commit out of turn, and the wall a commit made past them;
 # 5. two pages written by hand as HTML drafts go in with no run open, and come
@@ -460,6 +461,15 @@ faulty() {
         *) printf '%s\n' "new-app: the audit did not say: $2" "$output" >&2; exit 1 ;;
     esac
 }
+# explained <page> <title> <words>: every file `ignibyte wiki check` says no section
+# explains is named by a new page, <page>, which says <words>.
+explained() {
+    files=$("$ignibyte" wiki check 2>&1 | sed -n 's/^  bare \(.*\) is changed, .*$/\1/p')
+    [ -n "$files" ] || { echo "new-app: no file is owed a section for $1" >&2; exit 1; }
+    printf '# %s\n\n<!-- explains\n%s\n-->\n\n%s\n' "$2" "$files" "$3" > "$1"
+    "$ignibyte" wiki record "$1"
+    "$ignibyte" wiki check
+}
 saved "A shop"
 git ls-files --error-unmatch .claude/settings.json .codex/hooks.json
 
@@ -479,6 +489,30 @@ print(json.dumps({"cwd": sys.argv[1], "tool_name": sys.argv[2], "tool_input": js
             "$1:"*"$2"*) echo "$hooks: $code $output" ;;
             *) printf '%s\n' "new-app: $hooks must answer $1 with: $2" "it answered $code: $output" >&2; exit 1 ;;
         esac
+    done
+}
+# told <session> <want>: once a call of <session> is over, each client's hook, its command
+# line taken from its own file, answers 0 and tells the agent <want>; nothing, when <want>
+# is empty.
+told() {
+    for hooks in .claude/settings.json .codex/hooks.json; do
+        for event in PostToolUse PostToolUseFailure; do
+            line=$(python3 -c 'import json, sys
+hooks = json.load(open(sys.argv[1]))["hooks"].get(sys.argv[2])
+print(hooks[0]["hooks"][0]["command"] if hooks else "")' "$hooks" "$event")
+            # Codex has no event of its own for a call that failed.
+            [ -n "$line" ] || continue
+            sent=$(python3 -c 'import json, sys
+print(json.dumps({"session_id": sys.argv[1], "hook_event_name": sys.argv[2], "cwd": sys.argv[3],
+                  "tool_name": "Bash", "tool_input": {"command": "true"}}))' "$1 $hooks $event" "$event" "$PWD")
+            output=$(printf '%s' "$sent" | PATH="$(dirname "$ignibyte"):$PATH" CLAUDE_PROJECT_DIR="$PWD" /bin/sh -c "$line" 2>&1) ||
+                { echo "new-app: $hooks refused a call that is over: $output" >&2; exit 1; }
+            case "$output" in
+                *"\"additionalContext\":"*"$2"*) [ -n "$2" ] && echo "$hooks: $event told: $2" ;;
+                "") [ -z "$2" ] || { echo "new-app: $hooks did not tell: $2" >&2; exit 1; } ;;
+                *) printf '%s\n' "new-app: $hooks must tell: $2" "it told: $output" >&2; exit 1 ;;
+            esac
+        done
     done
 }
 with="$(dirname "$ignibyte"):/usr/bin:/bin"
@@ -504,7 +538,10 @@ mv product/capabilities/take-return.toml.bak product/capabilities/take-return.to
 "$ignibyte" regenerate
 "$ignibyte" wf pass
 held "code with nothing built" "check:trace is red"
+told one ""
 "$ignibyte" make:page Returns
+told one "bare src/http/handlers/returns.rs"
+told one ""
 cargo build --quiet
 "$ignibyte" surface
 prove take-return take-return "await signIn(page, createUser('Ada'));" "await page.goto('/returns');" \
@@ -513,6 +550,19 @@ npx --no-install vp check --fix >/dev/null
 printf '# wider\n' >> rustfmt.toml
 held "a ruler the spec does not name" "rustfmt.toml measures the change"
 git checkout --quiet -- rustfmt.toml
+# What the run built is owed a section, and one that is behind its file is owed new words.
+held "a page's files that no section explains" "bare pages/returns.page.toml"
+explained docs/returns.md "How an order comes back" "A user opens /returns, which says how to send an order back."
+told one ""
+printf '\n// It reads no row.\n' >> src/http/handlers/returns.rs
+told one "docs/returns.md:1"
+if "$ignibyte" wiki record docs/returns.md; then
+    echo "new-app: a hash was taken for an update" >&2
+    exit 1
+fi
+held "a section behind its file" "docs/returns.md:1"
+printf 'The page reads no row, so it is the same for every user.\n' >> docs/returns.md
+"$ignibyte" wiki record docs/returns.md
 "$ignibyte" wf pass
 # What everyone who reads a coupon sees of it, and not the cost, is said then.
 "$ignibyte" wf status | grep -F 'Coupon, for "user": code, source'
@@ -523,12 +573,22 @@ held "a change after code passed" "the app is not as code passed on it"
 "$ignibyte" wf pass
 # A gap may be told at any phase, and is no document.
 echo "The till has no drawer." >GAPS.md
-held "no document" "write what a reader needs"
+mv docs/returns.md "$home/returns.md"
+held "a document taken away" "bare src/http/handlers/returns.rs"
+if "$ignibyte" wf pass --because "no reader needs it"; then
+    echo "new-app: a reason was taken for an update" >&2
+    exit 1
+fi
+mv "$home/returns.md" docs/returns.md
 rm GAPS.md
-printf '\nReturns are told on their own page.\n' >> README.md
 "$ignibyte" wf pass
 "$ignibyte" wf pass
 grep -q '^state = "done"$' specs/take-returns.spec.toml
+asked 2 "cannot be told before it runs" "$with" Bash '{"command": "git add -A && git commit -m done"}'
+git add --all
+git rm --quiet --cached docs/returns.md
+asked 2 "bare src/http/handlers/returns.rs" "$with" Bash '{"command": "git commit -m done"}'
+git add --all
 asked 0 "" "$with" Bash '{"command": "git commit -m done"}'
 saved "Say how an order comes back"
 "$ignibyte" wf wall --since HEAD~1
@@ -559,6 +619,10 @@ git clone --quiet . "$home/walled"
     walled "a run that skipped test" "is out of order: the run is at \`test\`"
     sed '/"event":"passed","phase":"test"/,$d' "$home/whole" > runs/take-returns.run.jsonl
     walled "a run left at test" "the run \`take-returns\` is at \`test\`"
+    cp "$home/whole" runs/take-returns.run.jsonl
+    mv docs/returns.md "$home/returns.md"
+    walled "a run whose page was left behind" "bare src/http/handlers/returns.rs"
+    mv "$home/returns.md" docs/returns.md
     rm runs/take-returns.run.jsonl
     walled "a change with no run" "no completed run made it what it is"
 )
@@ -628,9 +692,9 @@ rm pages/pricing.page.toml.bak
 "$ignibyte" regenerate
 held "a page that is not like its draft" "check:likeness is red"
 "$ignibyte" make:page Pricing --vibe
+explained docs/plans.md "What each plan costs" "A visitor compares the plans at /pricing, and /activity says what the team did."
 "$ignibyte" wf pass
 "$ignibyte" wf pass
-printf '\nThe plans are compared on their own page.\n' >> README.md
 "$ignibyte" wf pass
 "$ignibyte" wf pass
 saved "Say what each plan costs"
@@ -682,6 +746,7 @@ text = open(path).read()
 open(path, "w").write(re.sub(r"(?m)^    --color-primary: .*", "    --color-primary: oklch(0.4 0.15 250);", text, count=1))
 PY
 rm resources/views/components/ui/button.html.bak
+explained docs/look.md "The look" "The shop draws its own components: its buttons have square corners, and its light page is blue."
 "$ignibyte" check
 
 # unfit <what> <file> <from> <to> <want> [<command>]: `ignibyte check`, or the

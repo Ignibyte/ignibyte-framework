@@ -89,6 +89,19 @@ pub(crate) fn all(root: &Path) -> Result<Vec<Run>, Error> {
     Ok(out)
 }
 
+/// The text of each record on disk, in the order of their names.
+///
+/// # Errors
+///
+/// [`Error::Io`] when one cannot be read.
+pub(crate) fn texts(root: &Path) -> Result<Vec<String>, Error> {
+    let mut out = Vec::new();
+    for name in engine::stems(&root.join(RUNS), SUFFIX)? {
+        out.extend(engine::read(&root.join(path(&name)))?);
+    }
+    Ok(out)
+}
+
 /// The open run, its record and the phase it is at; none when no run is.
 ///
 /// # Errors

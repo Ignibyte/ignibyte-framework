@@ -30,7 +30,7 @@ def events : List Told :=
       [0, 1].map fun promise => .passed phase tree promise)
     ++ phases.map .held
     ++ phases.map .reopened
-    ++ [.noted, .abandoned]
+    ++ [.noted, .explained, .abandoned]
 
 def eventName : Told → String
   | .begun => "begun"
@@ -38,6 +38,7 @@ def eventName : Told → String
   | .held phase => s!"held {phase.name}"
   | .reopened phase => s!"reopened {phase.name}"
   | .noted => "noted"
+  | .explained => "explained"
   | .abandoned => "abandoned"
 
 def runName : Option Kept → String

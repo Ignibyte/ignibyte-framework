@@ -3,6 +3,7 @@
 //! the built `ignibyte` on a copy of a small Laravel Rust app.
 
 mod action;
+mod after;
 mod app;
 mod audit;
 mod block;
@@ -14,6 +15,7 @@ mod crud;
 mod dashboard;
 mod does;
 mod dry_run;
+mod explain;
 mod export;
 mod feed;
 mod file;
@@ -21,6 +23,7 @@ mod form;
 mod golden;
 mod guard;
 mod handwritten;
+mod held;
 mod icon;
 mod list;
 mod live;

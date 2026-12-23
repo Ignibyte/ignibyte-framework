@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/explained.rs
++++ b/crates/workflow/src/explained.rs
+@@ -42,7 +42,7 @@ pub fn since<H>(moments: &[Moment<'_, H>]) -> Option<usize> {
+ pub fn beside<H: Copy>(moments: &[Moment<'_, H>]) -> Option<H> {
+     let since = since(moments)?;
+     moments
+-        .get(..=since)?
++        .get(since..)?
+         .iter()
+         .rev()
+         .find_map(|moment| moment.bytes)

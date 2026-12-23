@@ -83,7 +83,10 @@ impl Run {
             }
             Event::Reopened { phase, .. } => run.reopen(at, *phase)?,
             Event::Abandoned { .. } => run.standing = Standing::Abandoned,
-            Event::Held { .. } | Event::Noted { .. } | Event::Begun { .. } => {}
+            Event::Held { .. }
+            | Event::Noted { .. }
+            | Event::Explained { .. }
+            | Event::Begun { .. } => {}
         }
         Ok(run)
     }

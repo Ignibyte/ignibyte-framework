@@ -1,13 +1,18 @@
 # The `workflow` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
 # the fields.
 #
-# Each hook runs the guard from the app's root. A client takes exit 2 as a
+# Each hook runs from the app's root. A client takes exit 2 of the guard as a
 # refusal and lets the call through on any other failure, so a machine
 # without `ignibyte` refuses too.
+#
+# Once a call is over, and when a session begins, `ignibyte wf after` tells the
+# agent which pages of `docs/` are owed. Its hooks have no matcher: whatever a
+# tool is called, it may have written. Claude Code sends a command that wrote and
+# then failed as `PostToolUseFailure`; Codex sends it as `PostToolUse`.
 
 id = "workflow"
 goal = "build"
-capability = "The guard of an app's runs: the hooks by which Claude Code and Codex ask `ignibyte wf guard` before a write and a command, with the skills for a page that begins as a draft"
+capability = "The guard of an app's runs: the hooks by which Claude Code and Codex ask `ignibyte wf guard` before a write and a command, and are told by `ignibyte wf after` which pages of `docs/` a change owes, with the skills for a page that begins as a draft"
 command = "ignibyte make:workflow"
 about = "Write the hooks that hold Claude Code and Codex to the open run, and their skills for a page that begins as a draft"
 golden = "crates/recipes/recipes/workflow/golden"
@@ -17,7 +22,7 @@ pin = "crates/recipes/tests/pins/guard.rs::the_workflow_recipe_matches_its_golde
 id = "claude"
 path = ".claude/settings.json"
 kind = "generated"
-note = "Claude Code's hook; a person's own settings go in `.claude/settings.local.json`"
+note = "Claude Code's hooks; a person's own settings go in `.claude/settings.local.json`"
 text = '''
 {
     "hooks": {
@@ -32,6 +37,39 @@ text = '''
                     }
                 ]
             }
+        ],
+        "PostToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "PostToolUseFailure": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
         ]
     }
 }
@@ -41,7 +79,7 @@ text = '''
 id = "codex"
 path = ".codex/hooks.json"
 kind = "generated"
-note = "Codex's hook; Codex runs it only once the user has trusted the project, and the hook with `/hooks`"
+note = "Codex's hooks; Codex runs one only once the user has trusted the project, and each hook with `/hooks`, again when it changes"
 text = '''
 {
     "hooks": {
@@ -52,6 +90,28 @@ text = '''
                     {
                         "type": "command",
                         "command": "cd \"$(git rev-parse --show-toplevel)\" && command -v ignibyte >/dev/null || { echo 'the guard of this app is `ignibyte`, which is not in PATH' >&2; exit 2; }; ignibyte wf guard || exit 2",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "PostToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$(git rev-parse --show-toplevel)\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$(git rev-parse --show-toplevel)\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
                         "timeout": 60
                     }
                 ]
