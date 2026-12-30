@@ -1,0 +1,9 @@
+exit 1
+stale keep-notes/remove.spec.ts: keep-notes/remove.spec.ts, unresolved `left-pad`
+held keep-notes/write.spec.ts
+held open-home/guest.spec.ts
+shared: case list differs
+shared: case tree differs
+shared: fiction: product differs (cases/keep-notes/remove.spec.ts)
+shared: `left-pad` is unresolved
+compare: 0 current, 2 held, 1 stale, 0 new, 0 gone

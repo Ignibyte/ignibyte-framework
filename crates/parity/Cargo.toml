@@ -1,0 +1,33 @@
+[package]
+name = "ignibyte-parity"
+description = "What a comparison of two engines stands on: their inputs, frozen by hash"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+# The bin and the lib would both document to target/doc/ignibyte_parity; cargo
+# warns on that collision, and the `doc` lane reads any warning as red.
+[[bin]]
+name = "ignibyte-parity"
+path = "src/main.rs"
+doc = false
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "pins"
+path = "tests/pins/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+toml = { workspace = true }
+
+[lints]
+workspace = true

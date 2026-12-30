@@ -1076,6 +1076,35 @@ documents the fields, and `build.rs` embeds them.
 - A page's title is `title` in its spec, or its `label`, which is also the nav
   link's text.
 
+## The comparison's inputs (`crates/parity`)
+
+`ignibyte-parity` freezes what a comparison of this engine with another one stands on. It runs
+neither, and says of no case that it passes. It is this repository's own tool: no recipe writes it,
+and no app has it.
+
+- `ignibyte-parity freeze --profile <toml> [--repo <name>=<git folder>]… --out <file>` reads Git objects
+  alone, with no checkout and no fetch. `profiles/rust.toml` pins the trial's commit, its counts, its
+  locks, and each input that is `absent`, with why and the ticket that owns it.
+- A later revision is `--at <name>=<commit>`, and local files are `--overlay <name>=<folder>`. Both need
+  `--parent <manifest>`, which is made again from its sources first. That link is to one manifest: it
+  proves nothing of what that one came from.
+- `ignibyte-parity compare <old> <new> [--profile <toml>]` exits 0 when each case is `current`, 1 when one
+  is not, and 2 when it refuses, and then no case has a word. `stale`: a file of the case, or one it
+  imports however far, differs. `held`: its own files are the same, and something all cases share differs,
+  is absent or unresolved, or was not read again. With no `--profile`, or with local changes, `held` is
+  the best there is.
+- A profile's pins must hold at every revision: a lock that no longer names its package is refused.
+  An import that cannot be followed for certain (`import(…)`, `require`, a missing file) is refused, by
+  file and line.
+- An existing file is never replaced. A profile with `private = true` writes to a folder of this checkout
+  that git ignores and that is mode 700, and nowhere else. **No private profile, path or name goes in
+  this repository**: say "another engine".
+- The pins are `crates/parity/tests/pins/`, over the fictional engine of `planted/complete/`, whose
+  README names each commit. A new refusal gets a branch there or an edit in `planted/refused/`, and a text
+  whose line ends matter goes in `breaks.toml`, in escapes. `planted/compare/` and the
+  goldens are written by `IGNIBYTE_GOLDEN=write cargo test -p ignibyte-parity`. The pinned commit and
+  `golden/rust-6722175.json` do not move with the trial: a later state is a manifest beside it.
+
 ## Rules a session keeps
 
 - Rust follows the `rust-style` skill, `.claude/skills/rust-style/SKILL.md`

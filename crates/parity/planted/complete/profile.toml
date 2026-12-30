@@ -1,0 +1,44 @@
+# A small fictional engine with every input given: what a comparison is that lacks nothing.
+engine = "fiction"
+cases = 3
+helpers = 3
+
+[[repository]]
+name = "fiction"
+commit = "8b26c2fad182d4e69381f806787c8df4d38b4b60"
+tree = "0324141ba357a9969e10a74183ef630e3e098213"
+listing = "all"
+files = 11
+
+[[repository.group]]
+name = "product"
+paths = ["cases/"]
+
+[[repository.group]]
+name = "runner"
+paths = ["run/"]
+
+[[layer]]
+repository = "fiction"
+path = "cases/"
+
+[[count]]
+name = "programs of the runner"
+group = "runner"
+suffix = ".sh"
+files = 1
+
+[[pin]]
+name = "toolchain"
+repository = "fiction"
+path = "toolchain.txt"
+value = "1.2.3"
+
+[[pin]]
+name = "npm lock"
+repository = "fiction"
+path = "package-lock.json"
+
+[[package]]
+name = "@playwright/test"
+pin = "npm lock"

@@ -1,0 +1,5 @@
+exit 0
+current keep-notes/remove.spec.ts
+current keep-notes/write.spec.ts
+current open-home/guest.spec.ts
+compare: 3 current, 0 held, 0 stale, 0 new, 0 gone

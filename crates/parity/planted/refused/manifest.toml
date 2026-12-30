@@ -1,0 +1,186 @@
+# Edits of ../complete/golden.json that no longer agree with themselves. Each makes the first
+# `was` in the text `is`, and the refusal says `says`.
+
+[[edit]]
+name = "a helper's hash changed"
+was = '''
+"path": "cases/deep.ts",
+      "sha256": "ab49'''
+is = '''
+"path": "cases/deep.ts",
+      "sha256": "ab48'''
+says = "the files of the case `keep-notes/write.spec.ts` do not give its digest: deep.ts, "
+
+[[edit]]
+name = "a helper's file gone"
+was = '''
+    {
+      "name": "deep.ts",
+      "repository": "fiction",
+      "path": "cases/deep.ts",
+      "sha256": "ab49f91ef8bd775d5fce9b50881d4c561b44e175e10cb89cc85e1e88afa5f197"
+    },'''
+is = ""
+says = "the case `keep-notes/write.spec.ts` reaches `deep.ts`, which has no hash"
+
+[[edit]]
+name = "a helper left out of a case"
+was = '''
+        "deep.ts",
+'''
+is = "\n"
+says = "the files of the case `keep-notes/write.spec.ts` do not give its digest"
+
+[[edit]]
+name = "a case's digest changed"
+was = '"digest": "f4156750'
+is = '"digest": "f4156751'
+says = "the files of the case `keep-notes/write.spec.ts` do not give its digest"
+
+[[edit]]
+name = "a hash changed in its group alone"
+was = '"ab49f91e'
+is = '"ab49f91f'
+says = "the files of the group `fiction: product` do not give its digest"
+
+[[edit]]
+name = "a group's digest changed"
+was = '"digest": "2e7a487d'
+is = '"digest": "2e7a487e'
+says = "the files of the group `fiction: product` do not give its digest"
+
+[[edit]]
+name = "the round's digest changed"
+was = '"round": "43cd'
+is = '"round": "43ce'
+says = "does not give the digest of the round"
+
+[[edit]]
+name = "another rest"
+was = '"files": 4,'
+is = '"files": 5,'
+says = "does not give the digest of the round"
+
+[[edit]]
+name = "a pin's hash changed"
+was = '"sha256": "39bb'
+is = '"sha256": "39bc'
+says = "does not give the digest of the round"
+
+[[edit]]
+name = "another count"
+was = '"found": 3'
+is = '"found": 4'
+says = "it says 4 cases, and lists 3"
+
+[[edit]]
+name = "a path twice"
+was = '''
+      "files": [
+        "keep-notes/remove.spec.ts",
+'''
+is = '''
+      "files": [
+        "keep-notes/remove.spec.ts",
+        "keep-notes/remove.spec.ts",
+'''
+says = "the file of a case `keep-notes/remove.spec.ts` is there twice"
+
+[[edit]]
+name = "a case renamed"
+was = '''
+      "name": "open-home/guest.spec.ts",
+      "digest"'''
+is = '''
+      "name": "open-home/other.spec.ts",
+      "digest"'''
+says = "its cases are not those of its case tree"
+
+[[edit]]
+name = "another schema"
+was = "ignibyte.inputs/1"
+is = "ignibyte.inputs/2"
+says = "its schema is `ignibyte.inputs/2`"
+
+[[edit]]
+name = "a field it does not know"
+was = '"engine":'
+is = '"time": "now", "engine":'
+says = "unknown field `time`"
+
+[[edit]]
+name = "a field gone"
+was = '''
+  "absent": [],'''
+is = ""
+says = "missing field `absent`"
+
+[[edit]]
+name = "a line put in"
+was = "\n}\n"
+is = "\n}\n\n"
+says = "not laid out as `freeze` lays one out"
+
+[[edit]]
+name = "cut short"
+was = "\n}\n"
+is = "\n"
+says = "it is not sound: EOF"
+
+[[edit]]
+name = "a count gone"
+was = """
+      "name": "helpers","""
+is = """
+      "name": "others","""
+says = "it does not count its helpers"
+
+[[edit]]
+name = "a count twice"
+was = """
+      "name": "helpers","""
+is = """
+      "name": "cases","""
+says = "the count `cases` is there twice"
+
+[[edit]]
+name = "a pin twice"
+was = '"name": "npm lock"'
+is = '"name": "toolchain"'
+says = "the pin `toolchain` is there twice"
+
+[[edit]]
+name = "a commit that is no id"
+was = '"commit": "8b26'
+is = '"commit": "none'
+says = "`fiction` has no whole id of its commit and tree"
+
+[[edit]]
+name = "one path for two files"
+was = '"path": "cases/keep-notes/write.spec.ts"'
+is = '"path": "cases/keep-notes/remove.spec.ts"'
+says = "the file `keep-notes/write.spec.ts` of the case tree cannot be `cases/keep-notes/remove.spec.ts`"
+
+[[edit]]
+name = "a file of a repository it has not"
+was = """
+      "name": "deep.ts",
+      "repository": "fiction","""
+is = """
+      "name": "deep.ts",
+      "repository": "other","""
+says = "it reads a file of `other`, which it does not list"
+
+[[edit]]
+name = "a local change with no parent"
+was = '"local": []'
+is = '"local": ["cases/deep.ts"]'
+says = "it has local changes, and names no parent"
+
+[[edit]]
+name = "a case that leaves out its own file"
+was = """
+        "open-home/guest.spec.ts",
+"""
+is = "\n"
+says = "the case `open-home/guest.spec.ts` does not list its own file"

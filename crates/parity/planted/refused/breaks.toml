@@ -1,0 +1,28 @@
+# One case whose missing import stands after a comment, for each way a line can end. The ends
+# are written as escapes, so that no checkout or editor can change them. The pin makes each a
+# commit after `first` of ../complete/history.stream, at the time `at`, and holds it to its
+# id, which only these exact bytes give.
+
+[[break]]
+name = "break-crlf"
+text = "// first\r\nimport '../gone';\r\n"
+at = 1767226620
+commit = "e7ef8d628c5f84334a2817a2746945ab49ebc662"
+
+[[break]]
+name = "break-cr"
+text = "// first\rimport '../gone';\r"
+at = 1767226680
+commit = "653534f73df65dc61231e7994ee49521865ef170"
+
+[[break]]
+name = "break-2028"
+text = "// first\u2028import '../gone';\n"
+at = 1767226740
+commit = "64a6829de052b645835b072a90e89448bef70e36"
+
+[[break]]
+name = "break-2029"
+text = "// first\u2029import '../gone';\n"
+at = 1767226800
+commit = "2945b7b486a3fdbee6cf060c29a18b9f03064afd"

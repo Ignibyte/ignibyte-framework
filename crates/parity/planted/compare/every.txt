@@ -1,0 +1,8 @@
+exit 1
+stale keep-notes/remove.spec.ts: scenario.ts
+stale keep-notes/write.spec.ts: scenario.ts
+stale open-home/guest.spec.ts: scenario.ts
+shared: case list differs
+shared: case tree differs
+shared: fiction: product differs (cases/scenario.ts)
+compare: 0 current, 0 held, 3 stale, 0 new, 0 gone

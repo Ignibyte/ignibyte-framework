@@ -1,0 +1,10 @@
+exit 1
+held keep-notes/remove.spec.ts
+held keep-notes/write.spec.ts
+held open-home/guest.spec.ts
+new open-home/member.spec.ts
+shared: case list differs
+shared: case tree differs
+shared: fiction: product differs (cases/open-home/member.spec.ts)
+count: cases pinned 3, found 4
+compare: 0 current, 3 held, 0 stale, 1 new, 0 gone

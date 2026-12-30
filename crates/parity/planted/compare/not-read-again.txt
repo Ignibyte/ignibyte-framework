@@ -1,0 +1,6 @@
+exit 1
+held keep-notes/remove.spec.ts
+held keep-notes/write.spec.ts
+held open-home/guest.spec.ts
+shared: sources not read again
+compare: 0 current, 3 held, 0 stale, 0 new, 0 gone

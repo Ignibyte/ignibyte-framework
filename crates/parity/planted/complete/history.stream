@@ -1,0 +1,352 @@
+commit refs/heads/first
+mark :1
+committer Nobody <nobody@example.test> 1767225660 +0000
+data 5
+first
+M 100644 inline README.md
+data 86
+A small engine that is nobody's. It holds what one of its kind has, and runs nothing.
+
+M 100644 inline toolchain.txt
+data 14
+fiction 1.2.3
+
+M 100644 inline package-lock.json
+data 76
+{ "packages": { "node_modules/@playwright/test": { "version": "1.0.0" } } }
+
+M 100755 inline run/serve.sh
+data 31
+#!/bin/sh
+exec ./fiction serve
+
+M 100644 inline app/notes.txt
+data 24
+The notes a page shows.
+
+M 100644 inline cases/scenario.ts
+data 72
+import { test } from '@playwright/test';
+
+export const scenario = test;
+
+M 100644 inline cases/deep.ts
+data 102
+import { randomBytes } from 'node:crypto';
+
+export const word = () => randomBytes(4).toString('hex');
+
+M 100644 inline cases/shared.ts
+data 239
+// A case that wants more may not import('./gone'): nothing would tell of it.
+export type { Page } from '@playwright/test';
+export {
+    word,
+} from "./deep";
+export const said = 'import nothing from here';
+export const quoted = /['"`]/;
+
+M 100644 inline cases/keep-notes/write.spec.ts
+data 131
+import { scenario } from '../scenario';
+import {
+    said,
+    word,
+} from '../shared';
+
+scenario('write', () => [said, word()]);
+
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 71
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+M 100644 inline cases/open-home/guest.spec.ts
+data 70
+import { scenario } from '../scenario';
+
+scenario('guest', () => []);
+
+
+commit refs/heads/same
+mark :2
+committer Nobody <nobody@example.test> 1767225720 +0000
+data 4
+same
+from :1
+
+commit refs/heads/every
+mark :3
+committer Nobody <nobody@example.test> 1767225780 +0000
+data 5
+every
+from :1
+M 100644 inline cases/scenario.ts
+data 82
+import { test } from '@playwright/test';
+
+export const scenario = test;
+// edited
+
+
+commit refs/heads/helper
+mark :4
+committer Nobody <nobody@example.test> 1767225840 +0000
+data 6
+helper
+from :1
+M 100644 inline cases/deep.ts
+data 112
+import { randomBytes } from 'node:crypto';
+
+export const word = () => randomBytes(4).toString('hex');
+// edited
+
+
+commit refs/heads/case
+mark :5
+committer Nobody <nobody@example.test> 1767225900 +0000
+data 4
+case
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 81
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+// edited
+
+
+commit refs/heads/runner
+mark :6
+committer Nobody <nobody@example.test> 1767225960 +0000
+data 6
+runner
+from :1
+M 100755 inline run/serve.sh
+data 40
+#!/bin/sh
+exec ./fiction serve
+# edited
+
+
+commit refs/heads/rest
+mark :7
+committer Nobody <nobody@example.test> 1767226020 +0000
+data 4
+rest
+from :1
+M 100644 inline README.md
+data 94
+A small engine that is nobody's. It holds what one of its kind has, and runs nothing.
+Edited.
+
+
+commit refs/heads/lock
+mark :8
+committer Nobody <nobody@example.test> 1767226080 +0000
+data 4
+lock
+from :1
+M 100644 inline package-lock.json
+data 76
+{ "packages": { "node_modules/@playwright/test": { "version": "1.0.1" } } }
+
+
+commit refs/heads/package
+mark :9
+committer Nobody <nobody@example.test> 1767226140 +0000
+data 7
+package
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 99
+import pad from 'left-pad';
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+
+commit refs/heads/more
+mark :10
+committer Nobody <nobody@example.test> 1767226200 +0000
+data 4
+more
+from :1
+M 100644 inline cases/open-home/member.spec.ts
+data 71
+import { scenario } from '../scenario';
+
+scenario('member', () => []);
+
+
+commit refs/heads/fewer
+mark :11
+committer Nobody <nobody@example.test> 1767226260 +0000
+data 5
+fewer
+from :1
+D cases/keep-notes/remove.spec.ts
+
+commit refs/heads/missing
+mark :12
+committer Nobody <nobody@example.test> 1767226320 +0000
+data 7
+missing
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 103
+import { gone } from '../gone';
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+
+commit refs/heads/computed
+mark :13
+committer Nobody <nobody@example.test> 1767226380 +0000
+data 8
+computed
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 133
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+export const later = (name: string) => import(`../${name}`);
+
+
+commit refs/heads/required
+mark :14
+committer Nobody <nobody@example.test> 1767226440 +0000
+data 8
+required
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 103
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+const fs = require('node:fs');
+
+
+commit refs/heads/wrapped
+mark :15
+committer Nobody <nobody@example.test> 1767226500 +0000
+data 7
+wrapped
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 105
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+const fs = (require)('node:fs');
+
+
+commit refs/heads/templated
+mark :16
+committer Nobody <nobody@example.test> 1767226560 +0000
+data 9
+templated
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 116
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+export const said = `${import('../deep')}`;
+
+
+commit refs/heads/empty
+mark :21
+committer Nobody <nobody@example.test> 1767226860 +0000
+data 5
+empty
+from :1
+D cases/keep-notes/write.spec.ts
+D cases/keep-notes/remove.spec.ts
+D cases/open-home/guest.spec.ts
+
+commit refs/heads/dropped
+mark :22
+committer Nobody <nobody@example.test> 1767226920 +0000
+data 7
+dropped
+from :1
+M 100644 inline package-lock.json
+data 19
+{ "packages": {} }
+
+
+commit refs/heads/longer
+mark :23
+committer Nobody <nobody@example.test> 1767226980 +0000
+data 6
+longer
+from :1
+M 100644 inline package-lock.json
+data 81
+{ "packages": { "node_modules/@playwright/test-more": { "version": "1.0.0" } } }
+
+
+commit refs/heads/newer
+mark :24
+committer Nobody <nobody@example.test> 1767227040 +0000
+data 5
+newer
+from :1
+M 100644 inline toolchain.txt
+data 15
+fiction 1.2.31
+
+
+commit refs/heads/either
+mark :25
+committer Nobody <nobody@example.test> 1767227100 +0000
+data 6
+either
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 124
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+if (scenario) /`/.test(''); import('../gone'); // `
+
+
+commit refs/heads/endless
+mark :26
+committer Nobody <nobody@example.test> 1767227160 +0000
+data 7
+endless
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 91
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+const half = 'one;
+
+
+commit refs/heads/divided
+mark :27
+committer Nobody <nobody@example.test> 1767227220 +0000
+data 7
+divided
+from :1
+M 100644 inline cases/keep-notes/remove.spec.ts
+data 151
+import { scenario } from '../scenario';
+
+scenario('remove', () => []);
+
+export const half = (1 + 2) / 3 / 4;
+export const word = 'a' + /[/'`]/.source;

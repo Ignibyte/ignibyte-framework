@@ -1,0 +1,126 @@
+# The inputs of this repository's trial, at the commit the comparison's inventory was taken of.
+# A changed profile makes a new first manifest: the one in golden/ is of this text.
+engine = "rust"
+cases = 74
+helpers = 8
+# The runner loads it for every case, though no case imports it.
+always = ["playwright.config.ts"]
+
+[[repository]]
+name = "framework"
+commit = "6722175046645818cb37baccbe7fb107f53e6d63"
+tree = "4271ae816c199e0d6570e93c52486ec03ab566a5"
+listing = "all"
+here = true
+files = 6770
+
+[[repository.group]]
+name = "product"
+paths = ["trial/tests/product/"]
+
+[[repository.group]]
+name = "app"
+paths = ["trial/"]
+
+[[repository.group]]
+name = "browser"
+paths = ["tests/browser/"]
+
+[[repository.group]]
+name = "runner"
+paths = [
+    "bin/db.sh",
+    "bin/env.sh",
+    "bin/gate.sh",
+    "bin/renderer.sh",
+    "bin/trial.sh",
+    "crates/recipes/src/scenarios.rs",
+    "crates/recipes/src/scenarios/",
+]
+
+[[layer]]
+repository = "framework"
+path = "trial/tests/product/"
+
+[[count]]
+name = "browser specs"
+group = "browser"
+suffix = ".spec.ts"
+files = 41
+
+[[pin]]
+name = "Rust toolchain"
+repository = "framework"
+path = "rust-toolchain.toml"
+value = "1.99.1"
+
+[[pin]]
+name = "tools lock"
+repository = "framework"
+path = "Cargo.lock"
+
+[[pin]]
+name = "trial lock"
+repository = "framework"
+path = "trial/Cargo.lock"
+
+[[pin]]
+name = "trial npm lock"
+repository = "framework"
+path = "trial/package-lock.json"
+value = "1.66.0"
+
+[[pin]]
+name = "browser suite npm lock"
+repository = "framework"
+path = "tests/browser/package-lock.json"
+value = "1.66.0"
+
+[[package]]
+name = "@playwright/test"
+pin = "trial npm lock"
+
+[[absent]]
+name = "starting rows"
+why = "the rows, files and mail a run starts from have no version of their own"
+owner = "TICKET-125"
+
+[[absent]]
+name = "order and shared state"
+why = "the cases share one database, one worker and one order, and none is shown to stand alone"
+owner = "TICKET-125"
+
+[[absent]]
+name = "clocks"
+why = "the clocks of the app, the database, the browser and the commands are the host's"
+owner = "TICKET-125"
+
+[[absent]]
+name = "compiler binary"
+why = "the toolchain is declared, and no binary of it was measured"
+owner = "TICKET-126"
+
+[[absent]]
+name = "app and tool binaries"
+why = "neither the trial's program nor the ignibyte that runs it was built from this commit and measured"
+owner = "TICKET-126"
+
+[[absent]]
+name = "node and npm"
+why = "the versions and binaries that run the cases are the host's"
+owner = "TICKET-126"
+
+[[absent]]
+name = "browser binary"
+why = "the lock names Playwright, and the browser it drives was not measured"
+owner = "TICKET-126"
+
+[[absent]]
+name = "database image"
+why = "bin/db.sh names postgres:18, a tag that moves"
+owner = "TICKET-126"
+
+[[absent]]
+name = "host"
+why = "its system, locale, zone and environment were not recorded"
+owner = "TICKET-126"

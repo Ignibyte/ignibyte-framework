@@ -762,6 +762,13 @@ or was gone.
   likeness.
 - `crates/views/`: what a template says: its pieces, the props a component
   declares, the regions a layout marks, and lucide's icons.
+- `crates/parity`: `ignibyte-parity`, what a comparison of this engine with another one
+  stands on. `freeze` reads the inputs a profile names from Git objects and writes their
+  manifest: each file by its hash, each case with the files it imports, and by name each
+  input nobody has supplied. `compare` says which cases of one manifest are `stale`, `held` or
+  `current` in another. It runs no case and no engine. `profiles/rust.toml` and
+  `golden/rust-6722175.json` are of this repository's trial, and a pin makes the second again
+  from the history, so `cargo test` needs a full clone. No app gets any of it.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

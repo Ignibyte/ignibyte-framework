@@ -1,0 +1,162 @@
+{
+  "schema": "ignibyte.inputs/1",
+  "engine": "fiction",
+  "dated": null,
+  "profile": "df541a9326c76b5677bdcac816b90f7f13990c7e0a22cfdb67e6dfa3ac0c0351",
+  "parent": null,
+  "round": "43cd4ba9754be3674e4522a2262e825404642f381b6fad7839bff2ac5dd2bcf2",
+  "counts": [
+    {
+      "name": "cases",
+      "group": null,
+      "suffix": null,
+      "pinned": 3,
+      "found": 3
+    },
+    {
+      "name": "helpers",
+      "group": null,
+      "suffix": null,
+      "pinned": 3,
+      "found": 3
+    },
+    {
+      "name": "programs of the runner",
+      "group": "runner",
+      "suffix": ".sh",
+      "pinned": 1,
+      "found": 1
+    }
+  ],
+  "absent": [],
+  "pins": [
+    {
+      "name": "toolchain",
+      "repository": "fiction",
+      "path": "toolchain.txt",
+      "value": "1.2.3",
+      "sha256": "39bb205a4605ad07501f49d0424e4dbf17c56d17b6570a533103b7964ac2aef6"
+    },
+    {
+      "name": "npm lock",
+      "repository": "fiction",
+      "path": "package-lock.json",
+      "value": null,
+      "sha256": "bf263c24dfce11e753c0b0f78eb3ae983fe8b52a09a0d63b3587f74260fa33f3"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "fiction",
+      "commit": "8b26c2fad182d4e69381f806787c8df4d38b4b60",
+      "tree": "0324141ba357a9969e10a74183ef630e3e098213",
+      "listing": "all",
+      "groups": [
+        {
+          "name": "product",
+          "digest": "2e7a487dde44c7511ae82e0e4a5b1b69d06f392552896ddac084e75ac0f4d068",
+          "files": [
+            "ab49f91ef8bd775d5fce9b50881d4c561b44e175e10cb89cc85e1e88afa5f197 100644 cases/deep.ts",
+            "f13ee3621822a0022d5aed7111ff6a73f7ab86a7c0bb774fd903c4a6d9d4a8ae 100644 cases/keep-notes/remove.spec.ts",
+            "4bd9465ba1850797a16fa9516aa3fe06d868c97c04c3a83a82d3ac39f15663bc 100644 cases/keep-notes/write.spec.ts",
+            "d70a20a8e52bcd48910cd38bb9ebe02b89f376f8333745b526898c6d1640296c 100644 cases/open-home/guest.spec.ts",
+            "9ea39a7662607f60bc12d40746240aae6d350433a1de4ac5b3209e5897f64fce 100644 cases/scenario.ts",
+            "2812cec82e40e940cc5f7b30d9f0ffd2cf39a289de5e5a9177498ce836c7a284 100644 cases/shared.ts"
+          ]
+        },
+        {
+          "name": "runner",
+          "digest": "9d14699234ef68ac5751ecf99da82f3fdb38c98dbc05ceb8f9b0707c22345ef2",
+          "files": [
+            "3044f9e28a194ee24cd09f33a89297b1e3ed0d8fe4a89e1431fd5ff8252de6e4 100755 run/serve.sh"
+          ]
+        }
+      ],
+      "rest": {
+        "files": 4,
+        "digest": "afc1ea1226e7dc0ac9357be116f69ca827ecd243a9a8d1f2c7e065aba87ed542"
+      },
+      "links": [],
+      "local": []
+    }
+  ],
+  "tree": [
+    {
+      "name": "deep.ts",
+      "repository": "fiction",
+      "path": "cases/deep.ts",
+      "sha256": "ab49f91ef8bd775d5fce9b50881d4c561b44e175e10cb89cc85e1e88afa5f197"
+    },
+    {
+      "name": "keep-notes/remove.spec.ts",
+      "repository": "fiction",
+      "path": "cases/keep-notes/remove.spec.ts",
+      "sha256": "f13ee3621822a0022d5aed7111ff6a73f7ab86a7c0bb774fd903c4a6d9d4a8ae"
+    },
+    {
+      "name": "keep-notes/write.spec.ts",
+      "repository": "fiction",
+      "path": "cases/keep-notes/write.spec.ts",
+      "sha256": "4bd9465ba1850797a16fa9516aa3fe06d868c97c04c3a83a82d3ac39f15663bc"
+    },
+    {
+      "name": "open-home/guest.spec.ts",
+      "repository": "fiction",
+      "path": "cases/open-home/guest.spec.ts",
+      "sha256": "d70a20a8e52bcd48910cd38bb9ebe02b89f376f8333745b526898c6d1640296c"
+    },
+    {
+      "name": "scenario.ts",
+      "repository": "fiction",
+      "path": "cases/scenario.ts",
+      "sha256": "9ea39a7662607f60bc12d40746240aae6d350433a1de4ac5b3209e5897f64fce"
+    },
+    {
+      "name": "shared.ts",
+      "repository": "fiction",
+      "path": "cases/shared.ts",
+      "sha256": "2812cec82e40e940cc5f7b30d9f0ffd2cf39a289de5e5a9177498ce836c7a284"
+    }
+  ],
+  "cases": [
+    {
+      "name": "keep-notes/remove.spec.ts",
+      "digest": "6141ef52c2faf813287ac16281fbbb64e877468b8ec3612619f80bd21eef29b2",
+      "files": [
+        "keep-notes/remove.spec.ts",
+        "scenario.ts"
+      ],
+      "packages": [
+        "@playwright/test"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "keep-notes/write.spec.ts",
+      "digest": "f41567508aa60b885f137b2a30594a5e43554ea3a6fd8c242303a49ed68ea9e8",
+      "files": [
+        "deep.ts",
+        "keep-notes/write.spec.ts",
+        "scenario.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "open-home/guest.spec.ts",
+      "digest": "edae2621784b28faa12d60be9e87fcc472755c28d824fb2901b1330ec4e80861",
+      "files": [
+        "open-home/guest.spec.ts",
+        "scenario.ts"
+      ],
+      "packages": [
+        "@playwright/test"
+      ],
+      "unresolved": []
+    }
+  ]
+}

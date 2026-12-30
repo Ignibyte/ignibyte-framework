@@ -1,0 +1,74 @@
+# Edits of ../complete/profile.toml that cannot be frozen. Each makes the first `was` in the
+# text `is`, and the refusal says `says`.
+
+[[edit]]
+name = "a wrong count of cases"
+was = "cases = 3"
+is = "cases = 4"
+says = "it pins 4 cases, and its commits have 3"
+
+[[edit]]
+name = "a wrong count of helpers"
+was = "helpers = 3"
+is = "helpers = 2"
+says = "it pins 2 helpers, and its commits have 3"
+
+[[edit]]
+name = "a wrong count of files"
+was = "files = 11"
+is = "files = 12"
+says = "it pins 12 files in `fiction`, and its commit has 11"
+
+[[edit]]
+name = "a wrong count of a group"
+was = "files = 1\n\n[[pin]]"
+is = "files = 2\n\n[[pin]]"
+says = "it pins 2 programs of the runner, and its commits have 1"
+
+[[edit]]
+name = "a wrong tree"
+was = 'tree = "'
+is = 'tree = "0000000000000000000000000000000000000000" # '
+says = "it pins the tree 0000000000000000000000000000000000000000"
+
+[[edit]]
+name = "a wrong version"
+was = 'value = "1.2.3"'
+is = 'value = "1.2.4"'
+says = "the pin `toolchain` says `1.2.4`, and `toolchain.txt` of `fiction` at commit 8b26c2f"
+
+[[edit]]
+name = "a package its lock does not name"
+was = 'name = "@playwright/test"'
+is = 'name = "@playwright/other"'
+says = "the pin `npm lock` says `@playwright/other`, and `package-lock.json` of `fiction` at commit 8b26c2f"
+
+[[edit]]
+name = "a pin with no file"
+was = 'path = "toolchain.txt"'
+is = 'path = "gone.txt"'
+says = "the pin `toolchain` has no file `gone.txt`"
+
+[[edit]]
+name = "an input both given and absent"
+was = "[[package]]"
+is = "[[absent]]\nname = \"npm lock\"\nwhy = \"nobody has it\"\nowner = \"nobody\"\n\n[[package]]"
+says = "`npm lock` is both given and absent"
+
+[[edit]]
+name = "a file every case stands on, and none has"
+was = "helpers = 3"
+is = "helpers = 3\nalways = [\"gone.ts\"]"
+says = "every case stands on `gone.ts`, which the case tree has not"
+
+[[edit]]
+name = "a word it does not know"
+was = "cases = 3"
+is = "cases = 3\ncolor = 1"
+says = "unknown field `color`"
+
+[[edit]]
+name = "a commit that is not here"
+was = 'commit = "'
+is = 'commit = "0000000000000000000000000000000000000001" # '
+says = "is neither shallow nor partial; nothing was fetched"
