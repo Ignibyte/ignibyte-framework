@@ -12,7 +12,8 @@
 #    where it should be, its page of `docs/` told of and held to what it built, and
 #    its record is refused once it is tampered with;
 #    the hooks of both clients, run as a client runs them, refuse a write and a
-#    commit out of turn, and the wall a commit made past them;
+#    commit out of turn, and the wall a commit made past them. Its plan waits for what an agent
+#    of each client, played by script, read, and for what it decided on it;
 # 5. two pages written by hand as HTML drafts go in with no run open, and come
 #    out as the app's, rebuilt, alike and audited;
 # 6. a model written by hand turns `ignibyte check` red, and so does a service;
@@ -481,10 +482,14 @@ asked() {
         line=$(python3 -c 'import json, sys
 print(json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]["command"])' "$hooks")
         sent=$(python3 -c 'import json, sys
-print(json.dumps({"cwd": sys.argv[1], "tool_name": sys.argv[2], "tool_input": json.loads(sys.argv[3])}))' \
-            "$PWD" "$4" "$5")
+print(json.dumps({"session_id": "asked", "hook_event_name": "PreToolUse", "tool_use_id": "asked", "cwd": sys.argv[1],
+                  "tool_name": sys.argv[2], "tool_input": json.loads(sys.argv[3])}))' "$PWD" "$4" "$5")
         code=0
         output=$(printf '%s' "$sent" | PATH="$3" CLAUDE_PROJECT_DIR="$PWD" /bin/sh -c "$line" 2>&1) || code=$?
+        # A call that was let through is made, and then it is over.
+        if [ "$code" = 0 ]; then
+            printf '%s' "${sent/PreToolUse/PostToolUse}" | "$ignibyte" wf after >/dev/null
+        fi
         case "$code:$output" in
             "$1:"*"$2"*) echo "$hooks: $code $output" ;;
             *) printf '%s\n' "new-app: $hooks must answer $1 with: $2" "it answered $code: $output" >&2; exit 1 ;;
@@ -515,6 +520,78 @@ print(json.dumps({"session_id": sys.argv[1], "hook_event_name": sys.argv[2], "cw
         done
     done
 }
+# agent <claude|codex> call <command>: the client makes one call of its shell, alone in an
+# answer. Each hook its own file names for the call is run as the client runs it, and what
+# the command printed is printed.
+# agent <claude|codex> learn <addresses>: it reads them with `ignibyte wf read`, a page in
+# each call, and names each page in the next, as the page says. No model is asked.
+agent() {
+    PATH="$(dirname "$ignibyte"):$PATH" python3 - "$home" "$@" <<'PY'
+import json, os, pathlib, re, subprocess, sys
+
+home, kind, what, text = sys.argv[1:]
+app = os.getcwd()
+kept = pathlib.Path(home) / f"agent-{kind}"
+count = int(kept.read_text()) if kept.exists() else 0
+file = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}[kind]
+turn = {"claude": "prompt_id", "codex": "turn_id"}[kind]
+
+
+def tell(event, **more):
+    """Runs the hooks of the event, and gives what they hand the agent."""
+    sent = {"session_id": f"{kind}-session", "cwd": app, "hook_event_name": event, turn: "turn"}
+    handed = ""
+    for group in json.load(open(file))["hooks"].get(event, []):
+        for hook in group["hooks"]:
+            over = subprocess.run(["/bin/sh", "-c", hook["command"]], input=json.dumps(sent | more), text=True,
+                                  capture_output=True, env=os.environ | {"CLAUDE_PROJECT_DIR": app})
+            if over.returncode:
+                sys.exit(f"new-app: {file} refused {event}: {over.stderr}")
+            if over.stdout:
+                handed += json.loads(over.stdout)["hookSpecificOutput"]["additionalContext"]
+    return handed
+
+
+def call(command):
+    """Makes one call; what it printed, what its hook handed over, and its exit code."""
+    global count
+    count += 1
+    kept.write_text(str(count))
+    if kind == "codex":
+        request = {"kind": "sampling", "request_id": f"{kind}-request-{count}", "attempt_number": 1,
+                   "thread_id": f"{kind}-session"}
+        tell("PreModelRequest", **request)
+        tell("PostModelRequest", **request, status="completed", response_id=f"response-{count}")
+    made = {"tool_name": "Bash", "tool_input": {"command": command}, "tool_use_id": f"{kind}-call-{count}"}
+    tell("PreToolUse", **made)
+    over = subprocess.run(["/bin/bash", "-c", command], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    printed = over.stdout.rstrip()
+    handed = tell("PostToolUse", **made, tool_response=printed if kind == "codex" else {"stdout": printed})
+    if kind == "claude":
+        tell("PostToolBatch", tool_calls=[made | {"tool_response": printed}])
+    return printed, handed, over.returncode
+
+
+if what == "call":
+    printed, _, code = call(text)
+    print(printed)
+    sys.exit(code)
+page = pages = 1
+while page <= pages:
+    printed, handed, code = call(f"ignibyte wf read --page {page} {text}")
+    shown = re.match(r"<<< page \d+ of (\d+), ", printed)
+    name = re.search(r" challenge ([0-9a-f]{32})", handed) if kind == "codex" else \
+        re.search(r", token ([0-9a-f]{32})(?!.*, token )", printed, re.S)
+    if code or not shown or not name:
+        sys.exit(f"new-app: no page came: {printed}{handed}")
+    pages = int(shown[1])
+    said, _, code = call(f"ignibyte wf read --took {name[1]}")
+    if code:
+        sys.exit(f"new-app: the page was not named: {said}")
+    page += 1
+print(f"new-app: {kind} read {pages} page(s): {text}")
+PY
+}
 with="$(dirname "$ignibyte"):/usr/bin:/bin"
 write='{"file_path": "src/early.rs", "content": ""}'
 patch='{"command": "*** Begin Patch\n*** Add File: src/early.rs\n+x\n*** End Patch"}'
@@ -526,10 +603,33 @@ asked 0 "" "$with" Write '{"file_path": "docs/note.md", "content": ""}'
 "$ignibyte" wf start take-returns
 asked 2 "is at \`plan\`" "$with" Write "$write"
 asked 2 "the run \`take-returns\` is open" "$with" Bash '{"command": "git commit -m early"}'
-"$ignibyte" make:capability take-return --about "Say how an order comes back." --use page:returns --use entity:Coupon \
-    --starts /returns --step "read the page" --outcome "it is titled Returns"
-"$ignibyte" make:spec take-returns --intent "A user reads how to send an order back." \
-    --capability take-return --recipe "make:page Returns" "${answers[@]}"
+# Nothing is drafted before what the change touches came back, in either client's way.
+returns=(ignibyte make:capability take-return --about "Say how an order comes back." --use page:returns --use entity:Coupon
+    --starts /returns --step "read the page" --outcome "it is titled Returns")
+asked 2 "ignibyte wf read" "$with" Write '{"file_path": "product/capabilities/take-return.toml", "content": ""}'
+if output=$("$ignibyte" "${returns[@]:1}" 2>&1); then
+    echo "new-app: a capability was drafted with nothing read" >&2
+    exit 1
+fi
+printf '%s\n' "$output" | grep -F 'ignibyte wf read'
+agent claude learn "--for 'a user reads how to send an order back' entity:Coupon capability:take-return page:returns recipe:make:page"
+agent claude call "$(printf '%q ' "${returns[@]}")"
+agent claude call "$(printf '%q ' ignibyte make:spec take-returns --intent "A user reads how to send an order back." \
+    --capability take-return --recipe "make:page Returns" "${answers[@]}")"
+held "a plan that says nothing of what it read" "undecided entity:Coupon"
+cat >"$home/decision" <<'TOML'
+
+[[decision]]
+id = "who-reads"
+revision = 1
+says = "Every signed-in user reads the page, as each may read a coupon."
+because = "keeps"
+from = ["entity:Coupon"]
+states = { read = "user" }
+holds = ["scenario:take-return/take-return"]
+TOML
+agent claude call "cat '$home/decision' >>specs/take-returns.spec.toml"
+agent claude call "ignibyte regenerate"
 # What the trace would be red for at `code` holds the plan, where it can be mended.
 sed -i.bak 's|"page:returns"|"page:sign-in", &|' product/capabilities/take-return.toml
 "$ignibyte" regenerate
@@ -537,6 +637,7 @@ held "a plan that tells a page twice" "told page:sign-in: a capability uses it"
 mv product/capabilities/take-return.toml.bak product/capabilities/take-return.toml
 "$ignibyte" regenerate
 "$ignibyte" wf pass
+"$ignibyte" wf status | grep -F 'who-reads@1 entity:Coupon returned, cited'
 held "code with nothing built" "check:trace is red"
 told one ""
 "$ignibyte" make:page Returns
@@ -619,6 +720,19 @@ git clone --quiet . "$home/walled"
     walled "a run that skipped test" "is out of order: the run is at \`test\`"
     sed '/"event":"passed","phase":"test"/,$d' "$home/whole" > runs/take-returns.run.jsonl
     walled "a run left at test" "the run \`take-returns\` is at \`test\`"
+    # What a decision rests on, altered in the record with its chain made whole again.
+    python3 - "$home/whole" runs/take-returns.run.jsonl <<'PY'
+import hashlib, re, sys
+whole = open(sys.argv[1]).read()
+passage = re.search(r"source:who-reads@1 now (sha256:[0-9a-f]{64}) ", whole)[1]
+previous = "none"
+with open(sys.argv[2], "w") as out:
+    for line in whole.replace(passage, "sha256:" + "0" * 64).splitlines():
+        line = re.sub(r'"previous":"[^"]*","hash":"[^"]*"}$', f'"previous":"{previous}"', line)
+        previous = "sha256:" + hashlib.sha256((line + "}").encode()).hexdigest()
+        out.write(f'{line},"hash":"{previous}"}}\n')
+PY
+    walled "a decision on a passage no commit has" "\`who-reads@1\` rests on entity:Coupon"
     cp "$home/whole" runs/take-returns.run.jsonl
     mv docs/returns.md "$home/returns.md"
     walled "a run whose page was left behind" "bare src/http/handlers/returns.rs"
@@ -664,11 +778,12 @@ asked 0 "" "$with" Bash '{"command": "git commit -m drafts"}'
 saved "Two pages, as drafts"
 "$ignibyte" wf wall
 "$ignibyte" wf start take-drafts
-"$ignibyte" make:capability compare-plans --about "Say what each plan costs, and what the team did." \
+agent codex learn "--for 'a visitor compares the plans' capability:compare-plans page:pricing page:activity recipe:make:page"
+agent codex call "$(printf '%q ' ignibyte make:capability compare-plans --about "Say what each plan costs, and what the team did." \
     --actor anyone --use page:pricing --use page:activity \
-    --starts /pricing --step "open what the team did" --outcome "it is titled Activity"
-"$ignibyte" make:spec take-drafts --intent "A visitor compares the plans." --capability compare-plans \
-    --recipe "make:page Pricing --vibe" --recipe "make:page Activity --vibe" "${answers[@]}"
+    --starts /pricing --step "open what the team did" --outcome "it is titled Activity")"
+agent codex call "$(printf '%q ' ignibyte make:spec take-drafts --intent "A visitor compares the plans." --capability compare-plans \
+    --recipe "make:page Pricing --vibe" --recipe "make:page Activity --vibe" "${answers[@]}")"
 "$ignibyte" wf pass
 "$ignibyte" make:page Pricing --vibe --access anyone
 "$ignibyte" make:page Activity --vibe --access anyone

@@ -34,6 +34,7 @@ mod handwritten;
 mod helpers;
 mod icons;
 mod inbox;
+mod knowledge;
 mod library;
 mod likeness;
 mod list;

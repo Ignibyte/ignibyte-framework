@@ -11,7 +11,7 @@ mod command;
 mod cover;
 mod hold;
 mod judge;
-mod page;
+pub(crate) mod page;
 mod seen;
 mod state;
 mod verdict;

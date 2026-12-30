@@ -6,6 +6,10 @@ use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
 
+use serde_json::json;
+
+use crate::client::Client;
+use crate::client::Kind;
 use crate::explain;
 use crate::support;
 use crate::wall;
@@ -227,4 +231,86 @@ fn an_app_with_no_page_held_is_told_nothing_and_a_fault_is_told() -> Result<(), 
         event,
         &["cannot be held", "is not a run's record"],
     )
+}
+
+/// The events a client tells `ignibyte` of, to which it says nothing.
+const HEARD: [(Kind, &[&str]); 2] = [
+    (
+        Kind::Claude,
+        &[
+            "PostToolBatch",
+            "PermissionDenied",
+            "SubagentStart",
+            "SubagentStop",
+            "SessionEnd",
+            "PreCompact",
+            "PostCompact",
+            "Interrupt",
+            "StopFailure",
+        ],
+    ),
+    (
+        Kind::Codex,
+        &[
+            "PreModelRequest",
+            "PostModelRequest",
+            "SubagentStart",
+            "SubagentStop",
+            "SessionEnd",
+            "PreCompact",
+            "PostCompact",
+        ],
+    ),
+];
+
+#[test]
+fn an_event_that_only_tells_is_answered_with_nothing() -> Result<(), String> {
+    let app = explain::coding("after-heard")?;
+    explain::hold(&app, "24")?;
+    for (kind, events) in HEARD {
+        let hooks = match kind {
+            Kind::Claude => ".claude/settings.json",
+            Kind::Codex | Kind::Script => ".codex/hooks.json",
+        };
+        let golden = support::folder("recipes/workflow/golden").join(hooks);
+        let written = std::fs::read_to_string(&golden).map_err(|error| error.to_string())?;
+        let client = Client::new(&app, kind, "heard");
+        for event in events {
+            if !written.contains(&format!("\"{event}\": [")) {
+                return Err(format!("{hooks} must have a hook for {event}"));
+            }
+            // As it is, and with nothing of what it should have.
+            for more in [json!({}), json!({ "session_id": null, "tool_calls": 1 })] {
+                let answer = client.tell(event, more)?;
+                if answer.code != Some(0) || !answer.stdout.is_empty() {
+                    return Err(format!(
+                        "{kind:?} {event} must be answered with nothing: {answer:?}"
+                    ));
+                }
+            }
+        }
+    }
+    // What is owed is still told by the first event that may tell it.
+    tells(
+        &said(&app, "heard", "PostToolUse", "Bash", "{}")?,
+        "PostToolUse",
+        &BOTH,
+    )
+}
+
+#[test]
+fn a_page_that_is_handed_over_is_all_the_hook_says() -> Result<(), String> {
+    let app = explain::coding("after-page")?;
+    support::done(&app, &["make:workflow"])?;
+    explain::hold(&app, "24")?;
+    let mut client = Client::new(&app, Kind::Codex, "page");
+    let (_, handed) = client.bash("ignibyte wf read entity:Task")?;
+    if !handed.starts_with("ignibyte: a copy of") || handed.contains("docs/desk.md:3") {
+        return Err(format!("a page is handed over alone: {handed}"));
+    }
+    // What was owed meanwhile is told after the next call.
+    client.asked()?;
+    let call = client.shell("ls");
+    client.before(&call)?;
+    tells(&client.after(&call, "")?.stdout, "PostToolUse", &BOTH)
 }

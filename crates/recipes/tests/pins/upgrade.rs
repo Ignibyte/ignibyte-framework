@@ -415,8 +415,8 @@ fn a_plan_names_a_migration_that_is_missing() -> Result<(), String> {
     // The rest of what `regenerate` wrote is no change of the run's.
     let app = older("upgrade-half", &[BODY, QUEUED], NOTHING)?;
     regenerate(&app, &[BODY, QUEUED], &DATES)?;
-    delete(&app, &at("2026_12_21_110001", QUEUED))?;
     begin(&app)?;
+    delete(&app, &at("2026_12_21_110001", QUEUED))?;
     workflow::held(
         &app,
         &["wf", "pass"],
@@ -457,4 +457,56 @@ fn migrations_take_nothing_else_with_them() -> Result<(), String> {
     )?;
     delete(&app, EARLY)?;
     passes(&app)
+}
+
+#[test]
+fn a_regeneration_alone_asks_for_no_source_and_excuses_nothing_else() -> Result<(), String> {
+    let make = [
+        "make:spec",
+        NAME,
+        "--intent",
+        "The app is written by a newer `ignibyte`.",
+        "--capability",
+        "finish-task",
+        "--answer=see=as it is",
+        "--answer=change=as it is",
+        "--answer=private=as it is",
+        "--answer=delete=as it is",
+        "--answer=told=as it is",
+        "--answer=kept=as it is",
+        "--answer=amount=as it is",
+    ];
+    let app = older("upgrade-alone", &[BODY, QUEUED], NOTHING)?;
+    // With nothing written anew there is no regeneration to speak of.
+    support::done(&app, &["wf", "start", NAME])?;
+    workflow::held(&app, &make, "ignibyte wf read")?;
+    regenerate(&app, &[BODY, QUEUED], &DATES)?;
+    // A regeneration that something else came with is no longer one, before a draft too.
+    let mixed: [(&str, Change); 2] = [
+        ("upgrade-alone-model", |app| {
+            support::edit(app, "product/product.toml", "One person", "A person")
+        }),
+        ("upgrade-alone-scenario", |app| {
+            lengthen(app, "tests/product/shared.ts")
+        }),
+    ];
+    for (name, change) in mixed {
+        let app = copy(&app, name)?;
+        change(&app)?;
+        workflow::held(&app, &make, "ignibyte wf read")?;
+        let spec = format!("specs/{NAME}.spec.toml");
+        if app.join(&spec).exists() {
+            return Err(format!("{name}: {spec} may not be written"));
+        }
+    }
+    support::done(&app, &make)?;
+    let edited = copy(&app, "upgrade-alone-edited")?;
+    passes(&app)?;
+    workflow::says(&app, "no source required: a regeneration alone")?;
+    // A file it did not write ends that, once there is code.
+    lengthen(&app, "src/lib.rs")?;
+    workflow::says(&app, "`ignibyte wf reopen plan --because <why>`")?;
+    // So does a change of the model, at the plan.
+    support::edit(&edited, "product/product.toml", "One person", "A person")?;
+    workflow::held(&edited, &["wf", "pass"], "unread capability:finish-task")
 }

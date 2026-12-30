@@ -240,6 +240,78 @@ completed run made. Codex runs a project's hooks only once you have trusted
 the project, and the hook itself with `/hooks`; until then it writes freely.
 A hook helps an agent that forgot. It stops nobody who means to get past it.
 
+Before a change is planned, the agent reads what the app already says of it. A reading
+belongs to an open run, so the run is started first:
+
+```bash
+ignibyte wf start set-deposit
+```
+
+Then the agent asks for its sources, in a call that holds this command and nothing else: no
+pipe, no redirection and no second command.
+
+```bash
+ignibyte wf read --for "set a locker's deposit from its page" \
+    entity:Locker/deposit capability:let-locker recipe:make:action
+```
+
+It prints the field, the scenarios, the rules, the sections of `docs/` and the recipe by
+address, a page at a time. Printing a page is not enough. Once the call is over and the page
+has come back, the agent names it in a call of its own, with the name that came with the page,
+and only then drafts:
+
+```bash
+ignibyte wf read --took <name>
+```
+
+A page that was lost, cut, piped away, or read by another agent or in another run counts for
+nothing. An early draft in `product/` or `specs/` meets one of two answers:
+
+- The first write of a file with the client's file tools, or any use of `ignibyte make:spec`,
+  `make:capability` or `make:rule`, is refused before anything is written. A file there that
+  already differs from the commit the run began from may still be edited with those tools, so
+  that a draft can be repaired.
+- One that a shell command writes gets through. The hook sees the call before it runs, but may
+  not recognize that it will write a draft. The draft is noticed after the call, and
+  `ignibyte wf pass` holds the plan for it as `late`.
+
+An edit that is let through excuses nothing: `ignibyte wf pass` still judges the plan. To mend
+a late draft, read its sources again and name each page, then raise the decision's `revision`
+and write again any scenario that came too early.
+
+The spec then says what it makes of each source:
+
+```toml
+[[decision]]
+id = "deposit-floor"
+revision = 1
+says = "The new form refuses what the full form refuses."
+because = "keeps"
+from = ["entity:Locker/deposit"]
+states = { min = "12.50" }
+holds = ["scenario:set-deposit/below-the-floor"]
+```
+
+At `plan`, `ignibyte wf pass` holds a source that is unread or undecided, a decision written
+before its source came back, one whose source has changed since, and one that states another
+value than the source has. A limit that is kept needs a scenario that tries the limit itself
+and the first value past it, and at `code` the scenario's spec must use both. Each hold names
+the command that mends it, in the same run. An upgrade that only regenerates files asks for
+nothing.
+
+At the commit, the guard and `ignibyte wf wall` read each cited passage of the app again from
+git, in the commit the run began from or in the new one, and refuse a decision whose passage
+is in neither as it was decided on. Two things git cannot show. What a recipe says belongs to
+the installed `ignibyte` and is in no commit, so it is not read again. And that a page came back
+is what the client's hooks reported at the time: the wall checks that the record's order fits,
+and takes the report itself on trust.
+
+This shows what reached the agent and in which order. It does not show that the agent
+understood it, or that the source was its reason. What a program cannot judge, such as
+prose, a role, or a value a scenario mentions and never posts, is printed `for review` and is
+yours to read. An app whose client runs no hooks cannot pass a plan that needs a source.
+Replace `ignibyte` and `ignibyte-gates` together: an older one cannot read the new records.
+
 A page of `docs/` that you write says which files each of its sections explains, right
 under the section's heading:
 
@@ -278,7 +350,8 @@ between, words written for the first change count for the second. Both clients s
 change as it is made when their hooks run. What `ignibyte` keeps for
 itself is in `target/ignibyte/`, which git ignores, so a client whose sandbox keeps `.git`
 read-only, as Codex's `workspace-write` does, runs `wiki record` and `wf pass` as it is. Only
-the commit needs `.git`.
+the commit needs `.git`, where the guard also makes a copy of the index to judge what is staged,
+and deletes it.
 
 `ignibyte wf wall` judges what was committed, from git alone. A commit that
 changes the app must carry a completed run that began from the tree before it

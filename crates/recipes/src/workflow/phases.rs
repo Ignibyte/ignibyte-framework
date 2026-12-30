@@ -20,11 +20,13 @@ use crate::explain;
 use crate::explain::Depth;
 use crate::explain::Owed;
 use crate::explain::Verdict;
+use crate::knowledge;
 use crate::scenarios;
 use crate::specs;
 use crate::specs::State;
 use crate::trace;
 use crate::workflow::git;
+use crate::workflow::pack;
 use crate::workflow::replay;
 
 /// The app's generated page of `docs/`, which tells nobody why.
@@ -78,14 +80,26 @@ pub(crate) fn judge(
         }
     }
     let mut proofs = match phase {
-        Phase::Plan => plan(root, run, &mut reasons)?,
+        Phase::Plan => {
+            let mut proofs = plan(root, run, &mut reasons)?;
+            if specs::state(root, run.name())? == Some(State::Open) {
+                proofs.extend(rested(root, phase, &mut reasons)?);
+            }
+            proofs
+        }
         Phase::Code => {
             measured(root, run, &mut reasons)?;
-            code(root, &mut reasons)
+            let mut proofs = code(root, &mut reasons);
+            proofs.extend(rested(root, phase, &mut reasons)?);
+            proofs
         }
         Phase::Test => test(root, run, &mut reasons)?,
         Phase::Document => document(root, run, because, &mut reasons)?,
-        Phase::Complete => complete(root, run, &mut reasons)?,
+        Phase::Complete => {
+            let mut proofs = complete(root, run, &mut reasons)?;
+            proofs.extend(rested(root, phase, &mut reasons)?);
+            proofs
+        }
     };
     match phase {
         Phase::Code | Phase::Complete => proofs.extend(pages.owes),
@@ -116,6 +130,14 @@ pub(crate) fn judge(
         promise,
         proofs,
     })
+}
+
+/// Holds the plan at `phase` to what it rests on. What each decision rests on is said by
+/// `ignibyte wf status`, which a pass ends with.
+fn rested(root: &Path, phase: Phase, reasons: &mut Vec<String>) -> Result<Vec<String>, Error> {
+    let verdict = knowledge::judge(root, phase)?;
+    reasons.extend(verdict.reasons);
+    Ok(verdict.proofs)
 }
 
 /// What `pages` owe, as a reason of its own; none when they owe nothing.
@@ -169,9 +191,17 @@ fn plan(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>
             )
         }));
         for path in &built {
+            let is_measured = Area::of(path) == Area::Ruler;
+            // The hooks tell what came back, so an app may get them in its run.
+            let is_hook = is_measured
+                && specs::measures(root, run.name(), path)?
+                && pack::writes(root, path)?;
+            if is_hook {
+                continue;
+            }
             if !replay.taken.contains(path) {
                 reasons.push(format!("{path} is changed, and the plan has not passed"));
-            } else if Area::of(path) == Area::Ruler && !specs::measures(root, run.name(), path)? {
+            } else if is_measured && !specs::measures(root, run.name(), path)? {
                 reasons.push(format!(
                     "{path} measures the change, and this `ignibyte` writes it anew; name it in \
                      the spec's `rulers`"

@@ -8,7 +8,7 @@ pub(crate) mod git;
 mod guard;
 mod pack;
 mod phases;
-mod replay;
+pub(crate) mod replay;
 pub(crate) mod store;
 mod wall;
 mod work;

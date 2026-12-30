@@ -353,3 +353,125 @@ fn a_rule_of_what_is_counted_does_not_move() -> Result<(), String> {
     }
     Ok(())
 }
+
+/// The events of `record`, each the JSON of its own fields.
+fn told(record: &str) -> Vec<String> {
+    record
+        .lines()
+        .filter_map(|line| {
+            let (_, rest) = line.split_once("\",")?;
+            let (event, _) = rest.rsplit_once(",\"previous\":")?;
+            Some(event.to_owned())
+        })
+        .collect()
+}
+
+#[test]
+fn a_run_open_across_the_upgrade_is_asked_when_it_plans() -> Result<(), String> {
+    // At `plan`, with a draft from before: it is asked, and can finish.
+    let app = workflow::committed("older-open-plan")?;
+    support::done(&app, &["wf", "start", workflow::NAME])?;
+    let begun = wall::text(&app, workflow::RECORD)?;
+    workflow::spec(&app)?;
+    let spec = wall::text(&app, wall::SPEC)?;
+    let (before, _) = spec.split_once("\n[[decision]]").ok_or("no decision")?;
+    wall::put(&app, wall::SPEC, before)?;
+    support::done(&app, &["regenerate"])?;
+    wall::put(&app, workflow::RECORD, &begun)?;
+    fs::remove_dir_all(app.join("target/ignibyte")).map_err(|error| error.to_string())?;
+    workflow::held(&app, &["wf", "pass"], "unread rule:own-tasks")?;
+    fs::remove_file(app.join(wall::SPEC)).map_err(|error| error.to_string())?;
+    let record = "specs/clear-the-list.spec.jsonl";
+    fs::remove_file(app.join(record)).map_err(|error| error.to_string())?;
+    workflow::spec(&app)?;
+    support::done(&app, &["wf", "pass"])?;
+
+    // At `code`, planned before: nothing is asked until its plan is opened again.
+    let app = workflow::committed("older-open-code")?;
+    let record = wall::planned_in(&app, NOTHING)?;
+    support::edit(&app, wall::SPEC, "state = \"done\"", "state = \"open\"")?;
+    let spec = wall::text(&app, wall::SPEC)?;
+    let (before, _) = spec.split_once("\n[[decision]]").ok_or("no decision")?;
+    wall::put(&app, wall::SPEC, before)?;
+    support::done(&app, &["regenerate"])?;
+    wall::put(&app, workflow::RECORD, &wall::told(&record, &["plan"]))?;
+    let said = support::done(&app, &["wf", "status"])?.stdout;
+    if !said.contains("at `code`") || said.contains("unread") || said.contains("undecided") {
+        return Err(format!("a plan from before is not judged anew: {said}"));
+    }
+    support::done(&app, &["wf", "reopen", "plan", "--because", "more to tell"])?;
+    workflow::held(&app, &["wf", "pass"], "unread rule:own-tasks")
+}
+
+#[test]
+fn the_decisions_of_a_commit_are_replayed_from_git() -> Result<(), String> {
+    let app = workflow::committed("older-decisions")?;
+    let record = wall::planned_in(&app, NOTHING)?;
+    let hash = record
+        .split_once("source:own-tasks@1 now ")
+        .and_then(|(_, after)| after.split(' ').next())
+        .ok_or_else(|| format!("the plan keeps what it rests on: {record}"))?
+        .to_owned();
+    let (tree, promise) = (
+        wall::field(&record, "tree"),
+        wall::field(&record, "promise"),
+    );
+    let mut events = told(&record);
+    for phase in ["code", "test", "document", "complete"] {
+        events.push(workflow::passed(phase, &tree, &promise));
+    }
+    let another = digest("another passage");
+    let without = |name: &str| -> Vec<String> {
+        let mark = format!("\"event\":\"{name}\"");
+        let kept = events.iter().filter(|event| !event.contains(&mark));
+        kept.cloned().collect()
+    };
+    let last = |name: &str| -> Vec<String> {
+        let mark = format!("\"event\":\"{name}\"");
+        let mut kept = without(name);
+        let moved = events.iter().filter(|event| event.contains(&mark)).cloned();
+        let at = kept.iter().position(|event| event.contains("\"passed\""));
+        let at = at.unwrap_or(kept.len());
+        kept.splice(at..at, moved);
+        kept
+    };
+    let swapped: Vec<String> = events
+        .iter()
+        .map(|event| event.replace(&hash, &another))
+        .collect();
+    let unkept: Vec<String> = events
+        .iter()
+        .map(|event| event.replace("source:own-tasks@1 now ", "note:own-tasks@1 now "))
+        .collect();
+    let cases: [(&str, Vec<String>, Result<&str, &str>); 5] = [
+        ("whole", events.clone(), Ok(HELD)),
+        (
+            "another-digest",
+            swapped,
+            Err("`own-tasks@1` rests on rule:own-tasks"),
+        ),
+        (
+            "no-return",
+            without("returned"),
+            Err("`own-tasks@1` did not follow rule:own-tasks"),
+        ),
+        (
+            "return-after",
+            last("returned"),
+            Err("`own-tasks@1` did not follow rule:own-tasks"),
+        ),
+        (
+            "not-kept",
+            unkept,
+            Err("did not rest `own-tasks@1` on rule:own-tasks"),
+        ),
+    ];
+    for (name, events, wanted) in cases {
+        let copy = support::scratch(&format!("older-decisions-{name}"), &app)?;
+        let lines: Vec<&str> = events.iter().map(String::as_str).collect();
+        wall::put(&copy, workflow::RECORD, &workflow::forged(&lines))?;
+        wall::save(&copy, "the change")?;
+        wall::answers(&copy, wanted).map_err(|error| format!("{name}: {error}"))?;
+    }
+    Ok(())
+}

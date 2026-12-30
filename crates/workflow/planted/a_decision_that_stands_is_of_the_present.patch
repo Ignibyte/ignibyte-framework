@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/informed.rs
++++ b/crates/workflow/src/informed.rs
+@@ -132,7 +132,7 @@
+                 let is_own = self.first == First::By(*sitting);
+                 Self {
+                     own: match self.own {
+-                        Own::Nothing | Own::Other if is_own && is_now => Own::Present,
++                        Own::Nothing | Own::Other if is_own => Own::Present,
+                         Own::Nothing if is_own => Own::Other,
+                         own => own,
+                     },

@@ -86,6 +86,9 @@ impl Run {
             Event::Held { .. }
             | Event::Noted { .. }
             | Event::Explained { .. }
+            | Event::Read { .. }
+            | Event::Returned { .. }
+            | Event::Decided { .. }
             | Event::Begun { .. } => {}
         }
         Ok(run)

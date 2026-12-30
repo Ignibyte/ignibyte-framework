@@ -7,15 +7,18 @@
 use std::path::Path;
 
 use serde::Deserialize;
+use serde::Serialize;
 
 use crate::catalog;
 use crate::engine::{self, Mode, Planned};
 use crate::entity;
 use crate::error::Error;
 use crate::helpers;
+use crate::knowledge;
 use crate::record::{self, Record};
 use crate::render;
 use crate::role;
+use crate::rules;
 use crate::scenarios;
 use crate::shell;
 use crate::surface::Item;
@@ -151,23 +154,58 @@ pub(crate) struct Scenario {
     /// Its name, which no other of the capability has.
     pub(crate) id: String,
     /// What it shows.
-    kind: Case,
+    kind: Shows,
     /// Where it starts: a path, or a state of the app.
     pub(crate) starts: String,
     /// What is done, in order.
     pub(crate) steps: Vec<String>,
     /// What is then true.
     pub(crate) outcome: String,
+    /// The values it tries of a field with a bound, and what becomes of each.
+    #[serde(default)]
+    pub(crate) cases: Vec<Case>,
     /// Whether its steps move the app's clock, so that it runs on a server of its own. It
     /// says how the scenario is run, not what it promises: a spec's record has none of it.
     #[serde(default)]
     pub(crate) clock: bool,
 }
 
+/// One value a scenario tries.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Case {
+    /// The field, by its entity: `Locker/deposit`.
+    pub(crate) field: String,
+    /// The value, as it is typed.
+    pub(crate) value: String,
+    /// What becomes of it.
+    pub(crate) then: Then,
+}
+
+/// What becomes of a value that is posted.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Then {
+    /// It is saved.
+    Accepted,
+    /// It is refused, and nothing is saved.
+    Refused,
+}
+
+impl Then {
+    /// Its name in a file.
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Accepted => "accepted",
+            Self::Refused => "refused",
+        }
+    }
+}
+
 /// What a scenario shows.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum Case {
+enum Shows {
     /// The capability doing what it is for.
     Primary,
     /// The app saying no.
@@ -352,7 +390,7 @@ impl From<String> for Actor {
     }
 }
 
-impl Case {
+impl Shows {
     /// The kind as a file names it.
     const fn name(self) -> &'static str {
         match self {
@@ -364,6 +402,11 @@ impl Case {
 }
 
 impl Scenario {
+    /// Whether it shows the capability doing what it is for.
+    pub(crate) fn is_primary(&self) -> bool {
+        self.kind == Shows::Primary
+    }
+
     /// What in the scenario is refused, one line each.
     fn problems(&self) -> Vec<String> {
         let id = &self.id;
@@ -387,6 +430,19 @@ impl Scenario {
                  saying what is done",
                 scenarios::LINE
             ));
+        }
+        for case in &self.cases {
+            let is_field = case
+                .field
+                .split_once('/')
+                .is_some_and(|(entity, field)| rules::is_pascal(entity) && rules::is_snake(field));
+            if !is_field || !says(&case.value) {
+                out.push(format!(
+                    "a case of the scenario `{id}` has the field `{}` and the value `{}`: it names \
+                     an entity's field, as `Locker/deposit`, and the value as it is typed",
+                    case.field, case.value
+                ));
+            }
         }
         out
     }
@@ -427,7 +483,7 @@ impl Record for Capability {
                 out.push(format!("the rule `{rule}` is given twice"));
             }
         }
-        if !self.scenarios.iter().any(|one| one.kind == Case::Primary) {
+        if !self.scenarios.iter().any(Scenario::is_primary) {
             out.push("a capability needs a scenario whose `kind` is `primary`".to_owned());
         }
         for (nth, scenario) in self.scenarios.iter().enumerate() {
@@ -442,6 +498,11 @@ impl Record for Capability {
 }
 
 impl Capability {
+    /// One line saying what it is for.
+    pub(crate) fn about(&self) -> &str {
+        &self.about
+    }
+
     /// The role that does it; none when anyone, any user or the app does.
     pub(crate) const fn role(&self) -> Option<&String> {
         match &self.actor {
@@ -469,6 +530,18 @@ impl Capability {
                 entity::array("steps", &one.steps),
                 entity::quote(&one.outcome)
             ));
+            if !one.cases.is_empty() {
+                out.push_str("cases = [\n");
+                for case in &one.cases {
+                    out.push_str(&format!(
+                        "    {{ field = {}, value = {}, then = {} }},\n",
+                        entity::quote(&case.field),
+                        entity::quote(&case.value),
+                        entity::quote(case.then.name())
+                    ));
+                }
+                out.push_str("]\n");
+            }
             if one.clock {
                 out.push_str("clock = true\n");
             }
@@ -585,15 +658,17 @@ pub(crate) fn capability(
         rules: given.rules.clone(),
         scenarios: vec![Scenario {
             id: given.scenario.unwrap_or(given.name).to_owned(),
-            kind: Case::Primary,
+            kind: Shows::Primary,
             starts: given.starts.to_owned(),
             steps: given.steps.clone(),
             outcome: given.outcome.to_owned(),
+            cases: Vec::new(),
             clock: false,
         }],
     };
     refuse(capability.problems())?;
     let seam = planned("capability", given.name, capability.text())?;
+    known(root, mode)?;
     let mut all = record::load(root, CAPABILITIES, SUFFIX)?;
     all.push((seam.path.clone(), capability));
     all.sort_by(|(left, _), (right, _)| left.cmp(right));
@@ -631,7 +706,18 @@ pub(crate) fn rule(
     };
     refuse(rule.problems())?;
     let seam = planned("rule", name, rule.text())?;
+    known(root, mode)?;
     make(root, "rule", name, seam, Vec::new(), mode)
+}
+
+/// Refuses to write while what the open run rests on has not come back.
+fn known(root: &Path, mode: Mode) -> Result<(), Error> {
+    if mode == Mode::Write
+        && let Some(reason) = knowledge::waits(root, None)?
+    {
+        return Err(Error::Refused(reason));
+    }
+    Ok(())
 }
 
 /// Refuses when `problems` has a line.
@@ -717,6 +803,24 @@ pub(crate) fn model(root: &Path) -> Result<Model, Error> {
         capabilities: record::load(root, CAPABILITIES, SUFFIX)?,
         rules: record::load(root, RULES, SUFFIX)?,
     })
+}
+
+/// The app's capabilities, each with its file.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each file that is refused.
+pub(crate) fn capabilities(root: &Path) -> Result<Vec<(String, Capability)>, Error> {
+    record::load(root, CAPABILITIES, SUFFIX)
+}
+
+/// The app's rules, each with its file.
+///
+/// # Errors
+///
+/// [`Error::Specs`] naming each file that is refused.
+pub(crate) fn rules(root: &Path) -> Result<Vec<(String, Rule)>, Error> {
+    record::load(root, RULES, SUFFIX)
 }
 
 /// What `regenerate` writes for the app's model: its files, the runner of

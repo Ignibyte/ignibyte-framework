@@ -309,6 +309,50 @@ pub(crate) fn texts(root: &Path, objects: &[&str]) -> Result<Vec<String>, Error>
     Ok(out)
 }
 
+/// The hash git has of what the file at `path` holds, in the repository of the app
+/// at `root`.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails, as for a file that is not there.
+pub(crate) fn hash(root: &Path, path: &Path) -> Result<String, Error> {
+    let path = path.to_string_lossy();
+    asked(root, &["hash-object", "--no-filters", "--", &path], None)
+        .map(|hash| hash.trim().to_owned())
+}
+
+/// Writes each text file of a spec, a page or the app's code that the commit
+/// `commit` holds into the folder `to`, by its path in the app.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails, and [`Error::Io`] when a file cannot be
+/// written.
+pub(crate) fn sources(
+    root: &Path,
+    commit: &str,
+    is_wanted: impl Fn(&str) -> bool,
+    to: &Path,
+) -> Result<(), Error> {
+    let listing = listing_of(root, commit)?;
+    let wanted: Vec<(&str, &str)> = listing
+        .plain()
+        .filter(|(path, _)| is_wanted(path))
+        .collect();
+    let objects: Vec<&str> = wanted.iter().map(|(_, object)| *object).collect();
+    let texts = texts(root, &objects)?;
+    fs::create_dir_all(to).map_err(Error::io(format!("create {}", to.display())))?;
+    for ((path, _), text) in wanted.iter().zip(texts) {
+        let file = to.join(path);
+        if let Some(parent) = file.parent() {
+            fs::create_dir_all(parent)
+                .map_err(Error::io(format!("create {}", parent.display())))?;
+        }
+        fs::write(&file, text).map_err(Error::io(format!("write {}", file.display())))?;
+    }
+    Ok(())
+}
+
 /// What `git` prints for `arguments` in the app at `root`, given `text`.
 fn answered(root: &Path, arguments: &[&str], text: &str) -> Result<Vec<u8>, Error> {
     use std::io::Write as _;

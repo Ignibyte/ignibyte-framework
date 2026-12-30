@@ -113,7 +113,13 @@ impl History {
                 }
                 self.complete = None;
             }
-            Step::Held(_) | Step::Noted | Step::Explained | Step::Abandoned => {}
+            Step::Held(_)
+            | Step::Noted
+            | Step::Explained
+            | Step::Read
+            | Step::Returned
+            | Step::Decided
+            | Step::Abandoned => {}
         }
         self
     }
@@ -155,6 +161,12 @@ enum Step {
     Noted,
     /// [`Event::Explained`].
     Explained,
+    /// [`Event::Read`].
+    Read,
+    /// [`Event::Returned`].
+    Returned,
+    /// [`Event::Decided`].
+    Decided,
     /// [`Event::Abandoned`].
     Abandoned,
 }
@@ -188,6 +200,20 @@ impl Step {
                 says: Vec::new(),
                 files: Vec::new(),
             },
+            Self::Read => Event::Read {
+                asked: Vec::new(),
+                passages: Vec::new(),
+            },
+            Self::Returned => Event::Returned {
+                reading: String::new(),
+                sitting: String::new(),
+                calls: Vec::new(),
+                passages: Vec::new(),
+            },
+            Self::Decided => Event::Decided {
+                sitting: None,
+                drafts: Vec::new(),
+            },
             Self::Abandoned => Event::Abandoned {
                 because: String::new(),
             },
@@ -204,6 +230,9 @@ const fn told(event: &Event) {
         | Event::Reopened { .. }
         | Event::Noted { .. }
         | Event::Explained { .. }
+        | Event::Read { .. }
+        | Event::Returned { .. }
+        | Event::Decided { .. }
         | Event::Abandoned { .. } => {}
     }
 }
@@ -343,7 +372,12 @@ fn no_phase_is_skipped() {
                 after.standing == Standing::Abandoned,
                 "an abandoned run goes on"
             ),
-            Step::Held(_) | Step::Noted | Step::Explained => {
+            Step::Held(_)
+            | Step::Noted
+            | Step::Explained
+            | Step::Read
+            | Step::Returned
+            | Step::Decided => {
                 assert!(after.standing == before, "a run moved with no pass");
             }
             Step::Begun => assert!(false, "a run began while it was open"),

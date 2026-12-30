@@ -1,0 +1,4 @@
+{"attempt_number":1,"cwd":"/app","hook_event_name":"PreModelRequest","kind":"sampling","request_id":"request","session_id":"session","thread_id":"session","transcript_path":"/none","turn_id":"turn-1"}
+{"attempt_number":1,"cwd":"/app","hook_event_name":"PostModelRequest","kind":"sampling","request_id":"request","response_id":"response","session_id":"session","status":"completed","thread_id":"session","transcript_path":"/none","turn_id":"turn-1"}
+{"cwd":"/app","hook_event_name":"PreToolUse","session_id":"session","tool_input":{"command":"ignibyte wf read entity:Task"},"tool_name":"Bash","tool_use_id":"exec-062a5da4-1dd4-367b-3f58-0ff681962fd3","transcript_path":"/none","turn_id":"turn-1"}
+{"cwd":"/app","hook_event_name":"PostToolUse","session_id":"session","tool_input":{"command":"ignibyte wf read entity:Task"},"tool_name":"Bash","tool_response":"<the page>","tool_use_id":"exec-062a5da4-1dd4-367b-3f58-0ff681962fd3","transcript_path":"/none","turn_id":"turn-1"}

@@ -50,6 +50,22 @@ pub(crate) fn current(root: &Path) -> Result<Vec<Planned>, Error> {
     Ok(Vec::new())
 }
 
+/// Whether the app's file `path` is one of the recipe's, as it writes it.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the file cannot be read.
+pub(crate) fn writes(root: &Path, path: &str) -> Result<bool, Error> {
+    let plan = plan()?;
+    let Some(own) = plan
+        .iter()
+        .find(|one| one.path == path && one.region.is_none())
+    else {
+        return Ok(false);
+    };
+    Ok(engine::read(&root.join(path))?.as_ref() == Some(&own.text))
+}
+
 /// The recipe's files.
 pub(crate) fn plan() -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("workflow")?;

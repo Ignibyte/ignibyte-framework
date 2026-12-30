@@ -2,7 +2,6 @@
     "hooks": {
         "PreToolUse": [
             {
-                "matcher": "Bash|Write|Edit|NotebookEdit",
                 "hooks": [
                     {
                         "type": "command",
@@ -34,7 +33,106 @@
                 ]
             }
         ],
+        "PostToolBatch": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "PermissionDenied": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SubagentStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SubagentStop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
         "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "SessionEnd": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "PreCompact": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "PostCompact": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "Interrupt": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "timeout": 60
+                    }
+                ]
+            }
+        ],
+        "StopFailure": [
             {
                 "hooks": [
                     {

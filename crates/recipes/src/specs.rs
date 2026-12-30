@@ -4,6 +4,7 @@
 //! product model. The two together are the record, `specs/<name>.spec.jsonl`,
 //! which is generated and carries the hash of its content.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -19,7 +20,12 @@ use crate::engine::Mode;
 use crate::engine::Planned;
 use crate::entity;
 use crate::error::Error;
+use crate::knowledge;
+use crate::knowledge::Because;
+use crate::knowledge::Decision;
+use crate::knowledge::Plan;
 use crate::product;
+use crate::product::Case;
 use crate::product::Model;
 use crate::questions::Answers;
 use crate::questions::Told;
@@ -41,6 +47,9 @@ const CHECK: &str = "check:";
 
 /// What opens the record's hash, in its first line.
 const HASHED: &str = "\"hash\":\"";
+
+/// What a decision's line in the record begins with.
+const DECIDED: &str = "{\"kind\":\"decision\"";
 
 /// How a question is answered.
 pub(crate) const ANSWERING: &str = "`by = \"request\"` is what whoever asked for the change said, \
@@ -74,6 +83,9 @@ struct Spec {
     /// What it must do beside its capabilities' scenarios.
     #[serde(default, rename = "requirement")]
     requirements: Vec<Extra>,
+    /// What it decides on what the app already says.
+    #[serde(default, rename = "decision")]
+    decisions: Vec<Decision>,
 }
 
 /// Whether a change is under way.
@@ -136,6 +148,25 @@ enum Line<'of> {
         #[serde(skip_serializing_if = "Vec::is_empty")]
         answers: Vec<Told<'of>>,
     },
+    /// What it decides on what the app already says.
+    Decision {
+        /// Its name.
+        id: &'of str,
+        /// How often it was made.
+        revision: u32,
+        /// What is decided.
+        says: &'of str,
+        /// What it does with what it rests on.
+        because: Because,
+        /// The addresses it rests on.
+        from: &'of [String],
+        /// The typed values it takes from them.
+        #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+        states: &'of BTreeMap<String, toml::Value>,
+        /// What shows it.
+        #[serde(skip_serializing_if = "<[String]>::is_empty")]
+        holds: &'of [String],
+    },
     /// A capability, as the model has it.
     Capability {
         /// Its name.
@@ -163,6 +194,9 @@ enum Line<'of> {
         steps: &'of [String],
         /// What is then true.
         shall: &'of str,
+        /// The values it tries of a field with a bound.
+        #[serde(skip_serializing_if = "<[Case]>::is_empty")]
+        cases: &'of [Case],
         /// What proves it: a scenario or a check.
         held_by: String,
     },
@@ -222,6 +256,7 @@ impl Record for Spec {
             );
         }
         out.extend(self.answers.problems());
+        out.extend(knowledge::problems(&self.decisions));
         for (nth, one) in self.capabilities.iter().enumerate() {
             if self.capabilities.iter().take(nth).any(|other| other == one) {
                 out.push(format!("the capability `{one}` is given twice"));
@@ -315,6 +350,24 @@ impl Spec {
                 entity::quote(&one.held_by)
             ));
         }
+        for one in &self.decisions {
+            out.push_str(&one.text());
+        }
+        out
+    }
+
+    /// The record's lines that are the spec's own: its fields, and each decision.
+    fn own(&self) -> Vec<Line<'_>> {
+        let mut out = vec![self.first()];
+        out.extend(self.decisions.iter().map(|one| Line::Decision {
+            id: &one.id,
+            revision: one.revision,
+            says: &one.says,
+            because: one.because,
+            from: &one.from,
+            states: &one.states,
+            holds: &one.holds,
+        }));
         out
     }
 
@@ -371,7 +424,7 @@ impl Spec {
     /// [`Error::Specs`], from `path`, when the model lacks a capability, or a rule one
     /// of them keeps.
     fn record(&self, path: &str, model: &Model) -> Result<String, Error> {
-        let mut lines = vec![self.first()];
+        let mut lines = self.own();
         let mut missing = Vec::new();
         let mut rules: Vec<&str> = Vec::new();
         for name in &self.capabilities {
@@ -406,6 +459,7 @@ impl Spec {
                     when: &one.starts,
                     steps: &one.steps,
                     shall: &one.outcome,
+                    cases: &one.cases,
                 }
             }));
         }
@@ -417,6 +471,7 @@ impl Spec {
             when: &one.when,
             steps: &[],
             shall: &one.shall,
+            cases: &[],
             held_by: one.held_by.clone(),
         }));
         lines.extend(
@@ -454,7 +509,10 @@ impl Spec {
                 "its record is not what its hash was taken of; take the record from the history",
             ));
         }
-        if open.lines().next() != Some(json(&self.first())?.as_str()) {
+        let own: Vec<String> = self.own().iter().map(json).collect::<Result<_, Error>>()?;
+        let mut held = open.lines();
+        let is_own = own.iter().all(|line| held.next() == Some(line.as_str()));
+        if !is_own || held.any(|line| line.starts_with(DECIDED)) {
             return Ok(Some(
                 "it is done, and it no longer says what its record does; open a new spec for a \
                  new change",
@@ -481,6 +539,31 @@ fn named(root: &Path, name: &str) -> Result<Option<Spec>, Error> {
         .into_iter()
         .map(|(_, spec)| spec)
         .find(|spec| spec.name == name))
+}
+
+/// The path, in the app, of the spec `name`.
+pub(crate) fn path(name: &str) -> String {
+    format!("{SPECS}/{name}{SUFFIX}")
+}
+
+/// What the spec `name` says, as far as what it rests on is judged by it; none when
+/// the app has no such spec.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn plan(root: &Path, name: &str) -> Result<Option<Plan>, Error> {
+    Ok(named(root, name)?.map(|spec| Plan {
+        says_who: spec.answers.says_who(),
+        capabilities: spec.capabilities,
+        recipes: spec.recipes,
+        checks: spec
+            .requirements
+            .into_iter()
+            .map(|one| one.held_by)
+            .collect(),
+        decisions: spec.decisions,
+    }))
 }
 
 /// The state of the spec `name`; none when the app has no such spec.
@@ -659,6 +742,7 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         rulers: given.rulers,
         answers,
         requirements: Vec::new(),
+        decisions: Vec::new(),
     };
     let mut problems = spec.problems();
     problems.extend(spec.unmade()?);
@@ -668,6 +752,11 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
     let model = product::model(root)?;
     let plan = planned(&spec, &model)?;
     record::absent(root, &format!("make:spec {}", spec.name), &plan)?;
+    if mode == Mode::Write
+        && let Some(reason) = knowledge::waits(root, Some(&spec.recipes))?
+    {
+        return Err(Error::Refused(reason));
+    }
     let mut lines = engine::apply(root, &plan, mode)?;
     let open = spec.unanswered(&model);
     if mode == Mode::Write && !open.is_empty() {

@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/informed.rs
++++ b/crates/workflow/src/informed.rs
+@@ -173,7 +173,7 @@
+         passage,
+         version,
+     };
+-    let instants = instants.iter().rev();
++    let instants = instants.iter();
+     instants
+         .fold(Regard::NONE, |regard, one| regard.before(one, &asked))
+         .standpoint()

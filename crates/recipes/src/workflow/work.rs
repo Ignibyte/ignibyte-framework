@@ -12,6 +12,7 @@ use rustal_wf::Standing;
 use crate::error::Error;
 use crate::explain;
 use crate::explain::Depth;
+use crate::knowledge;
 use crate::product;
 use crate::specs;
 use crate::specs::State;
@@ -233,6 +234,7 @@ pub(crate) fn status(root: &Path) -> Result<Vec<String>, Error> {
     if phase > Phase::Code {
         out.extend(unkept(root, run.name())?);
     }
+    out.extend(knowledge::standing(root)?);
     out.extend(owing(root));
     out.push(format!("`ignibyte wf pass` holds it to: {}", asks(phase)));
     Ok(out)
@@ -299,6 +301,24 @@ fn told(event: &Event) -> String {
                 pages.join(", "),
                 explain::counted(files.len(), "file")
             )
+        }
+        Event::Read { asked, passages } => format!(
+            "asked for {}, and printed {}",
+            asked.join(", "),
+            explain::counted(passages.len(), "passage")
+        ),
+        Event::Returned {
+            passages, reading, ..
+        } if passages.is_empty() => {
+            format!("the reading {reading} was named again, which voids it")
+        }
+        Event::Returned { passages, .. } => {
+            let names: Vec<&str> = passages.iter().map(|one| one.address.as_str()).collect();
+            format!("came back: {}", names.join(", "))
+        }
+        Event::Decided { drafts, .. } => {
+            let names: Vec<&str> = drafts.iter().map(|one| one.name.as_str()).collect();
+            format!("drafted: {}", names.join(", "))
         }
         Event::Abandoned { because } => format!("abandoned: {because}"),
         _ => "an event this `ignibyte` does not know".to_owned(),

@@ -9,6 +9,11 @@ use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
 
+use serde_json::json;
+
+use crate::client;
+use crate::client::Client;
+use crate::client::Kind;
 use crate::support;
 use crate::workflow;
 
@@ -74,6 +79,11 @@ pub(crate) fn answers(app: &Path, sent: &str, wanted: Option<&str>) -> Result<()
         Some(reason) => output.status.code() == Some(2) && said.contains(reason),
         None => output.status.code() == Some(0) && output.stdout.is_empty(),
     };
+    if right && wanted.is_none() {
+        // The call is made, and its client says so.
+        let over = sent.replace("\"PreToolUse\"", "\"PostToolUse\"");
+        return client::hook(app, "PostToolUse", &over).map(|_| ());
+    }
     if right {
         Ok(())
     } else {
@@ -263,4 +273,137 @@ fn what_cannot_be_judged_is_refused() -> Result<(), String> {
         answers(&app, &sent, Some(reason))?;
     }
     answers(&app, &payload(&app, "Read", ""), None)
+}
+
+/// Holds the hooks a recipe wrote in `file` to run `ignibyte` for `event`, whatever the tool.
+fn registered(app: &Path, file: &str, event: &str) -> Result<(), String> {
+    let text = fs::read_to_string(app.join(file)).map_err(|error| error.to_string())?;
+    let hooks: serde_json::Value =
+        serde_json::from_str(&text).map_err(|error| format!("{file}: {error}"))?;
+    let program = if event == "PreToolUse" {
+        "ignibyte wf guard"
+    } else {
+        "ignibyte wf after"
+    };
+    let groups = hooks.pointer(&format!("/hooks/{event}"));
+    let heard = groups
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|groups| {
+            groups.iter().any(|group| {
+                let command = group.pointer("/hooks/0/command");
+                let command = command.and_then(serde_json::Value::as_str);
+                group.get("matcher").is_none()
+                    && command.is_some_and(|command| command.contains(program))
+            })
+        });
+    if heard {
+        Ok(())
+    } else {
+        Err(format!(
+            "`{file}` must run `{program}` for every `{event}`; it has {groups:?}"
+        ))
+    }
+}
+
+#[test]
+fn a_reading_is_told_in_the_shapes_of_each_client() -> Result<(), String> {
+    let made = support::scratch("reading-shapes", &support::seed())?;
+    support::done(&made, &["make:workflow"])?;
+    for (kind, file, hooks) in [
+        (
+            Kind::Claude,
+            "tests/pins/fixtures/client/claude.jsonl",
+            ".claude/settings.json",
+        ),
+        (
+            Kind::Codex,
+            "tests/pins/fixtures/client/codex.jsonl",
+            ".codex/hooks.json",
+        ),
+        (
+            Kind::Script,
+            "tests/pins/fixtures/client/codex-script.jsonl",
+            ".codex/hooks.json",
+        ),
+    ] {
+        let app = Path::new("/app");
+        let mut client = Client::new(app, kind, "session");
+        let call = client.shell("ignibyte wf read entity:Task");
+        let told = json!({
+            "tool_name": call.tool,
+            "tool_input": call.input,
+            "tool_use_id": call.id,
+        });
+        let mut over = told.clone();
+        if let Some(over) = over.as_object_mut() {
+            let response = match kind {
+                Kind::Claude => json!({ "stdout": "<the page>" }),
+                Kind::Codex | Kind::Script => json!("<the page>"),
+            };
+            over.insert("tool_response".to_owned(), response);
+        }
+        let mut lines = vec![
+            client.sent("PreToolUse", told.clone()),
+            client.sent("PostToolUse", over.clone()),
+        ];
+        match kind {
+            Kind::Claude => {
+                if let Some(over) = over.as_object_mut() {
+                    over.insert("tool_response".to_owned(), json!("<the page>"));
+                }
+                lines.push(client.sent("PostToolBatch", json!({ "tool_calls": [over] })));
+            }
+            Kind::Codex | Kind::Script => {
+                let request = json!({
+                    "kind": "sampling",
+                    "request_id": "request",
+                    "attempt_number": 1,
+                    "thread_id": "session",
+                });
+                lines.insert(0, client.sent("PreModelRequest", request.clone()));
+                let mut answered = request;
+                if let Some(answered) = answered.as_object_mut() {
+                    answered.insert("status".to_owned(), json!("completed"));
+                    answered.insert("response_id".to_owned(), json!("response"));
+                }
+                lines.insert(1, client.sent("PostModelRequest", answered));
+            }
+        }
+        for line in &lines {
+            let event = line.get("hook_event_name").and_then(|name| name.as_str());
+            registered(&made, hooks, event.unwrap_or_default())?;
+        }
+        let lines: Vec<String> = lines.iter().map(|line| format!("{line}\n")).collect();
+        support::hold_text(file, &lines.concat())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_tool_that_reads_nothing_is_let_through_whatever_the_log_holds() -> Result<(), String> {
+    let app = workflow::committed("guard-any-tool")?;
+    support::done(&app, &["wf", "start", workflow::NAME])?;
+    let client = Client::new(&app, Kind::Claude, "s");
+    // A tool with no input, and one whose log cannot be read.
+    let bare = json!({ "tool_name": "ListAgents", "tool_use_id": "one" });
+    let read = json!({
+        "tool_name": "Bash",
+        "tool_use_id": "two",
+        "tool_input": { "command": "ignibyte wf read entity:Task" },
+    });
+    let passes = |told: &serde_json::Value, code: i32| -> Result<(), String> {
+        let answer = client.tell("PreToolUse", told.clone())?;
+        if answer.code == Some(code) {
+            Ok(())
+        } else {
+            Err(format!("the guard must exit {code} for {told}: {answer:?}"))
+        }
+    };
+    passes(&bare, 0)?;
+    passes(&read, 0)?;
+    let log = app.join("target/ignibyte/heard.jsonl");
+    fs::remove_file(&log).map_err(|error| error.to_string())?;
+    fs::create_dir(&log).map_err(|error| error.to_string())?;
+    passes(&bare, 0)?;
+    passes(&read, 2)
 }

@@ -164,6 +164,13 @@ impl Answers {
             .collect()
     }
 
+    /// Whether it says who sees the change, or who changes it.
+    pub(crate) fn says_who(&self) -> bool {
+        self.told()
+            .iter()
+            .any(|one| matches!(one.question, "see" | "change"))
+    }
+
     /// The answers nobody gave, a line each.
     pub(crate) fn assumed(&self) -> Vec<String> {
         self.told()

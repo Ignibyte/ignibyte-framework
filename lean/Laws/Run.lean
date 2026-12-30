@@ -47,6 +47,9 @@ inductive Event (T P : Type) where
   | reopened (phase : Phase)
   | noted
   | explained
+  | read
+  | returned
+  | decided
   | abandoned
   deriving DecidableEq, Repr
 
@@ -128,6 +131,9 @@ def after (before : Option (Run T P)) (event : Event T P) : Except Broken (Run T
       else .error (.noWayBack phase)
     | .now _, .noted => .ok run
     | .now _, .explained => .ok run
+    | .now _, .read => .ok run
+    | .now _, .returned => .ok run
+    | .now _, .decided => .ok run
     | .now _, .abandoned => .ok { run with standing := .abandoned }
     | _, _ => .error .ended
 

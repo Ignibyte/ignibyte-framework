@@ -24,6 +24,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::explain;
+use crate::knowledge;
 use crate::specs;
 use crate::workflow::calls;
 use crate::workflow::git;
@@ -38,12 +39,16 @@ const PATCHED: [&str; 4] = [
     "*** Move to: ",
 ];
 
+/// The folders of a plan, which wait for what it rests on.
+const PLANNED: [&str; 2] = ["product/", "specs/"];
+
 /// What a client sends its hook, as far as the guard reads it.
 #[derive(Debug, Deserialize)]
 struct Payload {
     /// The tool: `Write`, `Edit`, `NotebookEdit`, `Bash` or `apply_patch`.
     tool_name: String,
-    /// Its input.
+    /// Its input; none of a tool that takes none.
+    #[serde(default)]
     tool_input: Value,
     /// The folder the client works in.
     cwd: PathBuf,
@@ -70,8 +75,30 @@ pub(crate) fn guard(root: &Path) -> Result<Vec<String>, Error> {
 
 /// Judges the call `text` tells.
 fn judged(root: &Path, text: &str) -> Result<(), Error> {
-    let payload: Payload = serde_json::from_str(text)
-        .map_err(|error| Error::Blocked(format!("the hook's payload is not one: {error}")))?;
+    let fault = |error| Error::Blocked(format!("the hook's payload is not one: {error}"));
+    let told: Value = serde_json::from_str(text).map_err(fault)?;
+    let payload = Payload::deserialize(&told).map_err(fault)?;
+    heard(&payload, knowledge::before(root, &told))?;
+    let outcome = allowed(root, &payload);
+    if outcome.is_err() {
+        // Nothing waits for the end of a call that is not made.
+        heard(&payload, knowledge::refused(root, &told))?;
+    }
+    outcome
+}
+
+/// What was made of a call as it was heard. What cannot be kept of a call holds one that
+/// reads, and no other: a plan whose drafts were not seen is held at its pass.
+fn heard(payload: &Payload, outcome: Result<(), Error>) -> Result<(), Error> {
+    let is_read = payload.tool_input.to_string().contains("wf read");
+    match outcome {
+        Err(error) if is_read || matches!(error, Error::Blocked(_)) => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Judges the call of `payload`.
+fn allowed(root: &Path, payload: &Payload) -> Result<(), Error> {
     let given = |key: &str| payload.tool_input.get(key).and_then(Value::as_str);
     // What the pages say now is kept before anything changes. A record that
     // cannot be read is told by what asks for it below.
@@ -176,7 +203,24 @@ fn refused(root: &Path, open: Option<&Run>, path: &str) -> Result<Option<String>
             run.name()
         )));
     }
+    if phase == Phase::Plan && PLANNED.iter().any(|folder| path.starts_with(folder)) {
+        return waits(root, run, path);
+    }
     Ok(None)
+}
+
+/// Why the file `path` of the plan may not be drafted yet; none when what `run` rests
+/// on came back, and for a draft that is there.
+fn waits(root: &Path, run: &Run, path: &str) -> Result<Option<String>, Error> {
+    let reason = knowledge::waits(root, None)?;
+    if reason.is_some()
+        && git::changed(root, run.base())?
+            .iter()
+            .any(|one| one == path)
+    {
+        return Ok(None);
+    }
+    Ok(reason.map(|reason| format!("`{path}` waits: {reason}")))
 }
 
 /// Judges the calls of git in `command`, run in the folder `cwd`.

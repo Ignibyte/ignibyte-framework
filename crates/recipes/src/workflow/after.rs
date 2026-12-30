@@ -2,8 +2,11 @@
 //! session begins. It tells the agent which pages of `docs/` are owed for what
 //! changed, while it still has the change in mind.
 //!
-//! It reads the app and never the call: an edit, a patch, a command, what a
-//! command generated and what ended in the background since are one to it.
+//! It is also told of a session's other moments, from which `knowledge` finds which
+//! page of the app's sources came back to whom, and in Codex it hands that page over.
+//!
+//! Of what is owed it reads the app and never the call: an edit, a patch, a command,
+//! what a command generated and what ended in the background since are one to it.
 //! It refuses nothing, for what was done is done. It answers exit 0 with
 //! `additionalContext`, which both clients give the agent beside what the tool
 //! said. A reason of exit 2, or `decision: block`, takes the place of that in
@@ -18,6 +21,7 @@ use std::path::PathBuf;
 use rustal_wf::digest;
 use serde::Deserialize;
 use serde::Serialize;
+use serde_json::Value;
 use serde_json::json;
 
 use crate::engine;
@@ -25,11 +29,17 @@ use crate::error::Error;
 use crate::explain;
 use crate::explain::Depth;
 use crate::explain::Owed;
+use crate::knowledge;
+use crate::knowledge::Heard;
 use crate::workflow::git;
 use crate::workflow::wall;
 
 /// The event a session sends as it begins, or goes on.
 const START: &str = "SessionStart";
+
+/// The events whose hook may tell the agent something. Of the others, which say when a
+/// model was asked, a child began or a context was cut, it hears alone.
+const TELLING: [&str; 3] = ["PostToolUse", "PostToolUseFailure", START];
 
 /// The folder, in git's, of what each session was told.
 const TOLD: &str = "told";
@@ -69,10 +79,27 @@ pub(crate) fn after(root: &Path) -> Result<Vec<String>, Error> {
     std::io::stdin()
         .read_to_string(&mut text)
         .map_err(Error::io("read the hook's payload"))?;
-    let payload: Payload = serde_json::from_str(&text)
-        .map_err(|error| Error::Refused(format!("the hook's payload is not one: {error}")))?;
-    let said = told(root, &payload)
-        .unwrap_or_else(|error| Some(format!("the pages of `docs/` cannot be held: {error}")));
+    let fault = |error| Error::Refused(format!("the hook's payload is not one: {error}"));
+    let whole: Value = serde_json::from_str(&text).map_err(fault)?;
+    let heard = knowledge::after(root, &whole);
+    let event = whole.get("hook_event_name").and_then(Value::as_str);
+    if event.is_some_and(|event| !TELLING.contains(&event)) {
+        return heard.map(|_| Vec::new());
+    }
+    let payload = Payload::deserialize(&whole).map_err(fault)?;
+    let heard = heard.unwrap_or_else(|error| Heard {
+        page: None,
+        notices: vec![format!("what came back cannot be told: {error}")],
+    });
+    // A page is handed over alone: with more beside it, it may not fit.
+    let said =
+        heard.page.or_else(|| {
+            let mut notices = heard.notices;
+            notices.extend(told(root, &payload).unwrap_or_else(|error| {
+                Some(format!("the pages of `docs/` cannot be held: {error}"))
+            }));
+            (!notices.is_empty()).then(|| notices.join("\n\n"))
+        });
     Ok(said
         .map(|said| {
             json!({

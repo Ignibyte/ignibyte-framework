@@ -26,6 +26,7 @@ use crate::find;
 use crate::form;
 use crate::handwritten;
 use crate::helpers;
+use crate::knowledge;
 use crate::library;
 use crate::likeness;
 use crate::list::{self, List};
@@ -294,6 +295,7 @@ fn workflow_command() -> Command {
                 ),
         )
         .subcommand(Command::new("status").about("Say where the open run stands"))
+        .subcommand(read_command())
         .subcommand(Command::new("guard").about(
             "Judge the call a client's hook sends on stdin: exit 2 refuses it, with the reason",
         ))
@@ -573,6 +575,39 @@ fn pages(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     }
 }
 
+/// `ignibyte wf read`.
+fn read_command() -> Command {
+    Command::new("read")
+        .about("Print what the app already says, by address, before a change of it is planned")
+        .arg(
+            Arg::new("for")
+                .long("for")
+                .value_name("TEXT")
+                .help("What the change is asked to do; alone, it prints the names there are"),
+        )
+        .arg(
+            Arg::new("page")
+                .long("page")
+                .value_name("N")
+                .default_value("1")
+                .help("The page to print"),
+        )
+        .arg(
+            Arg::new("took")
+                .long("took")
+                .value_name("NAME")
+                .action(ArgAction::Append)
+                .help("The name that stands with a page that came back; it reads nothing"),
+        )
+        .arg(
+            Arg::new("address")
+                .value_name("ADDRESS")
+                .action(ArgAction::Append)
+                .num_args(0..)
+                .help("`entity:Locker/deposit`, `capability:let-locker`, `docs/lockers.md` with a heading"),
+        )
+}
+
 /// Runs the subcommand of `ignibyte wf` that `given` names.
 fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let Some((name, matches)) = given.0.subcommand() else {
@@ -581,6 +616,20 @@ fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     let given = Given(matches);
     match name {
         "guard" => workflow::guard(root),
+        "read" => {
+            let page = given.required("page");
+            let asked = knowledge::Asked {
+                purpose: given.one("for"),
+                page: page
+                    .parse()
+                    .map_err(|_| Error::Refused(format!("`{page}` is no page's number")))?,
+                took: given.many("took"),
+                addresses: given.many("address"),
+            };
+            // No line's end goes after it: what a client reports is held to this whole.
+            print!("{}", knowledge::read(root, &asked)?);
+            Ok(Vec::new())
+        }
         "after" => workflow::after(root),
         "wall" => workflow::wall(
             root,

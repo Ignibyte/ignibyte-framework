@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/informed.rs
++++ b/crates/workflow/src/informed.rs
+@@ -117,7 +117,7 @@
+                 sitting,
+                 draft,
+                 form,
+-            } if *draft == asked.draft && *form == asked.form => Self {
++            } if *draft == asked.draft => Self {
+                 first: sitting.map_or(First::Nobody, First::By),
+                 own: Own::Nothing,
+                 earlier: false,

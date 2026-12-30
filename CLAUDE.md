@@ -742,7 +742,7 @@ directory, or on `--root <dir>`.
   seven questions (`crates/recipes/src/questions.rs`: who sees it, who changes it, which
   fields are private, and so on), or the first two alone when nothing it uses has rows, each `by` the `request` or `assumed` (`--answer`,
   `--assume`, or in its file). The plan is held until all are answered, and `ignibyte wf`
-  shows what was assumed. A run sets `state =
+  shows what was assumed. Its `[[decision]]`s say what the plan makes of each source it read (`wf read`, below). A run sets `state =
   "done"` when it completes: the record then stays as it was, and the
   `generated` check is red when it or the spec's fields are edited.
 - `ignibyte wf start <name>`, `pass [--because]`, `status`, `note`, `reopen
@@ -753,20 +753,43 @@ directory, or on `--root <dir>`.
   those two, on the tree code passed on; document, a change to `docs/` or `README.md`, or
   why none; complete, the spec done and code's checks again. Each step is a
   line of `runs/<name>.run.jsonl`, chained by hash.
+- `ignibyte wf read --for '<what is asked>' [<address>]…` prints what the app already says of a change, before its plan is
+  drafted (`crates/recipes/src/knowledge/`). It needs an open run (`wf start <name>` first), and stands alone in its call: no pipe, redirection or
+  second command. With `--for` (1,000 bytes at most) and no address it prints the names there are. An address is
+  `entity:Locker`, `entity:Locker/deposit`, `capability:<name>[/<scenario>]`, `rule:<name>`, `recipe:make:action`, `docs/<page>.md "<heading>"`, or
+  another kind with a spec. A page is 8,000 bytes at most, all that is printed counted. A thing that is not there is a passage
+  too, `absent`; when a spec file does not parse, it is "not known", exit 1, and nothing is recorded.
+  **Printed is not returned.** A page counts once the client's hooks saw it come back whole and the same agent then named what stands
+  with it, in a later and separate call (`wf read --took <name>`), before its first draft. In Claude Code the command prints that token, and `PostToolBatch` must give the page
+  back byte for byte. In Codex `wf after` hands the page over itself, with a challenge in its middle, for a script may drop what a call
+  printed; its limit is written in `.codex/hooks.json`. Until what was asked for is back, an early draft
+  is **refused up front** when it is the first `Write`, `Edit` or `apply_patch` of a file in `product/` or `specs/` (the guard) or a `make:spec`, `make:capability` or `make:rule` (the command
+  itself): nothing is written. A file there that already differs from the run's base may be edited further, for a repair; plan still judges it, and a late draft is mended
+  only by reading again, then a higher `revision` and each early scenario written again. One written by a shell command **gets through**: it is noticed after the call, and plan holds it as `late`.
+  A spec's `[[decision]]` has `id`, `revision`, `says`, `because` (`keeps`, `changes`, `absent`, `aside`, `asked`, `assumed`), `from` (addresses), `states` (the
+  typed values it keeps) and `holds` (a scenario). A kept `min` or `max` needs both `cases` in that scenario, in its capability's file: the bound, accepted,
+  and one step past it, refused; at code, a step of the scenario's spec has each value.
+  What must be read and decided is worked out from the spec, its recipes and the diff (`scope.rs`). `wf pass` names each fault
+  (`unread`, `unreturned`, `undecided`, `late`, `stale`, `contradicts`, `unapplied`, `misapplied`, `unheld`, `outside`, `unexercised`) and the command that mends it in the same run:
+  read again, correct the decision, raise its `revision`. A regeneration alone asks for no source. What stands `for review` (prose, a role, an
+  `aside`, a value never posted) is a reader's: no machine here judges it. The record keeps addresses and digests, never a source's text; the wall, and the guard at a commit,
+  read each cited passage of the app out of git again, at the run's base or in the commit (`replay.rs`). Not a recipe's: it is the installed `ignibyte`'s own, and no
+  commit holds it. Nor can git show that a page came back: the hooks' report is attested by the record, whose order alone is checked. That a decision followed its return is `rustal_wf::informed`, which Kani proves.
+  The hooks run as the agent's own user, so this is a discipline and no wall. An older `ignibyte` cannot read a record with these events: move both programs together.
 - A page of `docs/` the app's agent writes is held to the files it explains (`crates/recipes/src/explain/`). Right under a
   section's heading, `<!-- explains`, a file on each line and `-->`; `ignibyte wiki record <page>…` writes `git:<hash>`
   beside each, and `ignibyte wiki check` says what is owed. When a file's bytes change, each section that names it is owed
   **new words**: each statement of it (a sentence, an item, a cell) is of the moment it was first seen, and the section is of
   its newest one's (`rustal_wf::beside`, which Kani proves). So a hash, a layout, a heading, a comment or old words pay
-  nothing. The moments are lines of the run's record (`Event::Explained`), kept whenever a hook or a command sees one, as digests of the statements and of each five words on end (`explain/seen.rs`): a draft may never ship, so no word of one is in a record, nor in a held pass's reasons (what `ignibyte` keeps for itself is in the app's `target/ignibyte/`, `git::scratch`, and never in `.git`, which Codex's sandbox closes); what
+  nothing. The moments are lines of the run's record (`Event::Explained`), kept whenever a hook or a command sees one, as digests of the statements and of each five words on end (`explain/seen.rs`): a draft may never ship, so no word of one is in a record, nor in a held pass's reasons (what `ignibyte` keeps for itself is in the app's `target/ignibyte/`, `git::scratch`, and not in `.git`, which Codex's sandbox closes; the one exception is `git::staged`'s copy of the index, `ignibyte-staged-<pid>`, which the guard makes in `.git` to judge a commit and deletes at once); what
   none saw is not told. A file that changed and no section names is `bare`, unless the recipes' plan has it byte for byte, or
   its regions and wires alone changed (`cover.rs`): a label proves nothing. A section of the base whose file changed may not
   go (`lost`) but by `was <page> "<heading>"` in the one that took its place. `wf pass` holds it from code on, and
   `--because` waives none of it; the wall and the guard ask `hold.rs` the same of git's trees. An app is held once a page
   has a marker or a completed run kept `check:wiki`, and cannot go back. `docs/wiki.md` is no such page.
-- `ignibyte wf after` is both clients' hook once a call is over and as a session begins (`workflow/after.rs`): it tells the
+- `ignibyte wf after` is both clients' hook once a call is over, as a session begins, and at the events that show whether a page of `wf read` came back: a model's request, a child's start and end, a cut context (`workflow/after.rs`). It tells the
   agent what is newly owed, as `additionalContext` with exit 0, for a block or exit 2 takes the place of the tool's output in
-  Codex. It reads the app and never the call. The guard judges a `git commit` by the tree of what is staged
+  Codex. What is owed it reads from the app, never from the call; what came back, from the call's report (`knowledge/hear.rs`). The guard judges a `git commit` by the tree of what is staged
   (`git::staged`, on a copy of the index), so it refuses `-a`, a path, and any git call before it that may stage
   (`calls::unsure`): stage in a command of its own.
 - `ignibyte make:workflow` writes `.claude/settings.json` and
@@ -774,7 +797,7 @@ directory, or on `--root <dir>`.
   `.claude/skills/` and `.agents/skills/`, all generated, and the region `agents` of the
   app's `AGENTS.md` (between two comments, `@generated:begin ignibyte agents`), whose text is
   `recipes/workflow/templates/agents.md`; `ignibyte new` runs it, and the trial
-  has none. The hook before a call is `ignibyte wf guard`, which answers 0 or 2: only
+  has none. No hook has a matcher. The hook before a call is `ignibyte wf guard`, which answers 0 or 2: only
   exit 2 refuses a call in either client. What a path is to a run, and the
   phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).
   A **ruler** is a file that measures the app: a run changes one only when its

@@ -50,7 +50,7 @@ pub(crate) struct Recipe {
     pub(crate) outputs: Vec<Output>,
     /// The places a person or an agent may edit afterwards.
     #[serde(default, rename = "seam")]
-    pub(crate) _seams: Vec<toml::Table>,
+    pub(crate) seams: Vec<toml::Table>,
     /// The npm packages the recipe's files import, which the app's
     /// `package.json` must list.
     #[serde(default)]

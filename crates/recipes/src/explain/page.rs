@@ -207,6 +207,19 @@ fn own(parts: &[Part], at: usize, level: usize) -> Vec<Line> {
     out
 }
 
+/// The last line of the section of `text`, a page, whose heading is on the line
+/// `line`: the one before the next heading of its level or above.
+pub(crate) fn last_line(text: &str, line: usize) -> usize {
+    let parts = parts(text, &mut Vec::new());
+    let mut headings = parts.iter().filter_map(|part| part.heading.as_ref());
+    let own = headings
+        .find(|(_, _, at)| *at == line)
+        .map_or(0, |(level, _, _)| *level);
+    headings
+        .find(|(level, _, _)| *level <= own)
+        .map_or_else(|| text.lines().count(), |(_, _, at)| at.saturating_sub(1))
+}
+
 /// The parts of `text`; what is wrong with a marker is added to `faults`.
 fn parts(text: &str, faults: &mut Vec<(usize, String)>) -> Vec<Part> {
     let mut out = vec![Part::default()];

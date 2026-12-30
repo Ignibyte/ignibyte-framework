@@ -289,7 +289,7 @@ struct Chosen<'model> {
 impl Chosen<'_> {
     /// Its spec, which is what Playwright is given to run it alone.
     fn file(&self) -> String {
-        format!("{FOLDER}/{}/{}.spec.ts", self.capability, self.id)
+        path(self.capability, self.id)
     }
 }
 
@@ -366,6 +366,11 @@ pub(crate) fn run(
         "the scenarios failed, each as its run says above:\n  {}",
         lines.join("\n  ")
     )))
+}
+
+/// The spec of the scenario `id` of `capability`.
+pub(crate) fn path(capability: &str, id: &str) -> String {
+    format!("{FOLDER}/{capability}/{id}.spec.ts")
 }
 
 /// What Playwright is given for `name`, as it was asked for: a capability's folder, or a

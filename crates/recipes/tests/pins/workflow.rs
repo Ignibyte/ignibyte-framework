@@ -9,6 +9,7 @@ use std::process::Command;
 
 use rustal_wf::digest;
 
+use crate::client::Client;
 use crate::product;
 use crate::support;
 
@@ -57,7 +58,24 @@ const QUESTIONS: [&str; 7] = [
     "see", "change", "private", "delete", "told", "kept", "amount",
 ];
 
-/// Makes the spec `name` in `app`, with an answer to each of `answered`.
+/// What the run's change touches, as `ignibyte wf read` is asked for it.
+const TOUCHED: &str = "--for 'a finished task leaves the list' capability:finish-task \
+                       capability:finish-task/from-the-list rule:own-tasks entity:Task \
+                       page:tasks/index";
+
+/// The decision its spec makes on the rule it touches.
+const DECISION: &str = r#"
+[[decision]]
+id = "own-tasks"
+revision = 1
+says = "A finished task is still its owner's alone."
+because = "keeps"
+from = ["rule:own-tasks"]
+holds = ["scenario:finish-task/from-the-list"]
+"#;
+
+/// Makes the spec `name` in `app`, with an answer to each of `answered`, as an agent does
+/// that first read what the change touches and then decided on it.
 fn asked(app: &Path, name: &str, answered: &[&str]) -> Result<String, String> {
     let answers: Vec<String> = answered
         .iter()
@@ -72,7 +90,15 @@ fn asked(app: &Path, name: &str, answered: &[&str]) -> Result<String, String> {
         "finish-task",
     ];
     arguments.extend(answers.iter().map(String::as_str));
-    Ok(support::done(app, &arguments)?.stdout)
+    let words: Vec<String> = arguments.iter().map(|word| format!("'{word}'")).collect();
+    let mut agent = Client::fresh(app);
+    agent.learn(TOUCHED)?;
+    let (said, _) = agent.bash(&format!("ignibyte {}", words.join(" ")))?;
+    let path = format!("specs/{name}.spec.toml");
+    let spec = fs::read_to_string(app.join(&path)).map_err(|_| format!("{path}: {said}"))?;
+    agent.write(&path, &format!("{spec}{DECISION}"))?;
+    agent.bash("ignibyte regenerate")?;
+    Ok(said)
 }
 
 /// Makes the run's spec in `app`, with every question answered.
@@ -226,6 +252,9 @@ fn a_plan_is_held_until_it_is_told_and_nothing_is_built() -> Result<(), String> 
     let wanted = [
         "begun",
         "held",
+        "read",
+        "returned",
+        "decided",
         "held",
         "passed",
         "noted",
@@ -280,16 +309,15 @@ fn a_plan_takes_what_a_newer_ignibyte_writes_and_nothing_else() -> Result<(), St
         fs::write(app.join(path), text).map_err(|error| format!("{path}: {error}"))
     };
     // As an older `ignibyte` wrote them: a file of the app's, and one that measures it.
-    put(
-        SCRIPT,
-        &read(SCRIPT)?.replace("img-src 'self' data:", "img-src 'self'"),
-    )?;
+    let older = read(SCRIPT)?.replace("img-src 'self' data:", "img-src 'self'");
+    put(SCRIPT, &older)?;
     put(HOOK, &format!("{}\n", read(HOOK)?))?;
     git(&app, &["init", "--quiet", "--initial-branch", "main"])?;
     git(&app, &["add", "--all"])?;
     git(&app, &["commit", "--quiet", "--message", "as it was"])?;
     support::done(&app, &["wf", "start", NAME])?;
     spec(&app)?;
+    put(SCRIPT, &older)?;
     held(
         &app,
         &["wf", "pass"],

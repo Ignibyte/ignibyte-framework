@@ -132,6 +132,29 @@ fn events() -> Vec<(String, Event)> {
         },
     ));
     events.push((
+        "read".to_owned(),
+        Event::Read {
+            asked: Vec::new(),
+            passages: Vec::new(),
+        },
+    ));
+    events.push((
+        "returned".to_owned(),
+        Event::Returned {
+            reading: String::new(),
+            sitting: String::new(),
+            calls: Vec::new(),
+            passages: Vec::new(),
+        },
+    ));
+    events.push((
+        "decided".to_owned(),
+        Event::Decided {
+            sitting: None,
+            drafts: Vec::new(),
+        },
+    ));
+    events.push((
         "abandoned".to_owned(),
         Event::Abandoned {
             because: String::new(),

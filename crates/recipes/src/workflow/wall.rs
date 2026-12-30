@@ -16,6 +16,7 @@ use rustal_wf::Standing;
 use crate::engine;
 use crate::error::Error;
 use crate::explain;
+use crate::knowledge;
 use crate::specs;
 use crate::specs::State;
 use crate::workflow::git;
@@ -127,6 +128,9 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
     }
     let log = store::load(folder, name)?;
     explain::held(root, parent, commit, Some(&log), &records)?;
+    if let Some(plan) = specs::plan(folder, name)? {
+        knowledge::held(root, commit, run.base(), &log, &plan.decisions)?;
+    }
     Ok(format!("is the run `{name}`, complete"))
 }
 
