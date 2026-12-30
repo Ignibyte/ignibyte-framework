@@ -195,8 +195,12 @@ fn beside(path: &Path, bytes: &[u8]) -> Result<(), Refusal> {
 }
 
 /// Moves the file `pending` to `path` in one step, which replaces nothing. Before it there
-/// is `pending` alone, and after it `path` alone.
-fn place(pending: &Path, path: &Path) -> Result<(), Refusal> {
+/// is `pending` alone, and after it `path` alone. A folder is moved as a file is.
+///
+/// # Errors
+///
+/// `exists`, when anything has that name, a link that leads nowhere too, and `unreadable`.
+pub fn place(pending: &Path, path: &Path) -> Result<(), Refusal> {
     renameat_with(CWD, pending, CWD, path, RenameFlags::NOREPLACE).map_err(|error| {
         if error == Errno::EXIST {
             occupied(path)

@@ -1157,6 +1157,21 @@ contract, for a reader in any language. It is installed nowhere, no recipe write
   `CONTRACT.md` and a case. **A change of `write.rs` needs the live check again** (ticket 128's V-6, `test-2/v6.py`): no pin kills a writer.
 - **No private profile, mark or name of another engine goes in this repository.** The cases' other engine, `clay`, is fictional.
 
+## One release's programs, whatever `PATH` holds (`crates/pair`)
+
+`ignibyte-pair` keeps releases of `ignibyte` and `ignibyte-gates` side by side, and runs a program of exactly one. It is installed nowhere, no recipe writes it, and no app calls it yet.
+
+- `install --prefix <dir> --provider <json> --tool <name>=<file>…` puts a release at `<prefix>/<engine>/<commit>/`, whole or not at all. `list`, and `where` and `run` with `--project <dir>` or
+  `--release <commit>`, prove it: `run … -- <arguments>` becomes the program, by its absolute path, with the same process id. `remove --release <commit>` takes one away. The prefix is always given.
+- The release is the one the project is recorded with, by `ignibyte-project`'s `read`, or the one named. In a recorded project the two must agree. **There is no default, no newest, and no other in a missing one's place.**
+- Both programs are held to the release's document before either starts, and the document to its own hash, which is its name. A document must name exactly the pair, though 128's contract allows fewer or more.
+  Whether a program may be started is asked of the system, never read from one bit of its mode.
+- **No name authorizes a deletion or a write.** A file here is written with no name (`O_TMPFILE`) and gets one when it is whole, so a killed call leaves no part of a file, and what is cut short is someone else's. A leftover is
+  deleted only when every entry has the release's bytes and one name; else all of it stays.
+- Refusals are the words of `crates/project/CONTRACT.md`, exit 2. After the start the exit is the program's own. `--root` among the arguments is refused, for it would lead away from the project that was proven.
+- **A client's hooks are not held**: an app's `.claude/settings.json` and `.codex/hooks.json` call `ignibyte` by `PATH`. That is ticket 130's.
+- **A change of how it writes, moves or deletes needs the live kills again** (ticket 129's V-6, `test-1/v6.py`): no pin kills a writer. The pins' engine, `reed`, is fictional, with scripts for programs.
+
 ## Rules a session keeps
 
 - Rust follows the `rust-style` skill, `.claude/skills/rust-style/SKILL.md`

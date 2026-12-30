@@ -329,6 +329,21 @@ pub(crate) fn lock_now(
     Ok(Some(safe::sha256(&bytes)))
 }
 
+/// The engine whose marks the project of `start` has, when it has no file of its own. `None`
+/// when it has one, and when there is no project.
+///
+/// # Errors
+///
+/// `ambiguous`, `provider-differs`, `unsafe-path` and `unreadable`.
+pub fn unrecorded(start: &Path, known: &[Known]) -> Result<Option<String>, Refusal> {
+    let engines = Engines::of(&provider::each_once(known)?)?;
+    let start = fs::canonicalize(start).map_err(Refusal::io("find", start))?;
+    match nearest(&start, &engines)? {
+        Some((root, look)) if !look.is_recorded => Ok(look.engine(&root)?.map(str::to_owned)),
+        _ => Ok(None),
+    }
+}
+
 /// Reads the project `asked` of, and holds its lock and the programs given to their bytes.
 /// It writes nothing and runs nothing.
 ///

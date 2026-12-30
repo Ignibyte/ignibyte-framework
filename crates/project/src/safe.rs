@@ -39,7 +39,8 @@ const LONGEST: usize = 512;
 const PIECE: usize = 64 * 1024;
 
 /// The SHA-256 of `bytes`, in lower-case hex digits.
-pub(crate) fn sha256(bytes: &[u8]) -> String {
+#[must_use]
+pub fn sha256(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
 }
 
@@ -49,7 +50,8 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 }
 
 /// Whether `text` is `digits` lower-case hex digits.
-pub(crate) fn is_hex(text: &str, digits: usize) -> bool {
+#[must_use]
+pub fn is_hex(text: &str, digits: usize) -> bool {
     text.len() == digits
         && text
             .bytes()
@@ -147,7 +149,7 @@ fn large(path: &Path, most: u64) -> Refusal {
 ///
 /// `unsafe-path` for a link, for what is no normal file and for one too large, and
 /// `unreadable`.
-pub(crate) fn bytes(path: &Path, most: u64) -> Result<Option<Vec<u8>>, Refusal> {
+pub fn bytes(path: &Path, most: u64) -> Result<Option<Vec<u8>>, Refusal> {
     let Some(file) = open(path, most)? else {
         return Ok(None);
     };
@@ -177,7 +179,7 @@ pub(crate) fn within(root: &Path, below: &str, most: u64) -> Result<Option<Vec<u
 /// # Errors
 ///
 /// `unsafe-path` for a link and for what is no normal file, and `unreadable`.
-pub(crate) fn sha256_of(path: &Path) -> Result<Option<String>, Refusal> {
+pub fn sha256_of(path: &Path) -> Result<Option<String>, Refusal> {
     let Some(mut file) = open(path, u64::MAX)? else {
         return Ok(None);
     };

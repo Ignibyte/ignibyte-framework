@@ -1,0 +1,33 @@
+[package]
+name = "ignibyte-pair"
+description = "Runs the generator and the gate of one exact release, whatever PATH holds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+# The bin and the lib would both document to target/doc/ignibyte_pair; cargo
+# warns on that collision, and the `doc` lane reads any warning as red.
+[[bin]]
+name = "ignibyte-pair"
+path = "src/main.rs"
+doc = false
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "pins"
+path = "tests/pins/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+ignibyte-project = { workspace = true }
+rustix = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

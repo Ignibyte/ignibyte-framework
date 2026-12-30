@@ -777,6 +777,10 @@ or was gone.
   cases, for a reader in any language. It reads a project, records one, or takes a changed
   lock, and else refuses with one word and leaves the project as it was. It runs no program,
   and never takes another release for one that is missing. Nothing installs it yet.
+- `crates/pair`: `ignibyte-pair`, which keeps releases of our two programs side by side in a
+  folder you name, and runs the ones a project is recorded with, whatever `PATH` holds. It
+  proves both by their bytes before either starts, and removes one release without touching
+  another. Nothing installs it yet either.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

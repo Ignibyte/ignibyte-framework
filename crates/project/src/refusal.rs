@@ -124,7 +124,7 @@ impl Refusal {
     }
 
     /// The system's own error, from `doing` something to `path`.
-    pub(crate) fn io(doing: &'static str, path: &Path) -> impl FnOnce(io::Error) -> Self {
+    pub fn io(doing: &'static str, path: &Path) -> impl FnOnce(io::Error) -> Self {
         let says = format!("cannot {doing} {}", path.display());
         move |source| Self {
             word: Word::Unreadable,
