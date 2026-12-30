@@ -772,6 +772,11 @@ or was gone.
   trial for a comparison to run on, each with a PostgreSQL container, storage, mail, users and
   clock of its own, starts them from the committed rows of `fixtures/trial-1/`, and resets or
   removes one only when every fact shows that it is its own. No app gets any of it.
+- `crates/project`: `ignibyte-project`, which engine made a project, by which exact release
+  and tools, and on which lock. `CONTRACT.md` is the contract and `fixtures/contract-1` its
+  cases, for a reader in any language. It reads a project, records one, or takes a changed
+  lock, and else refuses with one word and leaves the project as it was. It runs no program,
+  and never takes another release for one that is missing. Nothing installs it yet.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

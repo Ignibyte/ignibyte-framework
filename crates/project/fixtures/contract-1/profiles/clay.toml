@@ -1,0 +1,27 @@
+# A fictional engine, for the contract's cases.
+engine = "clay"
+name = "clay-kit"
+
+[[tool]]
+name = "ignibyte"
+version = "2.0"
+
+[[tool]]
+name = "clay"
+version = "9.1"
+from = "clay-press"
+
+[lock]
+at = "provider"
+path = "clay.lock.json"
+format = "pins"
+family = ["*"]
+
+[[marks]]
+all = [{ path = ".ignibyte/kit.json", schema = "clay.kit/1" }]
+
+[[marks]]
+all = [
+    { path = "clay.txt", first_line = "clay 1" },
+    { path = "pots/list.txt", first_line = "# pots" },
+]

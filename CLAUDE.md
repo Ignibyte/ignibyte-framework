@@ -1137,6 +1137,26 @@ It makes disposable copies of the trial at the frozen commit, and runs no frozen
 - The gate has no docker lane for it. The pins hold the judging; **a change of `src/trial/` that touches docker, a process or a removal needs the live checks again** (ticket 125's V-1, V-2 and V-8).
   Three copies at most are up at once, and none while the gate runs.
 
+## Which engine a project is of (`crates/project`)
+
+`ignibyte-project` reads and writes `.ignibyte/project.json`: a project's id, its engine, the exact release and tools, and the lock's hash. `crates/project/CONTRACT.md` is the
+contract, for a reader in any language. It is installed nowhere, no recipe writes it, and it runs no program.
+
+- `read [<dir>] --provider <json>…` finds the nearest project and holds it to its release and its lock; `--tool <name>=<file>` holds a program too, and `--root <dir>` a lock that is
+  the release's. `record <dir> --provider <json> [--known <json>]…` writes the file once, after the engine's own creation. `relock <dir> --was <sha256> --provider <json>…` takes a
+  lock that changed, when the engine's packages did not. `provider --profile <toml> --revision <commit> --lock <file> [--build <name>=<file>]… --out <file>` makes a release's
+  document. Exit 2 is a refusal: one word, what to do, and nothing changed.
+- One recognition (`marks.rs`) serves all three. `catalog.json` holds the marks that are always looked for, today our own engine's, so one release alone records its project and a tree
+  of two engines is refused with either one's. The marks of `profiles/rust.toml` are the same, which a pin holds: the first lines of `src/page/draw.rs` and `src/routes/shell.rs`.
+- **No other release is ever used in a missing one's place**, and a project names no program to run.
+- A writer removes a pending file only when its bytes are those its name tells, or it is empty. Anything else is someone's and stays, and a refused writer removes nothing.
+- A new file is moved into place by `renameat2` with `RENAME_NOREPLACE` (rustix, for std has no such call), so it never has two names. A document larger than a reader takes, 64 KiB for a
+  project's and 1 MiB for a release's, is refused before anything is touched.
+- serde alone takes a list of values for a struct, and `{"word": null}` for an enum. A field that is one is read with `document::object`, `objects`, `sets` or `word`: a new field too.
+- `fixtures/contract-1/` never changes once another engine reads it: a new version of the contract, or of the catalog, is a new folder beside it. A new refusal gets its word, its row in
+  `CONTRACT.md` and a case. **A change of `write.rs` needs the live check again** (ticket 128's V-6, `test-2/v6.py`): no pin kills a writer.
+- **No private profile, mark or name of another engine goes in this repository.** The cases' other engine, `clay`, is fictional.
+
 ## Rules a session keeps
 
 - Rust follows the `rust-style` skill, `.claude/skills/rust-style/SKILL.md`

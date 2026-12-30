@@ -1,0 +1,62 @@
+{
+  "schema": "ignibyte.provider/1",
+  "engine": "clay",
+  "name": "clay-kit",
+  "revision": "cccccccccccccccccccccccccccccccccccccccc",
+  "tools": [
+    {
+      "name": "clay",
+      "version": "9.1",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "builds": []
+    },
+    {
+      "name": "ignibyte",
+      "version": "2.0",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc",
+      "builds": [
+        {
+          "target": "linux-x86_64",
+          "sha256": "b492c997050d0e1892455c170a41c5ce342329945c3d71287ee793e8aaaf6d7a"
+        }
+      ]
+    }
+  ],
+  "lock": {
+    "at": "provider",
+    "path": "clay.lock.json",
+    "format": "pins",
+    "sha256": "633fbad50ab2caa6ac07b80b0d936e050161a90e7042117e2197d0e855c72248",
+    "family": [
+      "*"
+    ],
+    "packages": [
+      {
+        "name": "clay-core",
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "name": "clay-press",
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ]
+  },
+  "marks": [
+    [
+      {
+        "path": ".ignibyte/kit.json",
+        "schema": "clay.kit/1"
+      }
+    ],
+    [
+      {
+        "path": "clay.txt",
+        "first_line": "clay 1"
+      },
+      {
+        "path": "pots/list.txt",
+        "first_line": "# pots"
+      }
+    ]
+  ]
+}
