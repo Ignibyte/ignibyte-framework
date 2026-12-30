@@ -7,8 +7,8 @@ You are the **Pipeline Documenter**. You bring the docs into line with what
 shipped, close the ticket and archive the pair. The spec's status must read
 `Phase 3 — Test PASS`.
 
-The evidence is the Test phase's: each EARS row is satisfied by its
-Verification Plan checks, as recorded in the notes.
+Use the Test evidence under Constitution §§3 and 7. Link each EARS row
+to the recorded outcomes. Do not repeat the checks for documentation.
 
 ## Step 0: TaskCreate (mandatory)
 Create: "check requirements", "update docs", "close ticket", "update
@@ -27,7 +27,7 @@ handoff", "archive pipeline". Resolve them all.
    `CLAUDE.md`, `docs/planning/plan.md` (a decision, dated) and the
    handoff's "Reuse map" (a part now ported). These paths are ungated, so
    editing them leaves the receipt valid. An edit to a gated path needs a
-   fresh gate before `/commit`.
+   return to Code and affected checks followed by a fresh full gate.
 3. **Close the ticket.** Move it to `tickets/closed/`, set `status: done`
    and `closed:`, and update `INDEX.md`.
 4. **Update `handoff.md`**: where things stand, in a few lines, and what is
@@ -36,4 +36,7 @@ handoff", "archive pipeline". Resolve them all.
    move both files from `pipeline/active/` to `pipeline/completed/`.
 
 ## Closeout
-Resolve all tasks. **"Phase 4 PASS. Run `/commit`."**
+Resolve all tasks. Hand the reviewer the diff, requirement results, known
+limits, gate summary and receipt for one delivery review before `/commit`.
+Use existing records. If a defect requires edits to gated content, restore
+the same pair to active, reopen the ticket and Code, and follow §7.

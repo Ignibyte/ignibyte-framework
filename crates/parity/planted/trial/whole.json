@@ -1,0 +1,124 @@
+{
+  "place": {
+    "set": "0badcafe",
+    "copy": "a",
+    "folder": "/set/copies/a"
+  },
+  "record": {
+    "set": "0badcafe",
+    "copy": "a",
+    "start": "seeded",
+    "clock": {
+      "stopped": "2026-10-24T12:00:00Z"
+    },
+    "stage": "ready",
+    "label": "0123456789abcdef0123456789abcdef",
+    "intended": "2026-10-24T12:00:00.5Z",
+    "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+    "memory": 536870912,
+    "database": "parity_0badcafe_a",
+    "comment": "ignibyte-parity 0badcafe a",
+    "id": "abababababababababababababababababababababababababababababababab",
+    "made": "2026-10-24T12:00:00.9Z",
+    "started": "2026-10-24T12:00:01.5Z",
+    "instance": {
+      "system": "7000000000000000001",
+      "began": "2026-10-24 12:00:02.25+00"
+    },
+    "processes": [],
+    "watched": []
+  },
+  "seen": {
+    "cid": "abababababababababababababababababababababababababababababababab",
+    "docker": {
+      "found": {
+        "id": "abababababababababababababababababababababababababababababababab",
+        "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+        "created": "2026-10-24T12:00:00.9Z",
+        "status": "running",
+        "started": "2026-10-24T12:00:01.5Z",
+        "label": "0123456789abcdef0123456789abcdef",
+        "user": "1000:1000",
+        "network": "none",
+        "ports": {},
+        "restart": "no",
+        "read_only": true,
+        "cap_drop": [
+          "ALL"
+        ],
+        "security": [
+          "no-new-privileges"
+        ],
+        "memory": 536870912,
+        "swap": 536870912,
+        "processors": 2000000000,
+        "processes": 128,
+        "tmpfs": {
+          "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+          "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+        },
+        "privileged": false,
+        "auto_remove": false,
+        "log": {
+          "Type": "local",
+          "Config": {
+            "compress": "false",
+            "max-file": "1",
+            "max-size": "1m"
+          }
+        },
+        "mounts": [
+          {
+            "Type": "bind",
+            "Source": "/set/copies/a/sock",
+            "Destination": "/sock",
+            "RW": true
+          },
+          {
+            "Type": "bind",
+            "Source": "/set/copies/a/init",
+            "Destination": "/fixture",
+            "RW": false
+          },
+          {
+            "Type": "bind",
+            "Source": "/set/copies/a/init/passwd",
+            "Destination": "/etc/passwd",
+            "RW": false
+          }
+        ]
+      }
+    },
+    "labeled": "unasked",
+    "live": {
+      "outside": {
+        "system": "7000000000000000001",
+        "began": "2026-10-24 12:00:02.25+00"
+      },
+      "inside": {
+        "system": "7000000000000000001",
+        "began": "2026-10-24 12:00:02.25+00"
+      },
+      "databases": [
+        {
+          "name": "parity_0badcafe_a",
+          "owner": "parity_0badcafe_a",
+          "comment": "ignibyte-parity 0badcafe a"
+        }
+      ],
+      "tables": 23,
+      "users": 4,
+      "is_let_in": true,
+      "others": 0,
+      "labeled": 0
+    },
+    "journal": {
+      "label": "0123456789abcdef0123456789abcdef",
+      "id": "abababababababababababababababababababababababababababababababab",
+      "stage": "ready"
+    },
+    "strangers": 0,
+    "running": 0,
+    "watched": 0
+  }
+}

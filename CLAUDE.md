@@ -117,6 +117,21 @@ Visual baselines render on this server, and nowhere else.
 | `/commit` | one reviewed commit, a push to the upstream, then the planning repository's commit |
 | `/seek` | an adversarial audit, which writes nothing |
 
+### How much verification to run
+
+Follow Constitution §§3 and 7. The operator or delegated manager confirms
+the plan. The worker completes Code, Test, the isolation preflight, the
+full gate and Document without routine stops. One delivery review covers
+the diff, recorded results, risks and matching receipt before `/commit`.
+Keep the phase statuses and required checks. A reviewer can follow the
+same evidence across several criteria. Repeat a check only to resolve a
+specific gap, failure or change to its inputs. Preserve real attempts.
+Resume interrupted work at the first trustworthy boundary.
+
+Stop for an unsafe operation, missing authority, an unresolved blocker or
+a material change of scope. Never waive required probes, isolation,
+independent actors specified by the behavior, or a full green gate.
+
 ## The guard (`.claude/hooks/guard.py`)
 
 | Hook | Enforces |
@@ -1104,6 +1119,23 @@ and no app has it.
   whose line ends matter goes in `breaks.toml`, in escapes. `planted/compare/` and the
   goldens are written by `IGNIBYTE_GOLDEN=write cargo test -p ignibyte-parity`. The pinned commit and
   `golden/rust-6722175.json` do not move with the trial: a later state is a manifest beside it.
+
+### A copy of the trial to compare on (`ignibyte-parity trial`)
+
+It makes disposable copies of the trial at the frozen commit, and runs no frozen case. `S` is a set's folder, given whole, and `C` a copy's name.
+
+- `begin --fixture trial-1` makes a set in `var/tmp/`, builds once and prints `S`; it alone runs cargo and npm, offline. `make S C --start
+  seeded|users|migrated [--clock stopped|running]` makes a copy: a PostgreSQL container of its own with no network, a role, a database, storage, mail, a clock and users.
+  Then `status`, `seed`, `act`, `run`, `advance --to`, `contract`, `round`, `snapshot [--against start]`, `scan <folder>`, `reset`, `remove [--stopped]`, and `end S`. Exit 1 is a
+  difference or an act that failed, 2 a refusal that changed nothing.
+- **Never remove a copy by hand, by a name, a label or a pattern.** Each act that writes first holds the record, docker and the instance to each other, by the whole id. A fact that is due
+  and missing or different is a refusal, and no option overrides it. What cannot be owned is left, and told in `var/tmp/parity-trial-records/<id>.jsonl`. Read it before you do anything else.
+- A kill of the tool ends neither docker's client nor cargo. The client holds a log of the copy and cargo one of the set, so `remove` and `end` are refused while either runs: wait, and
+  ask again. An instance that is just starting is refused too (`it did not answer`).
+- The app's server and its commands go by the copy's clock, and so does a round's node. PostgreSQL and the browser keep the host's. The fixture lists each reader that does.
+- `fixtures/trial-1/` never changes: a new starting state is a new folder beside it. `inputs.sha256` is made with `git cat-file` and `sha256sum`, never by the tool.
+- The gate has no docker lane for it. The pins hold the judging; **a change of `src/trial/` that touches docker, a process or a removal needs the live checks again** (ticket 125's V-1, V-2 and V-8).
+  Three copies at most are up at once, and none while the gate runs.
 
 ## Rules a session keeps
 

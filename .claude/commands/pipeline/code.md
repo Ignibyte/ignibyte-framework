@@ -50,16 +50,17 @@ its Proofs. Resolve them all before you stop.
    - a law's proof, and the planted break that it must refuse.
 
    No unit tests and no mutation testing.
-6. **Run the proofs to green**, each with its own command (`cargo test -p
-   <package> --test <target>`, the Playwright project, the lane), one cargo
-   command at a time. Paste the real output into the notes. A lane this
+6. **Run the proofs to green**. Use the smallest appropriate target
+   (`cargo test -p <package> --test <target>`, a Playwright project or a
+   lane). A target covering several proofs runs once. Keep cargo commands
+   serial. Record the real output once and link each proof to it. A lane this
    ticket turns on is shown red once on a planted case (§0).
-7. If the plan turns out wrong, fix the spec first. Then write code it
-   describes.
+7. Record routine repairs and proceed. If the scope or expected behavior
+   needs to change, get that decision and amend the spec before coding it.
 
 ## Closeout
 - Write the Phase 2 entry in the notes: what was built, the proofs written
   and their green runs, and each deviation with its reason.
 - Set `status: Phase 2 — Code PASS; ready for Phase 3 — Test`.
 - Resolve all tasks.
-- **"Phase 2 PASS. Run `/pipeline:test`."**
+- Continue to `/pipeline:test` without an intermediate approval.

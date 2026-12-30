@@ -1,0 +1,21 @@
+{
+ "private": ["planted-password", "7000000000000000001"],
+ "caught": {
+  "a password": ["signed in with planted-password today", "a private value of the set"],
+  "an instance": ["it was 7000000000000000001", "a private value of the set"],
+  "a signed link": ["/x?expires=1&signature=abc", "a signed link"],
+  "an invitation": ["go to /invited/7/1", "an invitation's link"],
+  "a key": ["APP_KEY=base64:AAAA", "a key"],
+  "an address": ["postgres://role@localhost/x", "a database's address"],
+  "a label": ["label 0123456789abcdef0123456789abcdef", "a long hexadecimal value"],
+  "a container": ["abababababababababababababababababababababababababababababababab", "a long hexadecimal value"],
+  "a long one in capitals": ["ABABABABABABABABABABABABABABABAB", "a long hexadecimal value"],
+  "one longer than a digest, after its word": ["sha256:ababababababababababababababababababababababababababababababababababab", "a long hexadecimal value"]
+ },
+ "let_through": {
+  "a declared digest": "\"sha256\": \"abababababababababababababababababababababababababababababababab\"",
+  "an image": "sha256:abababababababababababababababababababababababababababababababab",
+  "a short commit": "6722175",
+  "words": "every fact due: ok"
+ }
+}

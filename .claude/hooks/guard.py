@@ -12,6 +12,11 @@ Claude Code runs hooks under macOS's /bin/bash 3.2.
 The gated paths are every path but UNGATED, the same set bin/fingerprint.sh
 leaves out. The guard reads a command's text: a commit message goes in a
 file (`git commit -F <file>`), never inline.
+
+Under §3 the confirmed plan permits work through Document. Intermediate
+phase transitions belong in the active pair. The delivery reviewer checks
+the evidence once before commit. The guard still checks the active spec,
+recipe row, gated fingerprints and push restrictions at their usual points.
 """
 
 import json

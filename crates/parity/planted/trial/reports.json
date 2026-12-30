@@ -1,0 +1,28 @@
+{
+ "named": {
+  "the probe alone": ["looks", null, {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": []}]}]}]}],
+  "a second file": ["looks", "another number of files than one", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{}]}]}, {"file": "write-a-note.spec.ts", "specs": []}]}],
+  "a second project": ["looks", "another number of projects than one", {"config": {"projects": [{}, {}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{}]}]}]}],
+  "no file": ["looks", "another number of files than one", {"config": {"projects": [{}]}, "suites": []}],
+  "no test": ["looks", "another number of tests than one", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": []}]}],
+  "a second test": ["looks", "another number of tests than one", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{}]}, {"title": "more", "tests": [{}]}]}]}],
+  "a group": ["looks", "another number of tests than one", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "suites": [{"file": "looks.spec.ts"}], "specs": [{"title": "looks", "tests": [{}]}]}]}],
+  "another file": ["looks", "another test than the probe's", {"config": {"projects": [{}]}, "suites": [{"file": "writes.spec.ts", "specs": [{"title": "looks", "tests": [{}]}]}]}],
+  "another title": ["looks", "another test than the probe's", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "writes", "tests": [{}]}]}]}]
+ },
+ "listed": {
+  "a list": [null, {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": []}]}]}]}],
+  "a list that ran": ["its list has a run", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "passed", "retry": 0}]}]}]}]}],
+  "a list with a fault": ["its list has a fault", {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": []}]}]}], "errors": [{"message": "x"}]}]
+ },
+ "ran": {
+  "once, and passed": [[], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "passed", "retry": 0}]}]}]}]}],
+  "never": [["the probe did not run once and pass"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": []}]}]}]}],
+  "failed": [["the probe did not run once and pass", "it broke"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "failed", "errors": [{"message": "it broke\nat a line"}]}]}]}]}]}],
+  "skipped": [["the probe did not run once and pass"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "skipped"}]}]}]}]}],
+  "passed the second time": [["the probe did not run once and pass"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "failed"}, {"status": "passed", "retry": 1}]}]}]}]}],
+  "passed as a retry alone": [["the probe did not run once and pass"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "passed", "retry": 1}]}]}]}]}],
+  "passed twice": [["the probe did not run once and pass"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "passed", "retry": 0}, {"status": "passed", "retry": 0}]}]}]}]}],
+  "passed, and a fault outside of it": [["the probe did not run once and pass", "elsewhere"], {"config": {"projects": [{}]}, "suites": [{"file": "looks.spec.ts", "specs": [{"title": "looks", "tests": [{"results": [{"status": "passed", "retry": 0}]}]}]}], "errors": [{"message": "elsewhere"}]}]
+ }
+}

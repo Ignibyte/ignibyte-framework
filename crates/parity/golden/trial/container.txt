@@ -1,0 +1,73 @@
+create
+--pull=never
+--cidfile
+/set/copies/a/cid
+--label
+ignibyte.parity.trial=0123456789abcdef0123456789abcdef
+--network
+none
+--restart
+no
+--user
+1000:1000
+--cap-drop
+ALL
+--security-opt
+no-new-privileges
+--memory
+536870912
+--memory-swap
+536870912
+--cpus
+2
+--pids-limit
+128
+--log-driver
+local
+--log-opt
+compress=false
+--log-opt
+max-file=1
+--log-opt
+max-size=1m
+--tmpfs
+/tmp:rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700
+--tmpfs
+/var/lib/postgresql:rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700
+--mount
+type=bind,src=/set/copies/a/init/passwd,dst=/etc/passwd,readonly
+--mount
+type=bind,src=/set/copies/a/init,dst=/fixture,readonly
+--mount
+type=bind,src=/set/copies/a/sock,dst=/sock
+--read-only
+--entrypoint=bash
+sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+/fixture/start.sh
+parity_0badcafe_a
+
+{"id":{{json .Id}},
+"image":{{json .Image}},
+"created":{{json .Created}},
+"status":{{json .State.Status}},
+"started":{{json .State.StartedAt}},
+"label":{{json (index .Config.Labels "ignibyte.parity.trial")}},
+"user":{{json .Config.User}},
+"network":{{json .HostConfig.NetworkMode}},
+"ports":{{json .HostConfig.PortBindings}},
+"restart":{{json .HostConfig.RestartPolicy.Name}},
+"read_only":{{json .HostConfig.ReadonlyRootfs}},
+"cap_drop":{{json .HostConfig.CapDrop}},
+"security":{{json .HostConfig.SecurityOpt}},
+"memory":{{json .HostConfig.Memory}},
+"swap":{{json .HostConfig.MemorySwap}},
+"processors":{{json .HostConfig.NanoCpus}},
+"processes":{{json .HostConfig.PidsLimit}},
+"tmpfs":{{json .HostConfig.Tmpfs}},
+"privileged":{{json .HostConfig.Privileged}},
+"auto_remove":{{json .HostConfig.AutoRemove}},
+"log":{{json .HostConfig.LogConfig}},
+"mounts":[{{range $at, $one := .Mounts}}{{if $at}},{{end}}{"Type":{{json $one.Type}},
+"Source":{{json $one.Source}},
+"Destination":{{json $one.Destination}},
+"RW":{{json $one.RW}}}{{end}}]}

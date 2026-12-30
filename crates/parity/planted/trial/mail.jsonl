@@ -1,0 +1,6 @@
+{"time":"2026-10-24T12:00:00Z","level":"info","message":"Mail logged","target":"laravel::mail","fields":{"id":"1","from":"Ignibyte <hello@example.com>","to":"Visitor parity-a <visitor-a@example.test>","subject":"Thank you for your question","text":"Hello Visitor parity-a,\nWe have your question about \"Lunch\", and we will be in touch."}}
+{"time":"2026-10-24T12:00:00Z","level":"info","message":"job done","target":"laravel::queue","fields":{"name":"parity-z"}}
+a line that is no JSON, of parity-z
+{"time":"2026-10-24T12:00:00Z","level":"info","message":"Mail logged","target":"laravel::mail","fields":{"to":"trial@example.test","subject":"Tasks due","text":"Hello Trial,\r\n\r\nThese tasks are due by 2026-10-24 and not yet done:\r\n\r\n- Return the key parity-a\r\n- Water the plants parity-b\r\n- Return the key parity-a\r\n- Feed the cat parity-a"}}
+{"time":"2026-10-24T12:00:00Z","level":"info","message":"Mail logged","target":"laravel::mail","fields":{"to":"new@example.test","subject":"You are invited","text":"http://127.0.0.1/invited/7/1?expires=1&signature=planted-signature"}}
+{"time":"2026-10-24T12:00:00Z","level":"info","message":"Mail logged","target":"laravel::mail","fields":{"to":"trial@example.test","subject":"Tasks due","text":"These tasks are due by 2026-10-23 and not yet done:\nThese tasks are due by 2026-10-24 and not yet done:\n- Return the key"}}

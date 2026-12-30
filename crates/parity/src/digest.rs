@@ -2,6 +2,7 @@
 
 use sha2::Digest;
 use sha2::Sha256;
+use sha2::Sha512;
 
 /// How many hex digits a SHA-256 has.
 const DIGITS: usize = 64;
@@ -11,10 +12,17 @@ const OBJECT: usize = 40;
 
 /// The SHA-256 of `bytes`, in lower-case hex digits.
 pub(crate) fn of(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    hex(&Sha256::digest(bytes))
+}
+
+/// The SHA-512 of `bytes`, in lower-case hex digits, as npm names what it keeps.
+pub(crate) fn long(bytes: &[u8]) -> String {
+    hex(&Sha512::digest(bytes))
+}
+
+/// `bytes` in lower-case hex digits.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Whether `text` is written as [`of`] writes one.
@@ -28,7 +36,7 @@ pub(crate) fn is_object(text: &str) -> bool {
 }
 
 /// Whether `text` is lower-case hex digits alone.
-fn is_hex(text: &str) -> bool {
+pub(crate) fn is_hex(text: &str) -> bool {
     text.bytes()
         .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }

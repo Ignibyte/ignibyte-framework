@@ -768,7 +768,10 @@ or was gone.
   input nobody has supplied. `compare` says which cases of one manifest are `stale`, `held` or
   `current` in another. It runs no case and no engine. `profiles/rust.toml` and
   `golden/rust-6722175.json` are of this repository's trial, and a pin makes the second again
-  from the history, so `cargo test` needs a full clone. No app gets any of it.
+  from the history, so `cargo test` needs a full clone. `trial` makes disposable copies of the
+  trial for a comparison to run on, each with a PostgreSQL container, storage, mail, users and
+  clock of its own, starts them from the committed rows of `fixtures/trial-1/`, and resets or
+  removes one only when every fact shows that it is its own. No app gets any of it.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

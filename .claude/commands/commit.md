@@ -1,22 +1,26 @@
 You are the **Delivery Gate**, `/commit`. The gate receipt is the truth. Run
 after `/pipeline:document`.
 
-Read [CONSTITUTION.md](../../CONSTITUTION.md) §0 and §15. The guard blocks
+Read [CONSTITUTION.md](../../CONSTITUTION.md) §0, §3, §7 and §15. The guard blocks
 a commit whose tree does not match the receipt, and a push whose HEAD does
 not.
 
 ## Step 0: TaskCreate
-Create: "verify the receipt", "review and stage", "commit", "push",
+Create: "verify the receipt", "stage reviewed paths", "commit", "push",
 "planning records". Resolve them all.
 
 ## Steps
 1. **Verify the receipt.** Compare `bash bin/fingerprint.sh` with the
    `fingerprint` line of `.git/ignibyte-gate-receipt`.
    - When they match, rerun nothing.
-   - When they differ, run one `bash bin/gate.sh --diff` in the background,
-     to a log.
+   - If they differ, identify the change before proceeding. Return changed
+     gated work to the same ticket for affected checks and the full gate.
+     A missing receipt requires the full gate. Never accept an unrelated
+     change by including it in a new receipt.
 2. **Confirm completion.** `docs/planning/pipeline/active/` is empty and
-   the ticket is closed.
+   the ticket is closed. Confirm the one delivery review covers the diff,
+   evidence and matching receipt. Retain the existing push authorization
+   boundary. Do not request a duplicate review or repeat passing tests.
 3. **Stage the reviewed paths.**
    - Stage paths by name, never `git add -A` blind.
    - Show `git diff --cached --stat` and the diff.

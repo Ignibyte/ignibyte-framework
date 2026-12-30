@@ -187,6 +187,18 @@ impl Repository<'_> {
         }
     }
 
+    /// Writes `paths` of `commit` as a tar file at `out`.
+    pub(crate) fn archive(&self, commit: &str, paths: &[&str], out: &Path) -> Result<(), Error> {
+        let out = format!("--output={}", out.display());
+        let mut arguments = vec!["archive", "--format=tar", out.as_str(), commit, "--"];
+        arguments.extend(paths);
+        if self.run(&arguments)?.status.success() {
+            Ok(())
+        } else {
+            Err(self.missing(format!("a file of commit {commit}")))
+        }
+    }
+
     /// The next answer of `cat-file --batch`, which must be `object`'s.
     fn blob(&self, output: &mut BufReader<ChildStdout>, object: &str) -> Result<Vec<u8>, Error> {
         let mut head = String::new();

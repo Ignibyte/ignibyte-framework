@@ -1,0 +1,24 @@
+{
+ "whole": {"said": {"made": [[1797843201000, 1797843201900], [1797843204000, 1797843204700], [1797843205000, 1797843205700]], "node": {"at": [1797843207100, 1797843207102], "is": {"now": 1792843207101, "made": 1792843207101, "zone": "America/Chicago", "hour": 7}}, "browser": {"at": [1797843207000, 1797843207020], "is": {"now": 1797843207010, "zone": "America/Chicago", "hour": 7}}, "zone": "UTC UTC+0000", "before": {"server": {"at": [1797843207200, 1797843207220], "is": "2026-10-24T12:00:07.210Z"}, "command": {"at": [1797843207300, 1797843207600], "is": {"now": "2026-10-24T12:00:07.500Z", "zone": "UTC UTC+0000"}}}, "travel": [1797843207700, 1797843207710], "moved": {"server": {"at": [1797843207800, 1797843207820], "is": "2026-10-24T12:02:07.705Z"}, "command": {"at": [1797843207900, 1797843208200], "is": {"now": "2026-10-24T12:00:08.100Z", "zone": "UTC UTC+0000"}}}, "later": {"at": [1797843209300, 1797843209320], "is": "2026-10-24T12:02:07.705Z"}, "back": {"at": [1797843209400, 1797843209420], "is": "2026-10-24T12:00:09.410Z"}, "runs": {"at": [1797843210500, 1797843210520], "is": "2026-10-24T12:00:10.510Z"}, "elsewhere": 0}, "distance": 5000000000, "round": [1797843200000, 1797843212000], "rows": {"asked": [1797843212100, 1797843212200], "database": 1797843212150, "made": [1792843201800000, 1792843204500000, 1792843205500000]}},
+ "cases": [
+  ["all is right", {}, []],
+  ["node is left on the host's time", {"/said/node/is/now": 1797843207101, "/said/node/is/made": 1797843207101}, ["node's date is not the copy's"]],
+  ["node's new date is not moved", {"/said/node/is/made": 1797843207101}, ["node's new date is not its date"]],
+  ["a command's row is a second late, though the round is long", {"/rows/made/0": 1792843202900000}, ["a command's row is not of the copy's time"]],
+  ["the server's row is a minute early, though the round is long", {"/rows/made/1": 1792843144500000}, ["the server's rows are not of the copy's time", "two rows made one after another are not in order"]],
+  ["the second note is a second late", {"/rows/made/2": 1792843206700000}, ["the server's rows are not of the copy's time"]],
+  ["two rows have one moment", {"/rows/made/1": 1792843204900000, "/rows/made/2": 1792843204900000}, ["two rows made one after another are not in order"]],
+  ["the server is two seconds off", {"/said/before/server/is": "2026-10-24T12:00:09.210Z"}, ["the server's time is not the copy's"]],
+  ["a command is a day off", {"/said/before/command/is/now": "2026-10-25T12:00:00.000Z"}, ["a command's time is not the copy's"]],
+  ["a creation took three seconds", {"/said/made/1": [1797843202800, 1797843205800]}, ["an act or a question took more than two seconds"]],
+  ["the page is moved too", {"/said/browser/is/now": 1792843207010}, ["the page's date is not the host's"]],
+  ["the page is in UTC", {"/said/browser/is/zone": "UTC", "/said/browser/is/hour": 12}, ["the page is not in Chicago"]],
+  ["the server is in Chicago", {"/said/zone": "America/Chicago CDT-0500"}, ["the server or what it starts is not in UTC"]],
+  ["travel did nothing", {"/said/moved/server/is": "2026-10-24T12:00:07.805Z", "/said/later/is": "2026-10-24T12:00:07.805Z"}, ["travel did not move the server two minutes"]],
+  ["travel moved a command", {"/said/moved/command/is/now": "2026-10-24T12:02:08.100Z"}, ["travel moved a command"]],
+  ["the server ran on", {"/said/later/is": "2026-10-24T12:02:09.310Z"}, ["the server did not stand still"]],
+  ["the server stands after it is back", {"/said/runs/is": "2026-10-24T12:00:09.410Z"}, ["the server does not run again"]],
+  ["the database is moved too", {"/rows/database": 1792843212150}, ["the database's time is not the host's"]],
+  ["a request went elsewhere", {"/said/elsewhere": 1}, ["a request went elsewhere"]]
+ ]
+}

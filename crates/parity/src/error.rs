@@ -1,10 +1,11 @@
-//! Why nothing was frozen or compared.
+//! Why nothing was frozen or compared, or no copy of the trial was touched.
 
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
-/// Something did not hold. Nothing was written, and no case was given a word.
+/// Something did not hold. But for [`Error::Failed`], nothing was written, and no case was
+/// given a word.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum Error {
@@ -62,6 +63,10 @@ pub enum Error {
         /// The rule it breaks.
         rule: String,
     },
+    /// A target is not shown to be a copy of ours, so nothing was done to it: the fact.
+    Refused(String),
+    /// Something was done to a copy of ours, and did not go as it must.
+    Failed(String),
 }
 
 /// What kind of clone a history was looked for in.
@@ -122,10 +127,11 @@ impl fmt::Display for Error {
             Self::Import { file, line, fault } => write!(f, "{file}:{line}: {fault}"),
             Self::Manifest { path, fault } => write!(f, "{}: {fault}", path.display()),
             Self::Pair(fault) => write!(f, "the two do not belong together: {fault}"),
-            Self::Revision(fault) => f.write_str(fault),
             Self::Output { path, rule } => {
                 write!(f, "nothing is written to {}: {rule}", path.display())
             }
+            Self::Refused(fact) => write!(f, "refused, and nothing was changed: {fact}"),
+            Self::Revision(fault) | Self::Failed(fault) => f.write_str(fault),
         }
     }
 }
@@ -141,7 +147,9 @@ impl std::error::Error for Error {
             | Self::Manifest { .. }
             | Self::Pair(_)
             | Self::Revision(_)
-            | Self::Output { .. } => None,
+            | Self::Output { .. }
+            | Self::Refused(_)
+            | Self::Failed(_) => None,
         }
     }
 }

@@ -45,12 +45,18 @@ Create one task per step below. Resolve each before you stop.
      names what the agent runs in Test (a command, a route with `curl`, a
      page in a headless browser, a query, the guard fed an event) and what
      it expects to see, concretely enough that a wrong result is
-     recognizable. "It works" is not an expectation.
+     recognizable. "It works" is not an expectation. Group related rows
+     around one observation where possible. Include relevant refusal,
+     retry and recovery behavior. Name any shared state that forces
+     checks to run together. Add an independent witness only when the
+     acceptance criterion needs that distinct observation.
 5. **Check the pair.** Every EARS row has a check, and every check has a
    command and an expected result. A row with no check blocks Plan PASS.
 6. **Present the plan for review**: scope, recipes, EARS, files, proofs and
-   the Verification Plan. Wait for the operator's confirmation, unless they
-   said to run straight through.
+   the Verification Plan. Record confirmation by the operator or delegated
+   manager. This authorizes the planned phases through Document. Do not
+   add routine approvals between them. A material scope or expectation
+   change needs a decision on the change.
 
 ## Closeout
 - Once confirmed, set the spec's `status: Phase 1 — Plan PASS; ready for

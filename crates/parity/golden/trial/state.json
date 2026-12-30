@@ -1,0 +1,115 @@
+{
+  "fixture": "trial-1",
+  "inputs": {
+    "sha256": "planted"
+  },
+  "tables": {
+    "action_posts": {
+      "rows": [
+        {
+          "id": "1",
+          "key": "<present>"
+        }
+      ]
+    },
+    "announcements": {
+      "rows": [
+        {
+          "body": "Zx81planted is a word here",
+          "id": "7",
+          "picture": "[{\"kind\":\"png\",\"name\":\"<generated 1>.png\",\"size\":12}]"
+        }
+      ]
+    },
+    "cache": {
+      "count": 0
+    },
+    "cache_locks": {
+      "count": 0
+    },
+    "failed_jobs": {
+      "rows": []
+    },
+    "job_runs": {
+      "rows": [
+        {
+          "id": "1",
+          "queued_id": "<present>"
+        },
+        {
+          "id": "2",
+          "queued_id": null
+        }
+      ]
+    },
+    "jobs": {
+      "rows": []
+    },
+    "sessions": {
+      "count": 2
+    },
+    "tasks": {
+      "rows": [
+        {
+          "attachments": "[{\"kind\":\"pdf\",\"name\":\"<generated 1>.pdf\",\"size\":12},{\"kind\":\"pdf\",\"name\":\"<generated 2>.pdf\",\"size\":12}]",
+          "id": "1",
+          "title": "Return the key"
+        },
+        {
+          "attachments": "[]",
+          "id": "2",
+          "title": "Water the plants"
+        }
+      ]
+    },
+    "users": {
+      "rows": [
+        {
+          "email": "trial@example.test",
+          "id": "1",
+          "password": "<bcrypt>"
+        },
+        {
+          "email": "admin@example.test",
+          "id": "2",
+          "password": "<not bcrypt>"
+        },
+        {
+          "email": "other@example.test",
+          "id": "3",
+          "password": ""
+        }
+      ]
+    }
+  },
+  "sequences": {
+    "jobs_id_seq": null,
+    "tasks_id_seq": 2
+  },
+  "files": [
+    {
+      "disk": "local",
+      "path": "announcements/7/picture/<generated 1>.png",
+      "size": 12,
+      "sha256": "planted"
+    },
+    {
+      "disk": "local",
+      "path": "tasks/1/attachments/<generated 1>.pdf",
+      "size": 12,
+      "sha256": "planted"
+    },
+    {
+      "disk": "local",
+      "path": "tasks/1/attachments/<generated 2>.pdf",
+      "size": 12,
+      "sha256": "another"
+    },
+    {
+      "disk": "public",
+      "path": "probe/a.bin",
+      "size": 12,
+      "sha256": "planted"
+    }
+  ]
+}

@@ -6,7 +6,11 @@
 //! [`compare`] says which cases of one manifest lost their inputs in another. Neither runs
 //! what it reads, and neither says that a case passes.
 //!
-//! The `ignibyte-parity` binary runs both. The profile and the manifest of this
+//! [`trial`] makes the place a comparison may run in: copies of this repository's trial at
+//! the frozen commit, each with a database, a storage and a clock of its own, which are
+//! removed again. It runs no case of the manifests.
+//!
+//! The `ignibyte-parity` binary runs all three. The profile and the manifest of this
 //! repository's own trial are in `profiles/` and `golden/`; the `pins` target makes the
 //! second again, and holds the refusals to the planted cases.
 
@@ -20,5 +24,6 @@ pub mod manifest;
 pub mod output;
 mod overlay;
 pub mod profile;
+pub mod trial;
 
 pub use self::error::Error;

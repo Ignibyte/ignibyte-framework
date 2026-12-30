@@ -1,0 +1,2403 @@
+[
+ {
+  "name": "nothing is wrong",
+  "set": {},
+  "gives": {
+   "make": "owned, running",
+   "write": "owned, running",
+   "remove": "owned, running",
+   "remove_stopped": "refused: status: it runs"
+  }
+ },
+ {
+  "name": "the record has another label",
+  "set": {
+   "/record/label": "ffffffffffffffffffffffffffffffff"
+  },
+  "gives": {
+   "write": "refused: label",
+   "remove": "refused: label"
+  }
+ },
+ {
+  "name": "the container has no label of ours",
+  "set": {
+   "/seen/docker/found/label": null
+  },
+  "gives": {
+   "write": "refused: label",
+   "remove": "refused: label"
+  }
+ },
+ {
+  "name": "the record has no id",
+  "set": {
+   "/record/id": null
+  },
+  "gives": {
+   "write": "refused: container id",
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "cid is another",
+  "set": {
+   "/seen/cid": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+  },
+  "gives": {
+   "write": "refused: container id",
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "cid is not there",
+  "set": {
+   "/seen/cid": null
+  },
+  "gives": {
+   "write": "refused: container id",
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "an id is short",
+  "set": {
+   "/record/id": "abab",
+   "/seen/cid": "abab",
+   "/seen/docker/found/id": "abab"
+  },
+  "gives": {
+   "write": "refused: container id",
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "another's id, with its own label",
+  "set": {
+   "/record/id": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "/seen/cid": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "/seen/docker/found/id": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "/seen/docker/found/label": null
+  },
+  "gives": {
+   "write": "refused: label",
+   "remove": "refused: label"
+  }
+ },
+ {
+  "name": "the database is named ignibyte_trial, everywhere",
+  "set": {
+   "/record/database": "ignibyte_trial",
+   "/seen/live/databases/0/name": "ignibyte_trial",
+   "/seen/live/databases/0/owner": "ignibyte_trial"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named ignibyte_trial_gate, everywhere",
+  "set": {
+   "/record/database": "ignibyte_trial_gate",
+   "/seen/live/databases/0/name": "ignibyte_trial_gate",
+   "/seen/live/databases/0/owner": "ignibyte_trial_gate"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named ignibyte_new_app, everywhere",
+  "set": {
+   "/record/database": "ignibyte_new_app",
+   "/seen/live/databases/0/name": "ignibyte_new_app",
+   "/seen/live/databases/0/owner": "ignibyte_new_app"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named postgres, everywhere",
+  "set": {
+   "/record/database": "postgres",
+   "/seen/live/databases/0/name": "postgres",
+   "/seen/live/databases/0/owner": "postgres"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named fictional_ledger, everywhere",
+  "set": {
+   "/record/database": "fictional_ledger",
+   "/seen/live/databases/0/name": "fictional_ledger",
+   "/seen/live/databases/0/owner": "fictional_ledger"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcafe, everywhere",
+  "set": {
+   "/record/database": "parity_0badcafe",
+   "/seen/live/databases/0/name": "parity_0badcafe",
+   "/seen/live/databases/0/owner": "parity_0badcafe"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcafe_, everywhere",
+  "set": {
+   "/record/database": "parity_0badcafe_",
+   "/seen/live/databases/0/name": "parity_0badcafe_",
+   "/seen/live/databases/0/owner": "parity_0badcafe_"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcafe_A, everywhere",
+  "set": {
+   "/record/database": "parity_0badcafe_A",
+   "/seen/live/databases/0/name": "parity_0badcafe_A",
+   "/seen/live/databases/0/owner": "parity_0badcafe_A"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcafe_a1, everywhere",
+  "set": {
+   "/record/database": "parity_0badcafe_a1",
+   "/seen/live/databases/0/name": "parity_0badcafe_a1",
+   "/seen/live/databases/0/owner": "parity_0badcafe_a1"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcaf_a, everywhere",
+  "set": {
+   "/record/database": "parity_0badcaf_a",
+   "/seen/live/databases/0/name": "parity_0badcaf_a",
+   "/seen/live/databases/0/owner": "parity_0badcaf_a"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0BADCAFE_a, everywhere",
+  "set": {
+   "/record/database": "parity_0BADCAFE_a",
+   "/seen/live/databases/0/name": "parity_0BADCAFE_a",
+   "/seen/live/databases/0/owner": "parity_0BADCAFE_a"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcafe_abcdefghi, everywhere",
+  "set": {
+   "/record/database": "parity_0badcafe_abcdefghi",
+   "/seen/live/databases/0/name": "parity_0badcafe_abcdefghi",
+   "/seen/live/databases/0/owner": "parity_0badcafe_abcdefghi"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named xparity_0badcafe_a, everywhere",
+  "set": {
+   "/record/database": "xparity_0badcafe_a",
+   "/seen/live/databases/0/name": "xparity_0badcafe_a",
+   "/seen/live/databases/0/owner": "xparity_0badcafe_a"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the database is named parity_0badcafe_a; DROP, everywhere",
+  "set": {
+   "/record/database": "parity_0badcafe_a; DROP",
+   "/seen/live/databases/0/name": "parity_0badcafe_a; DROP",
+   "/seen/live/databases/0/owner": "parity_0badcafe_a; DROP"
+  },
+  "gives": {
+   "write": "refused: not a disposable name",
+   "remove": "refused: not a disposable name"
+  }
+ },
+ {
+  "name": "the record names a good name that is not its own",
+  "set": {
+   "/record/database": "parity_0badcafe_x"
+  },
+  "gives": {
+   "write": "refused: database",
+   "remove": "refused: database"
+  }
+ },
+ {
+  "name": "the instance has another database of a good name",
+  "set": {
+   "/seen/live/databases/0/name": "parity_0badcafe_x"
+  },
+  "gives": {
+   "write": "refused: database",
+   "remove": "refused: database"
+  }
+ },
+ {
+  "name": "the instance has a second database",
+  "set": {
+   "/seen/live/databases": [
+    {
+     "name": "parity_0badcafe_a",
+     "owner": "parity_0badcafe_a",
+     "comment": "ignibyte-parity 0badcafe a"
+    },
+    {
+     "name": "fictional_ledger",
+     "owner": "postgres",
+     "comment": null
+    }
+   ]
+  },
+  "gives": {
+   "write": "refused: database",
+   "remove": "refused: database"
+  }
+ },
+ {
+  "name": "the instance has no database",
+  "set": {
+   "/seen/live/databases": []
+  },
+  "gives": {
+   "write": "refused: database",
+   "remove": "refused: database"
+  }
+ },
+ {
+  "name": "another owns the database",
+  "set": {
+   "/seen/live/databases/0/owner": "postgres"
+  },
+  "gives": {
+   "write": "refused: database owner",
+   "remove": "refused: database owner"
+  }
+ },
+ {
+  "name": "the comment names another set",
+  "set": {
+   "/seen/live/databases/0/comment": "ignibyte-parity 00000000 a"
+  },
+  "gives": {
+   "write": "refused: comment",
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "the comment is gone",
+  "set": {
+   "/seen/live/databases/0/comment": null
+  },
+  "gives": {
+   "write": "refused: comment",
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "a digit of the identifier is another",
+  "set": {
+   "/record/instance/system": "7000000000000000002"
+  },
+  "gives": {
+   "write": "refused: system identifier",
+   "remove": "refused: system identifier"
+  }
+ },
+ {
+  "name": "the socket and the container are two instances",
+  "set": {
+   "/seen/live/inside/system": "7000000000000000002"
+  },
+  "gives": {
+   "write": "refused: system identifier",
+   "remove": "refused: system identifier"
+  }
+ },
+ {
+  "name": "the instance started again",
+  "set": {
+   "/seen/live/outside/began": "later",
+   "/seen/live/inside/began": "later"
+  },
+  "gives": {
+   "write": "refused: instance start",
+   "remove": "refused: instance start"
+  }
+ },
+ {
+  "name": "the container started again",
+  "set": {
+   "/seen/docker/found/started": "2026-10-24T13:00:00Z"
+  },
+  "gives": {
+   "write": "refused: start time",
+   "remove": "refused: start time"
+  }
+ },
+ {
+  "name": "the record has no start",
+  "set": {
+   "/record/started": null
+  },
+  "gives": {
+   "write": "refused: start time",
+   "remove": "refused: start time"
+  }
+ },
+ {
+  "name": "the record has no instance",
+  "set": {
+   "/record/instance": null
+  },
+  "gives": {
+   "write": "refused: system identifier",
+   "remove": "refused: system identifier"
+  }
+ },
+ {
+  "name": "the instance does not answer",
+  "set": {
+   "/seen/live": null
+  },
+  "gives": {
+   "write": "refused: instance: it did not answer",
+   "remove": "refused: instance: it did not answer"
+  }
+ },
+ {
+  "name": "the password is not accepted",
+  "set": {
+   "/seen/live/is_let_in": false
+  },
+  "gives": {
+   "write": "refused: password",
+   "remove": "refused: password"
+  }
+ },
+ {
+  "name": "another is connected",
+  "set": {
+   "/seen/live/others": 1
+  },
+  "gives": {
+   "write": "refused: busy: another is connected",
+   "remove": "refused: busy: another is connected"
+  }
+ },
+ {
+  "name": "a process of the copy is in no record",
+  "set": {
+   "/seen/strangers": 1
+  },
+  "gives": {
+   "write": "refused: process: one runs that is in no record",
+   "remove": "refused: process: one runs that is in no record"
+  }
+ },
+ {
+  "name": "the record has another limit",
+  "set": {
+   "/record/memory": 1
+  },
+  "gives": {
+   "write": "refused: memory",
+   "remove": "refused: memory"
+  }
+ },
+ {
+  "name": "docker does not answer",
+  "set": {
+   "/seen/docker": "silent"
+  },
+  "gives": {
+   "remove_stopped": "refused: docker did not answer",
+   "write": "refused: docker did not answer",
+   "remove": "refused: docker did not answer"
+  }
+ },
+ {
+  "name": "a port is published",
+  "set": {
+   "/seen/docker/found/ports": {
+    "5432/tcp": [
+     {
+      "HostPort": "5432"
+     }
+    ]
+   }
+  },
+  "gives": {
+   "write": "refused: ports",
+   "remove": "refused: ports"
+  }
+ },
+ {
+  "name": "a volume is mounted too",
+  "set": {
+   "/seen/docker/found/mounts": [
+    {
+     "Type": "bind",
+     "Source": "/set/copies/a/sock",
+     "Destination": "/sock",
+     "RW": true
+    },
+    {
+     "Type": "bind",
+     "Source": "/set/copies/a/init",
+     "Destination": "/fixture",
+     "RW": false
+    },
+    {
+     "Type": "bind",
+     "Source": "/set/copies/a/init/passwd",
+     "Destination": "/etc/passwd",
+     "RW": false
+    },
+    {
+     "Type": "volume",
+     "Source": "x",
+     "Destination": "/x",
+     "RW": true
+    }
+   ]
+  },
+  "gives": {
+   "write": "refused: mounts",
+   "remove": "refused: mounts"
+  }
+ },
+ {
+  "name": "it was stopped",
+  "set": {
+   "/seen/docker/found/status": "exited",
+   "/seen/live": null
+  },
+  "gives": {
+   "make": "refused: stopped",
+   "write": "refused: stopped",
+   "remove": "refused: stopped",
+   "remove_stopped": "owned, not running"
+  }
+ },
+ {
+  "name": "it was stopped, and started another time",
+  "set": {
+   "/seen/docker/found/status": "exited",
+   "/seen/live": null,
+   "/seen/docker/found/started": "2026-10-24T13:00:00Z"
+  },
+  "gives": {
+   "remove_stopped": "refused: start time"
+  }
+ },
+ {
+  "name": "it was stopped, and its label is another",
+  "set": {
+   "/seen/docker/found/status": "exited",
+   "/seen/live": null,
+   "/seen/docker/found/label": "ffffffffffffffffffffffffffffffff"
+  },
+  "gives": {
+   "remove_stopped": "refused: label"
+  }
+ },
+ {
+  "name": "it is paused",
+  "set": {
+   "/seen/docker/found/status": "paused",
+   "/seen/live": null
+  },
+  "gives": {
+   "remove_stopped": "refused: status",
+   "write": "refused: status",
+   "remove": "refused: status"
+  }
+ },
+ {
+  "name": "it is gone",
+  "set": {
+   "/seen/docker": "unknown",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere"
+  },
+  "gives": {
+   "make": "refused: container: docker does not know it",
+   "write": "refused: container: docker does not know it",
+   "remove": "absent",
+   "remove_stopped": "absent"
+  }
+ },
+ {
+  "name": "it is gone, and its label is on another",
+  "set": {
+   "/seen/docker": "unknown",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "running",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   }
+  },
+  "gives": {
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "it is gone, and docker says nothing of the label",
+  "set": {
+   "/seen/docker": "unknown",
+   "/seen/live": null,
+   "/seen/labeled": "silent"
+  },
+  "gives": {
+   "remove": "refused: docker did not answer"
+  }
+ },
+ {
+  "name": "it is gone, and a process is left",
+  "set": {
+   "/seen/docker": "unknown",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/strangers": 1
+  },
+  "gives": {
+   "remove": "refused: process: one runs that is in no record"
+  }
+ },
+ {
+  "name": "intended: nothing was made",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "write": "refused: stage: its making was cut short",
+   "remove": "bare",
+   "remove_stopped": "refused: stage: its making was cut short"
+  }
+ },
+ {
+  "name": "intended: cid is there and no container",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": "abababababababababababababababababababababababababababababababab",
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "intended: one has the label",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "write": "refused: stage: its making was cut short",
+   "remove": "adopt abababababababababababababababababababababababababababababababab"
+  }
+ },
+ {
+  "name": "intended: one has the label, and cid is its id",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": "abababababababababababababababababababababababababababababababab",
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "adopt abababababababababababababababababababababababababababababababab"
+  }
+ },
+ {
+  "name": "intended: one has the label, and cid is another",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: container id"
+  }
+ },
+ {
+  "name": "intended: two have the label",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "many": [
+     "abababababababababababababababababababababababababababababababab",
+     "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    ]
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: label: more than one container has it"
+  }
+ },
+ {
+  "name": "intended: the one with the label has another limit",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/record/memory": 1,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: memory"
+  }
+ },
+ {
+  "name": "intended: the one with the label has another's mounts",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": []
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: mounts"
+  }
+ },
+ {
+  "name": "intended: the one with the label runs",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "running",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: status"
+  }
+ },
+ {
+  "name": "intended: docker does not answer",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "silent",
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: docker did not answer"
+  }
+ },
+ {
+  "name": "created",
+  "set": {
+   "/record/stage": "created",
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/docker": {
+    "found": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/live": null,
+   "/seen/journal/stage": "created"
+  },
+  "gives": {
+   "make": "owned, not running",
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, not running",
+   "remove_stopped": "refused: status: it never ran"
+  }
+ },
+ {
+  "name": "created, and started before that was recorded",
+  "set": {
+   "/record/stage": "created",
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/docker": {
+    "found": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "running",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/live": {
+    "outside": {
+     "system": "7000000000000000001",
+     "began": "2026-10-24 12:00:02.25+00"
+    },
+    "inside": {
+     "system": "7000000000000000001",
+     "began": "2026-10-24 12:00:02.25+00"
+    },
+    "databases": [],
+    "is_let_in": false,
+    "others": 0,
+    "labeled": 0,
+    "tables": 0,
+    "users": 0
+   },
+   "/seen/journal/stage": "created"
+  },
+  "gives": {
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "started",
+  "set": {
+   "/record/stage": "started",
+   "/seen/live/databases": [],
+   "/seen/live/is_let_in": false,
+   "/seen/journal/stage": "started",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "make": "owned, running",
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "started, and its database has no comment yet",
+  "set": {
+   "/record/stage": "started",
+   "/seen/live/databases": [
+    {
+     "name": "parity_0badcafe_a",
+     "owner": "parity_0badcafe_a",
+     "comment": null
+    }
+   ],
+   "/seen/live/is_let_in": true,
+   "/seen/journal/stage": "started",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "started, and the comment there is another's",
+  "set": {
+   "/record/stage": "started",
+   "/seen/live/databases": [
+    {
+     "name": "parity_0badcafe_a",
+     "owner": "parity_0badcafe_a",
+     "comment": "x"
+    }
+   ],
+   "/seen/live/is_let_in": true,
+   "/seen/journal/stage": "started",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "started, and the database there is another's",
+  "set": {
+   "/record/stage": "started",
+   "/seen/live/databases": [
+    {
+     "name": "fictional_ledger",
+     "owner": "parity_0badcafe_a",
+     "comment": null
+    }
+   ],
+   "/seen/live/is_let_in": true,
+   "/seen/journal/stage": "started",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "refused: database"
+  }
+ },
+ {
+  "name": "named",
+  "set": {
+   "/record/stage": "named",
+   "/seen/journal/stage": "named",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "make": "owned, running",
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "named, and the comment is another's",
+  "set": {
+   "/record/stage": "named",
+   "/seen/live/databases/0/comment": "x",
+   "/seen/journal/stage": "named",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "migrated",
+  "set": {
+   "/record/stage": "migrated",
+   "/seen/journal/stage": "migrated",
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "make": "owned, running",
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "migrated, and the comment is another's",
+  "set": {
+   "/record/stage": "migrated",
+   "/seen/live/databases/0/comment": "x",
+   "/seen/journal/stage": "migrated",
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "users",
+  "set": {
+   "/record/stage": "users",
+   "/seen/journal/stage": "users"
+  },
+  "gives": {
+   "make": "owned, running",
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "users, and the comment is another's",
+  "set": {
+   "/record/stage": "users",
+   "/seen/live/databases/0/comment": "x",
+   "/seen/journal/stage": "users"
+  },
+  "gives": {
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "seeded",
+  "set": {
+   "/record/stage": "seeded",
+   "/seen/journal/stage": "seeded"
+  },
+  "gives": {
+   "make": "owned, running",
+   "write": "refused: stage: its making was cut short",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "seeded, and the comment is another's",
+  "set": {
+   "/record/stage": "seeded",
+   "/seen/live/databases/0/comment": "x",
+   "/seen/journal/stage": "seeded"
+  },
+  "gives": {
+   "remove": "refused: comment"
+  }
+ },
+ {
+  "name": "a connection has the label, and no recorded process runs",
+  "set": {
+   "/seen/live/labeled": 1
+  },
+  "gives": {
+   "write": "refused: busy: a process in no record is connected",
+   "remove": "refused: busy: a process in no record is connected"
+  }
+ },
+ {
+  "name": "a connection has the label, and a recorded process runs",
+  "set": {
+   "/seen/live/labeled": 1,
+   "/seen/running": 1
+  },
+  "gives": {
+   "write": "owned, running",
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "a recorded process runs, and another's is connected too",
+  "set": {
+   "/seen/live/labeled": 1,
+   "/seen/live/others": 1,
+   "/seen/running": 1
+  },
+  "gives": {
+   "write": "refused: busy: another is connected",
+   "remove": "refused: busy: another is connected"
+  }
+ },
+ {
+  "name": "a recorded process runs, and one in no record too",
+  "set": {
+   "/seen/running": 1,
+   "/seen/strangers": 1
+  },
+  "gives": {
+   "write": "refused: process: one runs that is in no record",
+   "remove": "refused: process: one runs that is in no record"
+  }
+ },
+ {
+  "name": "intended: the one with the label is older than the intent",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.4Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: creation time"
+  }
+ },
+ {
+  "name": "intended: the one with the label is of the moment of the intent",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.5Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null
+  },
+  "gives": {
+   "remove": "refused: creation time"
+  }
+ },
+ {
+  "name": "intended: nothing was made, and a process holds a log",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null,
+   "/seen/strangers": 1
+  },
+  "gives": {
+   "remove": "refused: process: one runs that is in no record"
+  }
+ },
+ {
+  "name": "intended: nothing was made, and a process is recorded",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null,
+   "/record/processes": [
+    {
+     "pid": 7,
+     "start": "7",
+     "program": "/x",
+     "folder": "/set/copies/a",
+     "log": "0-app.out"
+    }
+   ]
+  },
+  "gives": {
+   "remove": "refused: process: one runs that is in no record"
+  }
+ },
+ {
+  "name": "intended: one has the label, and a process holds a log",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": {
+    "one": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "created",
+     "started": "0001-01-01T00:00:00Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/journal/stage": "intended",
+   "/record/made": null,
+   "/seen/journal/id": null,
+   "/seen/strangers": 1
+  },
+  "gives": {
+   "remove": "refused: process: one runs that is in no record"
+  }
+ },
+ {
+  "name": "intended: the private record knows a container",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/journal/stage": "created",
+   "/record/made": null,
+   "/seen/journal/id": "abababababababababababababababababababababababababababababababab"
+  },
+  "gives": {
+   "remove": "refused: stage: the private record has another"
+  }
+ },
+ {
+  "name": "intended: the private record does not know it",
+  "set": {
+   "/record/stage": "intended",
+   "/record/id": null,
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/cid": null,
+   "/seen/docker": "silent",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/record/made": null,
+   "/seen/journal": null
+  },
+  "gives": {
+   "remove": "refused: private record: it does not name the copy"
+  }
+ },
+ {
+  "name": "made at another time than recorded",
+  "set": {
+   "/seen/docker/found/created": "2026-10-24T12:00:01Z"
+  },
+  "gives": {
+   "write": "refused: creation time",
+   "remove": "refused: creation time"
+  }
+ },
+ {
+  "name": "ready, put back to created whole",
+  "set": {
+   "/record/stage": "created",
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/docker": {
+    "found": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "running",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/live": {
+    "outside": {
+     "system": "7000000000000000001",
+     "began": "2026-10-24 12:00:02.25+00"
+    },
+    "inside": {
+     "system": "7000000000000000001",
+     "began": "2026-10-24 12:00:02.25+00"
+    },
+    "databases": [
+     {
+      "name": "parity_0badcafe_a",
+      "owner": "parity_0badcafe_a",
+      "comment": "ignibyte-parity 0badcafe a"
+     }
+    ],
+    "tables": 23,
+    "users": 4,
+    "is_let_in": true,
+    "others": 0,
+    "labeled": 0
+   },
+   "/seen/journal/stage": "ready"
+  },
+  "gives": {
+   "remove": "refused: stage: the private record has another"
+  }
+ },
+ {
+  "name": "ready, put back to named",
+  "set": {
+   "/record/stage": "named"
+  },
+  "gives": {
+   "remove": "refused: stage: the private record has another"
+  }
+ },
+ {
+  "name": "ready, put back to created, and the private record with it",
+  "set": {
+   "/record/stage": "created",
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/docker": {
+    "found": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "running",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/live": {
+    "outside": {
+     "system": "7000000000000000001",
+     "began": "2026-10-24 12:00:02.25+00"
+    },
+    "inside": {
+     "system": "7000000000000000001",
+     "began": "2026-10-24 12:00:02.25+00"
+    },
+    "databases": [
+     {
+      "name": "parity_0badcafe_a",
+      "owner": "parity_0badcafe_a",
+      "comment": "ignibyte-parity 0badcafe a"
+     }
+    ],
+    "tables": 23,
+    "users": 4,
+    "is_let_in": true,
+    "others": 0,
+    "labeled": 0
+   },
+   "/seen/journal/stage": "created"
+  },
+  "gives": {
+   "remove": "refused: stage: there is a database already"
+  }
+ },
+ {
+  "name": "ready, put back to started, and the private record with it",
+  "set": {
+   "/record/stage": "started",
+   "/seen/journal/stage": "started"
+  },
+  "gives": {
+   "remove": "refused: stage: there are tables already"
+  }
+ },
+ {
+  "name": "ready, put back to named, and the private record with it",
+  "set": {
+   "/record/stage": "named",
+   "/seen/journal/stage": "named"
+  },
+  "gives": {
+   "remove": "refused: stage: there are users already"
+  }
+ },
+ {
+  "name": "created, and it names its instance",
+  "set": {
+   "/record/stage": "created",
+   "/seen/journal/stage": "created"
+  },
+  "gives": {
+   "remove": "refused: stage: it has not started, and names its instance"
+  }
+ },
+ {
+  "name": "intended, and it names a container",
+  "set": {
+   "/record/stage": "intended",
+   "/seen/journal/stage": "intended"
+  },
+  "gives": {
+   "remove": "refused: stage: it has no container yet, and names one"
+  }
+ },
+ {
+  "name": "started in the record, and the private one not yet told",
+  "set": {
+   "/record/stage": "started",
+   "/seen/live/databases": [],
+   "/seen/live/is_let_in": false,
+   "/seen/journal/stage": "created",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "named in the record, and the private one two behind",
+  "set": {
+   "/record/stage": "named",
+   "/seen/journal/stage": "created",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "refused: stage: the private record has another"
+  }
+ },
+ {
+  "name": "named, and cut short with its tables there",
+  "set": {
+   "/record/stage": "named",
+   "/seen/journal/stage": "named",
+   "/seen/live/tables": 23,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "owned, running"
+  }
+ },
+ {
+  "name": "migrated alone, and ready in the record first",
+  "set": {
+   "/record/start": "migrated",
+   "/seen/journal/stage": "migrated",
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "write": "owned, running"
+  }
+ },
+ {
+  "name": "seeded, and ready in the record though only migrated",
+  "set": {
+   "/seen/journal/stage": "migrated"
+  },
+  "gives": {
+   "write": "refused: stage: the private record has another"
+  }
+ },
+ {
+  "name": "stopped, with no start recorded",
+  "set": {
+   "/seen/docker/found/status": "exited",
+   "/seen/live": null,
+   "/record/started": null
+  },
+  "gives": {
+   "remove_stopped": "refused: start time"
+  }
+ },
+ {
+  "name": "created, ran and ended, and its start is not recorded",
+  "set": {
+   "/record/stage": "created",
+   "/record/started": null,
+   "/record/instance": null,
+   "/seen/docker": {
+    "found": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "exited",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/live": null,
+   "/seen/journal/stage": "created"
+  },
+  "gives": {
+   "remove": "refused: start time",
+   "remove_stopped": "refused: start time"
+  }
+ },
+ {
+  "name": "one that may not be signaled runs",
+  "set": {
+   "/seen/running": 1,
+   "/seen/watched": 1
+  },
+  "gives": {
+   "write": "refused: process: one that may not be signaled runs",
+   "remove": "refused: process: one that may not be signaled runs",
+   "remove_stopped": "refused: process: one that may not be signaled runs",
+   "signal": "owned, running"
+  }
+ },
+ {
+  "name": "stopped, and a process of its own is to end",
+  "set": {
+   "/seen/docker/found/status": "exited",
+   "/seen/live": null,
+   "/seen/running": 1
+  },
+  "gives": {
+   "signal": "owned, not running"
+  }
+ },
+ {
+  "name": "gone, and a process of its own is to end",
+  "set": {
+   "/seen/docker": "unknown",
+   "/seen/live": null,
+   "/seen/labeled": "nowhere",
+   "/seen/running": 1
+  },
+  "gives": {
+   "signal": "absent"
+  }
+ },
+ {
+  "name": "a database is there, and the password is not let in",
+  "set": {
+   "/record/stage": "started",
+   "/seen/live/databases": [
+    {
+     "name": "parity_0badcafe_a",
+     "owner": "parity_0badcafe_a",
+     "comment": null
+    }
+   ],
+   "/seen/live/is_let_in": false,
+   "/seen/journal/stage": "started",
+   "/seen/live/tables": 0,
+   "/seen/live/users": 0
+  },
+  "gives": {
+   "remove": "refused: password"
+  }
+ },
+ {
+  "name": "created, ran and ended, and its start is recorded",
+  "set": {
+   "/record/stage": "created",
+   "/record/instance": null,
+   "/seen/docker": {
+    "found": {
+     "id": "abababababababababababababababababababababababababababababababab",
+     "image": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+     "created": "2026-10-24T12:00:00.9Z",
+     "status": "exited",
+     "started": "2026-10-24T12:00:01.5Z",
+     "label": "0123456789abcdef0123456789abcdef",
+     "user": "1000:1000",
+     "network": "none",
+     "ports": {},
+     "restart": "no",
+     "read_only": true,
+     "cap_drop": [
+      "ALL"
+     ],
+     "security": [
+      "no-new-privileges"
+     ],
+     "memory": 536870912,
+     "swap": 536870912,
+     "processors": 2000000000,
+     "processes": 128,
+     "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+      "/var/lib/postgresql": "rw,nosuid,nodev,noexec,size=256m,uid=1000,gid=1000,mode=0700"
+     },
+     "privileged": false,
+     "auto_remove": false,
+     "log": {
+      "Type": "local",
+      "Config": {
+       "compress": "false",
+       "max-file": "1",
+       "max-size": "1m"
+      }
+     },
+     "mounts": [
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/sock",
+       "Destination": "/sock",
+       "RW": true
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init",
+       "Destination": "/fixture",
+       "RW": false
+      },
+      {
+       "Type": "bind",
+       "Source": "/set/copies/a/init/passwd",
+       "Destination": "/etc/passwd",
+       "RW": false
+      }
+     ]
+    }
+   },
+   "/seen/live": null,
+   "/seen/journal/stage": "created"
+  },
+  "gives": {
+   "remove": "refused: stopped",
+   "remove_stopped": "owned, not running"
+  }
+ }
+]

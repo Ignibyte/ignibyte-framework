@@ -2,6 +2,9 @@
 //! `ignibyte-parity compare` says which cases of one manifest lost theirs in another. It
 //! exits 0 when a manifest was written or every case is current, 1 when a case is not,
 //! and 2 when something was refused: then nothing was written, and no case has a word.
+//!
+//! `ignibyte-parity trial` makes disposable copies of the trial. It exits 1 when a check
+//! found a difference or an act went wrong, and 2 when a target was refused.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -24,6 +27,7 @@ use ignibyte_parity::manifest::Manifest;
 use ignibyte_parity::output;
 use ignibyte_parity::output::Reader;
 use ignibyte_parity::profile::Profile;
+use ignibyte_parity::trial;
 
 /// The exit code of a refusal.
 const REFUSED: u8 = 2;
@@ -40,11 +44,15 @@ fn main() -> ExitCode {
     let done = match matches.subcommand() {
         Some(("freeze", given)) => freeze(given),
         Some(("compare", given)) => compare(given),
+        Some(("trial", given)) => here().and_then(|root| trial::command::run(given, &root)),
         _ => Ok(ExitCode::from(REFUSED)),
     };
     done.unwrap_or_else(|error| {
         eprintln!("ignibyte-parity: {error}");
-        ExitCode::from(REFUSED)
+        match error {
+            Error::Failed(_) => ExitCode::FAILURE,
+            _ => ExitCode::from(REFUSED),
+        }
     })
 }
 
@@ -88,6 +96,7 @@ fn command() -> Command {
                 )
                 .arg(repo),
         )
+        .subcommand(trial::command::command())
 }
 
 /// Runs `freeze`.
@@ -172,6 +181,16 @@ fn told(manifest: &Manifest) -> String {
     let absent = manifest.absent.iter();
     lines.extend(absent.map(|one| format!("absent: {} ({}): {}", one.name, one.owner, one.why)));
     lines.join("\n")
+}
+
+/// The top of the checkout the command is run in.
+fn here() -> Result<PathBuf, Error> {
+    let here = env::current_dir().map_err(|source| Error::Io {
+        doing: "find",
+        path: PathBuf::from("."),
+        source,
+    })?;
+    Places::root(&here)
 }
 
 /// The checkout the command is run in, with the folders `--repo` names.

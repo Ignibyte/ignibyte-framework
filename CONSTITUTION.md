@@ -39,10 +39,10 @@ The pipeline is `Plan → Code → Test → Document → /commit`.
   `docs/planning/pipeline/active/`.
 - A phase starts only when the spec's `status:` line names the previous
   phase `PASS`. The guard refuses a gated write before `Phase 1 — Plan PASS`.
-- **Plan** writes the scope, the recipes, the EARS criteria, the files and
-  the **Verification Plan**: for each criterion, what the agent will run
-  (a command, a route, a page, a query) and what it expects to see. The
-  operator confirms them before Code.
+- **Plan** defines the smallest useful change, its recipes, EARS criteria,
+  files and proofs. The **Verification Plan** maps each criterion to a
+  concrete action and expected observation. The operator or delegated
+  manager confirms this plan before Code.
 - **Code** writes the change with its proofs: goldens, pins, scaffolding,
   a detector's planted cases and browser specs. It runs them to green
   before Code PASS.
@@ -51,6 +51,24 @@ The pipeline is `Plan → Code → Test → Document → /commit`.
 - **Document** brings the docs into line, closes the ticket and archives the
   pair.
 - Each phase plans its steps as tasks and resolves every one before it ends.
+
+### Two routine decisions
+
+Confirm the plan before Code. Review the completed change once before
+delivery. Between those decisions the assigned worker proceeds through
+Code, Test, the full gate and Document. Record phase transitions in the
+spec and notes. Do not wait for permission at each transition, after a
+routine repair or before starting the gate. The worker checks isolation
+and exclusive access before any destructive fixture operation.
+
+The delivery reviewer reads the diff, the evidence for each requirement,
+unresolved risks and the matching receipt. Resolve a concrete finding at
+its source and review the affected changes. Keep live observation or an
+independent witness when the behavior being proved requires it.
+
+Stop for an unsafe or unauthorized action, an unresolved blocker, or a
+material change to scope or acceptance criteria. Record the specific
+decision needed. Existing authority to deliver still governs each push.
 
 ## §7 — Testing (binding)
 
@@ -62,6 +80,22 @@ The pipeline is `Plan → Code → Test → Document → /commit`.
   a headless browser, queries the table. It records the command, the real
   output and the verdict for each row. A check the agent did not run is not
   passed.
+- **Avoid duplicate verification.** Use the smallest set of observations
+  that covers the requirements and their failure modes. One run can cover
+  several rows. Link its evidence from each. Do not repeat a passing run
+  for a second reviewer, a phase transition or a new session. Extra probes
+  must address a specific uncovered risk or conflicting result.
+- **Repeat only what lost evidence.** Preserve earlier attempts. After a
+  repair rerun the failed checks and those affected by changed code,
+  inputs, tools or shared state. Finish any unrun checks. An interruption
+  alone leaves work incomplete. Resume at a valid boundary. If a group
+  cannot be separated or its state cannot be established, explain why and
+  repeat that group. Never count missing evidence as a pass.
+- **Run the complete delivery gate once on the final gated content.**
+  A failed lane needs a fix and a new green gate. Changed gated content
+  needs a matching green receipt. Keep all mandatory proofs, negative
+  cases, isolation checks and lanes. An unchanged green delivery needs
+  no extra gate for review or commit.
 - **The gate's proofs are the regression guard**, written in Code and run
   on every gate:
   - a recipe's golden and its pin;

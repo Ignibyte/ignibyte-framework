@@ -1,0 +1,29 @@
+{"table":"users","column":"id"}
+{"table":"users","column":"password"}
+{"table":"sessions","column":"id"}
+{"table":"cache","column":"key"}
+{"table":"cache_locks","column":"key"}
+{"table":"action_posts","column":"key"}
+{"table":"jobs","column":"payload"}
+{"table":"failed_jobs","column":"payload"}
+{"table":"failed_jobs","column":"error"}
+{"table":"failed_jobs","column":"job_id"}
+{"table":"job_runs","column":"queued_id"}
+{"table":"tasks","column":"id"}
+{"table":"tasks","column":"attachments"}
+{"table":"announcements","column":"id"}
+{"table":"announcements","column":"picture"}
+{"table":"announcements","column":"body"}
+{"sequence":"tasks_id_seq","last":2}
+{"sequence":"jobs_id_seq","last":null}
+{"table":"users","row":{"id":"1","email":"trial@example.test","password":"$2b$12$abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyza"}}
+{"table":"users","row":{"id":"2","email":"admin@example.test","password":"plain"}}
+{"table":"users","row":{"id":"3","email":"other@example.test","password":""}}
+{"table":"sessions","row":{"id":"s1"}}
+{"table":"sessions","row":{"id":"s2"}}
+{"table":"action_posts","row":{"id":"1","key":"ask_about_notice::random"}}
+{"table":"job_runs","row":{"id":"1","queued_id":"random"}}
+{"table":"job_runs","row":{"id":"2","queued_id":null}}
+{"table":"tasks","row":{"id":"1","title":"Return the key","attachments":"[{\"kind\": \"pdf\", \"name\": \"Zx81planted.pdf\", \"size\": 12}, {\"kind\": \"pdf\", \"name\": \"Ab12planted.pdf\", \"size\": 12}]"}}
+{"table":"tasks","row":{"id":"2","title":"Water the plants","attachments":"[]"}}
+{"table":"announcements","row":{"id":"7","picture":"[{\"kind\": \"png\", \"name\": \"Pi3planted.png\", \"size\": 12}]","body":"Zx81planted is a word here"}}

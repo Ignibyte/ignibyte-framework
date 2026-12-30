@@ -32,8 +32,10 @@ ls docs/planning/pipeline/active/
 bash bin/upstream.sh   # the Laravel Rust pin against upstream's newest tag
 ```
 
-- If a spec is active, present it and ask whether to resume it or archive it
-  and start a new one. Never run two at once (§3).
+- If a spec is active, follow the operator's current direction. On an
+  authorized resume, read the pair and last evidence, check for drift and
+  continue the recorded phase. Keep confirmed decisions. Do not create a
+  second pair or restart Plan. If the assignment is unclear, ask first (§3).
 - A new ticket starts only from a clean tree whose last delivery is
   committed and pushed.
 - When `bin/upstream.sh` says `BEHIND`, tell the operator the pin and the
@@ -53,6 +55,8 @@ bash bin/upstream.sh   # the Laravel Rust pin against upstream's newest tag
 4. Sum up what you found in two to four bullets.
 
 ## Step 4: Hand off
-**"Environment verified. Run `/pipeline:plan {request}` to begin."**
+For new work, hand off to `/pipeline:plan {request}`. For authorized work
+already in progress, hand off to the recorded phase. An explicit hold
+remains in effect until lifted.
 
 $ARGUMENTS
