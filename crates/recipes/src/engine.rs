@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use crate::catalog::Kind;
 use crate::error::Error;
+use crate::written;
 
 /// What opens the lines a recipe owns in a [`Kind::Region`] file, in a comment,
 /// before the region's name.
@@ -120,17 +121,23 @@ struct Entry<'plan> {
 /// # Errors
 ///
 /// [`Error::Io`] when a file cannot be read or written; [`Error::Refused`],
-/// before any write, when a region has lost its last line, or a wire's file
+/// before any write, when a generated file's place holds one that is not a
+/// recipe's ([`is_unowned`]), a region has lost its last line, or a wire's file
 /// or its anchor line is missing; and
 /// in [`Mode::Check`], [`Error::Drift`] naming each file that would change.
 pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<String>, Error> {
     let mut due = Vec::new();
+    let mut unowned = Vec::new();
     // The text each file will have, so a second part of one file builds on
     // the first.
     let mut texts: BTreeMap<&str, String> = BTreeMap::new();
     for planned in plan {
         let path = root.join(&planned.path);
         let on_disk = read(&path)?;
+        if is_unowned(planned, on_disk.as_deref()) {
+            unowned.push(unowned_by(&planned.path, &planned.recipe));
+            continue;
+        }
         let current = texts
             .get(planned.path.as_str())
             .cloned()
@@ -158,6 +165,12 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
         texts.insert(&planned.path, text);
         due.push((planned, path, on_disk.is_some()));
     }
+    // A page's file may be planned by two recipes, and is named once.
+    unowned.sort();
+    unowned.dedup();
+    if mode != Mode::Check && !unowned.is_empty() {
+        return Err(Error::Refused(unowned.join("\n")));
+    }
     match mode {
         Mode::Check => {
             let lines: Vec<String> = due
@@ -172,6 +185,7 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
                     _ if *exists => format!("stale {} (recipe `{}`)", planned.path, planned.recipe),
                     _ => format!("missing {} (recipe `{}`)", planned.path, planned.recipe),
                 })
+                .chain(unowned)
                 .collect();
             if lines.is_empty() {
                 Ok(lines)
@@ -209,6 +223,28 @@ pub(crate) fn apply(root: &Path, plan: &[Planned], mode: Mode) -> Result<Vec<Str
                 .collect())
         }
     }
+}
+
+/// Why the file at `path`, which `recipe` writes and which begins with no recipe's
+/// `@generated` line, is not written over, and what to do about it.
+pub(crate) fn unowned_by(path: &str, recipe: &str) -> String {
+    format!(
+        "unowned {path}: it begins with no recipe's `@generated` line, and the recipe \
+         `{recipe}` writes that file\n    never generated here before: it is your own, so \
+         move it elsewhere, and run this again\n    generated here before, and damaged: keep \
+         a copy of it, restore the whole file from the project's last commit or a copy you \
+         have checked, and then run `ignibyte regenerate`; do not move it away first, for \
+         what it stands for would go with it"
+    )
+}
+
+/// Whether the file at `planned`'s place, `on_disk`, is no recipe's to write over:
+/// the recipe's own text begins with a recipe's `@generated` line and that file does
+/// not. A file that can hold no such line, a JSON document say, is told by nothing.
+fn is_unowned(planned: &Planned, on_disk: Option<&str>) -> bool {
+    planned.kind == Kind::Generated
+        && written::is_generated(&planned.text)
+        && on_disk.is_some_and(|text| !written::is_generated(text))
 }
 
 /// Writes each of `texts`, by its path in the app. Every file is written

@@ -25,6 +25,9 @@ const LARAVEL_TABLES: &str = "users migrations sessions cache cache_locks jobs f
      job_batches job_batch_jobs features workflow_attributes workflow_resumes workflow_runs \
      workflow_steps workflow_waits personal_access_tokens";
 
+/// The table of the create forms that were sent, in the app. A module's ends with it.
+pub(crate) const SENDS: &str = "crud_sends";
+
 /// The types a generated file names when a field needs one.
 const FIELD_TYPES: &str = "BelongsTo Date Decimal Deserialize Enum Serialize Time Timestamp Value";
 
@@ -56,6 +59,13 @@ pub(crate) fn is_model_method(name: &str) -> bool {
 /// Whether `table` is one of Laravel's own.
 pub(crate) fn is_laravel_table(table: &str) -> bool {
     LARAVEL_TABLES.split(' ').any(|own| own == table)
+}
+
+/// Whether `table` is a name the `crud` recipe keeps for the app's [`SENDS`] or a module's.
+pub(crate) fn is_sends_table(table: &str) -> bool {
+    table
+        .strip_suffix(SENDS)
+        .is_some_and(|start| start.is_empty() || start.ends_with('_'))
 }
 
 /// Whether `name` is a type a generated file names for a field.

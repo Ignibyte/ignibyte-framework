@@ -354,3 +354,179 @@ fn regenerate_refuses_a_field_its_crud_cannot_take() -> Result<(), String> {
         &["entities/note.entity.toml: field `extra` is a `json`, which a crud cannot take"],
     )
 }
+
+/// The migrations in `folder` of `app` that make a table of sent forms.
+fn sent(app: &std::path::Path, folder: &str) -> Result<Vec<String>, String> {
+    let entries =
+        std::fs::read_dir(app.join(folder)).map_err(|error| format!("{folder}: {error}"))?;
+    let mut out = Vec::new();
+    for entry in entries {
+        let name = entry.map_err(|error| error.to_string())?.file_name();
+        let name = name.to_string_lossy().into_owned();
+        if name.ends_with("crud_sends_table.rs") {
+            out.push(format!("{folder}/{name}"));
+        }
+    }
+    Ok(out)
+}
+
+#[test]
+fn an_app_from_before_is_given_the_table_of_its_sent_forms_once() -> Result<(), String> {
+    // An app and a module of it, each with cruds of its own and each without its table.
+    let app = support::scratch("crud-sent", &support::folder("recipes/module/golden"))?;
+    let folder = "modules/library/database/migrations";
+    let mut planted = sent(&app, folder)?;
+    if planted.len() != 1 {
+        return Err(format!("the module's golden has {planted:?}, not one"));
+    }
+    planted.push("modules/library/src/crud/sent.rs".to_owned());
+    for path in &planted {
+        std::fs::remove_file(app.join(path)).map_err(|error| format!("{path}: {error}"))?;
+    }
+    // A handler its owner edited calls what it did, and stays as it is.
+    let handler = "modules/library/src/http/handlers/books.rs";
+    support::edit(&app, handler, "\"Added.\"", "\"It is on the shelf.\"")?;
+    let edited = std::fs::read(app.join(handler)).map_err(|error| error.to_string())?;
+    support::refused(
+        &app,
+        &["regenerate", "--check"],
+        &["missing the migration of `library_crud_sends` (recipe `crud`)"],
+    )?;
+    support::done(&app, &["regenerate", "--at", "2030_01_01_000000"])?;
+    let wanted = vec![format!(
+        "{folder}/2030_01_01_000000_create_library_crud_sends_table.rs"
+    )];
+    if sent(&app, folder)? != wanted {
+        return Err(format!("the module has {:?}", sent(&app, folder)?));
+    }
+    let once = support::tree(&app)?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    let changed = support::differences(&once, &support::tree(&app)?);
+    let kept = std::fs::read(app.join(handler)).map_err(|error| error.to_string())?;
+    if changed.is_empty() && kept == edited {
+        Ok(())
+    } else {
+        Err(format!("a second run changed {changed:?}, or the handler"))
+    }
+}
+
+#[test]
+fn a_table_of_the_apps_named_as_the_sent_forms_are_is_refused() -> Result<(), String> {
+    let app = support::scratch("crud-sent-taken", &support::folder("recipes/module/golden"))?;
+    // No entity may take the name, the app's or a module's.
+    for table in ["crud_sends", "library_crud_sends"] {
+        let make = [
+            "make:entity",
+            "Letter",
+            "--field",
+            "title:string",
+            "--table",
+            table,
+        ];
+        support::refused(&app, &make, &["a name that the `crud` recipe keeps"])?;
+    }
+    // One an older app has already, with the very name of the recipe's migration.
+    let folder = "modules/library/database/migrations";
+    for path in sent(&app, folder)? {
+        std::fs::remove_file(app.join(path)).map_err(|error| error.to_string())?;
+    }
+    let theirs = format!("{folder}/2026_01_01_000000_create_library_crud_sends_table.rs");
+    let ours = "library_crud_sends";
+    // It creates the table, gives another that name, or says too little to tell.
+    for body in [
+        format!("tx.schema()\n    .create(\n        \"{ours}\", |table| {{}})"),
+        format!("tx.schema().rename(\"letters\", \"{ours}\")"),
+        format!("tx.schema().create(\"{ours}\", |table| {{}}); // .drop(\"{ours}\")"),
+        format!("db::raw!(\"alter table letters rename to {ours}\")"),
+        format!("if is_new {{ tx.schema().drop(\"{ours}\") }}"),
+    ] {
+        let text = format!("pub async fn migrate() {{ {body} }}\n");
+        std::fs::write(app.join(&theirs), text).map_err(|error| error.to_string())?;
+        let before = support::tree(&app)?;
+        let wanted = [theirs.as_str(), "which `make:crud` did not write"];
+        support::refused(&app, &["regenerate"], &wanted)?;
+        support::refused(&app, &["regenerate", "--check"], &wanted)?;
+        let changed = support::differences(&before, &support::tree(&app)?);
+        if !changed.is_empty() {
+            return Err(format!("the refusal changed {changed:?}"));
+        }
+    }
+    // A comment frees no name, and a later migration that gives the table another does.
+    let renamed = app.join(format!("{folder}/2030_01_01_000000_rename_letters.rs"));
+    let rename = format!("tx.schema().rename(\"{ours}\", \"letters\")");
+    std::fs::write(
+        &renamed,
+        format!("//! {rename}\nfn migrate() {{ /* {rename} */ }}\n"),
+    )
+    .map_err(|error| error.to_string())?;
+    support::refused(&app, &["regenerate"], &[&theirs])?;
+    std::fs::write(&renamed, format!("fn migrate() {{ {rename} }}\n"))
+        .map_err(|error| error.to_string())?;
+    support::done(&app, &["regenerate"])?;
+    support::done(&app, &["regenerate", "--check"])?;
+    if sent(&app, folder)?.len() == 2 {
+        Ok(())
+    } else {
+        Err(format!("the module has {:?}", sent(&app, folder)?))
+    }
+}
+
+#[test]
+fn a_module_with_a_long_name_has_short_names_for_its_sent_forms() -> Result<(), String> {
+    /// The most bytes of a name that PostgreSQL keeps.
+    const MOST: usize = 63;
+    let app = support::scratch("crud-sent-long", &support::folder("recipes/module/golden"))?;
+    // At the most that fits whole, a byte past it, and two that differ at their ends alone.
+    let whole = format!("M{}", "a".repeat(34));
+    let past = format!("M{}", "a".repeat(35));
+    let one = format!("M{}x", "a".repeat(50));
+    let other = format!("M{}y", "a".repeat(50));
+    let mut tables = Vec::new();
+    for (nth, name) in [&whole, &past, &one, &other].into_iter().enumerate() {
+        let module = name.to_lowercase();
+        let entity = format!("Leaf{}", ["A", "B", "C", "D"].get(nth).unwrap_or(&"E"));
+        support::done(&app, &["make:module", name])?;
+        let field = [
+            "--field",
+            "title:string:60",
+            "--field",
+            "owner:reference:User",
+            "--owner",
+            "owner",
+        ];
+        let make = [&["make:entity", &entity, "--module", &module][..], &field].concat();
+        support::done(&app, &make)?;
+        support::done(&app, &["make:crud", &entity])?;
+        let written = app.join(format!("modules/{module}/src/crud/sent.rs"));
+        let text = std::fs::read_to_string(written).map_err(|error| error.to_string())?;
+        let table = text
+            .split_once("#[model(table = \"")
+            .and_then(|(_, rest)| rest.split_once('"'))
+            .map(|(table, _)| table.to_owned())
+            .ok_or("the model names no table")?;
+        for name in [
+            format!("{table}_key_unique"),
+            format!("{table}_created_at_index"),
+        ] {
+            if name.len() > MOST {
+                return Err(format!("`{name}` is of {} bytes", name.len()));
+            }
+        }
+        if !text.contains(&format!("\"{table}_key_unique\"")) {
+            return Err(format!("{module}: the index is not `{table}_key_unique`"));
+        }
+        tables.push(table);
+    }
+    if tables.first() != Some(&format!("{}_crud_sends", whole.to_lowercase())) {
+        return Err(format!("a name that fits was shortened: {tables:?}"));
+    }
+    let count = tables.len();
+    tables.sort();
+    tables.dedup();
+    if tables.len() == count {
+        Ok(())
+    } else {
+        Err(format!("two modules have one table: {tables:?}"))
+    }
+}

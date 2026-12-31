@@ -1,0 +1,10 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -98,6 +98,6 @@ pub const fn again(is_same: bool, is_there: bool) -> Again {
+     match (is_same, is_there) {
+         (false, _) => Again::Changed,
+         (true, true) => Again::Row,
+-        (true, false) => Again::Gone,
++        (true, false) => Again::Row,
+     }
+ }

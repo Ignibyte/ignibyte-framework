@@ -198,13 +198,6 @@ pub(crate) fn regenerate(
     }
     // Asked before anything goes, for a manifest that cannot be moved is refused.
     let moved = framework::moved(root)?;
-    // What no recipe writes now goes first, so nothing planned is read from it:
-    // the icons a deleted page's template named.
-    let gone = if mode == Mode::Write {
-        pruned(root)?
-    } else {
-        Vec::new()
-    };
     let mut plan = Vec::new();
     let mut newest = newest(root)?;
     let output = recipe.output("alter")?;
@@ -242,8 +235,27 @@ pub(crate) fn regenerate(
         left = None;
     }
     plan.extend(inbox);
-    plan.extend(part::queued(root, left, &mut newest)?);
-    plan.extend(everything(root, &recipe, &entities)?);
+    let queued = part::queued(root, left, &mut newest)?;
+    if !queued.is_empty() {
+        left = None;
+    }
+    plan.extend(queued);
+    plan.extend(crud::later(root, &listed(&entities), left, &mut newest)?);
+    let mut kept = everything(root, &recipe, &entities)?;
+    let mut gone = Vec::new();
+    if mode == Mode::Write {
+        let orphans = orphans(root, &entities, &kept)?;
+        if !orphans.is_empty() {
+            // What a write would refuse is refused while every file is still there.
+            let all: Vec<Planned> = plan.iter().chain(&kept).cloned().collect();
+            engine::apply(root, &all, Mode::DryRun)?;
+            gone = deleted(root, &orphans)?;
+            // Planned again, for some of it was read from what has gone: the icons a
+            // deleted page's template named.
+            kept = everything(root, &recipe, &entities)?;
+        }
+    }
+    plan.extend(kept);
     let mut lines = engine::apply(root, &plan, mode)?;
     if mode == Mode::Write {
         lines.extend(gone);
@@ -253,13 +265,23 @@ pub(crate) fn regenerate(
     Ok(lines)
 }
 
-/// Deletes each generated file of the app at `root` that no recipe writes
-/// now, as when its spec was deleted, and says so, a line each.
-fn pruned(root: &Path) -> Result<Vec<String>, Error> {
-    let written: BTreeSet<String> = planned(root)?.into_iter().map(|one| one.path).collect();
+/// Each generated file of the app at `root` that no recipe writes now, as when its
+/// spec was deleted. `kept` is what the recipes keep current for `entities`.
+fn orphans(root: &Path, entities: &[Entity], kept: &[Planned]) -> Result<Vec<String>, Error> {
+    let specs = entities.iter().map(|entity| entity.path.clone());
+    let written: BTreeSet<String> = kept
+        .iter()
+        .map(|one| one.path.clone())
+        .chain(specs)
+        .collect();
+    written::orphans(root, &written)
+}
+
+/// Deletes `orphans`, and says so, a line each.
+fn deleted(root: &Path, orphans: &[String]) -> Result<Vec<String>, Error> {
     let mut lines = Vec::new();
-    for path in written::orphans(root, &written)? {
-        fs::remove_file(root.join(&path)).map_err(Error::io(format!("delete {path}")))?;
+    for path in orphans {
+        fs::remove_file(root.join(path)).map_err(Error::io(format!("delete {path}")))?;
         lines.push(format!("deleted {path}: no recipe writes it now"));
     }
     Ok(lines)
@@ -297,11 +319,11 @@ fn check(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<String
     }
     lines.extend(inbox::missing(root)?);
     lines.extend(part::missing(root)?);
-    let written: BTreeSet<String> = planned(root)?.into_iter().map(|one| one.path).collect();
-    lines.extend(written::orphans(root, &written)?.into_iter().map(|path| {
+    lines.extend(crud::missing(root, &listed(entities))?);
+    let plan = everything(root, recipe, entities)?;
+    lines.extend(orphans(root, entities, &plan)?.into_iter().map(|path| {
         format!("behind {path}: no recipe writes it now; `ignibyte regenerate` deletes it")
     }));
-    let plan = everything(root, recipe, entities)?;
     match engine::apply(root, &plan, Mode::Check) {
         Ok(_) => {}
         Err(Error::Drift(stale)) => lines.extend(stale),

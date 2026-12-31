@@ -458,19 +458,25 @@ fn guard(spec: &Spec, name: &str, field: &Field) -> Option<String> {
     ))
 }
 
-/// The name of the guard of `column` in `table`: `<table>_<column>_minute`. PostgreSQL would cut
-/// one longer than its longest identifier, and two columns of a long table would then share it.
-/// Such a name is shortened here, with the start of the whole name's SHA-256 in what is left: it
-/// is of the two names alone, so a column has the same one made with its table or added later.
+/// The name of the guard of `column` in `table`: `<table>_<column>_minute`, bounded: two
+/// columns of a long table would else share what PostgreSQL leaves of it.
 fn guard_name(table: &str, column: &str) -> String {
-    let whole = format!("{table}_{column}_minute");
-    if whole.len() <= MAX_IDENTIFIER {
+    bounded(&format!("{table}_{column}"), "_minute", MAX_IDENTIFIER)
+}
+
+/// The name `start` with `end` after it, in `most` bytes at the most. PostgreSQL would cut
+/// one longer than its longest identifier, and two names may then be one. Such a name is
+/// shortened here, with the start of the whole name's SHA-256 before its `end`: it is of the
+/// two alone, so it is the same each time it is made.
+pub(crate) fn bounded(start: &str, end: &str, most: usize) -> String {
+    let whole = format!("{start}{end}");
+    if whole.len() <= most {
         return whole;
     }
     let digest = digest(&whole);
     let hash = digest.trim_start_matches("sha256:");
-    let end = format!("_{}_minute", hash.get(..GUARD_HASH).unwrap_or(hash));
-    let start = whole.get(..MAX_IDENTIFIER.saturating_sub(end.len()));
+    let end = format!("_{}{end}", hash.get(..GUARD_HASH).unwrap_or(hash));
+    let start = whole.get(..most.saturating_sub(end.len()));
     format!("{}{end}", start.unwrap_or_default())
 }
 

@@ -288,15 +288,19 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     let seen = input.seen.take();
+    let given = [
+        ("name", Form::posted(&input.name)?),
+        ("email", Form::posted(&input.email)?),
+    ];
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
     }
     let read = Lead::query().filter(Lead::id.eq(row.id) & Lead::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale(seen.as_deref()))
+        Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given))
     } else {
         Saved::Written(Box::new(row))
     })

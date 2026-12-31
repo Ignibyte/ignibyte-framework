@@ -165,6 +165,39 @@ test('an edit of a note that changed after its form was opened saves nothing and
   await expect(second.locator('[data-field="title"]')).toHaveText('Saved second');
 });
 
+test('what was typed in a refused edit can be read again as it was, and only by its user', async ({ page, context }) => {
+  await signIn(page, ada);
+  const note = await createNote(page, 'Plan', 'As it was');
+  const second = await context.newPage();
+  await second.goto(`${note}/edit`);
+  await page.goto(`${note}/edit`);
+  await page.getByLabel('Body').fill('Saved by the first');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page).toHaveURL(new RegExp(`${note}$`));
+
+  const draft = 'First line\n  <b id="planted">second</b> & "third"\n\nlast';
+  await second.getByLabel('Body').fill(draft);
+  expectAnswer(`${note}/edit`, 409);
+  await second.getByRole('button', { name: 'Save note' }).click();
+  await expect(second.locator('[data-slot="stale"]')).toContainText('What you had typed is under it.');
+  const typed = second.locator('[data-slot="typed"]');
+  await expect(typed.locator('dd')).toBeHidden();
+  await typed.getByText('What you had typed').click();
+  await expect(typed.locator('dd')).toBeVisible();
+  // The title was not touched, so the body alone is told; its text is text.
+  await expect(typed.locator('dt')).toHaveText(['Body']);
+  expect((await typed.locator('dd').textContent())?.replace(/\r\n/g, '\n')).toBe(draft);
+  await expect(typed.locator('dd')).toHaveCSS('white-space', 'pre-wrap');
+  await expect(second.locator('#planted')).toHaveCount(0);
+  await expect(second.getByLabel('Body')).toHaveValue('Saved by the first');
+  await expect(typed.locator('input, textarea, select')).toHaveCount(0);
+
+  // It was the answer to that post alone: nobody finds it kept.
+  await second.goto(`${note}/edit`);
+  await expect(second.locator('[data-slot="typed"]')).toHaveCount(0);
+  await expect(second.getByLabel('Body')).toHaveValue('Saved by the first');
+});
+
 test('an id no row can have is not there, and a NUL in a search is no error', async ({ page }) => {
   await signIn(page, ada);
   await createNote(page, 'Baking', 'Flour');

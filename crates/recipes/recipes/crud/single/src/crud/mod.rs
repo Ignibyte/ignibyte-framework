@@ -7,6 +7,7 @@ pub mod core;
 pub mod database;
 pub mod incident;
 pub mod notice;
+pub mod sent;
 pub mod shop;
 
 use laravel::auth::Authenticate;

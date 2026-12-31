@@ -6,6 +6,7 @@
 pub mod core;
 pub mod database;
 pub mod note;
+pub mod sent;
 pub mod task;
 
 use laravel::auth::Authenticate;

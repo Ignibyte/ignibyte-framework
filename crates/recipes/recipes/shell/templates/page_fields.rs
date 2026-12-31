@@ -634,6 +634,9 @@ pub struct Control {
     pub help: &'static str,
     /// Whether its value changed after the form that was posted was opened.
     pub is_changed: bool,
+    /// What a stale edit had in it, when that is not its value: text to read, which is
+    /// posted again by nothing.
+    pub typed: Option<String>,
 }
 
 impl Control {
@@ -682,8 +685,24 @@ impl Control {
             choices,
             help: field.help,
             is_changed: false,
+            typed: None,
         }
     }
+}
+
+/// `value`, what a post had for `field`, as text to read; none for a secret.
+fn typed(field: &Control, value: &Value) -> Option<String> {
+    let value = text(value);
+    Some(match field.kind {
+        "secret" => return None,
+        "flag" => if value == "true" { "Yes" } else { "No" }.to_owned(),
+        "choice" => {
+            let choice = field.choices.iter().find(|choice| choice.value == value);
+            choice.map_or(value, |choice| choice.label.clone())
+        }
+        "moment" if !value.is_empty() => in_utc(&value),
+        _ => value,
+    })
 }
 
 /// `values` as a control offers them.
@@ -707,6 +726,8 @@ pub struct Form {
     /// The key of this drawing of the form of an action: sent twice, it is done
     /// once.
     pub once: Option<String>,
+    /// The key of this drawing of the form of a new row: sent twice, it adds one.
+    pub send: Option<String>,
     /// Whether the row changed after the form that was posted was opened.
     pub is_stale: bool,
     /// The marks of what an edit opened with, one a field, which it posts back so
@@ -725,6 +746,7 @@ impl Form {
             id: None,
             version: None,
             once: None,
+            send: None,
             is_stale: false,
             seen: None,
             fields: posted
@@ -750,6 +772,7 @@ impl Form {
             id: Some(id(&row)),
             version: Some(version),
             once: None,
+            send: None,
             is_stale: false,
             seen: None,
             fields: posted
@@ -818,6 +841,15 @@ impl Form {
         }
     }
 
+    /// It as a new row's, with the key `send`.
+    #[must_use]
+    pub fn sent_once(self, send: String) -> Self {
+        Self {
+            send: Some(send),
+            ..self
+        }
+    }
+
     /// It again, saying that its row had changed, and naming each field whose
     /// value is other than in the form that was posted, whose marks were `seen`.
     /// With none posted, no field is named.
@@ -837,6 +869,34 @@ impl Form {
             is_stale: true,
             ..self.marked()
         }
+    }
+
+    /// `value`, what a post had for a field, as [`Form::having`] takes it.
+    ///
+    /// # Errors
+    ///
+    /// When it cannot be written as JSON.
+    pub fn posted(value: &impl Serialize) -> laravel::Result<Value> {
+        Ok(serde_json::to_value(value)?)
+    }
+
+    /// It with what the post that was refused had, `given`, in each of its fields whose
+    /// value is another now, so that its user need not remember it. A field that is not
+    /// on their form is passed over.
+    #[must_use]
+    pub fn having(mut self, given: &[(&str, Value)]) -> Self {
+        for field in &mut self.fields {
+            let found = given.iter().find(|(name, _)| *name == field.name);
+            let Some((_, value)) = found else { continue };
+            let is_kept = match field.kind {
+                "time" => clock::said(&text(value)) == field.value,
+                _ => text(value) == field.value,
+            };
+            if !is_kept {
+                field.typed = typed(field, value);
+            }
+        }
+        self
     }
 }
 

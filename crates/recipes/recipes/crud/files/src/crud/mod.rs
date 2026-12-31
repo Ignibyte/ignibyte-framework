@@ -9,6 +9,7 @@ pub mod files;
 pub mod incident;
 pub mod notice;
 pub mod receipt;
+pub mod sent;
 pub mod vehicle;
 
 use laravel::auth::Authenticate;

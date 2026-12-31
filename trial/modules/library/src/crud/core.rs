@@ -67,3 +67,37 @@ pub fn save(current: &str, read: Option<&str>) -> Save {
         Save::Stale
     }
 }
+
+/// What tells the `text` of a create form from another's: the FNV-1a hash of its `key`
+/// and of it, in 64 bits, as 16 digits. It holds none of the text, and is no secret.
+#[must_use]
+pub fn mark(key: &str, text: &str) -> String {
+    let bytes = key.bytes().chain(text.bytes());
+    let hash = bytes.fold(0xcbf2_9ce4_8422_2325, |hash: u64, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
+
+/// What a create form that was sent before is answered. It adds no row in any case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Again {
+    /// It is the same form: its row is the answer.
+    Row,
+    /// Its text is another, so its user may mean another row: they are asked.
+    Changed,
+    /// The row it added is there no longer, or is not theirs: they are asked.
+    Gone,
+}
+
+/// The answer to a create form whose key was used, when its text is or is not the
+/// first one's (`is_same`), and the row it added may or may not be read by its user
+/// (`is_there`).
+#[must_use]
+pub const fn again(is_same: bool, is_there: bool) -> Again {
+    match (is_same, is_there) {
+        (false, _) => Again::Changed,
+        (true, true) => Again::Row,
+        (true, false) => Again::Gone,
+    }
+}

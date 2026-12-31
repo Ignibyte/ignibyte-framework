@@ -8,6 +8,7 @@ pub mod database;
 pub mod incident;
 pub mod lead;
 pub mod notice;
+pub mod sent;
 
 use laravel::auth::Authenticate;
 use laravel::prelude::*;

@@ -7,6 +7,7 @@
 #[path = "../../recipes/recipes/crud/templates/core.rs"]
 pub mod core;
 
+use self::core::Again;
 use self::core::Save;
 
 /// A row is its owner's, and no other user's.
@@ -128,4 +129,22 @@ fn a_search_loses_its_nuls_alone() {
         );
     }
     assert!(kept.next().is_none(), "a search lost its end");
+}
+
+/// A create form that was sent before is answered with its row exactly when its text is
+/// the same and its user may read that row; else its user is asked, and why is told
+/// apart. No answer adds a row.
+#[kani::proof]
+fn a_form_sent_again_is_answered_with_its_own_row() {
+    let is_same: bool = kani::any();
+    let is_there: bool = kani::any();
+    let answer = core::again(is_same, is_there);
+    assert!(
+        (answer == Again::Row) == (is_same && is_there),
+        "a form was answered with a row that is not its own, or kept from its own"
+    );
+    assert!(
+        (answer == Again::Changed) == !is_same,
+        "a form with other text was not said to have it"
+    );
 }

@@ -3,8 +3,8 @@
 
 id = "crud"
 goal = "build"
-marks = ["handler", "input", "middleware"]
-beside = ["middleware"]
+marks = ["handler", "input", "middleware", "model"]
+beside = ["middleware", "model"]
 capability = "An entity's crud for its owner: list with search and pages, show, create, edit with a version check, and delete; the handlers and the specs of the four pages are the app's, and the inputs, the queries, what its pages show and their templates are generated from the entity's spec. The spec's `[list]` says what the list searches, filters, sorts and sums"
 command = "ignibyte make:crud <Entity>"
 about = "Make an entity's crud: its handlers and pages, and from its spec the inputs, the queries and what its pages show; the spec's `[list]` says what to search, filter, sort and sum, and its `[[guard]]` which rows are never deleted or edited. Its list has a link in the nav, but for `nav = false` in the entity's spec, as when a page of `make:list` shows the rows already"
@@ -43,6 +43,20 @@ path = "src/crud/files.rs"
 template = "files.rs"
 kind = "generated"
 note = "what every crud with a field of files does with one: the list a row keeps, a file stored, given back with its tag and ranges, and deleted. Written once an entity with a crud has a `file` or `files`"
+
+[[output]]
+id = "sent"
+path = "src/crud/sent.rs"
+template = "sent.rs.tmpl"
+kind = "generated"
+note = "the record of each create form that was sent, so that the same one sent again adds no other row. It is in the transaction that adds the row, for each user and entity by itself, and holds none of what was typed. One is kept for a day"
+
+[[output]]
+id = "sent-migration"
+path = "database/migrations/{{ version }}_create_{{ table }}_table.rs"
+template = "sent_migration.rs.tmpl"
+kind = "once"
+note = "the table of those records, written with the first crud that adds rows; `ignibyte regenerate` gives it to an app from before"
 
 [[output]]
 id = "module"

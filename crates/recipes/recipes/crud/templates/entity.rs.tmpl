@@ -27,10 +27,13 @@ use crate::actions;
 {% if needs.checks %}
 use crate::checks;
 {% endif %}
-use crate::crud::core::{self, Save};
+use crate::crud::core::{self, {% if creates %}Again, {% endif %}Save};
 use crate::crud::database;
 {% if holding %}
 use crate::crud::files;
+{% endif %}
+{% if creates %}
+use crate::crud::sent;
 {% endif %}
 use crate::models::{{ models }};
 use crate::page::fields::{ {% if asks %}Choice, {% endif %}Choices, Detail, Field, Form{% if list.counted %}, Kind{% endif %}{% if referred %}, Referred{% endif %}{% if list.counted %}, Unit{% endif %} };
@@ -83,6 +86,17 @@ fn this_year(added: i64) -> i64 {
 #[laravel::input(fills = {{ name }})]
 #[validate(authenticated)]
 pub struct Create {
+{% if creates %}
+    /// Which drawing of the form it is: the same one sent again adds no other row. No
+    /// field of an entity has a name that begins so.
+    #[serde(rename = "_once")]
+    #[fill(skip)]
+    #[validate(
+        required.message("This form was opened before the app was updated. Check it and send it again."),
+        invalid = "This form cannot be told from another. Check it and send it again."
+    )]
+    pub _once: Uuid,
+{% endif %}
 {% for field in fields if field.posted %}
 {% for attribute in field.attributes %}
     {{ attribute }}
@@ -284,19 +298,24 @@ async fn {{ one.function }}({% if not one.owner and not one.reads %}_{% endif %}
 }
 {% endfor %}
 
-/// An empty form for `user`.
+/// An empty form for `user`{% if creates %}, with a key of its own{% endif %}.
 ///
 /// # Errors
 ///
 /// When the database cannot be read.
 pub async fn blank({% if not chosen and not list.private %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}) -> laravel::Result<Form> {
-    Ok(Form::blank(FIELDS, {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %}){% if list.private %}.without(&hidden(user)){% endif %})
+    Ok(Form::blank(FIELDS, {% if chosen %}choices(user).await?{% else %}Choices::new(){% endif %}){% if list.private %}.without(&hidden(user)){% endif %}{% if creates %}.sent_once(str::uuid().to_string()){% endif %})
 }
 
-/// Creates a row{% if not shared %} that `user` owns{% endif %}.
+/// Creates a row{% if not shared %} that `user` owns{% endif %}.{% if creates %} The same form sent again, or twice
+/// at once, adds one row, which each is answered with.{% endif %}
+
 ///
 /// # Errors
 ///
+{% if creates %}
+/// The form's error when it was sent before with other text, or its row is gone.
+{% endif %}
 {% if chosen %}
 /// The form's error when a reference is not one of `user`'s choices.
 {% elif finds %}
@@ -306,7 +325,7 @@ pub async fn blank({% if not chosen and not list.private %}_{% endif %}user: &{%
 /// The form's error when another row has what must be unique.
 {% endif %}
 /// When the row cannot be written.
-pub async fn store({% if shared and not asks and not kept %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
+pub async fn store({% if shared and not asks and not kept and not creates %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
 {% for field in kept %}
     if !roles::sees(PRIVATE, user, "{{ field }}") {
         input.{{ field }} = None;
@@ -318,6 +337,46 @@ pub async fn store({% if shared and not asks and not kept %}_{% endif %}user: &{
 {% for reference in finds %}
     let {{ reference.column }} = {{ reference.relation }}_named(user, {% if reference.optional %}input.{{ reference.column }}.as_deref(){% else %}&input.{{ reference.column }}{% endif %}).await?;
 {% endfor %}
+{% if creates %}
+    let form = sent::form("{{ table }}", user.id, input._once, [{% for field in fields if field.posted %}("{{ field.name }}", Form::posted(&input.{{ field.name }})?), {% endfor %}])?;
+    sent::forget().await?;
+    // The key and the row are written together or not at all. The key is first, so a form
+    // that was sent already is found before a counter gives a number.
+    let made = db::transaction(async |_| {
+        let send = sent::begin(&form).await?;
+        let row = create!({{ name }} { {% for reference in finds %}{{ reference.column }}, {% endfor %}{% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await?;
+        sent::done(send, row.id).await?;
+
+        Ok(row)
+    })
+    .await;
+    if made.as_ref().is_err_and(sent::is_second) {
+        return again(user, &form).await;
+    }
+
+    {% if uniques %}taken(made){% else %}made{% endif %}
+
+}
+
+/// The answer to `form`, which was sent before: the row it added, when `user` sent the
+/// same text and may read that row still.
+async fn again({% if shared %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, form: &sent::Form) -> laravel::Result<{{ name }}> {
+    let (is_same, made) = sent::first(form).await?;
+    let row = match made.filter(|id| core::held(*id)) {
+        Some(id) => {{ name }}::find(id).await?{% if not shared %}.filter(|row| core::access(row.{{ owner }}, user.id)){% endif %},
+        None => None,
+    };
+    match (core::again(is_same, row.is_some()), row) {
+        (Again::Row, Some(row)) => Ok(row),
+        (Again::Changed, _) => {
+            invalid!(_once => "This form was sent already, with other text, so nothing was added now. Send it again to add another {{ lower }}.")
+        }
+        (Again::Row | Again::Gone, _) => {
+            invalid!(_once => "This form was sent already, and the {{ lower }} it added is there no longer. Send it again to add another.")
+        }
+    }
+}
+{% else %}
     // In a transaction, so that the row is never written twice: outside one, Laravel sends a
     // statement again when the connection drops, and its reply may be all that was lost.
     {% if uniques %}let made = {% endif %}db::transaction(async |_| {
@@ -328,6 +387,7 @@ pub async fn store({% if shared and not asks and not kept %}_{% endif %}user: &{
 
 
 }
+{% endif %}
 
 /// The edit form for {% if shared %}the{% else %}`user`'s{% endif %} row `id`.
 ///
@@ -357,8 +417,9 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     let seen = input.seen.take();
+    let given = [{% for field in fields if field.posted %}("{{ field.name }}", Form::posted(&input.{{ field.name }})?), {% endfor %}];
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form({% if asks or list.private %}user, {% endif %}&row){% if asks %}.await{% endif %}?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form({% if asks or list.private %}user, {% endif %}&row){% if asks %}.await{% endif %}?.stale(seen.as_deref()).having(&given)));
     }
 {% for field in kept %}
     if !roles::sees(PRIVATE, user, "{{ field }}") {
@@ -379,7 +440,7 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form({% if asks or list.private %}user, {% endif %}&row){% if asks %}.await{% endif %}?.stale(seen.as_deref()))
+        Saved::Stale(form({% if asks or list.private %}user, {% endif %}&row){% if asks %}.await{% endif %}?.stale(seen.as_deref()).having(&given))
     } else {
         Saved::Written(Box::new(row))
     })

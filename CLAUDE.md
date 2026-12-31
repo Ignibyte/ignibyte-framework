@@ -1013,6 +1013,18 @@ documents the fields, and `build.rs` embeds them.
 - A detector's planted cases live with it: `crates/gates/planted/markup/`
   `planted/handbuilt/`, `planted/views/` and `planted/data/` (each violating line marked `caught: <rule>`),
   and the crud golden planted in `crates/gates/tests/pins/`.
+- A create form that is sent again makes no second row. Each drawing of one has a key, `_once` (no field's name), and `store` hands it with what was posted to
+  `src/crud/sent.rs`, generated for the app and for each module. The key, the row and the row's id are written in one transaction, the key first, so forms sent at once wait for each other. The same form
+  leads to the row it made; the same key with another text, or whose row is gone or no longer theirs, writes nothing and gives the form back with its text, why, and a new key, so the next press adds a row. The table is `crud_sends` (`<module>_crud_sends`, shortened with a
+  hash past 46 bytes), its key is of the table, the user and the drawing, and it keeps a 64-bit mark of the values and none of the text. **A key is kept for a day**: sent after that, the form adds a row. No entity may
+  have such a table's name. `core::again` decides it, which Kani proves; `tests/browser/functional/resent.spec.ts` sends them.
+- `regenerate` writes that table's migration once in an older app. What makes a table is read from the migrations' tokens (`crates/recipes/src/schema.rs`): a create, a drop and a rename with the name written out. What it
+  cannot tell, such as SQL or a block a condition may leave out, is refused as unclear. It does not see a name put together as the migration runs, a call after an early `return`, or a change made to a database by hand.
+- An edit that is 409 shows, under "What you had typed", each value the form sent that differs from the row as it is now. Those need not be the fields that changed since it was opened, which the alert names: one that the user
+  alone changed is there too. It is shown as text with its lines, in no control, never a secret, and kept nowhere (`Control.typed`, `ui/form-view.html`).
+- Where the text a recipe would write whole begins with a recipe's `@generated` line, a file there that does not begin with one is not written over: `engine::apply` refuses it as `unowned` before any write, and `regenerate` before
+  it deletes an orphan (`is_unowned`). **An output that has no such line is not held by this**, such as a JSON document, or Tessera's script and its license: a file there is written over. A file of one's own is
+  moved elsewhere. A generated one that was damaged is copied, restored whole from the project's last commit, and then regenerated. Never add the line by hand (`tests/pins/unowned.rs`).
 - `src/crud/core.rs` is the pure core: who may see a row, which ids can be
   one, whether an edit may be written. It does no I/O and imports nothing, and
   Kani proves its template (`crates/proofs/src/crud.rs`). What reads a Laravel

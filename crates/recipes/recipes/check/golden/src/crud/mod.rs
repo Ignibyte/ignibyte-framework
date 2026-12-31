@@ -6,6 +6,7 @@
 pub mod core;
 pub mod database;
 pub mod parcel;
+pub mod sent;
 
 use laravel::auth::Authenticate;
 use laravel::prelude::*;

@@ -15,13 +15,16 @@ use laravel::http::{Next, Request, Response, middleware};
 use laravel::model::{create, update};
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
+use laravel::str;
+use laravel::str::Uuid;
 use laravel::validation::Valid;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::crud::core::{self, Save};
+use crate::crud::core::{self, Again, Save};
 use crate::crud::database;
 use crate::crud::files;
+use crate::crud::sent;
 use crate::models::{User, Vehicle};
 use crate::page::fields::{Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
@@ -41,6 +44,15 @@ pub const DELETE: &[Role] = &[Role::Admin];
 #[laravel::input(fills = Vehicle)]
 #[validate(authenticated)]
 pub struct Create {
+    /// Which drawing of the form it is: the same one sent again adds no other row. No
+    /// field of an entity has a name that begins so.
+    #[serde(rename = "_once")]
+    #[fill(skip)]
+    #[validate(
+        required.message("This form was opened before the app was updated. Check it and send it again."),
+        invalid = "This form cannot be told from another. Check it and send it again."
+    )]
+    pub _once: Uuid,
     #[validate(required, max_length(80), not_regex(r"\x00"))]
     pub name: String,
 }
@@ -279,24 +291,59 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     Ok(detail)
 }
 
-/// An empty form for `user`.
+/// An empty form for `user`, with a key of its own.
 ///
 /// # Errors
 ///
 /// When the database cannot be read.
 pub async fn blank(_user: &User) -> laravel::Result<Form> {
-    Ok(Form::blank(FIELDS, Choices::new()))
+    Ok(Form::blank(FIELDS, Choices::new()).sent_once(str::uuid().to_string()))
 }
 
-/// Creates a row.
+/// Creates a row. The same form sent again, or twice
+/// at once, adds one row, which each is answered with.
 ///
 /// # Errors
 ///
+/// The form's error when it was sent before with other text, or its row is gone.
 /// When the row cannot be written.
-pub async fn store(_user: &User, input: Create) -> laravel::Result<Vehicle> {
-    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
-    // statement again when the connection drops, and its reply may be all that was lost.
-    db::transaction(async |_| create!(Vehicle { ..input }).await).await
+pub async fn store(user: &User, input: Create) -> laravel::Result<Vehicle> {
+    let form = sent::form("vehicles", user.id, input._once, [("name", Form::posted(&input.name)?)])?;
+    sent::forget().await?;
+    // The key and the row are written together or not at all. The key is first, so a form
+    // that was sent already is found before a counter gives a number.
+    let made = db::transaction(async |_| {
+        let send = sent::begin(&form).await?;
+        let row = create!(Vehicle { ..input }).await?;
+        sent::done(send, row.id).await?;
+
+        Ok(row)
+    })
+    .await;
+    if made.as_ref().is_err_and(sent::is_second) {
+        return again(user, &form).await;
+    }
+
+    made
+}
+
+/// The answer to `form`, which was sent before: the row it added, when `user` sent the
+/// same text and may read that row still.
+async fn again(_user: &User, form: &sent::Form) -> laravel::Result<Vehicle> {
+    let (is_same, made) = sent::first(form).await?;
+    let row = match made.filter(|id| core::held(*id)) {
+        Some(id) => Vehicle::find(id).await?,
+        None => None,
+    };
+    match (core::again(is_same, row.is_some()), row) {
+        (Again::Row, Some(row)) => Ok(row),
+        (Again::Changed, _) => {
+            invalid!(_once => "This form was sent already, with other text, so nothing was added now. Send it again to add another vehicle.")
+        }
+        (Again::Row | Again::Gone, _) => {
+            invalid!(_once => "This form was sent already, and the vehicle it added is there no longer. Send it again to add another.")
+        }
+    }
 }
 
 /// The edit form for the row `id`.
@@ -318,15 +365,16 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     let seen = input.seen.take();
+    let given = [("name", Form::posted(&input.name)?)];
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
     }
     let read = Vehicle::query().filter(Vehicle::id.eq(row.id) & Vehicle::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale(seen.as_deref()))
+        Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given))
     } else {
         Saved::Written(Box::new(row))
     })

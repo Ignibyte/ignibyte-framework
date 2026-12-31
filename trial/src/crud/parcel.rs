@@ -13,6 +13,8 @@ use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use laravel::routing::Params;
+use laravel::str;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::validation::Rule;
 use laravel::validation::invalid;
@@ -21,8 +23,9 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::checks;
-use crate::crud::core::{self, Save};
+use crate::crud::core::{self, Again, Save};
 use crate::crud::database;
+use crate::crud::sent;
 use crate::models::{Parcel, ParcelHandover, ParcelState, User};
 use crate::page::fields::{Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
@@ -37,6 +40,15 @@ fn this_year(added: i64) -> i64 {
 #[laravel::input(fills = Parcel)]
 #[validate(authenticated)]
 pub struct Create {
+    /// Which drawing of the form it is: the same one sent again adds no other row. No
+    /// field of an entity has a name that begins so.
+    #[serde(rename = "_once")]
+    #[fill(skip)]
+    #[validate(
+        required.message("This form was opened before the app was updated. Check it and send it again."),
+        invalid = "This form cannot be told from another. Check it and send it again."
+    )]
+    pub _once: Uuid,
     #[validate(
         required,
         max_length(12),
@@ -360,24 +372,72 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     Ok(detail.offering(actions::on_parcels(user, &row)))
 }
 
-/// An empty form for `user`.
+/// An empty form for `user`, with a key of its own.
 ///
 /// # Errors
 ///
 /// When the database cannot be read.
 pub async fn blank(_user: &User) -> laravel::Result<Form> {
-    Ok(Form::blank(FIELDS, Choices::new()))
+    Ok(Form::blank(FIELDS, Choices::new()).sent_once(str::uuid().to_string()))
 }
 
-/// Creates a row that `user` owns.
+/// Creates a row that `user` owns. The same form sent again, or twice
+/// at once, adds one row, which each is answered with.
 ///
 /// # Errors
 ///
+/// The form's error when it was sent before with other text, or its row is gone.
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Parcel> {
-    // In a transaction, so that the row is never written twice: outside one, Laravel sends a
-    // statement again when the connection drops, and its reply may be all that was lost.
-    db::transaction(async |_| create!(Parcel { owner: user, ..input }).await).await
+    let form = sent::form(
+        "parcels",
+        user.id,
+        input._once,
+        [
+            ("barcode", Form::posted(&input.barcode)?),
+            ("handover", Form::posted(&input.handover)?),
+            ("email", Form::posted(&input.email)?),
+            ("year", Form::posted(&input.year)?),
+            ("weight", Form::posted(&input.weight)?),
+        ],
+    )?;
+    sent::forget().await?;
+    // The key and the row are written together or not at all. The key is first, so a form
+    // that was sent already is found before a counter gives a number.
+    let made = db::transaction(async |_| {
+        let send = sent::begin(&form).await?;
+        let row = create!(Parcel { owner: user, ..input }).await?;
+        sent::done(send, row.id).await?;
+
+        Ok(row)
+    })
+    .await;
+    if made.as_ref().is_err_and(sent::is_second) {
+        return again(user, &form).await;
+    }
+
+    made
+}
+
+/// The answer to `form`, which was sent before: the row it added, when `user` sent the
+/// same text and may read that row still.
+async fn again(user: &User, form: &sent::Form) -> laravel::Result<Parcel> {
+    let (is_same, made) = sent::first(form).await?;
+    let row = match made.filter(|id| core::held(*id)) {
+        Some(id) => Parcel::find(id)
+            .await?
+            .filter(|row| core::access(row.owner_id, user.id)),
+        None => None,
+    };
+    match (core::again(is_same, row.is_some()), row) {
+        (Again::Row, Some(row)) => Ok(row),
+        (Again::Changed, _) => {
+            invalid!(_once => "This form was sent already, with other text, so nothing was added now. Send it again to add another parcel.")
+        }
+        (Again::Row | Again::Gone, _) => {
+            invalid!(_once => "This form was sent already, and the parcel it added is there no longer. Send it again to add another.")
+        }
+    }
 }
 
 /// The edit form for `user`'s row `id`.
@@ -399,15 +459,22 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
     let row = find(user, id).await?;
     let seen = input.seen.take();
+    let given = [
+        ("barcode", Form::posted(&input.barcode)?),
+        ("handover", Form::posted(&input.handover)?),
+        ("email", Form::posted(&input.email)?),
+        ("year", Form::posted(&input.year)?),
+        ("weight", Form::posted(&input.weight)?),
+    ];
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref())));
+        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
     }
     let read = Parcel::query().filter(Parcel::id.eq(row.id) & Parcel::updated_at.eq(row.updated_at));
     let written = update!(read { ..input }).await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale(seen.as_deref()))
+        Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given))
     } else {
         Saved::Written(Box::new(row))
     })

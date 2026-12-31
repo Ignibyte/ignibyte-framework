@@ -198,6 +198,7 @@ dependencies = [
  "ignibyte-views",
  "jiff",
  "minijinja",
+ "proc-macro2",
  "rustal_wf",
  "serde",
  "serde_json",

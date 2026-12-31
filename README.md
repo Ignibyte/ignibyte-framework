@@ -475,6 +475,13 @@ What it holds:
 - An edit posts the version of the row its form read. If the row changed
   since, nothing is written: the answer is 409 and the form opens again
   with the row as it is, naming each field that changed since it was opened.
+  Above the fields, "What you had typed" shows each value you sent that
+  differs from the row as it is now, to copy from.
+- A create form sent twice, by a second press or a lost answer, makes one row,
+  and both answers lead to it. The form's key is kept for a day. Two forms
+  opened apart make two rows, though they say the same. If the text is another,
+  or the row is gone, nothing is written: the form comes back with your text and
+  a new key.
 - A failed validation shows each error at its field and in a summary of
   links above the form, with what was typed. A text that is too long is kept
   whole and refused, not cut.
@@ -482,6 +489,11 @@ What it holds:
   database: a `string` past its length, an `int` past 32 bits, a `decimal`
   past its precision, and a `bigint` past 2^53 - 1, since a row reaches
   the page as JSON.
+
+Most files a recipe writes whole begin with an `@generated` line. When a file
+without that line stands where one of those would go, the command names it and
+changes nothing. An output that carries no such line, such as a JSON document or
+Tessera's own script, is not checked this way and is written over.
 
 It refuses an entity with a `json` field, or with a reference whose rows
 have no required `string` to be named by: a form has no control for those.

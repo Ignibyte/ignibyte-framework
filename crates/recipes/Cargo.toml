@@ -27,6 +27,8 @@ ignibyte-views = { workspace = true }
 # The zones there are, which a schedule may name.
 jiff = { workspace = true }
 minijinja = { workspace = true }
+# What a migration of the app's does to a table, read from its tokens.
+proc-macro2 = { workspace = true }
 # The laws a run keeps; `ignibyte wf` is the shell around them.
 rustal_wf = { workspace = true }
 serde = { workspace = true }

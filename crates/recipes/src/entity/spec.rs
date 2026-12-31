@@ -559,6 +559,15 @@ impl Spec {
                 self.table
             ));
         }
+        if rules::is_sends_table(&self.table) {
+            out.push(format!(
+                "`table` is `{}`, a name that the `crud` recipe keeps for the forms that were \
+                 sent: `{}`, or one that ends with `_{}`",
+                self.table,
+                rules::SENDS,
+                rules::SENDS
+            ));
+        }
         if !rules::is_snake(&self.table) || self.table.len() > MAX_IDENTIFIER {
             out.push(format!(
                 "`table` is `{}`, which is not a snake case name of at most {MAX_IDENTIFIER} \

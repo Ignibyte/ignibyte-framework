@@ -10,6 +10,7 @@ pub mod files;
 pub mod inquiry;
 pub mod note;
 pub mod parcel;
+pub mod sent;
 pub mod setting;
 pub mod task;
 

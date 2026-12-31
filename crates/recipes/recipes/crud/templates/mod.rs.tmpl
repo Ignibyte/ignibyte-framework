@@ -8,6 +8,9 @@ pub mod database;
 {% if files %}
 pub mod files;
 {% endif %}
+{% if creates %}
+pub mod sent;
+{% endif %}
 {% for crud in cruds %}
 pub mod {{ crud.file }};
 {% endfor %}
