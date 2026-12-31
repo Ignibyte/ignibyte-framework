@@ -7,7 +7,17 @@ default:
 gate:
     bash bin/gate.sh --diff
 
-# The gate without the browser lane; writes no receipt.
+# The gate of an ordinary feature: the first seventeen lanes and its affected
+# cases. It asks the planning records whether that is enough.
+gate-feature:
+    bash bin/gate.sh --feature
+
+# The affected cases of the plan alone; writes no receipt. For others, name each
+# in quotes after `bin/gate.sh --affected`.
+gate-affected:
+    bash bin/gate.sh --affected
+
+# The gate without its slow lanes; writes no receipt.
 gate-fast:
     bash bin/gate.sh --fast
 

@@ -54,7 +54,10 @@ Resolve every row and task.
    needs confirmation and a recorded spec change first.
 5. **Clean up owned resources** on success, failure and interruption.
    Verify identity before stopping an app by PID. Never use a name pattern.
-6. **Give each member its results**, when the delivery is a feature (§3).
+   **Say what each check ran on**, in the notes' `## Tested content`: the
+   check, `bash bin/fingerprint.sh` as it ran, and why it still holds when the
+   content changed afterwards. A check whose inputs changed runs again.
+6. **Give each member its results** (§3).
    Add a row to `## Results` for each requirement and check, with the run it
    rests on, who did it and its verdict. A valid observation from Code is
    linked once and not made again. Never change or remove a row: a repair
@@ -66,19 +69,25 @@ Resolve every row and task.
    gated work leaves with them, reopen Code: keep it as a patch in the run
    folder, take it out of the tree, add a `stale` row to each result it
    touches and run those checks again.
-7. **Run the full gate once**, for the whole delivery, after the rows pass
-   and a fresh check of dedicated targets, exclusive access, cleanup and
-   available resources. A check that the plan says is seen in this very gate
-   gets its row from it, afterwards. No other required row waits. Proceed
+7. **Run the gate the plan names once**, for the whole delivery, after the
+   rows pass and a fresh check of dedicated targets, exclusive access, cleanup
+   and available resources. A check that the plan says is seen in this very
+   gate gets its row from it, afterwards. No other required row waits. Proceed
    without a separate release when safe. If ownership is unclear, stop. Run
-   `bash bin/gate.sh --diff > <scratchpad>/gate.log 2>&1` in the background
-   (Bash's `run_in_background`). Read the verdict from the log when it ends.
+   `bash bin/gate.sh --diff > <scratchpad>/gate.log 2>&1` for `gate: full`, and
+   `--feature` for `gate: feature`, in the background (Bash's
+   `run_in_background`). Read the verdict from the log when it ends, and keep
+   the log in the run folder: the archive names it.
+   - `--feature` refuses, before it takes the old receipt away, when the board
+     asks for the full gate or a required result is owed. `--affected` runs the
+     affected cases alone for a look. Neither it nor `--fast` stands in for
+     the gate.
    - For a red lane, reopen Code. Fix the cause, rerun the affected
-     checks and verify the repaired lane. Run the complete gate again.
+     checks and verify the repaired lane. Run the whole gate again.
    - Confirm the green result and a receipt matching `bash bin/fingerprint.sh`.
      Do not repeat a green gate on unchanged content for review.
    - Never run two cargo commands at once, and never kill one.
-   - For a feature, run `python3 -IB docs/planning/parity/check.py --tested`
+   - Run `python3 -IB docs/planning/parity/check.py --tested`
      once the last rows are in, before the status says Test PASS. It names a
      required check that is missing or is no pass.
 8. **Record pre-existing failures** as pre-existing. Fix them only when the

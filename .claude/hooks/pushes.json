@@ -1,4 +1,8 @@
 {
+    ".": {
+        "address": "git@github.com:Ignibyte/ignibyte-framework.git",
+        "branch": "main"
+    },
     "/srv/stacks/lotline-ignibyte": {
         "address": "git@github.com:Ignibyte/lotline-ignibyte-framework.git",
         "branch": "main"

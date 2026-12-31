@@ -42,6 +42,9 @@ bash bin/upstream.sh   # the Laravel Rust pin against upstream's newest tag
   When the ticket asked for begins one, hand its whole row to Plan, which
   settles the group or a split (§3). A ticket in no such row is a delivery
   of its own.
+- `python3 -IB docs/planning/parity/check.py --schedule` tells which gate the
+  next delivery needs and where each section's full gate is due (§0). Hand it
+  to Plan with the row.
 - When `bin/upstream.sh` says `BEHIND`, tell the operator the pin and the
   newer tag, and propose a pin-move ticket (`plan.md`: follow Laravel Rust's
   releases closely). It does not block the ticket asked for.

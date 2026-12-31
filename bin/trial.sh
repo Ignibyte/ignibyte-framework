@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# bin/trial.sh setup | serve | build | gate-db | scenarios | audit | likeness — the trial app (trial/).
+# bin/trial.sh setup | serve | build | gate-db | scenarios [<name>]… | audit | likeness — the trial app (trial/).
 # =============================================================================
 # - setup: the role ignibyte_trial and its two databases in this project's
 #   container (bin/db.sh), each with PUBLIC's CONNECT revoked; trial/.env
@@ -13,7 +13,7 @@
 # - gate-db: ignibyte_trial_gate dropped to empty and migrated, for the
 #   browser lane.
 # - scenarios: the product's scenarios (`ignibyte scenarios`, which must be
-#   built) on ignibyte_trial_gate, which it empties.
+#   built) on ignibyte_trial_gate, which it empties; those named, or all.
 # - audit: each page of the trial audited (`ignibyte audit`), on the same.
 # - likeness: the trial's page made from a draft held to it (`ignibyte vibe
 #   likeness`), on the same.
@@ -123,7 +123,7 @@ case "${1:-}" in
     scenarios)
         databases
         cd "$trial"
-        SCENARIO_DATABASE_URL=$(url ignibyte_trial_gate) exec "$root/target/debug/ignibyte" scenarios
+        SCENARIO_DATABASE_URL=$(url ignibyte_trial_gate) exec "$root/target/debug/ignibyte" scenarios "${@:2}"
         ;;
     url)
         case "${2:-}" in
@@ -137,7 +137,7 @@ SQL
         url "$2"
         ;;
     *)
-        echo "usage: bin/trial.sh setup | build | serve | gate-db | scenarios | audit | likeness | url <database>" >&2
+        echo "usage: bin/trial.sh setup | build | serve | gate-db | scenarios [<name>]… | audit | likeness | url <database>" >&2
         exit 2
         ;;
 esac

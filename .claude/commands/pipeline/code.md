@@ -49,7 +49,9 @@ its Proofs. Resolve them all before you stop.
      `just visual-update` writes, and record what it shows;
    - a law's proof, and the planted break that it must refuse.
 
-   No unit tests and no mutation testing.
+   No unit tests and no mutation testing. When the change touches behavior
+   that `## Affected behavior` does not name, add its case: the feature gate
+   refuses a changed spec, picture, page or starter that no case covers.
 6. **Run the proofs to green**. Use the smallest appropriate target
    (`cargo test -p <package> --test <target>`, a Playwright project or a
    lane). A target covering several proofs runs once. Keep cargo commands

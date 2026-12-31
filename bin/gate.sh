@@ -1,12 +1,23 @@
 #!/bin/bash
 # =============================================================================
-# bin/gate.sh --fast | --diff — the gate (CONSTITUTION §0).
+# bin/gate.sh --fast | --feature | --diff | --affected [<case>]… — the gate (CONSTITUTION §0).
 # =============================================================================
 # Every lane runs, in order; a red lane does not stop the run. Each prints
 # `=== <lane> ===` and `gate-result: <lane> passed|failed|skipped <why>`, and
-# the run ends with `gate-summary:`. `--diff` writes the receipt,
-# .git/ignibyte-gate-receipt, only when every lane passed: the guard holds a
-# commit and a push to it.
+# the run ends with `gate-summary:`. `--diff`, the full gate, and `--feature`
+# write the receipt, .git/ignibyte-gate-receipt, only when every lane of
+# theirs passed: the guard holds a commit and a push to it.
+#
+# - `--diff` runs every lane. Its receipt is enough for any delivery. The
+#   delivery that ends a section of the roadmap needs it, and a release does.
+# - `--feature` runs the first seventeen, then `affected`: the cases that the
+#   plan names, on the final content. It asks the planning records first, and
+#   refuses before it takes anything away when they need the full gate.
+# - `--fast` and `--affected` are for a look, and write nothing. `--affected`
+#   runs the cases it is given, or the plan's.
+#
+# What a receipt holds, which lanes each needs and what a case may be are
+# bin/delivery.py's, which the guard judges with too.
 #
 # The safeguards, from rustal-nextgen's gate:
 # - one gate at a time per checkout: a second refuses before any lane and
@@ -16,15 +27,18 @@
 # - the receipt seals the fingerprint the run started on, and only when the
 #   tree still has it at the end: an edit during the run gets no receipt.
 #
-# A lane whose input does not exist yet (no Cargo.toml, no trial app) is
-# `skipped` and names why; the ticket that brings the input turns the lane on
-# and shows it red once. Written for /bin/bash 3.2.
+# A lane whose input does not exist (no Cargo.toml, no trial app) is `skipped`
+# and names why. A run that skipped a lane its receipt needs is red: a lane
+# that did not run is no pass. Written for /bin/bash 3.2.
 set -u
 
 mode=${1:-}
 case "$mode" in
-    --fast | --diff) ;;
-    *) echo "usage: bin/gate.sh --fast | --diff" >&2; exit 2 ;;
+    --fast | --feature | --diff)
+        [ "$#" -eq 1 ] || { echo "gate: $mode takes nothing after it" >&2; exit 2; }
+        ;;
+    --affected) shift ;;
+    *) echo "usage: bin/gate.sh --fast | --feature | --diff | --affected [<case>]…" >&2; exit 2 ;;
 esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -50,25 +64,58 @@ if ! flock -n 9; then
 fi
 echo "pid $$ $mode started $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock"
 
-if [ "$mode" = --diff ]; then
+delivery() { /usr/bin/python3 -IB bin/delivery.py "$@"; }
+
+# Taken before anything is judged, so that what the plan is held to, what the
+# lanes read and what the receipt seals are one tree.
+start=$(/bin/bash bin/fingerprint.sh) || { echo "gate: bin/fingerprint.sh failed" >&2; exit 2; }
+was=$(git rev-parse --verify -q HEAD || echo none)
+
+# What the plan said as the run began; `none` where nobody asked it.
+state=none
+cases=""
+case "$mode" in
+    --feature)
+        state=$(mktemp "$git_dir/ignibyte-gate-plan.XXXXXX") || exit 2
+        trap 'rm -f -- "$state"' EXIT
+        delivery begin "$state" "$start" "$was" || { echo "gate: refused, and the old receipt is as it was" >&2; exit 2; }
+        cases=$(/usr/bin/python3 -IBc 'import json, sys; print("\n".join(json.load(open(sys.argv[1]))["cases"]))' "$state") || exit 2
+        ;;
+    --affected)
+        if [ "$#" -eq 0 ]; then
+            said=$(/usr/bin/python3 -IB docs/planning/parity/check.py --authority) || { echo "gate: name a case: the plan names none that can be read" >&2; exit 2; }
+            cases=$(printf '%s' "$said" | /usr/bin/python3 -IBc 'import json, sys; print("\n".join(json.load(sys.stdin)["cases"]))') || exit 2
+            while IFS= read -r one; do [ -z "$one" ] || set -- "$@" "$one"; done <<EOF
+$cases
+EOF
+        fi
+        [ "$#" -gt 0 ] || { echo "gate: the plan names no affected case, and none was given" >&2; exit 2; }
+        cases=$(delivery cases "$@") || exit 2
+        ;;
+esac
+
+if [ "$mode" = --diff ] || [ "$mode" = --feature ]; then
     rm -f -- "$receipt"
     [ ! -e "$receipt" ] || { echo "gate: cannot revoke $receipt" >&2; exit 2; }
     echo "gate: revoked the old receipt"
 fi
 
-start=$(/bin/bash bin/fingerprint.sh) || { echo "gate: bin/fingerprint.sh failed" >&2; exit 2; }
-
 failed=""
 passed=0
+ran=()
 
 lane() {
     name=$1
     shift
     echo "=== $name ==="
+    began=$SECONDS
     if "$@"; then
+        echo "gate-time: $name $((SECONDS - began))s"
         echo "gate-result: $name passed"
         passed=$((passed + 1))
+        ran+=("$name")
     else
+        echo "gate-time: $name $((SECONDS - began))s"
         echo "gate-result: $name failed"
         failed="$failed $name"
     fi
@@ -84,7 +131,12 @@ shell_files() {
 }
 
 lane_shell() { shell_files | xargs shellcheck --external-sources; }
-lane_guard() { /usr/bin/python3 -m py_compile .claude/hooks/guard.py && /bin/bash bin/guard-selftest.sh; }
+# The guard's cases, then the gate's own.
+lane_guard() {
+    /usr/bin/python3 -m py_compile .claude/hooks/guard.py bin/delivery.py || return 1
+    /bin/bash bin/guard-selftest.sh || return 1
+    /bin/bash bin/gate-selftest.sh
+}
 # The files git could commit (tracked, and untracked but not ignored: the
 # fingerprint's set), copied as they are into a scratch folder, then every
 # commit's content: a secret committed and later deleted is still in the
@@ -191,15 +243,84 @@ lane_browser() {
 # break refused (bin/proofs.sh).
 lane_proofs() { bash bin/proofs.sh; }
 
-# The receipt seals the fingerprint the run started on, so the tree must
-# still have it.
-lane_receipt() {
-    now=$(/bin/bash bin/fingerprint.sh) || { echo "bin/fingerprint.sh failed"; return 1; }
-    if [ "$now" != "$start" ]; then
-        echo "the gated tree changed during the run: it started at $start and ends at $now; run the gate again"
-        return 1
+# Runs what it is given, and is red too when no test of it passed: a suite
+# that found nothing to run may end well.
+tested() {
+    log=$(mktemp "${TMPDIR:-/tmp}/ignibyte-affected.XXXXXX") || return 1
+    "$@" 2>&1 | tee "$log"
+    code=${PIPESTATUS[0]}
+    if [ "$code" -eq 0 ] && ! grep -qE '^ *[1-9][0-9]* passed' "$log"; then
+        echo "affected: no test ran"
+        code=1
     fi
+    rm -f -- "$log"
+    return "$code"
 }
+
+# One case, whose form bin/delivery.py has held. A browser spec is matched by
+# its whole path: Playwright reads a pattern.
+affected() {
+    case "$1" in
+        app) lane_app ;;
+        audit)
+            cargo build --quiet --locked -p ignibyte-recipes || return 1
+            bash bin/trial.sh audit
+            ;;
+        scenarios*)
+            cargo build --quiet --locked -p ignibyte-recipes || return 1
+            if [ "$1" = scenarios ]; then set --; else set -- "${1#scenarios }"; fi
+            tested bash bin/trial.sh scenarios "$@"
+            ;;
+        browser*)
+            bash bin/renderer.sh || return 1
+            bash bin/trial.sh build || return 1
+            bash bin/trial.sh gate-db || return 1
+            target=${1#browser}
+            target=${target# }
+            set --
+            [ -z "$target" ] || set -- "--project=${target%%/*}" # with a space it would take the file for a project too
+            case "$target" in
+                */*) set -- "$@" "/${target%.spec.ts}\\.spec\\.ts\$" ;;
+            esac
+            (cd tests/browser && tested npx --no-install playwright test "$@")
+            ;;
+        *) echo "affected: no case \`$1\`"; return 1 ;;
+    esac
+}
+
+# The cases the change affects, each by itself on a database emptied for it.
+# All run, so one red does not hide another.
+lane_affected() {
+    status=0
+    [ -n "$cases" ] || echo "affected: none, and the plan says why"
+    while IFS= read -r one <&3; do
+        [ -n "$one" ] || continue
+        echo "--- affected: $one ---"
+        if affected "$one" 3<&-; then
+            echo "affected: $one: passed"
+        else
+            echo "affected: $one: failed"
+            status=1
+        fi
+    done 3<<EOF
+$cases
+EOF
+    return "$status"
+}
+
+# The receipt seals the fingerprint the run started on, so the tree must
+# still have it, and every lane it needs must have passed.
+lane_receipt() {
+    delivery seal "$1" "$start" "$was" "$state" "$receipt" ${ran[@]+"${ran[@]}"}
+}
+
+if [ "$mode" = --affected ]; then
+    lane affected lane_affected
+    skip receipt "(--affected)"
+    [ -z "$failed" ] || { echo "gate-summary: red:$failed (0 passed)"; exit 1; }
+    echo "gate-summary: green (the affected cases alone; no receipt)"
+    exit 0
+fi
 
 lane shell lane_shell
 lane guard lane_guard
@@ -212,7 +333,7 @@ if [ -f Cargo.toml ]; then
     lane doc lane_doc
     lane pins cargo test --workspace --locked
     lane deny cargo deny check
-    if [ "$mode" = --diff ]; then
+    if [ "$mode" != --fast ]; then
         lane proofs lane_proofs
     else
         skip proofs "(--fast)"
@@ -238,8 +359,12 @@ fi
 if [ -f trial/package.json ]; then
     lane tsc lane_tsc
     lane lint lane_lint
-    if [ "$mode" = --diff ]; then
+    if [ "$mode" = --fast ]; then
+        skip likeness "(--fast)"
+    else
         lane likeness lane_likeness
+    fi
+    if [ "$mode" = --diff ]; then
         lane app lane_app
         lane scenarios lane_scenarios
         if [ -f tests/browser/package.json ]; then
@@ -248,21 +373,26 @@ if [ -f trial/package.json ]; then
             skip browser "(no browser suite; TICKET-063 brings it back)"
         fi
     else
-        skip likeness "(--fast)"
-        skip app "(--fast)"
-        skip scenarios "(--fast)"
-        skip browser "(--fast)"
+        why="($mode)"
+        [ "$mode" = --fast ] || why="(--feature: the delivery that ends this section runs it whole)"
+        skip app "$why"
+        skip scenarios "$why"
+        skip browser "$why"
     fi
 else
     for name in tsc lint likeness app scenarios browser; do skip "$name" "(no trial app yet)"; done
 fi
 
+[ "$mode" != --feature ] || lane affected lane_affected
+
 if [ "$mode" = --fast ]; then
     skip receipt "(--fast)"
 elif [ -n "$failed" ]; then
     skip receipt "(a lane is red)"
+elif [ "$mode" = --feature ]; then
+    lane receipt lane_receipt feature
 else
-    lane receipt lane_receipt
+    lane receipt lane_receipt full
 fi
 
 if [ -n "$failed" ]; then
@@ -270,18 +400,5 @@ if [ -n "$failed" ]; then
     exit 1
 fi
 
-if [ "$mode" = --diff ]; then
-    written=$(mktemp "$git_dir/.ignibyte-gate-receipt.XXXXXX") || exit 1
-    if {
-        echo "fingerprint $start"
-        echo "head $(git rev-parse --verify -q HEAD || echo none)"
-        echo "written $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    } > "$written" && mv -f -- "$written" "$receipt"; then
-        echo "receipt: $receipt"
-    else
-        rm -f -- "$written"
-        echo "gate-summary: red: the receipt could not be written ($passed passed)"
-        exit 1
-    fi
-fi
+[ "$mode" = --fast ] || echo "receipt: $receipt"
 echo "gate-summary: green ($passed passed)"

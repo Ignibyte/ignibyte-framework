@@ -112,23 +112,29 @@ Visual baselines render on this server, and nowhere else.
 | `/work` | pre-flight checks, the Laravel Rust pin against upstream (`bin/upstream.sh`), then hands off to plan |
 | `/pipeline:plan` | the ticket, and the spec and notes pair: scope, recipes, EARS, files, proofs, and the Verification Plan |
 | `/pipeline:code` | the change, through its recipes, with its goldens, pins, scaffolding, planted cases, browser specs and the proofs of laws, run green |
-| `/pipeline:test` | the agent verifies what it built by using it, records each check's command and output, then `bin/gate.sh --diff` green. No unit tests, no mutation testing |
+| `/pipeline:test` | the agent verifies what it built by using it, records each check's command and output, then the delivery's gate green (§0). No unit tests, no mutation testing |
 | `/pipeline:document` | docs brought up to date, ticket closed, pair archived |
 | `/commit` | one reviewed commit, a push to the upstream, then the planning repository's commit |
 | `/seek` | an adversarial audit, which writes nothing |
 
 ### One ticket, or a feature of several
 
-A delivery is one ticket, or adjacent tickets that make one usable outcome (§3): one pair, one full
+A delivery is one ticket, or adjacent tickets that make one usable outcome (§3): one pair, one
 gate, one review and one commit. The rows of `docs/planning/parity/DELIVERIES.md` are the groups that
 are approved. Each member keeps its ID, its requirements, its checks and its own verdict, and a green
 gate passes none of them by itself.
 
-- `docs/planning/pipeline/_templates/feature.md` has what such a pair adds: `tickets:`, `## Members`,
-  `## Open comparisons`, and `## Results` in the notes, where rows are only added.
+- `docs/planning/pipeline/_templates/feature.md` has what each pair adds, one of a single ticket too:
+  `tickets:`, `section:`, `finishes:` and `gate:`, `## Members`, `## Open comparisons`, `## Affected
+  behavior`, and in the notes `## Tested content` and `## Results`, where rows are only added.
 - `python3 -IB docs/planning/parity/check.py`, run from this folder, holds a feature to the board. With
-  `--tested` it asks for every required result, before the status says Test PASS. Its planted cases are
-  `planted.py` beside it: run them after a change of either. The gate cannot see that folder.
+  `--tested` it asks for every required result, before the status says Test PASS. `--schedule` tells the
+  full gates that are due, and `--ticket <n>` the ticket's frozen and added keys. Its planted cases are
+  `planted.py` beside it: no gate runs them, so run them by hand after a change of either.
+- **What the gate reads of planning:** `--feature` asks `check.py --authority` for the delivery's scope,
+  plan, cases and results, and the commit and the push ask it again for a feature's receipt. `--diff` and
+  a full receipt ask it nothing. The folder is outside the gated fingerprint, so an edit there alone
+  leaves the fingerprint as it was, but may still have a feature's receipt refused.
 - A commit's message has a line `Delivers: TICKET-<n>, …`. Each closed ticket says `delivered: pending`
   until the push, and then that commit's whole hash.
 
@@ -136,7 +142,7 @@ gate passes none of them by itself.
 
 Follow Constitution §§3 and 7. The operator or delegated manager confirms
 the plan. The worker completes Code, Test, the isolation preflight, the
-full gate and Document without routine stops. One delivery review covers
+gate and Document without routine stops. One delivery review covers
 the diff, recorded results, risks and matching receipt before `/commit`.
 Keep the phase statuses and required checks. A reviewer can follow the
 same evidence across several criteria. Repeat a check only to resolve a
@@ -145,20 +151,25 @@ Resume interrupted work at the first trustworthy boundary.
 
 Stop for an unsafe operation, missing authority, an unresolved blocker or
 a material change of scope. Never waive required probes, isolation,
-independent actors specified by the behavior, or a full green gate.
+independent actors specified by the behavior, or a green gate of the
+scope the delivery needs.
 
 ## The guard (`.claude/hooks/guard.py`)
 
 | Hook | Enforces |
 |---|---|
 | PreToolUse Write/Edit | A gated write needs one active spec at Plan PASS or later, with a filled `## Recipes` row (§3, §20). A feature's spec, one with `tickets:`, lists each ticket once, begins with the pair's own, and has them in `## Members` in that order. |
-| PreToolUse Bash | A `git commit` needs a gate receipt that matches the tree. A `git push` needs HEAD's gated content to match the receipt, no active spec, and exactly `git push --porcelain [-u] <remote> HEAD:<branch>`, never forced (§0, §15). Lotline is pushed with `git -C /srv/stacks/lotline-ignibyte push --porcelain origin HEAD:main`, because `.claude/hooks/pushes.json` names it: its address, its branch, and a clean tree. |
+| PreToolUse Bash | A `git commit` is `git commit -F <file>` alone, after no other git write in the command, and needs a gate receipt of the tree, of what is staged and of HEAD. A `git push` needs HEAD to be the one commit made from the receipt, on what the remote branch was last seen at, no active spec, and exactly `git push --porcelain [-u] <remote> HEAD:<branch>`, never forced (§0, §15). Lotline is pushed with `git -C /srv/stacks/lotline-ignibyte push --porcelain origin HEAD:main`, because `.claude/hooks/pushes.json` names it: its address, its branch, and a clean tree. This repository's own address and branch are there too, as `"."`. |
 
 - **Gated paths:** everything outside `docs/`, `README.md` and `CLAUDE.md`.
 - **The fingerprint:** `bin/fingerprint.sh`, shared by the gate and the
   guard.
 - **The receipt:** `.git/ignibyte-gate-receipt`, which only a green
-  `bin/gate.sh --diff` writes.
+  `bin/gate.sh --diff` or `--feature` writes. `bin/delivery.py` owns its format, the lists of
+  lanes and the judgment of both walls. A full one asks nothing of planning. A feature's is held to
+  what `check.py --authority` says of the delivery then: its scope, plan, cases, and the result and
+  tested content of each required check.
+- **Codex** has `AGENTS.md` and no hook: it asks the guard by hand.
 - **The guard's pin:** `bin/guard-selftest.sh`, run by the gate's `guard`
   lane.
 - **The language:** the guard is Python 3 (`/usr/bin/python3`), not bash.
@@ -172,15 +183,29 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
 
 ## The gate
 
-`bin/gate.sh --fast | --diff`. Each lane prints `=== <lane> ===` and a
-`gate-result:` line, and the run ends with `gate-summary:`.
+`bin/gate.sh --fast | --feature | --diff | --affected [<case>]…`. Each lane prints `=== <lane> ===`,
+a `gate-time:` and a `gate-result:` line, and the run ends with `gate-summary:`. A green run that writes
+a receipt prints `gate-seal:`, with its scope, fingerprint, HEAD and the receipt's SHA-256.
+
+- **`--diff`** is every lane below, 21, and enough for any delivery. The delivery after which nothing of a
+  roadmap section is open needs it, and so does one that qualifies a release or is in no section.
+- **`--feature`** is the first seventeen, to `likeness`, then `affected`: the cases of the plan's
+  `## Affected behavior`, each on a database emptied for it. It asks the board first, and refuses, exit 2
+  and with the old receipt left, where the full gate is needed, a required result is owed, or a changed
+  spec, picture, page or starter is covered by no case.
+- **A case** is `app`, `audit`, `scenarios [<capability>[/<scenario>]]` or `browser
+  [functional|visual|audit[/<file>.spec.ts]]`. One that ran no test is red. `--affected` runs those named,
+  or the plan's, for a look: `bin/gate.sh --affected 'browser functional/resent.spec.ts'`. Neither it nor
+  `--fast` writes a receipt or takes one away.
+- `bin/gate-selftest.sh`, in the `guard` lane, runs the real gate with programs that only answer. **They
+  cannot show how a real program reads its arguments**: after a change of `affected`, run `--affected` live.
 
 - **Always:** `shell` (shellcheck), `guard` (the guard's pin), `secrets`
   (`gitleaks dir` on the files git could commit, then `gitleaks git` on
   the history) and `typos`.
 - **Once `Cargo.toml` exists:** `fmt`, `clippy` (`-D warnings`, the trial's code too), `doc`
   (`cargo doc --document-private-items`, `-D warnings`), `pins`
-  (`cargo test`), `deny`, `proofs` (with `--diff`: `bin/proofs.sh`, Kani on
+  (`cargo test`), `deny`, `proofs` (not with `--fast`: `bin/proofs.sh`, Kani on
   the laws and Lean on their models, then each proof's planted break refused;
   about three minutes), `drift` (`ignibyte regenerate --check` on the
   trial, red when a generated file differs from its spec or a seam is
@@ -199,8 +224,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
   suite makes its users with the trial's `user:create` (`account.ts`).
 - **Once `trial/package.json` exists:** `tsc` (the trial's
   `types:check` and the suite's own `tsc`), `lint` (the trial's `vp check`:
-  oxlint, the formatter, type-aware), and with `--diff` four more: `likeness`
-  (the trial's `Overview` held to `trial/vibe/Overview.html`), `app`
+  oxlint, the formatter, type-aware), `likeness`, not with `--fast`
+  (the trial's `Overview` held to `trial/vibe/Overview.html`), and with `--diff` three more: `app`
   (`bin/new-app.sh`: an app made by `ignibyte new`, grown by recipes, its
   `ignibyte check` green, then a hand-written model and service refused, and a counter added to a
   table with rows, its numbers read back; the starter is
@@ -226,9 +251,9 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
 - **An audit fault in the library is fixed in the shell's template**,
   then `ignibyte regenerate` and `just goldens`.
 
-`--diff` revokes the old receipt before any lane. It writes a new one only
-when every lane passed and the tree's fingerprint at the end equals the one
-it started on (the `receipt` lane). An edit during the run means no receipt.
+`--diff` and `--feature` revoke the old receipt before any lane. They write a new one only
+when every lane they need ran and passed, HEAD did not move, and the tree's fingerprint at the end
+equals the one it started on (the `receipt` lane). An edit during the run means no receipt.
 Run it in the background (Bash's `run_in_background`) to a log, and read
 the verdict from the log.
 

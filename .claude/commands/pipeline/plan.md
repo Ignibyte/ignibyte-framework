@@ -23,16 +23,27 @@ Create one task per step below. Resolve each before you stop.
 3. **Size it.** One shippable slice. Split a larger request into tickets that
    run in order. Adjacent tickets that make one usable outcome may be one
    delivery (§3), when `docs/planning/parity/DELIVERIES.md` has them in one
-   row. `docs/planning/pipeline/_templates/feature.md` has what such a pair
-   adds. Then:
+   row. `docs/planning/pipeline/_templates/feature.md` has what each pair
+   adds, one of a single ticket too. Then:
    - the pair has the first ticket's name, `tickets:` in its front matter and
      a row for each in `## Members`, in order;
+   - `section:`, `finishes:` and `gate:` say the roadmap section, whether
+     nothing of it is open afterwards, and the gate (§0). `check.py` works
+     them out from the board and refuses a plan that asks for less. A group
+     split or moved at a boundary leaves the full gate with whichever delivery
+     is last;
+   - `## Affected behavior` names the cases that the gate's `affected` lane
+     runs: `app`, `audit`, `scenarios <capability>[/<scenario>]` or `browser
+     <project>[/<file>.spec.ts]`, each in backticks, or `none` with why. A
+     spec that is renamed or deleted is told there by its path. Name a whole
+     suite when a requirement calls for it;
    - every requirement of every member is in the spec, with its ticket
      (`126/REQ-001`) and its own checks;
    - a dependency outside the group is closed. One inside it stands earlier,
      and `Stands on` names the check that establishes it;
-   - a check that is seen in the delivery's own gate says so, and who carries
-     a check out is in its `Actor`;
+   - a check that is seen in the delivery's own gate begins `Seen in this
+     gate: ` and is for a plan of the full gate alone: a feature's gate reads
+     its results before it begins. Who carries a check out is in its `Actor`;
    - a comparison that may stay open because another party owes it is a row
      of `## Open comparisons`, with its owner. Every other check is required;
    - split now where a proof needs an earlier version that has shipped, or

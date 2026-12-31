@@ -11,12 +11,14 @@ Create: "verify the receipt", "stage reviewed paths", "commit", "push",
 
 ## Steps
 1. **Verify the receipt.** Compare `bash bin/fingerprint.sh` with the
-   `fingerprint` line of `.git/ignibyte-gate-receipt`.
+   `fingerprint` line of `.git/ignibyte-gate-receipt`, and its `scope` with
+   the `Gate:` line of `python3 -IB docs/planning/parity/check.py`.
    - When they match, rerun nothing.
    - If they differ, identify the change before proceeding. Return changed
-     gated work to the same delivery for affected checks and the full gate.
-     A missing receipt requires the full gate. Never accept an unrelated
-     change by including it in a new receipt.
+     gated work to the same delivery for affected checks and its gate. A
+     missing receipt, or one of too small a scope, requires the gate the
+     delivery needs (§0). Never accept an unrelated change by including it in
+     a new receipt.
 2. **Confirm completion.** `docs/planning/pipeline/active/` is empty and
    every ticket of the delivery is closed. Confirm the one delivery review
    covers the diff, evidence and matching receipt. Retain the existing push
@@ -26,6 +28,8 @@ Create: "verify the receipt", "stage reviewed paths", "commit", "push",
    - Stage paths by name, never `git add -A` blind.
    - Show `git diff --cached --stat` and the diff.
    - Reject secrets, `.env` files and generated churn.
+   - Stage in a call before the commit's: the guard holds the index to the
+     receipt, and refuses a commit after another git write in one command.
 4. **Commit.**
    - Write the message to a scratchpad file. It has a clear subject, a line
      `Delivers: TICKET-<n>` with every ticket of the delivery in order,

@@ -30,9 +30,10 @@ which is the reference and the source of parts.
 Bootstrapped on 2026-12-05. This repository has its own build workflow:
 `/work`, then `/pipeline:plan`, `/pipeline:code`, `/pipeline:test` and
 `/pipeline:document`, then `/commit`. A delivery is one ticket, or a feature of
-several adjacent ones with one full gate. In Test the agent verifies what it
-built by using it, and records what it saw. The gate is `bin/gate.sh`, and
-the guard is `.claude/hooks/guard.py`.
+several adjacent ones, with one gate. In Test the agent verifies what it
+built by using it, and records what it saw. The gate is `bin/gate.sh`: `--feature`
+for an ordinary delivery, and `--diff`, every lane, for the one that ends a section
+of the roadmap and for a release. The guard is `.claude/hooks/guard.py`.
 
 The layer is whole: recipes, gate, workflow engine, drafts. What is done and what
 is next is in `docs/planning/roadmap.md`. Start a session with

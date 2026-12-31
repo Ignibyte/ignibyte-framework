@@ -18,15 +18,34 @@ the reference. Nothing is required from it.
 
 ## §0 — The gate (binding)
 
-`bin/gate.sh --fast | --diff` is the gate. Every lane runs, in order. A red
-lane does not stop the run, and the run is green only when every lane passed.
+`bin/gate.sh` is the gate. A red lane does not stop the run, and the run is
+green only when every lane of it passed. Two of its modes write a receipt:
+
+- **`--diff`, the full gate**, runs all 21 lanes, in order. It is enough for
+  any delivery. The delivery that ends a section of the roadmap needs it, and
+  so does one that qualifies a release or is in no section.
+- **`--feature`** runs the first seventeen, from `shell` to `likeness`, by
+  name, then `affected`: the cases of the application, the scenarios and the
+  browser that the change affects. Last, as in the full gate, `receipt` holds
+  the final content. It is enough for one ordinary delivery alone, and only
+  when all its required results are there.
+
+`--fast` and `--affected` are for a look. They write no receipt and give no
+authority.
 
 - A lane is done only once it has been seen to fail. Its first ticket shows
   that red, in the notes.
-- `--diff` writes `.git/ignibyte-gate-receipt`, the fingerprint of the gated
-  content (`bin/fingerprint.sh`), and only when it is green. The guard
-  refuses a commit whose tree does not match the receipt, and a push whose
-  HEAD does not.
+- A green run writes `.git/ignibyte-gate-receipt`: the fingerprint of the
+  gated content (`bin/fingerprint.sh`), the commit it was run on, its scope
+  and its lanes. A feature's also has its tickets, its section, its plan, its
+  cases, and the result and tested content of each required check. The guard
+  refuses a commit whose tree, or whose index, does not match it, and a push
+  whose HEAD is not the one commit made from it.
+- The scope a delivery needs is worked out from the board, at the gate, at the
+  commit and at the push. A word in a plan or in a receipt never lowers it.
+  Where it cannot be worked out, the full gate is needed.
+- A lane that did not run is no pass. A receipt that is missing, malformed,
+  short of a lane, stale, or of a run whose tree changed gives no authority.
 - Nothing is suppressed, nothing is waived, and there is no baseline of
   accepted failures. An `#[allow]` carries a comment that says why.
 - Run the gate in the background, to a log. Never run two cargo commands at
@@ -90,6 +109,12 @@ delegated manager confirms the group with its plan.
   ticket closes, over a required check that is missing or is no pass. A
   comparison that the plan allows to stay open is named with its owner, and
   is never told as a pass.
+- A delivery is of one section of the roadmap. Its plan says the section,
+  whether it ends it, the gate it needs and the behavior it affects. The
+  delivery after which nothing of a section is open ends it, however work was
+  grouped, split or moved, and takes the full gate. A ticket added to a
+  section that has ended makes its full gate due again. A comparison that
+  another party owes stays open and does not put that gate off.
 - A group that cannot finish splits at its end. The members that leave go
   back to the board with their attempts and gaps, and the rest is
   delivered. Neither a split nor a repair loses evidence.
@@ -115,7 +140,12 @@ delegated manager confirms the group with its plan.
   alone leaves work incomplete. Resume at a valid boundary. If a group
   cannot be separated or its state cannot be established, explain why and
   repeat that group. Never count missing evidence as a pass.
-- **Run the complete delivery gate once on the final gated content.**
+- **Run the delivery's gate once on the final gated content**, at the scope
+  §0 asks for. An ordinary feature leaves the complete application, scenario
+  and browser suites to the delivery that ends its section. It still runs
+  every check its tickets require and every case its change affects, and a
+  whole suite when a requirement calls for one. Each check says what content
+  it ran on, and why it holds when that is not the final one.
   A feature of several tickets has one gate, when all of it is ready. A
   green gate passes no requirement by itself: each still needs its own
   checks.
@@ -172,10 +202,11 @@ delegated manager confirms the group with its plan.
 
 The guard is a discipline scaffold, not a security boundary. The checks
 that carry the load are the commit and push walls on the receipt.
-- Commit with `git commit -F <scratchpad file>`.
+- Commit with `git commit -F <scratchpad file>`, in a call of its own: what is
+  staged, and no path or other option.
 - Push exactly `git push --porcelain [-u] <remote> HEAD:<branch>`.
-- Another repository is pushed in the same form, and only when
-  `.claude/hooks/pushes.json` names it, its one address and its one branch.
+- Each repository, this one too, is pushed only to the one address and the
+  one branch that `.claude/hooks/pushes.json` has for it.
 - Never force, delete, mirror or push tags without the operator.
 
 ## §18 — Explore (binding)
