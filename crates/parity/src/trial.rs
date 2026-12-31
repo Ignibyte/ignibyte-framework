@@ -12,11 +12,14 @@
 //! [`command`] is the command line, `ignibyte-parity trial`.
 
 mod build;
+mod cases;
 pub mod command;
 mod copy;
+pub mod effects;
 pub mod fixture;
 pub mod instance;
 pub mod mail;
+mod measured;
 pub mod owned;
 pub mod process;
 mod record;

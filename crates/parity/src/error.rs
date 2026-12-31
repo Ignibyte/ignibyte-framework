@@ -52,6 +52,13 @@ pub enum Error {
         /// What does not agree.
         fault: String,
     },
+    /// A run is none, or does not agree with itself.
+    Results {
+        /// The run's folder.
+        path: PathBuf,
+        /// What does not agree.
+        fault: String,
+    },
     /// Two manifests do not belong together.
     Pair(String),
     /// A later revision or local changes were asked for in a way that cannot be.
@@ -125,7 +132,9 @@ impl fmt::Display for Error {
             ),
             Self::Profile(fault) => write!(f, "the profile does not hold: {fault}"),
             Self::Import { file, line, fault } => write!(f, "{file}:{line}: {fault}"),
-            Self::Manifest { path, fault } => write!(f, "{}: {fault}", path.display()),
+            Self::Manifest { path, fault } | Self::Results { path, fault } => {
+                write!(f, "{}: {fault}", path.display())
+            }
             Self::Pair(fault) => write!(f, "the two do not belong together: {fault}"),
             Self::Output { path, rule } => {
                 write!(f, "nothing is written to {}: {rule}", path.display())
@@ -145,6 +154,7 @@ impl std::error::Error for Error {
             | Self::Profile(_)
             | Self::Import { .. }
             | Self::Manifest { .. }
+            | Self::Results { .. }
             | Self::Pair(_)
             | Self::Revision(_)
             | Self::Output { .. }

@@ -3,8 +3,16 @@
 //! exits 0 when a manifest was written or every case is current, 1 when a case is not,
 //! and 2 when something was refused: then nothing was written, and no case has a word.
 //!
-//! `ignibyte-parity trial` makes disposable copies of the trial. It exits 1 when a check
-//! found a difference or an act went wrong, and 2 when a target was refused.
+//! `ignibyte-parity trial` makes disposable copies of the trial, and runs the frozen cases on
+//! them. It exits 1 when a check found a difference or an act went wrong, and 2 when a target
+//! was refused.
+//!
+//! `ignibyte-parity results` reads what a run kept. It exits 0 when every case ended and
+//! passed, 1 when one did not, and 2 when the folder is no run that agrees with itself.
+//!
+//! `ignibyte-parity join` holds two engines' runs to each other, and writes a private report.
+//! It exits 0 when every case is matched, which is no pass, 1 when one is not, and 2 when
+//! something was refused: then there is no report.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -23,10 +31,13 @@ use ignibyte_parity::compare::Reading;
 use ignibyte_parity::freeze;
 use ignibyte_parity::freeze::Later;
 use ignibyte_parity::freeze::Places;
+use ignibyte_parity::join;
+use ignibyte_parity::join::Offer;
 use ignibyte_parity::manifest::Manifest;
 use ignibyte_parity::output;
 use ignibyte_parity::output::Reader;
 use ignibyte_parity::profile::Profile;
+use ignibyte_parity::results::Results;
 use ignibyte_parity::trial;
 
 /// The exit code of a refusal.
@@ -44,6 +55,8 @@ fn main() -> ExitCode {
     let done = match matches.subcommand() {
         Some(("freeze", given)) => freeze(given),
         Some(("compare", given)) => compare(given),
+        Some(("results", given)) => results(given),
+        Some(("join", given)) => join(given),
         Some(("trial", given)) => here().and_then(|root| trial::command::run(given, &root)),
         _ => Ok(ExitCode::from(REFUSED)),
     };
@@ -68,7 +81,7 @@ fn command() -> Command {
     };
     let repo = pair("repo", "NAME=GIT_FOLDER").help("Where a repository of the profile is");
     Command::new("ignibyte-parity")
-        .about("Freezes what a comparison of two engines stands on. It runs no engine.")
+        .about("Freezes what a comparison of two engines stands on. It runs no other engine.")
         .subcommand_required(true)
         .subcommand(
             Command::new("freeze")
@@ -96,7 +109,50 @@ fn command() -> Command {
                 )
                 .arg(repo),
         )
+        .subcommand(
+            Command::new("results")
+                .about("Says what a run kept of each case")
+                .arg(path("folder").required(true)),
+        )
+        .subcommand(join_command())
         .subcommand(trial::command::command())
+}
+
+/// The command line of `join`.
+fn join_command() -> Command {
+    let path = |name: &'static str| {
+        let one = Arg::new(name).long(name);
+        one.value_parser(value_parser!(PathBuf))
+    };
+    let many = |name: &'static str| path(name).action(ArgAction::Append);
+    Command::new("join")
+        .about("Holds two engines' runs of the same cases to each other")
+        .arg(
+            path("one")
+                .num_args(1..=2)
+                .value_names(["MANIFEST", "RUN"])
+                .required(true)
+                .help("The first engine's manifest, and its run if there is one"),
+        )
+        .arg(
+            path("other")
+                .num_args(1..=2)
+                .value_names(["MANIFEST", "RUN"])
+                .required(true)
+                .help("The second engine's"),
+        )
+        .arg(many("control").help("A control of either engine, once for each"))
+        .arg(
+            Arg::new("case")
+                .long("case")
+                .action(ArgAction::Append)
+                .help("Tells this case alone, once all were joined"),
+        )
+        .arg(
+            path("out")
+                .required(true)
+                .help("The private file the report is written to"),
+        )
 }
 
 /// Runs `freeze`.
@@ -150,6 +206,64 @@ fn compare(given: &ArgMatches) -> Result<ExitCode, Error> {
     } else {
         ExitCode::FAILURE
     })
+}
+
+/// Runs `results`.
+fn results(given: &ArgMatches) -> Result<ExitCode, Error> {
+    let results = Results::read(&path(given, "folder"))?;
+    print!("{results}");
+    if results.run.control.is_some() {
+        match results.control() {
+            Ok(_) => println!("the control shows a failure, and a case cut short"),
+            Err(fault) => println!("the control shows nothing: {fault}"),
+        }
+    }
+    Ok(if results.is_passed() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+/// Runs `join`.
+fn join(given: &ArgMatches) -> Result<ExitCode, Error> {
+    let root = here()?;
+    let out = path(given, "out");
+    // Asked before the reading, and again as it is written.
+    output::may_write(&out, Reader::Owner, &root)?;
+    let offers = [offer(given, "one"), offer(given, "other")];
+    let controls: Vec<PathBuf> = many(given, "control");
+    let mut joined = join::join(&offers, &controls)?;
+    let cases: Vec<String> = many(given, "case");
+    if !cases.is_empty() {
+        joined.only(&cases)?;
+    }
+    output::write(&out, &joined.text()?, Reader::Owner, &root)?;
+    print!("{joined}");
+    Ok(if joined.is_matched() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+/// The manifest, and the run if there is one, that `name` was given.
+fn offer(given: &ArgMatches, name: &str) -> Offer {
+    let mut paths = many(given, name).into_iter();
+    Offer {
+        manifest: paths.next().unwrap_or_default(),
+        run: paths.next(),
+    }
+}
+
+/// All that `name` was given.
+fn many<T: Clone + Send + Sync + 'static>(given: &ArgMatches, name: &str) -> Vec<T> {
+    given
+        .get_many::<T>(name)
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect()
 }
 
 /// What a manifest holds, in a few lines.

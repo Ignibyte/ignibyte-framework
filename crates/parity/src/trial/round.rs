@@ -375,10 +375,11 @@ pub(super) fn run(copy: &Copy<'_>, probe: Probe) -> Result<Told, Error> {
     let (title, spec) = probe.spec();
     let app = copy.folder.join("app");
     let base = copy.set.path.join("base/trial");
-    let helpers = helpers(copy, &base)?;
-    set_out(&base, &app, &helpers, title, spec)?;
-    let port = copy::free_port()?;
-    let settings = settings(copy, probe, distance, port)?;
+    let mut files = helpers(copy, &base)?;
+    files.insert(format!("{title}.spec.ts"), spec.as_bytes().to_vec());
+    set_out(&base, &app, &files)?;
+    let behind = (probe != Probe::ClocksNodeLeft).then_some(distance);
+    let settings = settings(copy, behind)?;
     let list = playwright(copy, &base, &settings, "list", &["--list"])?;
     Report::listed(&list.text, title)?;
     if !list.is_done {
@@ -411,7 +412,7 @@ pub(super) fn run(copy: &Copy<'_>, probe: Probe) -> Result<Told, Error> {
 
 /// The frozen config and helpers, from the commit's own objects. The build has the same, and
 /// no other beside its cases, or nothing is run.
-fn helpers(copy: &Copy<'_>, base: &Path) -> Result<Files, Error> {
+pub(super) fn helpers(copy: &Copy<'_>, base: &Path) -> Result<Files, Error> {
     let fixture = &copy.set.fixture;
     let theirs = fixture.helpers(&fixture.app(&copy.set.root)?)?;
     let from = base.join(fixture::TESTS);
@@ -432,8 +433,8 @@ fn helpers(copy: &Copy<'_>, base: &Path) -> Result<Files, Error> {
     }
 }
 
-/// Sets out `helpers` in the app's own folder of tests, and the one spec.
-fn set_out(base: &Path, app: &Path, helpers: &Files, title: &str, spec: &str) -> Result<(), Error> {
+/// Sets out `files`, by their names there, as the app's own folder of tests.
+pub(super) fn set_out(base: &Path, app: &Path, files: &Files) -> Result<(), Error> {
     let tests = app.join("tests");
     if tests.symlink_metadata().is_ok() {
         fs::remove_dir_all(&tests).map_err(Error::io("remove", &tests))?;
@@ -441,10 +442,13 @@ fn set_out(base: &Path, app: &Path, helpers: &Files, title: &str, spec: &str) ->
     let into = app.join(fixture::TESTS);
     record::folder(&tests)?;
     record::folder(&into)?;
-    for (name, bytes) in helpers {
-        record::file(&into.join(name), bytes)?;
+    for (name, bytes) in files {
+        let path = into.join(name);
+        if let Some(folder) = path.parent().filter(|folder| !folder.is_dir()) {
+            record::folder(folder)?;
+        }
+        record::file(&path, bytes)?;
     }
-    record::file(&into.join(format!("{title}.spec.ts")), spec.as_bytes())?;
     let modules = app.join("node_modules");
     if modules.symlink_metadata().is_err() {
         symlink(base.join("node_modules"), &modules).map_err(Error::io("link", &modules))?;
@@ -452,8 +456,10 @@ fn set_out(base: &Path, app: &Path, helpers: &Files, title: &str, spec: &str) ->
     Ok(())
 }
 
-/// The environment of the runner, which the server and the commands take over from it.
-fn settings(copy: &Copy<'_>, probe: Probe, distance: i64, port: u16) -> Result<Settings, Error> {
+/// The environment of the runner, which the server and the commands take over from it. Node is
+/// `behind` the host by so many milliseconds, or has its time.
+pub(super) fn settings(copy: &Copy<'_>, behind: Option<i64>) -> Result<Settings, Error> {
+    let port = copy::free_port()?;
     let mut settings = copy.settings(&copy.set.fixture.browser_zone)?;
     let text = |path: PathBuf| path.display().to_string();
     // A socket left by a server that was killed would keep the next from opening its own.
@@ -469,7 +475,7 @@ fn settings(copy: &Copy<'_>, probe: Probe, distance: i64, port: u16) -> Result<S
         ("FILESYSTEM_DISK", "scenarios".to_owned()),
         ("PLAYWRIGHT_BROWSERS_PATH", text(copy::browsers()?)),
     ];
-    if probe != Probe::ClocksNodeLeft {
+    if let Some(distance) = behind {
         let date = copy.folder.join("init/date.cjs");
         record::file(&date, fixture::DATE.as_bytes())?;
         own.push(("PARITY_BEHIND_MS", distance.to_string()));
@@ -490,6 +496,25 @@ struct Left {
     text: String,
 }
 
+/// A call of Playwright with the frozen config, which tells what it does to `reporter`.
+pub(super) fn runner(
+    copy: &Copy<'_>,
+    base: &Path,
+    settings: &Settings,
+    reporter: &str,
+) -> Result<Command, Error> {
+    let runner = base.join("node_modules/@playwright/test/cli.js");
+    let runner = runner.canonicalize().map_err(Error::io("read", &runner))?;
+    let node = Path::new(copy::NODE);
+    let mut command = process::command(node, settings, &copy.folder.join("app"));
+    command
+        .arg(runner)
+        .args(["test", "--config=tests/product/playwright.config.ts"])
+        .arg(format!("--reporter={reporter}"))
+        .stderr(Stdio::null());
+    Ok(command)
+}
+
 /// Runs Playwright with `more`, and gives its report.
 fn playwright(
     copy: &Copy<'_>,
@@ -498,8 +523,6 @@ fn playwright(
     name: &str,
     more: &[&str],
 ) -> Result<Left, Error> {
-    let runner = base.join("node_modules/@playwright/test/cli.js");
-    let runner = runner.canonicalize().map_err(Error::io("read", &runner))?;
     let logs = copy.folder.join("logs");
     let report = logs.join(format!("{name}.json"));
     if report.exists() {
@@ -510,14 +533,8 @@ fn playwright(
         "PLAYWRIGHT_JSON_OUTPUT_FILE".to_owned(),
         report.display().to_string(),
     );
-    let node = Path::new(copy::NODE);
-    let mut command: Command = process::command(node, &settings, &copy.folder.join("app"));
-    command
-        .arg(runner)
-        .args(["test", "--config=tests/product/playwright.config.ts"])
-        .arg("--reporter=json")
-        .args(more)
-        .stderr(Stdio::null());
+    let mut command = runner(copy, base, &settings, "json")?;
+    command.args(more);
     copy.owned(Act::Write)?;
     let mut child = copy.spawned(command, &copy.new_log(name)?)?;
     let end = Instant::now() + ROUND;

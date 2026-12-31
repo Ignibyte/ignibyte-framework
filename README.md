@@ -767,12 +767,15 @@ or was gone.
   stands on. `freeze` reads the inputs a profile names from Git objects and writes their
   manifest: each file by its hash, each case with the files it imports, and by name each
   input nobody has supplied. `compare` says which cases of one manifest are `stale`, `held` or
-  `current` in another. It runs no case and no engine. `profiles/rust.toml` and
+  `current` in another. `profiles/rust.toml` and
   `golden/rust-6722175.json` are of this repository's trial, and a pin makes the second again
   from the history, so `cargo test` needs a full clone. `trial` makes disposable copies of the
   trial for a comparison to run on, each with a PostgreSQL container, storage, mail, users and
   clock of its own, starts them from the committed rows of `fixtures/trial-1/`, and resets or
-  removes one only when every fact shows that it is its own. No app gets any of it.
+  removes one only when every fact shows that it is its own. `trial cases` runs the frozen
+  product cases once on such copies and keeps what each did, `results` reads that, and `join`
+  holds two engines' runs to each other (`RESULTS.md`). It runs no other engine, and a case it
+  calls `matched` still needs a reviewer to pass it. No app gets any of it.
 - `crates/project`: `ignibyte-project`, which engine made a project, by which exact release
   and tools, and on which lock. `CONTRACT.md` is the contract and `fixtures/contract-1` its
   cases, for a reader in any language. It reads a project, records one, or takes a changed

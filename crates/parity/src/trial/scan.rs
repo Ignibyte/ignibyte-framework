@@ -34,6 +34,17 @@ pub fn found(text: &str, secrets: &[String]) -> Option<&'static str> {
     has_digits(text).then_some("a long hexadecimal value")
 }
 
+/// The text of a run's file with the revision that run is of, `known`, taken out of its one
+/// place. Every other long value in it is looked at as ever, and so is another revision there.
+#[must_use]
+pub fn known(text: &str, known: &str) -> String {
+    text.replacen(
+        &format!("\"revision\":\"git:{known}\""),
+        "\"revision\":\"\"",
+        1,
+    )
+}
+
 /// Whether `text` has a long run of hex digits that is no declared SHA-256.
 fn has_digits(text: &str) -> bool {
     let mut at = 0;

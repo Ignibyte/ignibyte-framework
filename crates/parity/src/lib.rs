@@ -8,9 +8,10 @@
 //!
 //! [`trial`] makes the place a comparison may run in: copies of this repository's trial at
 //! the frozen commit, each with a database, a storage and a clock of its own, which are
-//! removed again. It runs no case of the manifests.
+//! removed again. On them it runs the cases of this repository's own manifest, once, and
+//! [`results`] is what is kept of a run, whatever engine it is of.
 //!
-//! The `ignibyte-parity` binary runs all three. The profile and the manifest of this
+//! The `ignibyte-parity` binary runs them all. The profile and the manifest of this
 //! repository's own trial are in `profiles/` and `golden/`; the `pins` target makes the
 //! second again, and holds the refusals to the planted cases.
 
@@ -20,10 +21,13 @@ mod error;
 pub mod freeze;
 mod git;
 mod imports;
+pub mod join;
 pub mod manifest;
 pub mod output;
 mod overlay;
+pub mod plain;
 pub mod profile;
+pub mod results;
 pub mod trial;
 
 pub use self::error::Error;

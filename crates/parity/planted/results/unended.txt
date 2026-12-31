@@ -1,0 +1,7 @@
+reed: a run of git:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1, attempt 1
+shared send/a-parcel.spec.ts: pass
+shared send/no-address.spec.ts: pass
+shared send/a-late-one.spec.ts: pass
+shared send/the-last.spec.ts: pass
+the harness: the runner says nothing any more
+4 cases: 4 pass; cut short

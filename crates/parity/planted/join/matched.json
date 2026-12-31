@@ -1,0 +1,96 @@
+{
+  "apart": [],
+  "aside": {
+    "sessions": "tokens; how many rows is held",
+    "times": "how long anything took"
+  },
+  "cases": [
+    {
+      "case": "send/a-parcel.spec.ts",
+      "class": "unchanged",
+      "states": [
+        "pass",
+        "pass"
+      ],
+      "why": [],
+      "word": "matched"
+    },
+    {
+      "case": "send/no-address.spec.ts",
+      "class": "unchanged",
+      "states": [
+        "pass",
+        "pass"
+      ],
+      "why": [],
+      "word": "matched"
+    },
+    {
+      "case": "send/a-late-one.spec.ts",
+      "class": "unchanged",
+      "states": [
+        "pass",
+        "pass"
+      ],
+      "why": [],
+      "word": "matched"
+    },
+    {
+      "case": "send/the-last.spec.ts",
+      "class": "unchanged",
+      "states": [
+        "pass",
+        "pass"
+      ],
+      "why": [],
+      "word": "matched"
+    }
+  ],
+  "format": "ignibyte.join/1",
+  "sides": [
+    {
+      "absent": [
+        {
+          "name": "host",
+          "owner": "who runs it",
+          "settled": "`own`",
+          "why": "nothing has run"
+        }
+      ],
+      "control": "sha256:867ce5349f73116b625ec1a52da39e3647fe13c9611a74e3fd2cf6aeb9691e75",
+      "engine": "reed",
+      "grounds": [],
+      "manifest": "sha256:e73d905fa11463dd76795079d9930a6c089ee955ad75e4432fb2c0a399ab06fa",
+      "own": {
+        "compiler": "one compiler",
+        "environment": "PATH",
+        "host": "one host",
+        "program": "the build of reed",
+        "tool": "one tool"
+      },
+      "run": "sha256:bd11067307f85a72e28add4a302448b5f4ce10a9227d1843c041b9f783ecdf05"
+    },
+    {
+      "absent": [
+        {
+          "name": "host",
+          "owner": "who runs it",
+          "settled": "`own`",
+          "why": "nothing has run"
+        }
+      ],
+      "control": "sha256:feef69da46b3e09196e0680ed981f78eb0aa7206816be8bfc3dc473ed60e5fd6",
+      "engine": "clay",
+      "grounds": [],
+      "manifest": "sha256:2c98addf52d8eb44a340d13bf818d5c70d55a7b853dbfd85e4045db2476e1213",
+      "own": {
+        "compiler": "one compiler",
+        "environment": "PATH",
+        "host": "one host",
+        "program": "the build of clay",
+        "tool": "one tool"
+      },
+      "run": "sha256:fd3691b145c2179a9df1cf5be2d5146e7e7b3fd705ee0d2f30fe75850bbd2de0"
+    }
+  ]
+}

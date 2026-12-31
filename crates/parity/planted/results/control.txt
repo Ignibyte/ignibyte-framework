@@ -1,0 +1,8 @@
+reed: a control of git:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1, attempt 1
+shared send/a-parcel.spec.ts: pass
+shared send/no-address.spec.ts: fail
+    Expected: "lost"
+shared send/a-late-one.spec.ts: not-run: cut short in `send it`
+shared send/the-last.spec.ts: not-run: never begun
+4 cases: 1 fail, 2 not-run, 1 pass; cut short
+the control shows a failure, and a case cut short

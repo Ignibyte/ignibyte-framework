@@ -26,7 +26,11 @@ use jiff::Timestamp;
 use crate::error::Error;
 use crate::output;
 use crate::output::Reader;
+use crate::results;
+use crate::results::Results;
 use crate::trial::build;
+use crate::trial::cases;
+use crate::trial::cases::Asked;
 use crate::trial::copy;
 use crate::trial::copy::Copy;
 use crate::trial::copy::Gone;
@@ -91,7 +95,9 @@ pub fn command() -> Command {
         Command::new(name).about(about).arg(set()).arg(word("copy"))
     };
     Command::new("trial")
-        .about("Makes disposable copies of this repository's trial. It runs no frozen case.")
+        .about(
+            "Makes disposable copies of this repository's trial. On one it runs the frozen cases.",
+        )
         .subcommand_required(true)
         .subcommand(
             Command::new("begin")
@@ -142,6 +148,26 @@ pub fn command() -> Command {
                 .arg(word("out").long("out").value_parser(value_parser!(PathBuf)))
                 .arg(Arg::new("against").long("against").value_parser(["start"])),
         )
+        .subcommand(
+            Command::new("cases")
+                .about("Runs the frozen cases once, on copies made for them")
+                .arg(set())
+                .arg(word("out").long("out").value_parser(value_parser!(PathBuf)))
+                .arg(
+                    Arg::new("control")
+                        .long("control")
+                        .action(ArgAction::SetTrue)
+                        .help(
+                            "Runs three instead: one as it is, one that must fail, one cut short",
+                        ),
+                )
+                .arg(
+                    Arg::new("after")
+                        .long("after")
+                        .value_parser(value_parser!(PathBuf))
+                        .help("The folder of the attempt before this one"),
+                ),
+        )
         .subcommand(of("reset", "Removes a copy and makes it anew"))
         .subcommand(
             of("remove", "Removes a copy").arg(
@@ -182,6 +208,9 @@ pub fn run(given: &ArgMatches, root: &Path) -> Result<ExitCode, Error> {
         "end" => return end(&set),
         "remove" => return let_go(&set, given),
         _ => set.current()?,
+    }
+    if name == "cases" {
+        return frozen(&set, given);
     }
     let copy = Copy::new(&set, text(given, "copy"))?;
     match name {
@@ -428,6 +457,25 @@ fn probed(copy: &Copy<'_>, id: &str) -> Result<ExitCode, Error> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Runs the frozen cases, and says of each what came of it.
+fn frozen(set: &Set, given: &ArgMatches) -> Result<ExitCode, Error> {
+    let folder = cases::run(
+        set,
+        &Asked {
+            out: path(given, "out"),
+            is_control: given.get_flag("control"),
+            after: given.get_one::<PathBuf>("after").cloned(),
+        },
+    )?;
+    let results = Results::read(&folder)?;
+    print!("{results}");
+    Ok(if results.is_passed() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
 /// Writes a copy's state to a new file, and compares it with the starting one when asked.
 fn state(copy: &Copy<'_>, given: &ArgMatches) -> Result<ExitCode, Error> {
     copy.owned(Act::Write)?;
@@ -503,7 +551,13 @@ fn look_through(set: &Set, folder: &Path) -> Result<ExitCode, Error> {
             }
             let bytes = fs::read(&path).map_err(Error::io("read", &path))?;
             count += 1;
-            if let Some(what) = scan::found(&String::from_utf8_lossy(&bytes), &secrets) {
+            let text = String::from_utf8_lossy(&bytes);
+            let text = if entry.file_name() == results::RUN {
+                scan::known(&text, &set.fixture.commit)
+            } else {
+                text.into_owned()
+            };
+            if let Some(what) = scan::found(&text, &secrets) {
                 println!("{}: {what}", path.display());
                 code = ExitCode::FAILURE;
             }

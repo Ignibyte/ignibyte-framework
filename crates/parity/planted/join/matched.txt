@@ -1,0 +1,10 @@
+reed: counts
+clay: counts
+not compared: sessions: tokens; how many rows is held
+not compared: times: how long anything took
+send/a-parcel.spec.ts (unchanged): matched; pass | pass
+send/no-address.spec.ts (unchanged): matched; pass | pass
+send/a-late-one.spec.ts (unchanged): matched; pass | pass
+send/the-last.spec.ts (unchanged): matched; pass | pass
+4 cases: 4 matched; 4 unchanged
+matched is no pass: a reviewer gives that

@@ -1108,9 +1108,9 @@ documents the fields, and `build.rs` embeds them.
 
 ## The comparison's inputs (`crates/parity`)
 
-`ignibyte-parity` freezes what a comparison of this engine with another one stands on. It runs
-neither, and says of no case that it passes. It is this repository's own tool: no recipe writes it,
-and no app has it.
+`ignibyte-parity` freezes what a comparison of this engine with another one stands on, runs the frozen
+cases on this one, and holds two engines' runs to each other. It runs no other engine, and never says
+that a comparison passed. It is this repository's own tool: no recipe writes it, and no app has it.
 
 - `ignibyte-parity freeze --profile <toml> [--repo <name>=<git folder>]… --out <file>` reads Git objects
   alone, with no checkout and no fetch. `profiles/rust.toml` pins the trial's commit, its counts, its
@@ -1137,7 +1137,7 @@ and no app has it.
 
 ### A copy of the trial to compare on (`ignibyte-parity trial`)
 
-It makes disposable copies of the trial at the frozen commit, and runs no frozen case. `S` is a set's folder, given whole, and `C` a copy's name.
+It makes disposable copies of the trial at the frozen commit. `trial cases`, below, runs the frozen cases on them. `S` is a set's folder, given whole, and `C` a copy's name.
 
 - `begin --fixture trial-1` makes a set in `var/tmp/`, builds once and prints `S`; it alone runs cargo and npm, offline. `make S C --start
   seeded|users|migrated [--clock stopped|running]` makes a copy: a PostgreSQL container of its own with no network, a role, a database, storage, mail, a clock and users.
@@ -1151,6 +1151,23 @@ It makes disposable copies of the trial at the frozen commit, and runs no frozen
 - `fixtures/trial-1/` never changes: a new starting state is a new folder beside it. `inputs.sha256` is made with `git cat-file` and `sha256sum`, never by the tool.
 - The gate has no docker lane for it. The pins hold the judging; **a change of `src/trial/` that touches docker, a process or a removal needs the live checks again** (ticket 125's V-1, V-2 and V-8).
   Three copies at most are up at once, and none while the gate runs.
+
+### A run of the frozen cases, and two engines' runs held to each other
+
+`crates/parity/RESULTS.md` is the format, `ignibyte.results/1`, for a writer in any language, and the rules of the join.
+
+- `trial cases S --out <new folder> [--control] [--after <folder>]` runs the 74 cases once, on copies that it makes of the set `S` and removes: 73 in one round, and the one that moves the clock in a round of its own. The
+  folder is private, and gets a line for each thing as it is known, so a run cut short is read as that. **No attempt is written over**, and none is repeated to make a case green: a later one names the one before it (`--after`).
+  `--control` runs a few cases with one planted failure and one stop. A run counts in a join only beside one.
+- `results <folder>` reads a run, and refuses one that does not agree with itself: a verdict that its steps, its errors or Playwright's own report deny, a retry, a case twice, a file with other bytes. Exit 0 is all passed.
+- `join --one <manifest> [<run>] --other <manifest> [<run>] [--control <run>]… [--case <name>]… --out <private file>` says `matched`, `differs` or `unverified` of each case. **`matched` is no pass**: a reviewer gives that. What
+  cannot be compared is `unverified`, by name.
+- **What both sides leave unsaid is no agreement.** The conditions and the identities a run must tell are `CONDITIONS` and `OWN` in `src/join.rs`, its kinds of effect `RECORDS` in `src/trial/effects.rs`, and what it may leave
+  out `ASIDE` beside them. A new kind of effect goes there, in `RESULTS.md`, and in a pin of a pair with the same count and another value.
+- What a case said and changed is cleaned in memory before it is written, and what a command said comes through a pipe and never a file, for it may hold a mail and its link. Never loosen `scan.rs` to let a text through.
+- The app, its commands and node have the copy's clock, and the browser and PostgreSQL the host's. A case that joins the two may fail by that alone: say so as a hypothesis, unless it was seen.
+- **A change of `cases.rs`, `reporter.cjs`, `watch.cjs` or `round.rs` needs a live control and a run again** (ticket 126's V-1 and V-2): no pin starts a browser. A run is of the program that made it, whose hash it names, and a
+  later reader must say the same of it.
 
 ## Which engine a project is of (`crates/project`)
 

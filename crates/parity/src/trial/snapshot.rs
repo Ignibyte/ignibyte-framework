@@ -2,6 +2,7 @@
 //! from run to run masked as the fixture says.
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -128,6 +129,51 @@ enum Line {
     },
 }
 
+/// What `QUESTIONS` print, before any mask. It may hold what no file is given.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Raw {
+    /// The columns of each table, in order.
+    pub columns: BTreeMap<String, Vec<String>>,
+    /// The rows of each table that has one, in order.
+    pub rows: BTreeMap<String, Vec<Row>>,
+    /// The last number each sequence gave, or none.
+    pub sequences: BTreeMap<String, Option<i64>>,
+}
+
+impl fmt::Debug for Raw {
+    /// Tells its tables, and none of their rows.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Raw")
+            .field("tables", &self.columns.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Raw {
+    /// Reads `lines`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Failed`] when one cannot be read.
+    pub fn read(lines: &str) -> Result<Self, Error> {
+        let mut raw = Self::default();
+        for line in lines.lines() {
+            let line: Line = serde_json::from_str(line)
+                .map_err(|error| Error::Failed(format!("a row cannot be read: {error}")))?;
+            match line {
+                Line::Row { table, row } => raw.rows.entry(table).or_default().push(row),
+                Line::Column { table, column } => {
+                    raw.columns.entry(table).or_default().push(column);
+                }
+                Line::Sequence { sequence, last } => {
+                    raw.sequences.insert(sequence, last);
+                }
+            }
+        }
+        Ok(raw)
+    }
+}
+
 impl Snapshot {
     /// The state `lines` and `files` tell of, masked as `fixture` says. `inputs` is the
     /// digest of the fixture's inputs.
@@ -141,20 +187,11 @@ impl Snapshot {
         lines: &str,
         mut files: Vec<Stored>,
     ) -> Result<Self, Error> {
-        let mut columns: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        let mut rows: BTreeMap<String, Vec<Row>> = BTreeMap::new();
-        let mut sequences = BTreeMap::new();
-        for line in lines.lines() {
-            let line: Line = serde_json::from_str(line)
-                .map_err(|error| Error::Failed(format!("a row cannot be read: {error}")))?;
-            match line {
-                Line::Row { table, row } => rows.entry(table).or_default().push(row),
-                Line::Column { table, column } => columns.entry(table).or_default().push(column),
-                Line::Sequence { sequence, last } => {
-                    sequences.insert(sequence, last);
-                }
-            }
-        }
+        let Raw {
+            columns,
+            mut rows,
+            sequences,
+        } = Raw::read(lines)?;
         place(&mut rows, &columns, &mut files, &fixture.generated)?;
         let mut tables: BTreeMap<String, Table> = columns
             .keys()

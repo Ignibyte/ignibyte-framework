@@ -6,6 +6,9 @@
 mod archive;
 mod compare;
 mod fiction;
+mod join;
+mod kept;
 mod refused;
+mod results;
 mod support;
 mod trial;
