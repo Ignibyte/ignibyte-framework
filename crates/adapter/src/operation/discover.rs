@@ -61,10 +61,18 @@ pub(super) fn run(prefix: &Path, request: &Request, report: &mut Report) -> Resu
         None
     };
     if let Some(words) = &request.help {
-        let pair = pair.ok_or_else(|| {
+        let pair = pair.as_ref().ok_or_else(|| {
             usage("`help` is a release's own; give its `release`, or a `project` it is of")
         })?;
-        found.insert("help".to_owned(), help(&pair, words, report)?.into());
+        found.insert("help".to_owned(), help(pair, words, report)?.into());
+    }
+    if request.prerequisites.unwrap_or_default() {
+        // With no project, the toolchain that answers anywhere.
+        let folder = pair
+            .as_ref()
+            .map_or(Path::new("/"), |pair| pair.folder.as_path());
+        let tools = Surroundings::of(/* is_offline */ true, folder).told(folder, report);
+        found.insert("prerequisites".to_owned(), tools);
     }
     report.result(Value::Object(found));
     Ok(())

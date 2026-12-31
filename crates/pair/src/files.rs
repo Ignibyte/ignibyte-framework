@@ -26,14 +26,14 @@ use rustix::fs::linkat;
 use rustix::io::Errno;
 
 /// The mode of a document and of the marker.
-pub(crate) const PLAIN: u32 = 0o600;
+pub const PLAIN: u32 = 0o600;
 
 /// The mode of a program that is installed: nobody writes to it.
-pub(crate) const PROGRAM: u32 = 0o555;
+pub const PROGRAM: u32 = 0o555;
 
 /// What is at a path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum There {
+pub enum There {
     /// Nothing.
     Nothing,
     /// A folder.
@@ -45,7 +45,11 @@ pub(crate) enum There {
 }
 
 /// What is at `path`.
-pub(crate) fn there(path: &Path) -> Result<There, Refusal> {
+///
+/// # Errors
+///
+/// `unreadable`.
+pub fn there(path: &Path) -> Result<There, Refusal> {
     match fs::symlink_metadata(path) {
         Ok(its) if its.is_symlink() => Ok(There::Link),
         Ok(its) if its.is_dir() => Ok(There::Folder),
@@ -58,7 +62,8 @@ pub(crate) fn there(path: &Path) -> Result<There, Refusal> {
 }
 
 /// The refusal of what has a place this would need, and did not come from it.
-pub(crate) fn taken(path: &Path) -> Refusal {
+#[must_use]
+pub fn taken(path: &Path) -> Refusal {
     Refusal::new(
         Word::Exists,
         format!(
@@ -69,7 +74,11 @@ pub(crate) fn taken(path: &Path) -> Refusal {
 }
 
 /// Whether the folder `path` is there itself. A link and a file are refused.
-pub(crate) fn is_folder(path: &Path) -> Result<bool, Refusal> {
+///
+/// # Errors
+///
+/// `exists` for a file, `unsafe-path` for a link, and `unreadable`.
+pub fn is_folder(path: &Path) -> Result<bool, Refusal> {
     match there(path)? {
         There::Nothing => Ok(false),
         There::Folder => Ok(true),
@@ -85,7 +94,11 @@ pub(crate) fn is_folder(path: &Path) -> Result<bool, Refusal> {
 }
 
 /// Makes the folder `path`, of `mode`, when it is not there.
-pub(crate) fn folder(path: &Path, mode: u32) -> Result<(), Refusal> {
+///
+/// # Errors
+///
+/// What [`is_folder`] refuses, and `unreadable`.
+pub fn folder(path: &Path, mode: u32) -> Result<(), Refusal> {
     if is_folder(path)? {
         return Ok(());
     }
@@ -97,7 +110,11 @@ pub(crate) fn folder(path: &Path, mode: u32) -> Result<(), Refusal> {
 }
 
 /// The names in the folder `path`, in order.
-pub(crate) fn names(path: &Path) -> Result<Vec<OsString>, Refusal> {
+///
+/// # Errors
+///
+/// `unreadable`.
+pub fn names(path: &Path) -> Result<Vec<OsString>, Refusal> {
     let entries = fs::read_dir(path).map_err(Refusal::io("read", path))?;
     let names: io::Result<Vec<OsString>> = entries.map(|entry| Ok(entry?.file_name())).collect();
     let mut names = names.map_err(Refusal::io("read", path))?;
@@ -143,7 +160,11 @@ pub(crate) fn is_at(file: &File, path: &Path) -> Result<bool, Refusal> {
 /// Writes `bytes` to the new file `path`, of `mode`, to the disk. The file has no name until it
 /// is whole, so a call that is killed leaves no part of one, and nothing that has the name is
 /// written into.
-pub(crate) fn write(path: &Path, bytes: &[u8], mode: u32) -> Result<(), Refusal> {
+///
+/// # Errors
+///
+/// `exists` when anything has the name, and `unreadable`.
+pub fn write(path: &Path, bytes: &[u8], mode: u32) -> Result<(), Refusal> {
     let above = path.parent().unwrap_or(Path::new("/"));
     let flags = OFlags::TMPFILE | OFlags::RDWR | OFlags::CLOEXEC;
     let mut file = rustix::fs::open(above, flags, Mode::RUSR | Mode::WUSR)
@@ -173,7 +194,11 @@ pub(crate) fn read(path: &Path) -> Result<Option<Vec<u8>>, Refusal> {
 }
 
 /// Whether this user may start the program `path`, as the system says it.
-pub(crate) fn may_run(path: &Path) -> Result<bool, Refusal> {
+///
+/// # Errors
+///
+/// `unreadable`.
+pub fn may_run(path: &Path) -> Result<bool, Refusal> {
     match accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS) {
         Ok(()) => Ok(true),
         Err(Errno::ACCESS) => Ok(false),
@@ -198,7 +223,11 @@ pub(crate) fn alone(path: &Path) -> Result<(), Refusal> {
 }
 
 /// Puts the entries of the folder `path` on the disk.
-pub(crate) fn sync(path: &Path) -> Result<(), Refusal> {
+///
+/// # Errors
+///
+/// `unreadable`.
+pub fn sync(path: &Path) -> Result<(), Refusal> {
     File::open(path)
         .and_then(|folder| folder.sync_all())
         .map_err(Refusal::io("sync", path))

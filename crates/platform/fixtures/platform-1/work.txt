@@ -1,0 +1,302 @@
+## The two projects
+
+work$ "$I" new shop --engine rust --starter ../theirs --offline && "$I" new pots --engine clay
+exit 0
+made /work/work/shop
+made /work/work/pots
+rustc 26.0
+cargo 1.99.1
+node 26.0
+npm 26.0
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: one ignibyte new shop --starter /work/theirs
+started: clay adapter create
+
+## The Rust app, looked at from a folder below
+
+work/shop/src/page$ "$I" doctor
+exit 0
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; new projects are made by it
+ok    release rust 2222222222222222222222222222222222222222: whole
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; new projects are made by it
+ok    project: /work/work/shop of `rust`, recorded with 1111111111111111111111111111111111111111
+ok    lock: the recorded one
+ok    hooks claude-code: ask by the record
+ok    hooks codex: there are none
+ok    tool rustc: rustc 26.0, /work/tools/rustc
+ok    tool cargo: cargo 1.99.1, /work/tools/cargo
+ok    tool node: node 26.0, /work/tools/node
+ok    tool npm: npm 26.0, /work/tools/npm
+ok    tool git: git 26.0, /work/tools/git
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: git --version
+
+## The other project, with none of Rust's tools in PATH
+
+work/pots$ PATH=/nowhere "$I" doctor
+exit 0
+ok    command: /work/home/bin/ignibyte
+ok    PATH: there is no `ignibyte`; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; new projects are made by it
+ok    release rust 2222222222222222222222222222222222222222: whole
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; new projects are made by it
+ok    project: /work/work/pots of `clay`, recorded with cccccccccccccccccccccccccccccccccccccccc
+ok    lock: the recorded one
+ok    tool wheel: 9.1, /wheel
+started: clay adapter discover
+
+## Neither, and whose tools is not said
+
+work$ "$I" doctor
+exit 0
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; new projects are made by it
+ok    release rust 2222222222222222222222222222222222222222: whole
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; new projects are made by it
+ok    project: this folder is in none
+ok    tools: not looked at: say whose, with `--engine`
+
+## The same, with the engine said
+
+work$ "$I" doctor --engine rust
+exit 0
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; new projects are made by it
+ok    release rust 2222222222222222222222222222222222222222: whole
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; new projects are made by it
+ok    project: this folder is in none
+ok    tool rustc: rustc 26.0, /work/tools/rustc
+ok    tool cargo: cargo 1.99.1, /work/tools/cargo
+ok    tool node: node 26.0, /work/tools/node
+ok    tool npm: npm 26.0, /work/tools/npm
+ok    tool git: git 26.0, /work/tools/git
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: git --version
+
+## A tool that ends well and says nothing
+
+work/shop$ "$I" doctor
+exit 1
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; new projects are made by it
+ok    release rust 2222222222222222222222222222222222222222: whole
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; new projects are made by it
+ok    project: /work/work/shop of `rust`, recorded with 1111111111111111111111111111111111111111
+ok    lock: the recorded one
+ok    hooks claude-code: ask by the record
+ok    hooks codex: there are none
+ok    tool rustc: rustc 26.0, /work/tools/rustc
+ok    tool cargo: cargo 1.99.1, /work/tools/cargo
+fault tool node: it did not answer with its version; install it
+ok    tool npm: npm 26.0, /work/tools/npm
+ok    tool git: git 26.0, /work/tools/git
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: git --version
+
+## A word of the release, as it is typed
+
+work/shop/src/page$ "$I" make:page Reports
+exit 0
+one wrote pages/reports.page.toml in /work/work/shop
+started: one ignibyte make:page Reports
+
+## The same as a portable word, for a program
+
+work/shop/src/page$ "$I" scaffold --preview make:page Reports
+exit 0
+would write pages/reports.page.toml
+rustc 26.0
+cargo 1.99.1
+started: rustc --version
+started: cargo --version
+started: one ignibyte make:page --dry-run --json Reports
+
+## And written
+
+work/shop/src/page$ "$I" scaffold make:page Reports
+exit 0
+changed pages
+changed pages/reports.page.toml
+rustc 26.0
+cargo 1.99.1
+one wrote pages/reports.page.toml in /work/work/shop
+started: rustc --version
+started: cargo --version
+started: one ignibyte make:page Reports
+
+## A build
+
+work/shop/src$ "$I" build --offline
+exit 0
+built /work/work/shop/target/debug/shop <sha256>
+rustc 26.0
+cargo 1.99.1
+node 26.0
+npm 26.0
+current
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: one ignibyte regenerate --check
+started: npm run build
+started: cargo build --locked --message-format=json
+
+## The gate, which is red
+
+work/shop$ "$I" check
+exit 1
+error: lint
+passed generated
+failed lint
+rustc 26.0
+cargo 1.99.1
+node 26.0
+npm 26.0
+check-result: generated passed
+check-result: lint failed
+ignibyte: failed: red: lint; see `diagnostics`
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: one ignibyte check
+
+## A run's state
+
+work/shop$ "$I" flow status
+exit 0
+no run is open
+started: one ignibyte wf status
+
+## A build of the other engine, as its adapter answered
+
+work/pots$ "$I" build --json | sed 's/"id":"[^"]*"/"id":"1"/'
+exit 0
+{"schema":"ignibyte.response/1","id":"1","operation":"build","ok":true,"error":null,"effect":"written","started":[],"project":{"root":"/work/work/pots","id":"<id>","engine":"clay","revision":"cccccccccccccccccccccccccccccccccccccccc","document":"<sha256>","file":"<sha256>"},"result":{"binaries":[]},"diagnostics":[]}
+started: clay adapter build
+
+## An answer with another id than the record's
+
+work/pots$ "$I" build --json
+exit 1
+ignibyte: failed: the adapter of `clay` did not answer of the project at /work/work/pots as it is recorded; look at what it wrote
+started: clay adapter build
+
+## An answer of another file than the record
+
+work/pots$ "$I" build --json
+exit 1
+ignibyte: failed: the adapter of `clay` did not answer of the project at /work/work/pots as it is recorded; look at what it wrote
+started: clay adapter build
+
+## A gate of the other engine, which fails
+
+work/pots$ "$I" check
+exit 1
+ignibyte: failed: the pots broke
+started: clay adapter check
+
+## A word of a release there, which this command cannot hand on
+
+work/pots$ "$I" make:page Reports
+exit 2
+ignibyte: usage: `make:page` is no word of this command, and /work/work/pots is a project of `clay`, which is worked on by `build`, `check`, `scaffold` and `flow`
+
+## The other engine is meant
+
+work/shop$ "$I" build --engine clay
+exit 2
+ignibyte: engine-differs: /work/work/shop is of `rust`, and `clay` was asked for; leave the engine out, or make a new project with the other
+
+## The other is chosen for new projects
+
+work$ "$I" configure --engine rust --release "$TWO"
+exit 0
+browser: agent, until one is chosen
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 2222222222222222222222222222222222222222
+
+## A new app is made by it
+
+work$ "$I" new later --engine rust --starter ../theirs --offline
+exit 0
+made /work/work/later
+rustc 26.0
+cargo 1.99.1
+node 26.0
+npm 26.0
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: two ignibyte new later --starter /work/theirs
+
+## The app that was there keeps its own
+
+work/shop$ "$I" make:page Reports
+exit 0
+one wrote pages/reports.page.toml in /work/work/shop
+started: one ignibyte make:page Reports
+
+## A client's hook
+
+work/shop$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook guard --prefix "$IGNIBYTE_RELEASES"
+exit 2
+one: no run is open
+started: one ignibyte wf guard
+
+## The hook an older release wrote, which asks PATH
+
+work/shop$ eval "$("$I" env)"; ignibyte wf guard
+exit 2
+one: no run is open
+started: one ignibyte wf guard
+
+## Once a call is over
+
+work/shop$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook after --prefix "$IGNIBYTE_RELEASES"
+exit 0
+one after
+started: one ignibyte wf after
+
+## A hook in a folder below the app
+
+work/shop/src$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook guard --prefix "$IGNIBYTE_RELEASES"
+exit 2
+ignibyte: no-project: /work/work/shop/src has no record of its own, and is inside the project /work/work/shop; restore the record from the project's history
+
+## A hook with the releases of another installation
+
+work/shop$ "$I" hook guard --prefix "$W/one"
+exit 2
+ignibyte: usage: `/work/one` is not the folder of the releases of /work/home; start the client in a shell with the lines of its `env`
+
+## A hook in a project of the other engine
+
+work/pots$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook guard --prefix "$IGNIBYTE_RELEASES"
+exit 2
+ignibyte: engine-differs: /work/work/pots is a project of `clay`, and these hooks are of `rust`
+

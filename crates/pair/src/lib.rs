@@ -5,7 +5,7 @@
 //! never asked, and no other release stands in for one that is missing. Every program of the
 //! release is held to its document by its bytes before any of them starts.
 
-mod files;
+pub mod files;
 mod install;
 mod prefix;
 mod release;
@@ -13,6 +13,7 @@ mod remove;
 mod resolve;
 mod work;
 
+pub use install::hold;
 pub use install::install;
 pub use prefix::Prefix;
 pub use prefix::Unsound;
@@ -21,5 +22,6 @@ pub use remove::remove;
 pub use resolve::Pair;
 pub use resolve::diverted;
 pub use resolve::here;
+pub use resolve::hook;
 pub use resolve::hooked;
 pub use resolve::resolve;

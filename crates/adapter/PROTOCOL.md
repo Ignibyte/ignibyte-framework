@@ -25,10 +25,11 @@ out. Every path is a whole one.
 | `arguments` | what the release's program is given, a list of words | `scaffold`, `workflow` |
 | `preview` | whether nothing is to be written | `scaffold` |
 | `help` | the words of a command, a list | `discover` |
+| `prerequisites` | whether the tools that the engine needs are looked for | `discover` |
 
 | Operation | Does | `result` |
 |---|---|---|
-| `discover` | tells what there is. It starts nothing but the release's own `--help`, when `help` asks for it | `operations`; with no project `releases`, which holds those `installed` and what is `unsound`; with one `programs`, `lock` and `hooks`; `help` |
+| `discover` | tells what there is. It starts nothing but the release's own `--help`, when `help` asks for it, and each tool's `--version`, when `prerequisites` does | `operations`; with no project `releases`, which holds those `installed` and what is `unsound`; with one `programs`, `lock` and `hooks`; `help`; `prerequisites`, each tool with its `name`, the `path` of the first in `PATH`, the `version` it answered with in the project, or in `/` with none, and its `fault`: why it is not there or did not answer, a blank answer too |
 | `create` | makes an app by `ignibyte new`, and records it with the release | `root`, `lock`, `hooks` |
 | `scaffold` | runs `make:…`, `regenerate`, `remove:page`, `look own` or `surface`, the first word of `arguments` | `changed`, the project's files that differ; `lock`; and of a preview `writes`, the release's `ignibyte.writes/1` |
 | `build` | holds what is generated to its specs, then `npm run build` and `cargo build --locked`, on this machine | `inputs`, one SHA-256 of the project's own files; `lock`; `binaries`, each with its `name`, `path` and `sha256` |

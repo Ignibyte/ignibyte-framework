@@ -16,6 +16,7 @@ mod refusal;
 mod safe;
 mod write;
 
+pub use document::objects;
 pub use lock::Format;
 pub use lock::Package;
 pub use marks::Mark;

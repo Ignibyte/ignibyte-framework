@@ -7,6 +7,9 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
 
+use serde_json::Value;
+use serde_json::json;
+
 use crate::fault::Fault;
 use crate::fault::Word;
 use crate::report::Effect;
@@ -15,7 +18,7 @@ use crate::run;
 
 /// The caller's variables that are handed on, beside `PATH`. No other is: a database, a target
 /// folder, a compiler's flag, one of git's or a key would be another project's.
-const HANDED: [&str; 8] = [
+pub const HANDED: [&str; 8] = [
     "HOME",
     "USER",
     "LANG",
@@ -36,6 +39,9 @@ const OFFLINE: [(&str, &str); 3] = [
     ("npm_config_offline", "true"),
     ("npm_config_update_notifier", "false"),
 ];
+
+/// What an app is made and built with.
+const TOOLS: [&str; 5] = ["rustc", "cargo", "node", "npm", "git"];
 
 /// Where cargo puts what it builds, and what it keeps meanwhile.
 const TARGET: [&str; 2] = ["CARGO_TARGET_DIR", "CARGO_BUILD_BUILD_DIR"];
@@ -112,6 +118,33 @@ impl Surroundings {
                 folder.display()
             )))
         }
+    }
+
+    /// Each tool the engine's apps are made and built with, asked its version in `folder`: where
+    /// it is, and what it says, or why it does not answer. The first in `PATH` is the one meant.
+    pub(crate) fn told(&self, folder: &Path, report: &mut Report) -> Value {
+        let mut all = Vec::new();
+        for name in TOOLS {
+            let Some(path) = self.find(name) else {
+                let fault = format!("there is no `{name}` in PATH");
+                all.push(json!({ "name": name, "path": null, "version": null, "fault": fault }));
+                continue;
+            };
+            let mut command = Command::new(&path);
+            command.arg("--version").current_dir(folder);
+            self.give(&mut command);
+            let (version, fault) = match run::whole(report, name, None, command, Effect::None) {
+                // One that ends well and says nothing is not known to be the tool.
+                Ok(ran) if ran.is_good() && !ran.text.trim().is_empty() => {
+                    let line = ran.text.trim().lines().next().unwrap_or_default();
+                    (Some(line.trim().to_owned()), None)
+                }
+                Ok(_) => (None, Some("it did not answer with its version".to_owned())),
+                Err(fault) => (None, Some(fault.says().to_owned())),
+            };
+            all.push(json!({ "name": name, "path": path, "version": version, "fault": fault }));
+        }
+        Value::Array(all)
     }
 
     /// cargo, with a rustc to run, of the toolchain that `folder` names.

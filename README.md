@@ -788,6 +788,14 @@ or was gone.
   found, made, grown, built, checked or worked, with one JSON request and one answer
   (`PROTOCOL.md`, with an example of each). It uses the release the project is recorded with
   and no other, and says of a refusal whether anything was written. Nothing installs it yet.
+- `crates/platform`: one `ignibyte` for every engine, installed only into a folder you name.
+  `ignibyte new shop --engine rust` makes a project and records it. After that `build`, `check`,
+  `scaffold`, `flow` and each word of the engine's own go to the exact release the project is
+  recorded with, from any folder of it, whatever `PATH` holds. `doctor` says what is wrong and
+  what to do, and `configure` keeps the browser and the release for new projects. A release or
+  an engine that is missing is a refusal, and no other takes its place. It is not to go before
+  the `ignibyte` of an app that has no record. Its [README](crates/platform/README.md) has the
+  words and what the owner of another engine has to give.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

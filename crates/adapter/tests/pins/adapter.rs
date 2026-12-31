@@ -211,6 +211,7 @@ impl Work {
             ("rustc", NODE),
             ("node", NODE),
             ("npm", NODE),
+            ("git", NODE),
         ] {
             program(&its.at("tools").join(name), &its.script(text, name))?;
         }
@@ -421,6 +422,26 @@ const GOOD: &[Case] = &[
         "The same with no project",
         |_| Ok(()),
         r#"{"engine": "rust", "help": ["new"], "operation": "discover", "release": "2222222222222222222222222222222222222222"}"#,
+    ),
+    (
+        "discover-prerequisites",
+        "",
+        "The tools the engine needs, each asked its version in the project",
+        |_| Ok(()),
+        r#"{"engine": "rust", "operation": "discover", "prerequisites": true, "project": "/work/shop"}"#,
+    ),
+    (
+        "discover-prerequisites-unanswered",
+        "",
+        "One that ends badly, and one that ends well and says nothing",
+        |work| {
+            put(&work.at("shop/no-rustc"), "")?;
+            program(
+                &work.at("tools/node"),
+                &work.script("#!/bin/sh\necho \"node $*\" >> '@log'\n", "node"),
+            )
+        },
+        r#"{"engine": "rust", "operation": "discover", "prerequisites": true, "project": "/work/shop"}"#,
     ),
     (
         "create",

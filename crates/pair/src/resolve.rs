@@ -29,6 +29,9 @@ use crate::prefix::Unsound;
 use crate::prefix::held;
 use crate::release::Release;
 
+/// The program of a release that answers a hook.
+const GENERATOR: &str = "ignibyte";
+
 /// The programs of one release, each proven, and the folder they are to work in. While it is
 /// there, and while a program it became runs, the release cannot be removed.
 #[derive(Debug)]
@@ -158,6 +161,28 @@ pub fn hooked(prefix: &Path, start: &Path) -> Result<Pair, Refusal> {
             ),
         ))
     }
+}
+
+/// Becomes the answer of the app in this folder to a client's hook, `guard` or `after`, by the
+/// releases in `prefix`. Comes back with why the call is refused, or with nothing after `after`,
+/// when the call is over and there is no one to refuse.
+#[must_use = "it comes back only with why nothing was started"]
+pub fn hook(prefix: &Path, event: &str) -> Option<Refusal> {
+    let refusal = if prefix.is_absolute() {
+        here()
+            .and_then(|folder| hooked(prefix, &folder))
+            .map_or_else(
+                |refusal| refusal,
+                |pair| pair.run(GENERATOR, &["wf".into(), event.into()]),
+            )
+    } else {
+        Refusal::new(
+            Word::Usage,
+            "the folder of the releases is no whole path; set `IGNIBYTE_RELEASES` to it where \
+             the client is started",
+        )
+    };
+    (event != "after").then_some(refusal)
 }
 
 /// The pair for the folder `start`, whose project `reads` reads.

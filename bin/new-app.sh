@@ -37,7 +37,7 @@ cd "$root"
 # shellcheck source=bin/env.sh
 . "$root/bin/env.sh"
 
-cargo build --quiet --locked -p ignibyte-recipes -p ignibyte-gates -p ignibyte-pair -p ignibyte-project
+cargo build --quiet --locked -p ignibyte-recipes -p ignibyte-gates -p ignibyte-platform -p ignibyte-project
 ignibyte="$root/target/debug/ignibyte"
 
 recipe="$root/crates/recipes/recipes/app/recipe.toml"
@@ -609,19 +609,30 @@ app=$PWD
 git clone --quiet "$app" "$home/recorded"
 cd "$home/recorded"
 tools="$(dirname "$ignibyte")"
-# This tree has no commit yet, so the release has a made-up one.
-revision=1300000000000000000000000000000000000000
+# This tree has no commit yet, so the release has a made-up one. Its document is of the trial's
+# lock, which it is released with: a new app has the engine's same packages, or is refused.
+revision=1310000000000000000000000000000000000000
 "$tools/ignibyte-project" provider --profile "$root/crates/project/profiles/rust.toml" --revision "$revision" \
-    --lock Cargo.lock --build "ignibyte=$ignibyte" --build "ignibyte-gates=$tools/ignibyte-gates" \
+    --lock "$root/trial/Cargo.lock" --build "ignibyte=$ignibyte" --build "ignibyte-gates=$tools/ignibyte-gates" \
     --out "$home/release.json"
-"$tools/ignibyte-pair" install --prefix "$home/releases" --provider "$home/release.json" \
+"$tools/ignibyte-platform" install --home "$home/common" --provider "$home/release.json" \
     --tool "ignibyte=$ignibyte" --tool "ignibyte-gates=$tools/ignibyte-gates" >/dev/null
 "$tools/ignibyte-project" record . --provider "$home/release.json" >/dev/null
 mkdir "$home/decoy"
 printf '#!/bin/sh\necho "$*" >>"%s"\n' "$home/decoy/started" >"$home/decoy/ignibyte"
 chmod +x "$home/decoy/ignibyte"
 other="$home/decoy:/usr/bin:/bin"
-export IGNIBYTE_PAIR="$tools/ignibyte-pair" IGNIBYTE_RELEASES="$home/releases"
+lines=$("$home/common/bin/ignibyte" env)
+eval "$(printf '%s\n' "$lines" | grep -v '^export PATH=')"
+# A word of the release, typed below the app with the common command first in PATH.
+mkdir -p src/http
+if ! (cd src/http && eval "$lines" && [ "$(command -v ignibyte)" = "$home/common/bin/ignibyte" ] &&
+    ignibyte find invoice --kind entity) >"$home/typed" 2>&1 ||
+    ! grep -qxF '  entities/invoice.entity.toml' "$home/typed"; then
+    echo "new-app: the common command did not hand a word to the app's release:" >&2
+    cat "$home/typed" >&2
+    exit 1
+fi
 asked 2 "no run is open" "$other" Write "$write"
 asked 0 "" "$other" Write '{"file_path": "docs/note.md", "content": ""}'
 # A package more: the hooks go on, or none could mend the lock.
@@ -643,9 +654,9 @@ ln -s nowhere .ignibyte/project.json
 asked 2 "unsafe-path: " "$other" Write "$write"
 rm .ignibyte/project.json
 mv "$home/project.json" .ignibyte/project.json
-mv "$home/releases" "$home/moved"
+mv "$home/common/releases" "$home/moved"
 asked 2 "provider-missing: " "$other" Write "$write"
-mv "$home/moved" "$home/releases"
+mv "$home/moved" "$home/common/releases"
 unset IGNIBYTE_PAIR
 asked 2 "set IGNIBYTE_PAIR" "$other" Write "$write"
 unset IGNIBYTE_RELEASES

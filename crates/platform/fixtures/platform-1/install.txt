@@ -1,0 +1,180 @@
+## Up by `..`, past a folder that is not there
+
+$ "$S" install --home "$W/none/../home" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: unsafe-path: /work/none/../home goes up by `..`; give the path itself
+
+## A parent that is a link
+
+$ "$S" install --home "$W/parent/home" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: unsafe-path: /work/parent is a link, and links are not followed; give the path it leads to
+
+## A folder that no PATH can have
+
+$ "$S" install --home "$W/a:b" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: unsafe-path: /work/a:b has a `:`, which no folder in PATH can have
+
+## A folder with someone's file
+
+$ "$S" install --home "$W/home" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: exists: /work/home is there, and is not what this puts there; look at whose it is, for it is left
+
+## Another's program under the release's name
+
+$ "$S" install --home "$W/home" --provider one/provider.json --tool ignibyte=two/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: tool-differs: two/ignibyte is <sha256>, and the release's `ignibyte` is <sha256>; give the release's own
+
+## The link's place is another's
+
+$ "$S" install --home "$W/home" --link links --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: exists: /work/links/ignibyte is there, and is not what this puts there; look at whose it is, for it is left
+
+## The link's folder is behind a link
+
+$ "$S" install --home "$W/home" --link parent --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: unsafe-path: /work/parent is a link, and links are not followed; give the path it leads to
+
+## No folder is named, and there is no default
+
+$ "$S" install --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: provider-missing: /work/setup/ignibyte-platform stands in no installation; make one with `install --home <folder>`
+
+## A new installation, with a link
+
+$ "$S" install --home "$W/home" --link links --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 0
+the command is /work/home/bin/ignibyte
+`rust` 1111111111111111111111111111111111111111 is installed
+new `rust` projects are made by it
+/work/links/ignibyte leads to it
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+
+## The same again
+
+$ "$S" install --home "$W/home" --link links --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 0
+the command is /work/home/bin/ignibyte
+`rust` 1111111111111111111111111111111111111111 is installed
+new `rust` projects are made by it
+/work/links/ignibyte leads to it
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+
+## A second release, by the command that stands there
+
+$ "$W/links/ignibyte" install --provider two/provider.json --tool ignibyte=two/ignibyte --tool ignibyte-gates=two/ignibyte-gates
+exit 0
+the command is /work/home/bin/ignibyte
+`rust` 2222222222222222222222222222222222222222 is installed
+new `rust` projects are still made by 1111111111111111111111111111111111111111; `configure --engine rust --release 2222222222222222222222222222222222222222` changes that
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+
+## Another build of a commit that is there
+
+$ "$I" install --provider again/provider.json --tool ignibyte=again/ignibyte --tool ignibyte-gates=again/ignibyte-gates
+exit 2
+ignibyte: exists: /work/home/releases/rust/1111111111111111111111111111111111111111 is there, and is not what this puts there; look at whose it is, for it is left
+
+## A link in the installation itself
+
+$ "$I" install --link home/bin --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: usage: /work/home/bin is in the installation itself, where the command is no link; leave `--link` out
+
+## Another command stands there
+
+$ "$S" install --home "$W/home" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: exists: /work/home/bin/ignibyte is of another build of this command, and is not replaced; install by the command that stands there, or in another folder
+
+## The right command, which may not be started
+
+$ "$S" install --home "$W/home" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates
+exit 2
+ignibyte: exists: /work/home/bin/ignibyte has the right bytes and may not be started, and is left as it is; give it back its mode, 555
+
+## The engine's lock is not given
+
+$ "$I" install --provider clay/provider.json --adapter clay/adapter
+exit 2
+ignibyte: lock-missing: the release has one lock for all its projects, `clay.lock.json`; give it by `--lock`
+
+## Another lock is given
+
+$ "$I" install --provider clay/provider.json --lock lock --adapter clay/adapter
+exit 2
+ignibyte: lock-differs: lock is <sha256>, and the release's is <sha256>
+
+## The adapter may not be started
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 2
+ignibyte: adapter-missing: clay/adapter may not be started
+
+## Another document has the release's place
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 2
+ignibyte: exists: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/provider.json is there, and is not what this puts there; look at whose it is, for it is left
+
+## The release's place has someone's file
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 2
+ignibyte: exists: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/files/notes is there, and is not what this puts there; look at whose it is, for it is left
+
+## The engines' folder is a link
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 2
+ignibyte: unsafe-path: /work/home/engines is a link, and links are not followed; look at whose it is, for it is left
+
+## The choices would be too long to be read
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 2
+ignibyte: unsafe-path: the installation's choices would have 1048943 bytes, and no more than 1048576 are read; nothing was written, so use another folder for more releases
+
+## What a killed call left is taken up
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 0
+the command is /work/home/bin/ignibyte
+`clay` cccccccccccccccccccccccccccccccccccccccc is installed
+new `clay` projects are made by it
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+
+## The same again, of the other engine
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 0
+the command is /work/home/bin/ignibyte
+`clay` cccccccccccccccccccccccccccccccccccccccc is installed
+new `clay` projects are made by it
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+
+## Another adapter for a release that is there
+
+$ "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter
+exit 2
+ignibyte: exists: the release cccccccccccccccccccccccccccccccccccccccc of `clay` is installed with another document or adapter, which is not replaced; find out which is its owner's
+
+## What `env` prints, of a folder with every character a shell minds
+
+$ eval "$("$W/a \`b\` \$c; it's/\"d\"/bin/ignibyte" env)"; command -v ignibyte; echo "$IGNIBYTE_PAIR"; echo "$IGNIBYTE_RELEASES"
+exit 0
+/work/a `b` $c; it's/"d"/bin/ignibyte
+/work/a `b` $c; it's/"d"/bin/ignibyte
+/work/a `b` $c; it's/"d"/releases
+

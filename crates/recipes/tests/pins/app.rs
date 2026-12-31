@@ -78,6 +78,46 @@ fn a_new_app_matches_its_golden() -> Result<(), String> {
 }
 
 #[test]
+fn a_new_app_names_each_loose_engine_package_as_the_trial_has_it() -> Result<(), String> {
+    let read = |path: &str| {
+        fs::read_to_string(support::folder(path)).map_err(|error| format!("{path}: {error}"))
+    };
+    let parse = |path: &str| -> Result<toml::Table, String> {
+        read(path)?
+            .parse()
+            .map_err(|error| format!("{path}: {error}"))
+    };
+    let app = parse("recipes/app/golden/Cargo.toml")?;
+    let lock = parse("../../trial/Cargo.lock")?;
+    let named = app.get("dependencies").and_then(toml::Value::as_table);
+    let packages = lock.get("package").and_then(toml::Value::as_array);
+    // Those the framework asks for by its own exact version follow it; the rest would float.
+    let text = |its: &toml::Value, name: &str| its.get(name)?.as_str().map(str::to_owned);
+    let framework = packages
+        .into_iter()
+        .flatten()
+        .find(|one| text(one, "name").as_deref() == Some("laravel-rust"))
+        .and_then(|one| text(one, "version"));
+    for one in packages.into_iter().flatten() {
+        let (Some(name), Some(version)) = (text(one, "name"), text(one, "version")) else {
+            return Err("a package of `trial/Cargo.lock` has no name or no version".to_owned());
+        };
+        let is_loose = name.starts_with("laravel-") && Some(&version) != framework.as_ref();
+        let is = named
+            .and_then(|named| named.get(&name))
+            .and_then(toml::Value::as_str);
+        if is_loose && is != Some(format!("={version}").as_str()) {
+            return Err(format!(
+                "the trial has `{name}` {version}, and a new app names it {is:?}; write \
+                 `{name} = \"={version}\"` in `recipes/app/recipe.toml`, or a new app cannot be \
+                 recorded once a newer one is published"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn a_refused_app_leaves_no_folder() -> Result<(), String> {
     let home = starter("app-refused")?;
     // `refused` holds each run to writing nothing.

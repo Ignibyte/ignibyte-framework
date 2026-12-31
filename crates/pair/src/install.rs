@@ -27,7 +27,11 @@ use crate::work::source;
 const OPEN: u32 = 0o755;
 
 /// Holds the programs `from` to the release `known`, before anything is made.
-fn hold(known: &Known, from: &[(String, PathBuf)]) -> Result<(), Refusal> {
+///
+/// # Errors
+///
+/// `tool-unpinned`, `tool-missing`, `tool-differs` and `usage`.
+pub fn hold(known: &Known, from: &[(String, PathBuf)]) -> Result<(), Refusal> {
     let tools = &known.provider.tools;
     // What the release does not say of its programs comes before all else of it.
     paired(known)?;

@@ -16,6 +16,7 @@ publish = false
 repository = "https://github.com/Ignibyte/ignibyte_framework"
 
 [workspace.dependencies]
+ignibyte-adapter = { path = "crates/adapter" }
 ignibyte-pair = { path = "crates/pair" }
 ignibyte-project = { path = "crates/project" }
 ignibyte-recipes = { path = "crates/recipes" }

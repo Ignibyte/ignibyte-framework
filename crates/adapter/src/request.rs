@@ -42,7 +42,7 @@ const OPERATIONS: [(&str, Operation, &[&str], &[&str]); 6] = [
     (
         "discover",
         Operation::Discover,
-        &["engine", "project", "release", "help"],
+        &["engine", "project", "release", "help", "prerequisites"],
         &[],
     ),
     (
@@ -113,6 +113,8 @@ pub(crate) struct Request {
     pub(crate) arguments: Option<Vec<String>>,
     /// The command whose help is asked for.
     pub(crate) help: Option<Vec<String>>,
+    /// Whether the tools that the engine needs are asked for.
+    pub(crate) prerequisites: Option<bool>,
 }
 
 /// The one field that is read before any other.
@@ -226,6 +228,7 @@ impl Request {
             ("preview", self.preview.is_some()),
             ("arguments", self.arguments.is_some()),
             ("help", self.help.is_some()),
+            ("prerequisites", self.prerequisites.is_some()),
         ];
         for (field, is_given) in given {
             if is_given && !takes.contains(&field) {

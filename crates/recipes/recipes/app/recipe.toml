@@ -71,8 +71,11 @@ path = "Cargo.toml"
 from = 'laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }'
 to = '''
 # Pinned exactly: `ignibyte` knows this version, and the two move together.
-laravel-rust = { version = "={{ framework }}", default-features = false, features = ["database-postgres", "minijinja"] }'''
-note = "the framework, at the version the recipes write for, with templates and no Inertia"
+laravel-rust = { version = "={{ framework }}", default-features = false, features = ["database-postgres", "minijinja"] }
+# The one package of the framework's that it asks for loosely. A project is recorded with the
+# engine's packages of its release, so each is named exactly, and no line of ours uses this one.
+laravel-vite-rust = "=0.1.1"'''
+note = "the framework, at the version the recipes write for, with templates and no Inertia, and its one loose package at the version of this release"
 
 [[edit]]
 path = ".env.example"

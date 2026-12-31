@@ -50,7 +50,11 @@ pub(crate) fn object<'de, D: Deserializer<'de>, T: DeserializeOwned>(
 }
 
 /// Reads a field that is a list of objects.
-pub(crate) fn objects<'de, D: Deserializer<'de>, T: DeserializeOwned>(
+///
+/// # Errors
+///
+/// The deserializer's, for a list of a struct's values in place of an object too.
+pub fn objects<'de, D: Deserializer<'de>, T: DeserializeOwned>(
     deserializer: D,
 ) -> Result<Vec<T>, D::Error> {
     let list: Vec<Object<T>> = Vec::deserialize(deserializer)?;

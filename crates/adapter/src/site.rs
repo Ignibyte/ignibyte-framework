@@ -32,7 +32,7 @@ use crate::run::Ran;
 use crate::surroundings::Surroundings;
 
 /// The engine this adapter is of.
-pub(crate) const ENGINE: &str = "rust";
+pub const ENGINE: &str = "rust";
 
 /// The release's program that does the work.
 pub(crate) const GENERATOR: &str = "ignibyte";

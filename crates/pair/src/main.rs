@@ -18,7 +18,7 @@ use ignibyte_pair::Pair;
 use ignibyte_pair::Prefix;
 use ignibyte_pair::Release;
 use ignibyte_pair::here;
-use ignibyte_pair::hooked;
+use ignibyte_pair::hook;
 use ignibyte_pair::install;
 use ignibyte_pair::remove;
 use ignibyte_pair::resolve;
@@ -328,20 +328,7 @@ fn started(given: &ArgMatches) -> Refusal {
 fn asked(given: &ArgMatches) -> Option<Refusal> {
     let event = text(given, "event").unwrap_or_default();
     let prefix = given.get_one::<OsString>("prefix").map(Path::new);
-    let refusal = match prefix.filter(|prefix| prefix.is_absolute()) {
-        Some(prefix) => here()
-            .and_then(|folder| hooked(prefix, &folder))
-            .map_or_else(
-                |refusal| refusal,
-                |pair| pair.run(GENERATOR, &["wf".into(), event.into()]),
-            ),
-        None => Refusal::new(
-            Word::Usage,
-            "the folder of the releases is no whole path; set `IGNIBYTE_RELEASES` to it where \
-             the client is started",
-        ),
-    };
-    (event != "after").then_some(refusal)
+    hook(prefix.unwrap_or(Path::new("")), event)
 }
 
 /// `ignibyte-pair remove`.

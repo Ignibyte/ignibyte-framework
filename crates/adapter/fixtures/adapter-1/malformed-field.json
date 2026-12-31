@@ -13,7 +13,7 @@
     "diagnostics": [],
     "effect": "none",
     "error": {
-      "says": "the request cannot be read: unknown field `force`, expected one of `schema`, `id`, `operation`, `engine`, `project`, `into`, `name`, `release`, `starter`, `offline`, `preview`, `arguments`, `help` at line 1 column 24; send one JSON object",
+      "says": "the request cannot be read: unknown field `force`, expected one of `schema`, `id`, `operation`, `engine`, `project`, `into`, `name`, `release`, `starter`, `offline`, `preview`, `arguments`, `help`, `prerequisites` at line 1 column 24; send one JSON object",
       "word": "malformed"
     },
     "id": "1",

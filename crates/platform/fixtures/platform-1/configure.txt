@@ -1,0 +1,135 @@
+## Before any choice
+
+$ "$I" configure
+exit 0
+browser: agent, until one is chosen
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 1111111111111111111111111111111111111111
+
+## The browser of the person
+
+$ "$I" configure --browser manual
+exit 0
+browser: manual
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 1111111111111111111111111111111111111111
+
+## The same again
+
+$ "$I" configure --browser manual
+exit 0
+browser: manual
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 1111111111111111111111111111111111111111
+
+## Another process, from another folder
+
+work$ "$I" configure
+exit 0
+browser: manual
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 1111111111111111111111111111111111111111
+
+## The system's, with nothing to open it
+
+$ PATH="$W/tools" "$I" configure --browser system
+exit 2
+ignibyte: browser-missing: there is no `xdg-open` in PATH to open a browser; choose `agent` or `manual`
+
+## The system's, which is not opened
+
+$ PATH="$W/opener" "$I" configure --browser system
+exit 0
+browser: system
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 1111111111111111111111111111111111111111
+
+## The agent's
+
+$ "$I" configure --browser agent
+exit 0
+browser: agent
+new `clay` projects are made by cccccccccccccccccccccccccccccccccccccccc
+new `rust` projects are made by 1111111111111111111111111111111111111111
+
+## A browser there is not
+
+$ "$I" configure --browser lynx
+exit 2
+ignibyte: usage: `lynx` is no browser; choose `agent`, `manual`, `system`
+
+## Two at once
+
+$ "$I" configure --browser agent --browser manual
+exit 2
+ignibyte: usage: the argument '--browser <agent|manual|system>' cannot be used multiple times
+
+Usage: ignibyte configure [OPTIONS]
+
+For more information, try '--help'.
+
+## A release with no engine
+
+$ "$I" configure --release "$TWO"
+exit 2
+ignibyte: usage: the following required arguments were not provided:
+  --engine <ENGINE>
+
+Usage: ignibyte configure --release <COMMIT> --engine <ENGINE>
+
+For more information, try '--help'.
+
+## A release that is not installed
+
+$ "$I" configure --engine rust --release "$CLAY"
+exit 2
+ignibyte: provider-missing: the release cccccccccccccccccccccccccccccccccccccccc of `rust` is not installed here; install it, for no other is used in its place
+
+## A release whose program was changed
+
+$ "$I" configure --engine rust --release "$TWO"
+exit 2
+ignibyte: tool-differs: /work/home/releases/rust/2222222222222222222222222222222222222222/bin/ignibyte is <sha256>, and the release's is <sha256>; no program of the release was started, so find out what put it there
+
+## Another writer has the installation
+
+$ flock home "$I" configure --browser manual
+exit 2
+ignibyte: busy: another writer holds /work/home; ask again when it is over
+
+## Choices written as lists of values
+
+$ "$I" configure --browser manual
+exit 2
+ignibyte: malformed: /work/home/platform.json is not as this command writes it: invalid type: sequence, expected an object with its fields by name at line 5 column 13; restore it
+
+## Releases written as lists of values
+
+$ "$I" configure --browser manual
+exit 2
+ignibyte: malformed: /work/home/platform.json is not as this command writes it: invalid type: sequence, expected an object with its fields by name at line 15 column 13; restore it
+
+## A browser written as an object
+
+$ "$I" configure --browser manual
+exit 2
+ignibyte: malformed: /work/home/platform.json is not as this command writes it: invalid type: map, expected a string at line 4 column 13; restore it
+
+## A file of a later version
+
+$ "$I" configure --browser manual
+exit 2
+ignibyte: unknown-schema: /work/home/platform.json is `ignibyte.platform/2`, and this command knows `ignibyte.platform/1` alone
+
+## A file behind a link
+
+$ "$I" configure --browser manual
+exit 2
+ignibyte: unsafe-path: /work/home/platform.json is a link, and links are not followed; put the file itself there
+
+## One byte more than a reader takes
+
+$ "$I" configure --browser manual
+exit 2
+ignibyte: unsafe-path: the installation's choices would have 1048577 bytes, and no more than 1048576 are read; nothing was written, so use another folder for more releases
+

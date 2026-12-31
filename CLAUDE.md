@@ -1159,7 +1159,7 @@ contract, for a reader in any language. It is installed nowhere, no recipe write
 
 ## One release's programs, whatever `PATH` holds (`crates/pair`)
 
-`ignibyte-pair` keeps releases of `ignibyte` and `ignibyte-gates` side by side, and runs a program of exactly one. It is installed nowhere and no recipe writes it. The hooks of a recorded app call it.
+`ignibyte-pair` keeps releases of `ignibyte` and `ignibyte-gates` side by side, and runs a program of exactly one. It is installed nowhere and no recipe writes it. The hooks of a recorded app call it, or `crates/platform`, which has the same hook.
 
 - `install --prefix <dir> --provider <json> --tool <name>=<file>…` puts a release at `<prefix>/<engine>/<commit>/`, whole or not at all. `list`, and `where` and `run` with `--project <dir>` or
   `--release <commit>`, prove it: `run … -- <arguments>` becomes the program, by its absolute path, with the same process id. `remove --release <commit>` takes one away. The prefix is always given.
@@ -1182,15 +1182,29 @@ the contract, for a caller in any language. It is installed nowhere, and no reci
 
 - A refusal has one word, and `effect` says whether anything was written (`none`, `read`, `written`): a caller that asks again must know. `started` has each program, its arguments and what it said.
 - Before anything is started, `scaffold`, `build`, `check` and `workflow` hold the request, the record, the lock and both programs, and that no link in the project leads out of it, in `target`, `storage`, `public/build` and `node_modules` too, for there tools write.
-- `discover` holds the record and both programs, **tells how the lock is and refuses nothing for it**, and does not look through the project for links. `create` has no lock to hold until the app is made: it holds the release and that the place is free, and that no link of a given `starter` leads out of it, for the
+- `discover` asks the engine's tools their versions when `prerequisites` is given: a tool that ends well and says nothing is a fault. It holds the record and both programs, **tells how the lock is and refuses nothing for it**, and does not look through the project for links. `create` has no lock to hold until the app is made: it holds the release and that the place is free, and that no link of a given `starter` leads out of it, for the
   release's copy follows links.
 - **A path of a project is read by `ignibyte_project::within`, never by a joined path**: a folder on the way may be a link to another app. `discover` says `unreadable` of hooks behind one. And a path that a tool names is held to the project before it is opened, not after.
 - **A program is given the variables the protocol names and no other.** A `SCENARIO_DATABASE_URL` left in a caller's environment would empty another project's database. A new variable goes in `surroundings.rs`, `PROTOCOL.md` and the pin.
 - `offline` needs a `starter`, and tells npm not to ask for a newer npm, which it does even when it is offline. No pin can see that: a change of what is started offline is tried under `strace`.
 - `build` tells a program only when nothing of the project changed meanwhile, a file changed and put back too.
 - `fixtures/adapter-1` has a request and its answer for each operation and each word, written by the pin (`IGNIBYTE_GOLDEN=write cargo test -p ignibyte-adapter`). Its scripts stand for `ignibyte`, cargo and npm: print there what the real ones print.
-- **A release's document is made from the lock of an app that the release made**, not from the trial's. A new app has no lock, so cargo takes the newest `laravel-vite-rust` that fits, and `create` ends in `unrecorded-after` once it is newer than the document's (131).
+- **A release's document is made from `trial/Cargo.lock`**, and a new app names the same packages (`crates/platform`, below). An app made by a release from before that takes the newest `laravel-vite-rust` that fits, and `create` ends in `unrecorded-after` when it is newer than the document's.
 - After `make:module`, which adds a crate, the lock is another: `ignibyte-project relock` before the next operation.
+
+## One command for every engine (`crates/platform`)
+
+`ignibyte-platform` is installed under the name `ignibyte`, in a folder that is always given (`install --home <dir>`). `new <folder> --engine <engine>` makes a project by the engine that is named; every other word goes to the exact
+release the project is recorded with, from any folder of it. `crates/platform/README.md` has the words, the folder and what another engine's owner gives. It is installed nowhere on this machine, and no recipe writes it.
+
+- **Never put it before our own `ignibyte` in `PATH`**: in an app with no record it refuses each word but its own.
+- `build`, `check`, `scaffold` and `flow` are one request to the engine's adapter (`crates/adapter/PROTOCOL.md`). The Rust engine's is this program itself. Another engine's is a program of its owner's, held to the bytes it was installed with, and without one its projects are known and nothing is started for them (`adapter-missing`).
+- **A release is never replaced by another, nor an engine by another.** `configure --engine --release` says what makes *new* projects, and never moves one that is there.
+- What an adapter says is not taken for so: an answer that was done has the project's whole identity, as its record has it, and a new project is read again from the disk.
+- `install` holds every place it would write to before it writes the first, and leaves what is not its own. A leftover is taken up only when all in it is the release's, byte for byte.
+- `env` prints the lines for a client's shell. `doctor` asks each engine for its own tools (`prerequisites` of `discover`) and looks for no other's.
+- **A release's document is made from `trial/Cargo.lock`.** A new app names each engine package that the framework asks for loosely (`laravel-vite-rust`, in `recipes/app/recipe.toml`) at the version of that lock, which a pin holds: move the two together.
+- `fixtures/platform-1` is written by the pins (`IGNIBYTE_GOLDEN=write cargo test -p ignibyte-platform`), with scripts for programs and a fictional engine, `clay`. It is no evidence of a real one. A change of `install`, `new` or a hook needs its live check again (ticket 131's V-1 to V-4).
 
 ## Rules a session keeps
 

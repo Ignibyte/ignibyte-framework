@@ -1,17 +1,13 @@
 //! `ignibyte-adapter` reads one `ignibyte.request/1` from its standard input and prints one
 //! `ignibyte.response/1`. What the programs it starts say goes to the error stream.
 
-use std::io;
-use std::io::Read;
-use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::Arg;
 use clap::Command;
 use clap::value_parser;
-use ignibyte_adapter::MOST;
-use ignibyte_adapter::answer;
+use ignibyte_adapter::serve;
 
 /// The exit code of a call with no answer to give.
 const REFUSED: u8 = 2;
@@ -29,23 +25,7 @@ fn main() -> ExitCode {
         .get_one::<PathBuf>("prefix")
         .cloned()
         .unwrap_or_default();
-    let mut request = Vec::new();
-    // One byte more than a request has, so that a longer one is told from a whole one.
-    if let Err(error) = io::stdin().take(MOST + 1).read_to_end(&mut request) {
-        eprintln!("ignibyte-adapter: cannot read the request: {error}");
-        return ExitCode::from(REFUSED);
-    }
-    let response = answer(&prefix, &request);
-    let told = serde_json::to_string_pretty(&response)
-        .map_err(io::Error::from)
-        .and_then(|text| writeln!(io::stdout(), "{text}"));
-    match told {
-        Ok(()) => ExitCode::from(response.exit()),
-        Err(error) => {
-            eprintln!("ignibyte-adapter: cannot give the answer: {error}");
-            ExitCode::FAILURE
-        }
-    }
+    serve(&prefix)
 }
 
 /// The command line.
