@@ -27,7 +27,7 @@ The first line:
 | Field | Is |
 |---|---|
 | `format` | `ignibyte.results/1` |
-| `engine`, `manifest`, `revision` | the engine as its manifest names it, the manifest's SHA-256 as `sha256:…`, and the commit that was run as `git:…`, which the manifest names |
+| `engine`, `manifest`, `revision` | the engine as its manifest names it, the manifest's SHA-256 as `sha256:…`, and the commit that was run as `git:…`, which the manifest names. When files were laid over that commit, the manifest lists them as `local` and `own` says `laid over the commit`: how many, and one digest of them all. Such a run is of the two together, and never of the commit alone |
 | `scope` | `application`, or `fixture` when it ran something made up |
 | `attempt`, `after` | from 1; and of a later one, the digest of the `run.jsonl` before it. No attempt is written over |
 | `at` | the host's time |

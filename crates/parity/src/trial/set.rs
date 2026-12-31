@@ -112,8 +112,8 @@ impl Set {
         let about = About {
             id,
             fixture: fixture.name.clone().into(),
-            inputs: fixture::inputs().into(),
-            files: fixture::digest().into(),
+            inputs: fixture.inputs().into(),
+            files: fixture.digest().into(),
             tool: own_digest()?.into(),
         };
         let text = serde_json::to_string(&about)
@@ -145,11 +145,17 @@ impl Set {
         let about = about
             .filter(|about| about.id == id)
             .ok_or_else(|| refused("set"))?;
+        // One of a fixture this tool has not is opened as the first one's, so that it can be
+        // ended; `current` refuses all else.
+        let fixture = fixture::NAMES
+            .into_iter()
+            .find(|name| about.fixture == *name);
+        let fixture = Fixture::named(fixture.unwrap_or("trial-1"))?;
         let lock = record::open(&path.join("lock"), owner)?;
         lock.try_lock()
             .map_err(|_| refused("lock: another act is under way"))?;
         Ok(Self {
-            fixture: Fixture::named(fixture::NAME)?,
+            fixture,
             root,
             path: path.to_path_buf(),
             id: id.to_owned(),
@@ -173,10 +179,10 @@ impl Set {
         if self.about.tool != own_digest()? {
             return stale("another build of this tool began the set");
         }
-        if self.about.fixture != fixture::NAME || self.about.files != fixture::digest() {
+        if self.about.fixture != *self.fixture.name || self.about.files != self.fixture.digest() {
             return stale("the fixture is another");
         }
-        if self.about.inputs != fixture::inputs() {
+        if self.about.inputs != self.fixture.inputs() {
             return stale("its inputs are not the fixture's");
         }
         let altered = self.fixture.altered(&self.fixture.app(&self.root)?);

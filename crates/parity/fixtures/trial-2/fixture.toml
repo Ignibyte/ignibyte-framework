@@ -1,0 +1,320 @@
+# What every copy of the trial starts from. A change is a new fixture beside this one:
+# results name this one's digest. All its people and text are fictional.
+name = "trial-2"
+commit = "6e2a8d25ad5d95ab852348ebfab82fc8c7fb1b1b"
+# The image's `.Id` on this machine, whole. Here that is also the digest of its descriptor.
+image = "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
+postgres = "18.7"
+# Text is sorted by this. An engine whose database has another locale may order it otherwise.
+locale = "en_US.utf8"
+# A Saturday. London's clocks go back in the night after it, so 01:30 comes twice there.
+start = "2026-10-24T12:00:00Z"
+zone = "UTC"
+browser_zone = "America/Chicago"
+# The build's own locks.
+locks = ["trial/Cargo.lock", "trial/package-lock.json"]
+# The commands `trial run` lets through, by their first word.
+commands = ["jobs:run", "queue:work"]
+
+# Every migration there is, in the order of their paths.
+migrations = [
+    "trial/database/migrations/0001_01_01_000000_create_users_table.rs",
+    "trial/database/migrations/0001_01_01_000001_create_sessions_table.rs",
+    "trial/database/migrations/0001_01_01_000002_create_cache_table.rs",
+    "trial/database/migrations/0001_01_01_000003_create_jobs_table.rs",
+    "trial/database/migrations/2026_12_14_120000_create_notes_table.rs",
+    "trial/database/migrations/2026_12_14_120100_create_samples_table.rs",
+    "trial/database/migrations/2026_12_14_130000_create_tasks_table.rs",
+    "trial/database/migrations/2026_12_15_140114_alter_notes_table.rs",
+    "trial/database/migrations/2026_12_15_140115_alter_samples_table.rs",
+    "trial/database/migrations/2026_12_15_140116_alter_tasks_table.rs",
+    "trial/database/migrations/2026_12_16_100000_add_role_to_users_table.rs",
+    "trial/database/migrations/2026_12_16_100100_create_announcements_table.rs",
+    "trial/database/migrations/2026_12_16_100101_create_parcels_table.rs",
+    "trial/database/migrations/2026_12_16_100102_alter_parcels_table.rs",
+    "trial/database/migrations/2026_12_16_221023_alter_announcements_table.rs",
+    "trial/database/migrations/2026_12_17_150702_alter_parcels_table.rs",
+    "trial/database/migrations/2026_12_17_193931_create_action_posts_table.rs",
+    "trial/database/migrations/2026_12_18_014108_alter_announcements_table.rs",
+    "trial/database/migrations/2026_12_18_014109_alter_tasks_table.rs",
+    "trial/database/migrations/2026_12_20_100000_create_job_runs_table.rs",
+    "trial/database/migrations/2026_12_20_100100_create_inbox_items_table.rs",
+    "trial/database/migrations/2026_12_20_100101_create_live_versions_table.rs",
+    "trial/database/migrations/2026_12_20_100102_watch_tasks_live.rs",
+    "trial/database/migrations/2026_12_21_100000_create_settings_table.rs",
+    "trial/database/migrations/2026_12_22_100000_add_deactivated_at_to_users_table.rs",
+    "trial/database/migrations/2026_12_22_100001_alter_announcements_table.rs",
+    "trial/database/migrations/2026_12_22_100002_alter_parcels_table.rs",
+    "trial/database/migrations/2026_12_22_100003_create_inquiries_table.rs",
+    "trial/database/migrations/2026_12_22_100004_create_exports_table.rs",
+    "trial/database/migrations/2026_12_22_100005_add_body_to_inbox_items_table.rs",
+    "trial/database/migrations/2026_12_22_133707_alter_inquiries_table.rs",
+    "trial/database/migrations/2026_12_22_133708_alter_samples_table.rs",
+    "trial/database/migrations/2026_12_22_133709_alter_settings_table.rs",
+    "trial/database/migrations/2026_12_22_220528_add_queued_id_to_job_runs_table.rs",
+    "trial/modules/library/database/migrations/2026_12_14_140000_create_books_table.rs",
+    "trial/modules/library/database/migrations/2026_12_14_140100_create_loans_table.rs",
+    "trial/modules/library/database/migrations/2026_12_15_140117_alter_books_table.rs",
+    "trial/modules/library/database/migrations/2026_12_15_140118_alter_loans_table.rs",
+]
+
+# The files of the trial's `tests/product/` a round stands on: its config and its helpers.
+helpers = [
+    "app.ts",
+    "clock.ts",
+    "guard.ts",
+    "pages.ts",
+    "playwright.config.ts",
+    "scenario.ts",
+    "scenarios.ts",
+    "shared.ts",
+]
+
+# The columns that name a stored file, which the app gives a random name. Each is a list, and
+# the file is stored under `<table>/<id>/<column>/`.
+[[generated]]
+table = "announcements"
+column = "picture"
+key = "name"
+
+[[generated]]
+table = "tasks"
+column = "attachments"
+key = "name"
+
+# The mail of the job `tell_overdue`, and what of its text may be told.
+[reminder]
+subject = "Tasks due"
+day = "These tasks are due by {day} and not yet done:"
+titles = ["Return the key", "Water the plants"]
+
+# The one row whose times the database gives, set to the copy's time once it is there.
+[settle]
+table = "settings"
+columns = ["created_at", "updated_at"]
+source = "trial/database/migrations/2026_12_21_100000_create_settings_table.rs"
+
+# Every place in the app that reads the host's clock and not the app's.
+
+[[host_time]]
+path = "trial/src/blocks/mod.rs"
+call = "SystemTime::now()"
+why = "when a part was drawn, sent to the browser and kept in no row"
+
+[[host_time]]
+path = "trial/src/http/middleware/server_timing.rs"
+call = "Instant::now()"
+why = "how long a request took"
+
+[[host_time]]
+path = "trial/src/jobs/schedule.rs"
+call = "Timestamp::now()"
+why = "when the scheduler's next task is due; the scheduler is not run, `jobs:run` is"
+
+[[users]]
+email = "trial@example.test"
+name = "Trial"
+
+[[users]]
+email = "admin@example.test"
+name = "Admin"
+role = "admin"
+
+[[users]]
+email = "editor@example.test"
+name = "Editor"
+role = "editor"
+
+[[users]]
+email = "other@example.test"
+name = "Other"
+
+[[seeds]]
+name = "announcements"
+table = "announcements"
+rows = 3
+spec = "trial/seeds/announcements.seed.toml"
+seeder = "trial/src/seeds/announcements.rs"
+
+[[seeds]]
+name = "inquiries"
+table = "inquiries"
+rows = 1
+spec = "trial/seeds/inquiries.seed.toml"
+seeder = "trial/src/seeds/inquiries.rs"
+
+[[seeds]]
+name = "notes"
+table = "notes"
+rows = 2
+spec = "trial/seeds/notes.seed.toml"
+seeder = "trial/src/seeds/notes.rs"
+
+[[seeds]]
+name = "samples"
+table = "samples"
+rows = 3
+spec = "trial/seeds/samples.seed.toml"
+seeder = "trial/src/seeds/samples.rs"
+
+# What differs from run to run. A mask that finds no such column is a fault.
+
+[[masks]]
+table = "users"
+column = "password"
+checks = "bcrypt"
+why = "a new salt each time"
+
+[[masks]]
+table = "sessions"
+column = "*"
+checks = "count"
+why = "tokens, and the times of requests"
+
+[[masks]]
+table = "cache"
+column = "*"
+checks = "count"
+why = "tokens, and the times of requests"
+
+[[masks]]
+table = "cache_locks"
+column = "*"
+checks = "count"
+why = "the owner of a lock is random"
+
+[[masks]]
+table = "action_posts"
+column = "key"
+checks = "present"
+why = "a random id"
+
+[[masks]]
+table = "jobs"
+column = "payload"
+checks = "present"
+why = "a random id, and it may hold a link"
+
+[[masks]]
+table = "failed_jobs"
+column = "payload"
+checks = "present"
+why = "a random id, and it may hold a link"
+
+[[masks]]
+table = "failed_jobs"
+column = "error"
+checks = "present"
+why = "it may hold a link"
+
+[[masks]]
+table = "failed_jobs"
+column = "job_id"
+checks = "present"
+why = "a random id"
+
+[[masks]]
+table = "job_runs"
+column = "queued_id"
+checks = "present"
+why = "a random id"
+
+# What is laid over the commit: the same trial, moved to Laravel Rust 0.7.0, with every other file
+# of the comparison that this changed. Each is named by its bytes, and by the object Git gives
+# those bytes, which it has once they are committed.
+
+[[changed]]
+path = "rust-toolchain.toml"
+mode = "100644"
+sha256 = "8994f1f5fc2d247de0ead2fd65bb3e9f58edd683fa432bb7d793bf2b678ac884"
+blob = "fafb28ea52ae5278b0fdb31901386aaa1ccc1094"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/phone-page-dark.png"
+mode = "100644"
+sha256 = "9c500679711374860c918d5bdb56c2058cd1a57a11ab4959f77cdcbc34bb9e7e"
+blob = "992efd1bac3962abfdb73a8f38fe7860abbbccca"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/phone-page-light.png"
+mode = "100644"
+sha256 = "31c01ce25147d833d0f120bec3f73ce9d3548f41def552169386b28dc4a90c47"
+blob = "76920f082778c3ec1a844289194c287cdbc5bb52"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/phone-theme-menu-dark.png"
+mode = "100644"
+sha256 = "14a42642c6ece15adf563c97c17e15ad578b56d506bb4b23f66fd30782fe35e9"
+blob = "44fb8eaf5051caa3824572b3f1949364e738ce9f"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/phone-theme-menu-light.png"
+mode = "100644"
+sha256 = "429829636720238b656cdca1abda13e088439a63f23e6ec68c7b2bdbf87cd16a"
+blob = "a936f4e03e7f9a736ef3669a9679cb1dd80154ad"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/phone-user-menu-dark.png"
+mode = "100644"
+sha256 = "c0ba17d0f3c02140495cbe7e12a56c13159045614be479e40a3c5edcc9849bad"
+blob = "1ce82689e3f1fd99c845d09a825dc41ce9405605"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/phone-user-menu-light.png"
+mode = "100644"
+sha256 = "e832dd5796304d63cca9ee2e6fb4cf8e99b1f9fc3a230e52412e96e33d0a1ee2"
+blob = "35f4f3b40d27d978e925e2e9cba49e9b2b082bef"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/wide-dark.png"
+mode = "100644"
+sha256 = "e8bf6510045f4b35998bc4ee6244e933a56d660dd7e3b38d82c76c78c97ca645"
+blob = "08b751ed5117c836bbe27ea5a51f8c53f5bab97b"
+
+[[changed]]
+path = "tests/browser/visual/__screenshots__/layout.spec.ts/wide-light.png"
+mode = "100644"
+sha256 = "8a3a889a62d2c904934fa19f883a3c5b9d899a589f78990fe45298504ec0989b"
+blob = "24b032db69868a4a60afe73a2111d34ce04e0f99"
+
+[[changed]]
+path = "trial/Cargo.lock"
+mode = "100644"
+sha256 = "853da61bd7c8401c693ee25486381e8d0d1d000bee764d53fdd50205086e118a"
+blob = "a6d41079390673c87e1bd8a613760f3b0cfc1426"
+
+[[changed]]
+path = "trial/Cargo.toml"
+mode = "100644"
+sha256 = "2a7cb018765f35960ab07fb809f52a024557d9b9e587332c47170808d808a9b2"
+blob = "840ad07f67dd41205c239ef5e4e7781451d031cc"
+
+[[changed]]
+path = "trial/docs/wiki.md"
+mode = "100644"
+sha256 = "470137fb8579f0353b75a01395fe9727527c2e9a9112540ebcb91d9459c59eec"
+blob = "9534fa4014e3de82ee9f7d30515a9261d3e5a538"
+
+[[changed]]
+path = "trial/modules/library/Cargo.toml"
+mode = "100644"
+sha256 = "a8ecaa7889532d475eb72a5b21d8fc925d31b3ce467fb826dbee918c2ce21a86"
+blob = "af646c234fa4735a13b025f391ae45730b629b7e"
+
+[[changed]]
+path = "trial/modules/library/src/crud/database.rs"
+mode = "100644"
+sha256 = "98608a6a94cc23951aaad5aa029a1e89bc6683cb4c8f7752826b55201e3438d0"
+blob = "971fbd5613ec72e8ff819c938afb6859bf8de5c5"
+
+[[changed]]
+path = "trial/src/crud/database.rs"
+mode = "100644"
+sha256 = "98608a6a94cc23951aaad5aa029a1e89bc6683cb4c8f7752826b55201e3438d0"
+blob = "971fbd5613ec72e8ff819c938afb6859bf8de5c5"
+
+[[changed]]
+path = "trial/surface.jsonl"
+mode = "100644"
+sha256 = "8600f3193de20ad357268d33b375db79b102a7a03ae8166fdae4e5b7fc97e9d4"
+blob = "bd5f79a9b424798c543ee164be5dbb58bd6f220e"

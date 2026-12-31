@@ -1,0 +1,2959 @@
+{
+  "schema": "ignibyte.inputs/1",
+  "engine": "rust",
+  "dated": null,
+  "profile": "ae8b32db17be8ea3c9064781b0098f465e9c39251d7d5adac34f21e25a1eb1af",
+  "parent": "c5f10e989ddd50e227965b1abab861c0d86823b607b750042ddc442a178acde6",
+  "round": "6c07ba633c81e6f4207e734b670c16f3b92de9ac173d60342d009460da53f959",
+  "counts": [
+    {
+      "name": "cases",
+      "group": null,
+      "suffix": null,
+      "pinned": 74,
+      "found": 74
+    },
+    {
+      "name": "helpers",
+      "group": null,
+      "suffix": null,
+      "pinned": 8,
+      "found": 8
+    },
+    {
+      "name": "browser specs",
+      "group": "browser",
+      "suffix": ".spec.ts",
+      "pinned": 41,
+      "found": 41
+    }
+  ],
+  "absent": [
+    {
+      "name": "starting rows",
+      "why": "the rows, files and mail a run starts from have no version of their own",
+      "owner": "TICKET-125"
+    },
+    {
+      "name": "order and shared state",
+      "why": "the cases share one database, one worker and one order, and none is shown to stand alone",
+      "owner": "TICKET-125"
+    },
+    {
+      "name": "clocks",
+      "why": "the clocks of the app, the database, the browser and the commands are the host's",
+      "owner": "TICKET-125"
+    },
+    {
+      "name": "compiler binary",
+      "why": "the toolchain is declared, and no binary of it was measured",
+      "owner": "TICKET-126"
+    },
+    {
+      "name": "app and tool binaries",
+      "why": "neither the trial's program nor the ignibyte that runs it was built from this commit and measured",
+      "owner": "TICKET-126"
+    },
+    {
+      "name": "node and npm",
+      "why": "the versions and binaries that run the cases are the host's",
+      "owner": "TICKET-126"
+    },
+    {
+      "name": "browser binary",
+      "why": "the lock names Playwright, and the browser it drives was not measured",
+      "owner": "TICKET-126"
+    },
+    {
+      "name": "database image",
+      "why": "bin/db.sh names postgres:18, a tag that moves",
+      "owner": "TICKET-126"
+    },
+    {
+      "name": "host",
+      "why": "its system, locale, zone and environment were not recorded",
+      "owner": "TICKET-126"
+    }
+  ],
+  "pins": [
+    {
+      "name": "Rust toolchain",
+      "repository": "framework",
+      "path": "rust-toolchain.toml",
+      "value": "1.99.1",
+      "sha256": "8994f1f5fc2d247de0ead2fd65bb3e9f58edd683fa432bb7d793bf2b678ac884"
+    },
+    {
+      "name": "tools lock",
+      "repository": "framework",
+      "path": "Cargo.lock",
+      "value": null,
+      "sha256": "2c2a419c16b54f938be2f888f89a012fa521c674795b5a53fa8f518a3af18e88"
+    },
+    {
+      "name": "trial lock",
+      "repository": "framework",
+      "path": "trial/Cargo.lock",
+      "value": null,
+      "sha256": "853da61bd7c8401c693ee25486381e8d0d1d000bee764d53fdd50205086e118a"
+    },
+    {
+      "name": "trial npm lock",
+      "repository": "framework",
+      "path": "trial/package-lock.json",
+      "value": "1.66.0",
+      "sha256": "32936fb1d88149b48d5a1302c044c42d6330e793d84d6bc83e513fd2eeb58660"
+    },
+    {
+      "name": "browser suite npm lock",
+      "repository": "framework",
+      "path": "tests/browser/package-lock.json",
+      "value": "1.66.0",
+      "sha256": "3e61396d8f5b8732e900cea3f3bb2a1c2a8348d57ef308bbe5af37a8d1278a32"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "framework",
+      "commit": "6e2a8d25ad5d95ab852348ebfab82fc8c7fb1b1b",
+      "tree": "bfafcb46b3ab9c645d887fc6d07676be50b5eada",
+      "listing": "all",
+      "groups": [
+        {
+          "name": "app",
+          "digest": "36463010e9e2a58152f16081b86176af3530f1bebf61e40b43a7390518780194",
+          "files": [
+            "e86a185a7d3eeef1e182ab28eb50aa57b7c6f4d261c82456a8faf2bb3a933c0a 100644 trial/.agents/skills/auth-and-authorization/SKILL.md",
+            "2fca3d9b6cd665e1d3f7a9a3f110b748b93d7e60183853ff8cfca0ec6709ba88 100644 trial/.agents/skills/database-and-models/SKILL.md",
+            "f62a79d3d283b083c51ac85cd1e0df4b56eeab35b505686e54286864260e878d 100644 trial/.agents/skills/queues-and-workflows/SKILL.md",
+            "1b14bb0719286b68f05d37ea9405b3c43f1985bfce15d3ca464aed98cb2790c6 100644 trial/.agents/skills/testing-laravel-rust-apps/SKILL.md",
+            "ed5095fdd1b60ceede662826a0eaa95d940b3e4d5aab24ea36cc38c2c10224fa 100644 trial/.agents/skills/upgrading-laravel-rust/SKILL.md",
+            "3e33d3c0a4b5ae15863ab67de9f27f86b6fea0010f4b5c4ad6050c083499d8e8 100644 trial/.agents/skills/validation-and-input/SKILL.md",
+            "58e09dfbd89036d971d8545e9caa24e68e6609bcdfbd11336ed12daca3b5fa77 100644 trial/.agents/skills/writing-laravel-rust-apps/SKILL.md",
+            "00e2d9880a56fa14d2f798b4221852fd15265a17115191f9d3ec18de8f122256 100644 trial/.agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs",
+            "ccd928f2cfa27b6242eb47a0bf961e0101328f9c070451d427cc6454f6f17220 100644 trial/.cargo/config.toml",
+            "0f176acf6903b09a94d91157b50953d8dba2c08159ae4484f8186e4783dea99d 100644 trial/.env.example",
+            "2bd6448f1e82a1f60b8bfdc06f145a5c788ef9e9780eac0c96149ac4333bf9fb 100644 trial/.gitattributes",
+            "3cad1662da1c7cacf9919254b9844651f518132f868ffe35f8ce14cee402e9a5 100644 trial/.gitignore",
+            "e968d1d336604e9986ea31306a4d9e1442f4312fca262f444384baf928d6560e 100644 trial/.npmrc",
+            "eacde111f8055e50bd97241d7207af754e3e54677896e9d57b0125cff7752389 100644 trial/AGENTS.md",
+            "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49 100644 trial/CLAUDE.md",
+            "853da61bd7c8401c693ee25486381e8d0d1d000bee764d53fdd50205086e118a 100644 trial/Cargo.lock",
+            "2a7cb018765f35960ab07fb809f52a024557d9b9e587332c47170808d808a9b2 100644 trial/Cargo.toml",
+            "281080eccb42daf9a64c233280ce6e42582ce3caec2d0845bd8b3db9c4194fd4 100644 trial/LICENSE.md",
+            "190cdfa159616ae190f8dcbb77501f07cd4beca5cffd9bf50ee2a9917b2fbf63 100644 trial/README.md",
+            "922799f20cf3170a2425d9ee2d06782bd8bb848319d0500395b8d677c3a7d5e4 100644 trial/actions/ask_about_notice.action.toml",
+            "e37c3e6a3b4a5936b457ec4a613cdcfb41b3a194cf0c2e937f6a262e5b009d1b 100644 trial/actions/assign_announcement.action.toml",
+            "9cca7de73a7aba5373da4c29afdd50f8702d24575f5bbe95c5abc0ab8abf1005 100644 trial/actions/finish_task.action.toml",
+            "800c46c5d31ca794da39023c61633f1495d6fe6b5c92bc454d27596b0fcedf89 100644 trial/actions/pass_announcement.action.toml",
+            "20f1627f31a27c9d66e7312bea1e91653390abc65cb052fac23f1a070c1ab6af 100644 trial/actions/send_parcel.action.toml",
+            "975c586e9eef52e2978d8149bc414b200f806b75dab0dfb42b314ffdd2ec0c37 100644 trial/blocks/notice.block.toml",
+            "763dcf654876d1f6abe3c41e3b2d47ffb0cd90bf1f18b876b4333ab106198f4a 100644 trial/blocks/your_tasks.block.toml",
+            "f00383f2e11ae2f409131ba149210499c8969ffbc31cd0524365b92f90a38fce 100644 trial/build.rs",
+            "44c021e852033a2cab8df506bedec9debe896621c90f58eec6ab98eb1695a51e 100644 trial/calculators/loan_payment.calculator.toml",
+            "ba66ee6fea0dfd01fc4be200aa99089dc3ddf4ee54d51964ae33c6a61d8e3326 100644 trial/components/callout.component.toml",
+            "900baf945f01d4f3c00b6fa32ca514f6982b5eb41a7c3e2ceac280b076510118 100644 trial/components/gallery.component.toml",
+            "f010503addf1437f466fc53d321040363d2fdbef3d7d042e922aa79ccb764e3d 100644 trial/components/week_bars.component.toml",
+            "826933dfb18cd7657020168d6cb0f9ab0d7c58fa77de50afac441b0ddcde8993 100644 trial/database/migrations/0001_01_01_000000_create_users_table.rs",
+            "98c1687e0e2bd6317d3d0b3bc349310e9c022a45e1992f3d3f44d8b5e8ade72d 100644 trial/database/migrations/0001_01_01_000001_create_sessions_table.rs",
+            "7509642036a18a8a039747e1c41b8fba835814e4dd8d48181b21cec4b4e5b367 100644 trial/database/migrations/0001_01_01_000002_create_cache_table.rs",
+            "df54d61b042c64ab7e3e00147a101aca79450cafe55855a8e387d78882cdfcf9 100644 trial/database/migrations/0001_01_01_000003_create_jobs_table.rs",
+            "bd933653273c149ffc9f34f43edae8c2408084662df53dae6c16b77238ec32f0 100644 trial/database/migrations/2026_12_14_120000_create_notes_table.rs",
+            "791e1b5f12e85ecee14b2b2d503ab60bd369149c38256909fb7b18c5bb94345b 100644 trial/database/migrations/2026_12_14_120100_create_samples_table.rs",
+            "933a7dce01320ad82fbfb70303f4b09fdf47f4d5bcdedfa442b5f3e39b95cc3c 100644 trial/database/migrations/2026_12_14_130000_create_tasks_table.rs",
+            "3d801fcb4b1a73d062e5a323c3dfbb993e2be14a338f93c4ed86d6f9ffd3b69a 100644 trial/database/migrations/2026_12_15_140114_alter_notes_table.rs",
+            "d686f027dc0bf470620616a165a692b1d4d1242e4ce4404936f3dc7015791321 100644 trial/database/migrations/2026_12_15_140115_alter_samples_table.rs",
+            "66e6d1379155bba9ff6ab901d4591df5655f734b7a74c690c73c3ab19a5f000c 100644 trial/database/migrations/2026_12_15_140116_alter_tasks_table.rs",
+            "c217382f6d8044cfe22bf03e83113858e5319093b3127ad0d371fd421abacfca 100644 trial/database/migrations/2026_12_16_100000_add_role_to_users_table.rs",
+            "58c5d24c1f5e089b17e57599a03f19948c9aa01cbbd79f37907e9fbe280a9721 100644 trial/database/migrations/2026_12_16_100100_create_announcements_table.rs",
+            "fdc385b6f57cb03b2759f4b014758f79162346584c49ce761fa55c0438bbba43 100644 trial/database/migrations/2026_12_16_100101_create_parcels_table.rs",
+            "0d1dadb0d9588bf1d963bbec45a21cce7318d1461e98e154d0a509852b7cd944 100644 trial/database/migrations/2026_12_16_100102_alter_parcels_table.rs",
+            "37180896cc8eaa496e18b63b6c9bb7d2f59c0425e0c93aad70e99db5d922ac35 100644 trial/database/migrations/2026_12_16_221023_alter_announcements_table.rs",
+            "d903022b5af62aa767718846f2078a68f619db7cf4391b16889718ad87394834 100644 trial/database/migrations/2026_12_17_150702_alter_parcels_table.rs",
+            "5e531e652286a0feabe31e83c52a67fe2513c9ccfa2d5975c3b19685ff8cbf84 100644 trial/database/migrations/2026_12_17_193931_create_action_posts_table.rs",
+            "cf79d3f6ff5b8391c2de0be9991282b4fa47474d014d4463db5db947fb36ab76 100644 trial/database/migrations/2026_12_18_014108_alter_announcements_table.rs",
+            "1a5d1cbdcc6c9c42bc15c80e09ead581bfc327a7e52a4a2cf145c2a90175b32f 100644 trial/database/migrations/2026_12_18_014109_alter_tasks_table.rs",
+            "c0f48504871047e366983b5f40b21d034e3918cedcab78f74c715b59ad0ba1e7 100644 trial/database/migrations/2026_12_20_100000_create_job_runs_table.rs",
+            "7d78dfec6a9414282a1f04bf10c7b4ccc7d2466acbade29255cbf07c1668e282 100644 trial/database/migrations/2026_12_20_100100_create_inbox_items_table.rs",
+            "aa84f38cfbcb101a4560cb845a15667dbc5a954f40672cc45b42d1642df0edc3 100644 trial/database/migrations/2026_12_20_100101_create_live_versions_table.rs",
+            "d192fc7c9e77261c2e3356a8fe9605bec15608b04d08f5d9c904cd76cecbb39a 100644 trial/database/migrations/2026_12_20_100102_watch_tasks_live.rs",
+            "35a9733bfe576c3e9054768f083c3ca6e236a1a68e65f06bc0ed0a2e4893b756 100644 trial/database/migrations/2026_12_21_100000_create_settings_table.rs",
+            "d15ab362d2e76954ca05890475250b66644bf312b55f20a285c79cbc9a0e0c87 100644 trial/database/migrations/2026_12_22_100000_add_deactivated_at_to_users_table.rs",
+            "99843a90cc7728d0aee48393e9ddc8e3fe9c8d05e79a87353d78d70a5bf20c44 100644 trial/database/migrations/2026_12_22_100001_alter_announcements_table.rs",
+            "b07f2172d5782cf2703072943bc4b428aa93ca59524d0c3fc056ba0f93688f8e 100644 trial/database/migrations/2026_12_22_100002_alter_parcels_table.rs",
+            "23225076da03fcd62f3680fcb8c239c5fd4ddd59abddc0afebb759568aa5e872 100644 trial/database/migrations/2026_12_22_100003_create_inquiries_table.rs",
+            "ffed5853f88a00423c7919ad11a93d4cb89e82e9dd6ad4ace2c5efaced56b7e1 100644 trial/database/migrations/2026_12_22_100004_create_exports_table.rs",
+            "179996fb94ab35d9aad467fdf14aee441a2ddced5fe8322712885c90547f8116 100644 trial/database/migrations/2026_12_22_100005_add_body_to_inbox_items_table.rs",
+            "63f269f17a5c5ce88bbb7385836f75c5c634212fe9ee2086b0105fe96838794c 100644 trial/database/migrations/2026_12_22_133707_alter_inquiries_table.rs",
+            "e9186995a547707725518856b06b347705e334251b174b4c7f808ee71f618724 100644 trial/database/migrations/2026_12_22_133708_alter_samples_table.rs",
+            "8cc2d51a079b9c4508c7575e966f02e32e046c50f854ce273aaa616d51164cd6 100644 trial/database/migrations/2026_12_22_133709_alter_settings_table.rs",
+            "0bedd588b8f25b99a5b75c0df0b865d12082068bee3bcc3b85846bb847f35e53 100644 trial/database/migrations/2026_12_22_220528_add_queued_id_to_job_runs_table.rs",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 100644 trial/database/schema/.gitkeep",
+            "968d50585d22e4e4416404fa9cefdac679975e39d49851203117d334da5491a4 100644 trial/database/seeders/mod.rs",
+            "470137fb8579f0353b75a01395fe9727527c2e9a9112540ebcb91d9459c59eec 100644 trial/docs/wiki.md",
+            "883c5935b33e46a6611f5cd9452e80b74fbd770eaaff5a8bc91df313d2a26900 100644 trial/entities/.schema/announcement.toml",
+            "2415885c8b01c92e490517e0e22e40439792badad9a08b1ee9224c7501d44fcc 100644 trial/entities/.schema/inquiry.toml",
+            "de35e40b88c4b028792388645a51ca9491f1374213cfdf14ea8988dcaf48a5d8 100644 trial/entities/.schema/note.toml",
+            "1a858962a4fa275c453c92d4bf3b4a70fe9aeb7880a6d1515e8ca092515acbf3 100644 trial/entities/.schema/parcel.toml",
+            "353eac1e9689fd9e1f33e6dbdfdda3a77047c9ed8f70a6d7a7e96e2eb7c448ec 100644 trial/entities/.schema/sample.toml",
+            "c285bf78e84131c96fb383b4c33bdcc7db60a8871b06701836f3edf7180f8503 100644 trial/entities/.schema/setting.toml",
+            "4bb2366717e73b43db4e2132bc9862f6d50f9f68e380159b4f58a88eb97e32e6 100644 trial/entities/.schema/task.toml",
+            "40a7b9afb61fcb88d908fda5fdddaf61f7af62c6a1aec6cf0bb8576613ab3105 100644 trial/entities/announcement.entity.toml",
+            "5851faf2963677651c0775a1cc0540c8a47152215bc1f9e05d875b460635f33c 100644 trial/entities/inquiry.entity.toml",
+            "5c80b1165a39bf91f569dc20729f2bb130bf99185601f4e158b490c01a07547c 100644 trial/entities/note.entity.toml",
+            "4184a23979e2f67bafd83d84e1109f8690fc36802a522e3579eefbaebd4b221b 100644 trial/entities/parcel.entity.toml",
+            "d006a005c006c2134b016024a7082fc68cd7a7b8ee21699be2f4fcf700271182 100644 trial/entities/sample.entity.toml",
+            "b6d9582bfe92d66c1135c0dec538b956a8bf449e9b46dba3e5013a4260cf7492 100644 trial/entities/setting.entity.toml",
+            "4d39fb03dad4a8001c74ed15dfdde0f3fdf80be867b20b8417a5aa883d24272e 100644 trial/entities/task.entity.toml",
+            "12a02081c88e0c7c0b0c8bfa5459d9425f241a7874bde2d6917adf7076fc4498 100644 trial/exports/dashboard_report.export.toml",
+            "53d106f750e37daa72317a9e5b91018d9cb21c8c8e4aece32240c607c080cd62 100644 trial/feeds/notices.feed.toml",
+            "5b66b5f526e0bb943232e4c200db5b369ffad734ea21127d70654e1ee6a7064d 100644 trial/feeds/notices.xsd",
+            "27b7b19f69907749d80532d7b924a29225f6465e8bbefc260a125933310eb58a 100644 trial/layouts/focus.layout.toml",
+            "de5be6b1b696c962d8b00979b9b1ca6bf55236d7666d5741b9ee9618a03d1aa0 100644 trial/look.toml",
+            "a8ecaa7889532d475eb72a5b21d8fc925d31b3ce467fb826dbee918c2ce21a86 100644 trial/modules/library/Cargo.toml",
+            "a8cf12fc9e616d656f283d6845e4440bfbaaa5bd6bd80ffdf22fe804b9eae668 100644 trial/modules/library/build.rs",
+            "854b5ac69b66a26a73e1a58e551fdbe70a62e4b695032ce3526e9bfd9cb9a4f2 100644 trial/modules/library/database/migrations/2026_12_14_140000_create_books_table.rs",
+            "8a207dfeb70e13c852920347edb3c3e7c88cf5ddc721419d3a3e714a9c852514 100644 trial/modules/library/database/migrations/2026_12_14_140100_create_loans_table.rs",
+            "7890f78d58406a0867397486ac315680f1892043968e25f32810421dc4454977 100644 trial/modules/library/database/migrations/2026_12_15_140117_alter_books_table.rs",
+            "f1b6ded7b3951da160584752db5d6d2b6ffe52fb73926caa0f4fd66b67f64d03 100644 trial/modules/library/database/migrations/2026_12_15_140118_alter_loans_table.rs",
+            "dc20af1467ae9420067fce468385bd34730cab3f4a2db0c0ffa3397814efc0fa 100644 trial/modules/library/entities/.schema/book.toml",
+            "9f13c514f0c31dc2290bb90a56e98de3429dd1157e38c146840cca22f09e458b 100644 trial/modules/library/entities/.schema/loan.toml",
+            "48876229b58902c3c52999a4acb01031938cc8f2bcdc1c247fbc6640d27ecfb9 100644 trial/modules/library/entities/book.entity.toml",
+            "bde74faf789cf9fa85e470532388640ce56830d401b403d484523b0cd12ddbca 100644 trial/modules/library/entities/loan.entity.toml",
+            "f41a4712854b6b1ac98c9a8e59d09ec676d83e22c54dd2eef6cb32a81eff5d8a 100644 trial/modules/library/pages/books/create.page.toml",
+            "0b1f869cde67574f512fa48b5d6490822d394701d8be61f857885d2e0867e013 100644 trial/modules/library/pages/books/edit.page.toml",
+            "cd2518ac4554439042e151b2064b0d669c19151ea8256c063c9e6fe4e55d2d8f 100644 trial/modules/library/pages/books/index.page.toml",
+            "4ada7dc05bf5bf55cee48dd230cf9a699cf91f2c1c6486564917196603ea972c 100644 trial/modules/library/pages/books/show.page.toml",
+            "9d34aedccdcf194025b418a649453b5f0b0f6a7d05f5418b644bbfbc2c5a9e63 100644 trial/modules/library/pages/loans/create.page.toml",
+            "30ed0e24fdf24d3e308521800d8e8a8d17d82fc191f9225247eaeb779d58afed 100644 trial/modules/library/pages/loans/edit.page.toml",
+            "188cda723f9ffbbcebcdd055f6d10652322a67f504fb42f6f138a0a330c4ac0c 100644 trial/modules/library/pages/loans/index.page.toml",
+            "83b0539f5cea36b967a8d07901303a4ab8b353224ded19e59f79457b38febd24 100644 trial/modules/library/pages/loans/show.page.toml",
+            "5b7c316c97dbe9cadd72f667edd65420528e6301ca77613761066a2b07cb4679 100644 trial/modules/library/src/crud/book.rs",
+            "a59d98e408d887d1ac0d9825f2cb47a2d38c06cf0afd2cf8eb186b83d43dcfab 100644 trial/modules/library/src/crud/core.rs",
+            "98608a6a94cc23951aaad5aa029a1e89bc6683cb4c8f7752826b55201e3438d0 100644 trial/modules/library/src/crud/database.rs",
+            "ca1a7d48cd8e7dd919099ad7a9afa4c49f732add80d589383ecca75cfbbbd170 100644 trial/modules/library/src/crud/loan.rs",
+            "a87944388cd6b982f658ea026211f0bc81915d71b7db7f1be89eba688e91b7ea 100644 trial/modules/library/src/crud/mod.rs",
+            "f482b7a83f9f93e2d46bfa01e9bdfe420dc421b6421d4590298016a1accd55ea 100644 trial/modules/library/src/http/handlers/books.rs",
+            "e98234828af40630b2845127f52409cc939c5d07047375d2d8f1087b9ed84ee3 100644 trial/modules/library/src/http/handlers/loans.rs",
+            "26964f718ea59571bf04d031a57b9bae32c821e5a05974ada857c407e45924ce 100644 trial/modules/library/src/http/handlers/mod.rs",
+            "9e5d9ae32c0dbbe2275c5b29b318f77448dcd2408cfc748086b039883d56ad57 100644 trial/modules/library/src/lib.rs",
+            "e6ef564ee0ac79966ec08bb25c51d19b43a96ae44bdf97117ff0300cc019a67a 100644 trial/modules/library/src/models/book.rs",
+            "764983756a3b7a7b5d15ff03e4b2ca59ea64f51fcb427879c637967ad6974a4c 100644 trial/modules/library/src/models/loan.rs",
+            "be20aaae55c6f74e69f83c9cb1e23a038f95d5adb871b34e15ee687835771fa5 100644 trial/modules/library/src/models/mod.rs",
+            "485208d4d5099ceec0d907395103f58c580cb0a73e2361521dee50c3b681f2f3 100644 trial/modules/library/src/page/clock.rs",
+            "d64b8c2b6fd0056f1660a910465427e6af56d467bb387e8894b48258ddfb8420 100644 trial/modules/library/src/page/drawn.rs",
+            "d8df03661a0c26d183507100ce06b2dd868d07f92f4ffbc1f16703f3a09250f9 100644 trial/modules/library/src/page/fields.rs",
+            "87bc39d933b71953b885e53217c695a9efe9eafcb3d7233eca9b25119ae978d7 100644 trial/modules/library/src/page/list.rs",
+            "4e05e084bff31519dff10e51e816f37c06daed9d8ab244435346e14874e96ddc 100644 trial/modules/library/src/page/marks.rs",
+            "c4d966d3950ca16ecab237e8d34a252ee95d6c6e43753136163b26b62e7a925b 100644 trial/modules/library/src/page/messages.rs",
+            "bb3aa9ba488df90334d2a1f27ca00ba0a1d4a5d6ce22e5c3b7d11c4a1ede2ec6 100644 trial/modules/library/src/page/mod.rs",
+            "a2c269b379915b09586e436d9470122627ba5f2f56b72d12fd03c9d5443e7608 100644 trial/modules/library/src/provider.rs",
+            "32936fb1d88149b48d5a1302c044c42d6330e793d84d6bc83e513fd2eeb58660 100644 trial/package-lock.json",
+            "6d7920facd7e68874324b2417b67cb1b2b8867aa1ce7bf08a10935160079b439 100644 trial/package.json",
+            "cf4b2dd378461f0d350837e5d7d4c84c71e20998429bfcd6aac7bdec8619d87d 100644 trial/pages/actions/ask_about_notice.page.toml",
+            "4570512dc04f2a5acd3130740898ac669beb3174c524c218070dddd8cb382739 100644 trial/pages/actions/assign_announcement.page.toml",
+            "c4e3686e1dd1699226c079c89fc64008e0278dc5a7d124b3204ca00b4fc593f4 100644 trial/pages/actions/finish_task.page.toml",
+            "a2a1ddb98496d533f1772ccebb3250fd60b58f44bf4cc1fc0b36dfbd90f9538b 100644 trial/pages/actions/pass_announcement.page.toml",
+            "694c953469c512b14992bffc56941085fd8d8f6c4c60715e0467fc090731a00e 100644 trial/pages/announcements/create.page.toml",
+            "2146019ba4e13d381fef75b2c0ab4a6c65940850c837489deffe7c8923d48bca 100644 trial/pages/announcements/edit.page.toml",
+            "96f1dcfdcd8ef99c4a80b91e5cacd4f02efcaca4d4a5902ff42c37e67d8963cd 100644 trial/pages/announcements/index.page.toml",
+            "6d133138879e57b85918c855d7d2ccd3a184b151b3e7f9f1b8fa3dbafef32560 100644 trial/pages/announcements/show.page.toml",
+            "a51ed18840b05c5b7e25ac9d78d362643cc932b606c420225f330c18cd884df4 100644 trial/pages/bulletin.page.toml",
+            "d77a62a7631c776353e3043d04f1a7f6033f8a76b73a33f249cc00095482a218 100644 trial/pages/dashboard.page.toml",
+            "8e082583122b60aeba3b906fda072f4a3ab68838b3c95710cb4e33579f29818c 100644 trial/pages/feedback.page.toml",
+            "317036ade83dc8e6196b3052d377672d9e1360c151952cf2def6c4c863facbc0 100644 trial/pages/guide.page.toml",
+            "38afef016fbfbe29d60263f1f119cd3ee68d513e6992a5eee8700672fb1d7ac9 100644 trial/pages/handover.page.toml",
+            "06a3c81192ebd32e9a4879af969da8c292f9d26b9caa001d31325fcb59ccaec4 100644 trial/pages/inbox/index.page.toml",
+            "1dcb4b7bad725bccd74a8e3a831c71c90979eb99da85a2e5a1fb1e3f4536e9d8 100644 trial/pages/inquiries/edit.page.toml",
+            "5b71b44ce1fa04ced7f52031d936101fecb2bf1a6c108edd1a6c40acbe33ebf1 100644 trial/pages/inquiries/index.page.toml",
+            "95fe87206dc8e8e501825b638b296945f4f1a33840dfed522b68a8ffafb8a077 100644 trial/pages/inquiries/show.page.toml",
+            "c80d3fe4b7907d79e498d05141bf7599cf2c6f133940e803b081853dbc2fd63f 100644 trial/pages/loan_calculator.page.toml",
+            "199583e0bc2b629c36cd3c15245b0018938893dfc5a83d251e3194df2417fb9c 100644 trial/pages/members/invited.page.toml",
+            "a9e24063f587d3f288b5cdcf521bcbad5e5de23cf5b5f686abe02f8756287db7 100644 trial/pages/notes/create.page.toml",
+            "348eee8e27abdf233d90f74593dcc9885fe4e49cae45d98e133f1705c75e1d67 100644 trial/pages/notes/edit.page.toml",
+            "a3795b451653e2f4979c04981dd6ce53538750b40bb7ea0aaf2d2b4e01ad7b36 100644 trial/pages/notes/index.page.toml",
+            "6e8d288d917cb75843bb2c7a9d0d4801e9dfec783a922f19ca319a870adee4a6 100644 trial/pages/notes/show.page.toml",
+            "e78a8a6dd3dd00a63f69bddcac8ab251bcfa1dd604fd3780a5a60e3fd68202a7 100644 trial/pages/notice.page.toml",
+            "c5aa4b399cab641b9d628fdeeaf8c54e1feab268cf8819717407b9e8bc72d963 100644 trial/pages/open_tasks.page.toml",
+            "951397e2ca34f6d577c938219025020e612e1f3459e00bd4672d7beaf30c3e68 100644 trial/pages/overview.page.toml",
+            "a02a9d86fe6fd43d42ee4c41d1bb8910dd913bebe3d4e040ac48a18309b2ed9b 100644 trial/pages/parcel_label.page.toml",
+            "692a9af2703ad964828575696517646f1520735b6ab444ae7544bddcc3aa3120 100644 trial/pages/parcels/create.page.toml",
+            "5e02d277219ffec2699e312263caae47f7e1246d8908b6097451f7d1d207aa9e 100644 trial/pages/parcels/edit.page.toml",
+            "5c812a4347988abd438f69d076577afa4240388eb2de8492071c8ca3e5c8410d 100644 trial/pages/parcels/index.page.toml",
+            "c38568527f1077133bf403bbfb939bc009e414eea800e6f4e938b1a2e9db4b9b 100644 trial/pages/parcels/show.page.toml",
+            "8068c30baa27507039df08af96e68d8aaf9091d5422ed49dd82f28011ced1d7f 100644 trial/pages/reports.page.toml",
+            "5e2ebb1a6c077dfe3efde149e863e435529755bbbbbe69ed056435338e344cab 100644 trial/pages/settings/edit.page.toml",
+            "a841af57253807ae7298d709fe8b9348aaed18f2ae8e3f3893c277be2a099613 100644 trial/pages/settings/show.page.toml",
+            "9d0916a117cace7d847e8a7eb11dcabad50be1faa68f58621deab1b2327305da 100644 trial/pages/shell/account.page.toml",
+            "b760ecdefd7deac711f0ba44cf384351d6b42ac3d9c92024a76045e0f3e57209 100644 trial/pages/shell/error.page.toml",
+            "12a249f11988cd86f26d26975bed8abd192f4bd613d866453b298f04153b4617 100644 trial/pages/shell/error_print.page.toml",
+            "58cfeaae99be89fd5cf245d805a024a02fe7d00dadc10978fe6abf97cef8bc84 100644 trial/pages/shell/error_public.page.toml",
+            "e6d21c6bf797b040cdb4e7fd52899e4e2a0e364a3f1f11fa9a216ed84fa17ec1 100644 trial/pages/shell/sign_in.page.toml",
+            "17a3a163b9b6612be26679af00c82ca618e3b10e3250b690b0b82d3a0a75bbb2 100644 trial/pages/shell/welcome.page.toml",
+            "28ac0728039da1995f140dec826ba50f774b3077714a00ff80e2f6923c220144 100644 trial/pages/staff.page.toml",
+            "adff55e50ddddacc5059d327cf2ea006783ddea0743abef0fa368df2ad1d69a5 100644 trial/pages/staff/member.page.toml",
+            "4a92069f94abb22e01d414ea2821739db032e857ba37b2566d8b132db6b55b60 100644 trial/pages/task_card.page.toml",
+            "ec85bad08b73685627e53e5e5cbc1cbd4de753c5cbc79c7f4e17cbf9f393b4a7 100644 trial/pages/task_sheet.page.toml",
+            "a1fc373e0b7dae21588cf69702a72b2129ee16cf2fc1ebc183e35b49815af954 100644 trial/pages/tasks/create.page.toml",
+            "d7772adc94c036c21b8f07af75fd6fc7bb3c4ed84e014b318295b64bed9ca9ed 100644 trial/pages/tasks/edit.page.toml",
+            "a6b31efa707c022c67a911d859e5351e9a2feed5a31eb11a1233bcbf14ebd1f1 100644 trial/pages/tasks/index.page.toml",
+            "85440da857620b7a9c624b0da57cc4635e1920c8b27da87e9be254e72323e5fb 100644 trial/pages/tasks/show.page.toml",
+            "8871fa390fa69dc3d050ae82671f4174bc67741d25b820fec8559a47d054e605 100644 trial/pages/upkeep.page.toml",
+            "96a08ea6a3ad4f2b1740a4cbf75ab6ea3a7144d81cf2565c844de895986bc985 100644 trial/pages/urgent_announcements.page.toml",
+            "6c1cedab2f85c9f2f6575f6348dd419a75b6f2f0d97739913bb2b64ec1dc7007 100644 trial/parts/check_digit.check.toml",
+            "26142e8a7f80f5abd55d4002ad37de473df19096cec15645b6f48e5ae0acf976 100644 trial/parts/digest.service.toml",
+            "369014674c41014cd7d2a6941cea6424a5861d9dfef8056878556e1ff2048fb0 100644 trial/parts/due_reminder.notification.toml",
+            "3d77962602e97b1b0bc4001e7ecec625644542c3b76c10d0d346a7612713c9a5 100644 trial/parts/office_hours.check.toml",
+            "f29cec2a525db3013d9bd6080d040388d6e2847983753b972fcc68be7e507baf 100644 trial/parts/send_digest.job.toml",
+            "6ef506b99ec79e7fb29043a90793cda04a9d0615bd6153f959f4695de94fc223 100644 trial/parts/send_digests.command.toml",
+            "8acc6b86dd2f06fc10404e316a50d625846e0d2169e86e617d760679baabe775 100644 trial/parts/send_reminders.job.toml",
+            "c3b855f62a118270e8d5ba65024c48abdb869fa816eb8a22d00b88657774cabc 100644 trial/parts/server_timing.middleware.toml",
+            "91fb9568db7cb2a6974f1d2b5643efeafe806884d1e863c246dd0445332f398f 100644 trial/parts/task_digest.notification.toml",
+            "dcc567f36e82ab646adb5cc5ec561b72c20f6cab4fabb8d57a797d71699fd2f8 100644 trial/parts/tell_overdue.job.toml",
+            "a98a40c68e9bb3da531635ba9382420a02b1bdc9eb90ec30ae609fd989db8158 100644 trial/parts/thanks.notification.toml",
+            "d1ef7f0d4a777227f999c86d7ccb60817814392f5a3b948c42078f115b0d50fc 100644 trial/parts/this_century.check.toml",
+            "54696489f53470e983674ceeb1cf55d35b43c7137ad3b257491f329b24014a3e 100644 trial/product/capabilities/add-member.toml",
+            "9207885b585a6dd4e6841671024c5d34da16bff5f42dac6eea2e0ba13425a152 100644 trial/product/capabilities/add-user.toml",
+            "fa55806132e6076a8e8ead8764199a1820adb2e329dc8038158afa8c007949bd 100644 trial/product/capabilities/answer-inquiries.toml",
+            "8d6ab9da3b440399c4a497df87110e5c868102ab2ddc406476bf6337c05815ad 100644 trial/product/capabilities/ask-about-notice.toml",
+            "ecff45ed493afb3d148de3b34b43d1067eadb347da21217703c9557fbadce8ba 100644 trial/product/capabilities/assign-announcement.toml",
+            "0eefff4a71f56ecf2d543ad758569ece13c090479f4ef62141f60e149c955518 100644 trial/product/capabilities/change-member-role.toml",
+            "cee4b49fe845bd6f98e6853f257a6e211b4684d0df2b97be3000bd96b5bac936 100644 trial/product/capabilities/export-dashboard.toml",
+            "1318e3b70bf0763effc64107a61ae871b50247de34d86fbb3cc4ac0b15b2a0ce 100644 trial/product/capabilities/finish-task.toml",
+            "5c8bfc94239963043fc522dd8792b05f4a543b5fe0454464741d37f484da66cd 100644 trial/product/capabilities/give-feedback.toml",
+            "c98a050bc9e0adc859a767b304e3d5c094e84e0bb060f4f7775be480bc7a4d28 100644 trial/product/capabilities/hand-over.toml",
+            "35b961c5f969dab1964ae0968ad000fed220a71ce24579225c53c780bd2280f9 100644 trial/product/capabilities/keep-books.toml",
+            "8389e80d2eb4a92a79ecf72bdc36c70badff4f172c740224e7d11f2820c90054 100644 trial/product/capabilities/keep-notes.toml",
+            "ac72e7cd7b50044ebb136896aa85a15b32d82f16156188cfdeb184e43950ec5b 100644 trial/product/capabilities/lend-books.toml",
+            "47cc02490ad7f01f449aa32c98ea549cac5a29f3121a985a3c8480c812db99dd 100644 trial/product/capabilities/log-parcel.toml",
+            "4b040b2c33717c822b74868b89aca47210aa5ff84fde06765de86fd9ad201754 100644 trial/product/capabilities/look-after-app.toml",
+            "bf28ea5a9f3dd5e39588996908866f13faa4a949e9e54be5e9ed0b23bcad07cf 100644 trial/product/capabilities/mail-digest.toml",
+            "2dac92f8d39f0814d52d428afc58671c2b0627d05975801808af2337c67792d9 100644 trial/product/capabilities/open-home.toml",
+            "947c879890ef44975939ebd174244d136c93f3d62c7582c276507ab4c1fe8cf7 100644 trial/product/capabilities/open-session.toml",
+            "957019b3d60a505611900f6327fce04e2864781031e16c24bfc2491d7c16d4dd 100644 trial/product/capabilities/pass-announcement.toml",
+            "11eabcab446e9b355ffb8885cff95471a0d6f3b56c1df19e3a748e900c19d702 100644 trial/product/capabilities/post-announcement.toml",
+            "41752f357b0606ea56df41baf67b8f9b60d1a47b0b9ad2f4b3ba0f59c47e9f26 100644 trial/product/capabilities/read-guide.toml",
+            "6d653f5c7bbd91bcd7248d8f837602e8f125cae8746d2a0a36048f0ad83becc8 100644 trial/product/capabilities/read-inbox.toml",
+            "467090d4002cbd518d75e309f894ef01759d39c192d71a9f13b7daf53830b0b0 100644 trial/product/capabilities/read-notice.toml",
+            "3f9310952d6a4d5a3a3aea6f54cbc1c18e82c75fc0529acc80cbb53c3b5778d5 100644 trial/product/capabilities/read-noticeboard.toml",
+            "57ebb5d6b337da332ad969c67d766d524502d6b1d7505e03e4adfa75af24f78a 100644 trial/product/capabilities/read-reports.toml",
+            "0425bab0ed463ea5b31f3cf3bfa2649684e6a78418118c4427519210d10dc507 100644 trial/product/capabilities/remind-due-tasks.toml",
+            "19f0a603812e9cd179ca78ae7f57ad331a5d151b83e17864ae312b89e11528af 100644 trial/product/capabilities/remove-announcement.toml",
+            "5475fbdb05992ac5e98c2ad142e95f122c0e5583b8370737a2e7d7c2cef9f868 100644 trial/product/capabilities/see-dashboard.toml",
+            "e0c6d7dd562be896ad931c81f88eec824f7d49e8bb5704ce5c5baaef8d920351 100644 trial/product/capabilities/see-open-tasks.toml",
+            "51e2de517d4b39400155c8400b84203977f0c7e3d73a3353579eb354030029e1 100644 trial/product/capabilities/see-team-overview.toml",
+            "98d7b341bf74d9aab7b134e7b521ffce5ee1a4fafb355ea321b08a3bbf95eed3 100644 trial/product/capabilities/see-what-is-left.toml",
+            "2df1a288cc87f2f2ec93a908db2576c46d4b727a8f600fb80a781284865aa5ce 100644 trial/product/capabilities/send-parcel.toml",
+            "fb793c87e426b9c4cfda530e3e7ffc59d5c72cca7a21832f156341e0edc3080e 100644 trial/product/capabilities/set-business.toml",
+            "f7f5d8e113b6642e2109d399ff2b95f2f3a035e659e03b10bf673570c7a7e20c 100644 trial/product/capabilities/tell-overdue.toml",
+            "fac09686f1e23d33283f6e4127ea3d48475edc5e206dff56e3a5d65da9d89c03 100644 trial/product/capabilities/track-tasks.toml",
+            "f2629853b2ed697f04a76b0bd1ac436d5ce284025a0b764673c9f2d1a6304bee 100644 trial/product/capabilities/turn-off-member.toml",
+            "6383229775c8dd4cb0e35b1088aac58c0483612e7a7a1a32d67ed3bd18a84e49 100644 trial/product/capabilities/work-out-loan.toml",
+            "2a2b979ed174764a7d0678772e58e7ad4d9920cb1a55ffb49aa3742edb743d71 100644 trial/product/product.toml",
+            "e5bbf162badbe08fb7f3591286c19bba1229a9901d52b81a9357e7a8be3cfc70 100644 trial/product/rules/lent-books.toml",
+            "be9586b1be8e914c8ada673bf7ce97d9d3a8474ba9b4acebadd9001278d09711 100644 trial/product/rules/own-rows.toml",
+            "83e37533fc791f2e3078ae20a2d3ec1d6084d251fa2215fd2d3132ee9ace84b3 100644 trial/product/rules/stale-edits.toml",
+            "f6be227dfa7c3c894231b5dbc0fd34a4bbb37e27bb019308ea4f72fdb543a3ea 100644 trial/product/rules/writers-are-named.toml",
+            "612b32ed90c476596b365ac6494aa26432e7ec2d37eac4729cf431c43c0af90b 100644 trial/public/favicon.ico",
+            "df36da583c4dc182207038c726006c0c508fda17bc090090f8fed0192dea12f6 100644 trial/public/ignibyte/elements.js",
+            "e5c4b84484ee4216e9373be99380320c25dd94805f99f0a805846f087636553f 100644 trial/public/robots.txt",
+            "3efdce55d12f67a500839228c44f3d20d521319a30d85270d12bc0d69ab3a245 100644 trial/public/tessera/LICENSE",
+            "705202862a2af4061ca6dde81b21b014b21036ec8459b09417be067274e38e92 100644 trial/public/tessera/tessera.js",
+            "49ed5c5fbd7f1af9d5d7bbb5b55d98f9223f10f3da6f9f6a4d9358f18086a7bc 100644 trial/resources/css/app.css",
+            "5b6d1d4536cfbdb126bc1faf0ae72894d8ee7f57f864b625b542197b87316635 100644 trial/resources/css/ignibyte.css",
+            "0d879de4f060d56dfbe5e45967deb199fe23b1ed20c297bf7d026cafe0b52e9b 100644 trial/resources/css/print.css",
+            "7ad5013eab12c46ea3378897466428535d6b1885d31a2e45d236ad21db58d4c9 100644 trial/resources/views/components/app/callout.html",
+            "e5c9ddff49e7e67bcf8e426afeebfd85aac8673b162acd7f95607639e2f6a4dc 100644 trial/resources/views/components/app/gallery.html",
+            "f9d7bb7f1dfd7e681140687fce1f3056fef127ddb6e9353702dc3a3b09a49529 100644 trial/resources/views/components/app/week-bars.html",
+            "08f7700d0307f2699eca84034b90d28a554535e083cddd5f7022a6f00bb46f21 100644 trial/resources/views/components/blocks/notice.html",
+            "b640ef4fe74cae8bb9e08a1ca5bc7e76c6535038cf8cc579aecb85b437bd0ad3 100644 trial/resources/views/components/blocks/your-tasks.html",
+            "4f5c673d3fbe5da89ef18a5259a0d12d2c9a7a937e73f1cba1ad2616e925ec3b 100644 trial/resources/views/components/calculators/loan-payment.html",
+            "5ef54fd17a4dfe0e41f427551ad1adccce27ce913bf3ca5db7179b888f6dd21b 100644 trial/resources/views/components/parts/your-tasks.html",
+            "7e1928d61a88238e33baabc5b146e4b7a55b41706fc25476d8500a9e1bc42a88 100644 trial/resources/views/components/ui/account-card.html",
+            "691b7f7620b6ecbab6fdc820c5b616b09eb94398c7c9425fcce76f9355f97712 100644 trial/resources/views/components/ui/alert.html",
+            "21802204e966087aee91e9bc82e6e7c952aab5de7fe53f49ed27f36c596770d7 100644 trial/resources/views/components/ui/allowed.html",
+            "213ce2d3c6f636a0aa34c170549ff4845d3f770816d2a1c47fde7cbc895cc7cb 100644 trial/resources/views/components/ui/avatar.html",
+            "4ec3d5b4057f69249b5ac1548efbae6917237cd114ad1e58cb12237bd8c44660 100644 trial/resources/views/components/ui/badge.html",
+            "c3e6f85efd8fb379d8faa062a2e4522d0cc68cf0d15d5c364ff38de4f85a62c0 100644 trial/resources/views/components/ui/breadcrumb.html",
+            "58771f3c3f6188d595be0db1cd8b9b1e26646dda9c1cda11cf44a706143681f9 100644 trial/resources/views/components/ui/button.html",
+            "3320f2ccc32afbdc82337cf782e6747a2c402c57c73a416fc575b341f4f1ebd1 100644 trial/resources/views/components/ui/card.html",
+            "53885af70c82cdda253c22507d4b0db312eb136119c17b321abcfa02f29e959e 100644 trial/resources/views/components/ui/checkbox.html",
+            "44238afe602921a07d207c72c60824ab444e55d39610a45d61afd63962da1228 100644 trial/resources/views/components/ui/confirm.html",
+            "44015c3f5486acd32645e2e8825fda0bcbbd641454c705eaff414a266c6d7090 100644 trial/resources/views/components/ui/detail-actions.html",
+            "d3abff1b64ed2d51294f36feb974fbf96219bcea63017d0db7cce87312daf710 100644 trial/resources/views/components/ui/detail-view.html",
+            "40b5679ab4ff48bd930d69efebe3ce3df86714c2a298b01761e0d76852ed64c0 100644 trial/resources/views/components/ui/dialog.html",
+            "80bd867da01c96d404766bbf2f251e2e57a8f73ba5bdd75d518ce69a9569c917 100644 trial/resources/views/components/ui/empty-state.html",
+            "c90f39299beef80cdf3450c7238f214ee84149d3cdcb51ebbcae4f336b573a2f 100644 trial/resources/views/components/ui/error-summary.html",
+            "7a979514ff73b05682912e6256573cd75d23be9b7dbfa6bc4afd449852977f6b 100644 trial/resources/views/components/ui/export-forms.html",
+            "487e73bd4f2c436686511ae137e95d4c0ae1f4171fc5660eed783d0ce46d7f40 100644 trial/resources/views/components/ui/facts.html",
+            "17c4271dc40d8a37b0caf6a70c5aba985213f0d32267fa6049ad1275b9866dff 100644 trial/resources/views/components/ui/field-frame.html",
+            "2d9f7de43f99cade91afa78c6cd1dc2c28c337fbe7d49fbcc907df39482028bf 100644 trial/resources/views/components/ui/field-input.html",
+            "f7344f07d714c1c5007d4efb1b42879421a0a93f9865988b9cc665f3cf2d444d 100644 trial/resources/views/components/ui/field-value.html",
+            "5f8537a97ec6c3cc55823894a9ead2a9a8c9558d06a609949b03c18c42e49b1a 100644 trial/resources/views/components/ui/field.html",
+            "5edf2f41d57fc453a249204cb420242785c81b716fdadb3018f4c3ad3d5a4fd7 100644 trial/resources/views/components/ui/find-input.html",
+            "6de5aa608cde56a9964ccf3021ee9f510ab529986bfb55067b031398d4b5ee2a 100644 trial/resources/views/components/ui/form-keys.html",
+            "09729d52fe98665639b5b7cdb3362f4028502211e6872d19566f2903c2d06f26 100644 trial/resources/views/components/ui/form-view.html",
+            "eab8f627c3698c383ca1538dd45f565b84fea7420203ca3d731dc4380b18d589 100644 trial/resources/views/components/ui/grid.html",
+            "1c30ae8dc9dd98c5911226906b5cf1e31ea4ef573c0a09f80dc791509919102a 100644 trial/resources/views/components/ui/heading.html",
+            "84a39685bedb8856b2ded79b8c6188bf6e0a1d65eb579267b6cbc005bb64c7eb 100644 trial/resources/views/components/ui/icon.html",
+            "39bbeebb0953347e9542f7e2e4d5b0e7da61ac1acce58e4f85bc9fffa7fd12e5 100644 trial/resources/views/components/ui/icons.html",
+            "50077b09aab6e13f38083b09bf15ee939dba39c77239aa3807cdff565a263410 100644 trial/resources/views/components/ui/inbox-list.html",
+            "690387f07fd2498d2c8d3cdced77206f1a93ff9f59d43b7347750ae4ad10e180 100644 trial/resources/views/components/ui/list-filters.html",
+            "4b771d044419c41d26454ae90065d4017a1636c94f1d29091285ddf152d2215d 100644 trial/resources/views/components/ui/list-view.html",
+            "7dc9a1770a08f408aa107e622f51169b59fee834640be17f7cf4a75e01ead8c1 100644 trial/resources/views/components/ui/list.html",
+            "e518c0ed81200e209b3da3e15ee207e204fb0d479a1b0874992970f78c7b1952 100644 trial/resources/views/components/ui/logo.html",
+            "80b66bd6951a1cd2978c2087f26e690d7e1c12f212d9921fd2af9e8edc7956af 100644 trial/resources/views/components/ui/member-actions.html",
+            "2ab62d1f73857591120864470a2ae461594faaba3c71397df8b53138d571b4fa 100644 trial/resources/views/components/ui/menu.html",
+            "22d3879f878535f4748e45f131e7e2d1d6c3da5e19ed62f05003c8a2d10cb0fa 100644 trial/resources/views/components/ui/messages.html",
+            "64fb8e9d3d70f1fe566003b5289267882ec143fec62efe240d848e7a2f7cdba7 100644 trial/resources/views/components/ui/moment-input.html",
+            "a58d44fa44fa9abf26ffd18e83659914a9850a70b7e71d160433342b7404526f 100644 trial/resources/views/components/ui/nav-list.html",
+            "6417e2ffad716efccab6319d3f985b274a538afbdc52cc6370b537cc5638330e 100644 trial/resources/views/components/ui/page-header.html",
+            "4e4e50e806b3e5ec65fe8619ee576635011b3b2545e067d0648011740c5fc3a5 100644 trial/resources/views/components/ui/pager.html",
+            "710c6cf3beac4827377052b0005268a2a030d7539ef41dc3f29075edd3304cd4 100644 trial/resources/views/components/ui/panel.html",
+            "691f08e79e6d432ba9b6234223412a67d61b9a14fce5f07d80221b551434e495 100644 trial/resources/views/components/ui/phrase.html",
+            "c2c56e257b230e844e8808a23f6b37f300060849dc20709a38a7c30d34a6e006 100644 trial/resources/views/components/ui/progress.html",
+            "4754199ea9af2a6c9760d7531b35efeeb35f9e12d9bc349f8e69329e12450e97 100644 trial/resources/views/components/ui/range-form.html",
+            "ed2bff662e7853252a43fc67b1a6e0ed1b0e1c73f5585173e462f81176edfc7e 100644 trial/resources/views/components/ui/row-actions.html",
+            "7ae6e4a043b36c51b37b6af977f18a49049bdaf3ca574f8eeb65199ef9fc923e 100644 trial/resources/views/components/ui/row.html",
+            "72a9c7b280afd1693e6272e4000f1d7f1ca0b54623a3c745ffd1c9442a97b8fb 100644 trial/resources/views/components/ui/select.html",
+            "3c14fcd97f42880ed5f9e415532f6ca94d775f66d348389bbb0a827ca6eb566f 100644 trial/resources/views/components/ui/sign-in-form.html",
+            "95ea8c140fbbcddc63df56981456d2915c0b868de9dbe9a8202098edaa478cc7 100644 trial/resources/views/components/ui/skeleton.html",
+            "e3a0b4bf16a93ba8865ae8d0d28c3f6097b45bd39174256763d8f5518a0e9588 100644 trial/resources/views/components/ui/stack.html",
+            "a40bfab8618a2a2b072f6d69f5dd69d807766005e907431a02144737fc10cb1d 100644 trial/resources/views/components/ui/stat.html",
+            "62823cc40ee86d70b4ec2242a52e05834cd27d697c90f1de24a000054bf13f96 100644 trial/resources/views/components/ui/switch.html",
+            "ac5aaf6ff2b0f6c49a93947e87d4ac42be4d96a8fe03f60d8a6d0dd5bbd10375 100644 trial/resources/views/components/ui/tab.html",
+            "9d464f17d6b8139923307371ffb9666e4f3ea4a9be549f2fd95b8dd3b9e4dcd2 100644 trial/resources/views/components/ui/table.html",
+            "65490e3ef1736714856fdb14bf4d3fbc85c2861b9089572537dcf86ae2714e85 100644 trial/resources/views/components/ui/tabs.html",
+            "61426f6ca3debffcff4afeb1526c41aa07ae27d9213339eb59f3266a4be7ac82 100644 trial/resources/views/components/ui/text.html",
+            "b5a0aaaa9320375fa30036cf4c133784495cbf57c9ba40e7ea9c3794e71cd6ab 100644 trial/resources/views/components/ui/textarea.html",
+            "f287a7617ddd817ac49685d21e1f4005f24b798ea11353ac01a2ccfdc94983c0 100644 trial/resources/views/components/ui/theme-menu.html",
+            "d788b76ba2537d80beb4c118a88b063a64829be7be4b1f5fea08313cbe1ada5d 100644 trial/resources/views/components/ui/tooltip.html",
+            "a060e87b683b6cc52e64d66b9b87ae258c44a545a91b311b11f2f7643a4c1213 100644 trial/resources/views/components/ui/user-menu.html",
+            "8db917a8055110af5abe61ff3d0b7c9363756bc70bb640fa69638361c2772836 100644 trial/resources/views/components/ui/words.html",
+            "a5aeb463b06cb081c5bddab869cf65d78f9e95e9d700e5822f67b50cab5c8470 100644 trial/resources/views/errors/419.html",
+            "1e3750746a40134be6d4bbd44f7f5880c73cf7873059563bd6a7a416930f42ae 100644 trial/resources/views/layouts/app.html",
+            "39a7935adce5071f37a3dd2d45356059ab81652c472e320becb15bf74392561e 100644 trial/resources/views/layouts/focus.html",
+            "79c6e5be9759425fc48f44ebf9012a77d2176d490ff95f93f2889391da781333 100644 trial/resources/views/layouts/print.html",
+            "e057f4557e1a4ad76360fc8d704165b5afcf89deeec44b927b5dd151b2c16a83 100644 trial/resources/views/layouts/public.html",
+            "3cbc56fd2e73b85de2ce46691aad020e3f43bebcd121d86a5073832863707907 100644 trial/resources/views/mail/due-reminder.html",
+            "09e68d8069c292cea6b53ab96f3dc2d4b930ed4a303f275e8b42565fad6f3b8e 100644 trial/resources/views/mail/invitation.html",
+            "4e0a96b792aeb16d80debb2f09ee4188521624da0bb670c1202de2c281649eed 100644 trial/resources/views/mail/task-digest.html",
+            "15fc5c80004825ddcf00fd66e91cf88f9c1cab50aa43a41e142f1db59cecc273 100644 trial/resources/views/mail/thanks.html",
+            "6bce784269ca9fdbb0d333a0eda95359437e45901aed988e726d87a711ad7aa1 100644 trial/resources/views/page/answer.html",
+            "1bd5696b9ada55ed4f309fce7dc908bf3c3c5bf3ad3f32b13fc61db0e367b337 100644 trial/resources/views/page/assets.html",
+            "84c8ca9758dd106d6579faca6c52325f15bcd6ce509177f771e2d3c4722ebafc 100644 trial/resources/views/page/document.html",
+            "928ee8f0e1d96e9cac99b13229c2da258dbf5676fcb7c03284e8a101862effa5 100644 trial/resources/views/page/live.html",
+            "ac6d8010ff22e59dc796b5798e631f7fe3ad4646d7ec9d45d96e60b80b727901 100644 trial/resources/views/page/look.html",
+            "b9b98c4553dc9245951ee29fccf018a5b80b53abb282e64f8c4739d1a4ac1bc5 100644 trial/resources/views/page/panel.html",
+            "d23d6fb2e27821fec00a0aa9f6bb7702c2ac28f6b508a687d0d460f56a65e114 100644 trial/resources/views/page/regions.html",
+            "7ee82dec7ffa15ace37cfd6e74e6c738e9a546e1e00aaed38a4db0dce4f4d1c0 100644 trial/resources/views/pages/account.html",
+            "882860e87cf86bc25ec08ac513beab2b5e623f06a425cc7fb6b437b3d6c3ebab 100644 trial/resources/views/pages/actions/ask-about-notice.html",
+            "e07bab92014115639e742df82168f62dbb4fc2029524c810424b14ebb0aba454 100644 trial/resources/views/pages/actions/assign-announcement.html",
+            "fb44517aa8083d17d566120f85219dcabcf059e5859b6255a899e567101d5627 100644 trial/resources/views/pages/actions/finish-task.html",
+            "261ae5f2d74db22d496ee532bf74d5f78a73a14d39d3971c4c557f21b4bfb3b1 100644 trial/resources/views/pages/actions/pass-announcement.html",
+            "d9db1034909b204ed72b09cd578898ec54149b1688ef0344db78780bb444bab0 100644 trial/resources/views/pages/announcements/create.html",
+            "6e0a0bbdc18736ebf0e291ff9a873e79c58a5f42b2d2aa3d87021b620a0bc128 100644 trial/resources/views/pages/announcements/edit.html",
+            "4163e2bfe40ae1b0a89347269b463320d34c718ea720ff240054f2ee81c64e7e 100644 trial/resources/views/pages/announcements/index.html",
+            "8ff433d0a3b5349f5d4baffd8aa41af1ad53b3efeb5f836f7e26feae274ed929 100644 trial/resources/views/pages/announcements/show.html",
+            "dba7763ac452c38d34e1410a7ede33a028850abaa3b64da8c52aaed91bce3040 100644 trial/resources/views/pages/books/create.html",
+            "5bb8af02984f8830db5467a08621c4e4671ac69071f17db34ace3d6159204f9e 100644 trial/resources/views/pages/books/edit.html",
+            "a6a0f65cddddf5227e63b68dd916f10e0521bef478f7acab6ba007473373c527 100644 trial/resources/views/pages/books/index.html",
+            "e1e24e8eb3b48a748353529229a41d019dc2804980e396d4b49e8aede2d6fee7 100644 trial/resources/views/pages/books/show.html",
+            "126baaf4619f7f532ed893be84f1cea14701bf70da79d28e2f3885a699c48fb5 100644 trial/resources/views/pages/bulletin.html",
+            "713c388e9dcad71af53f311fc2f082db6b7c11c3def49db5633771e6511c2850 100644 trial/resources/views/pages/dashboard.html",
+            "2c00a4c3f81aef781945dc7fa4961f924e62b1aec9ea800daf65582a3fd500d2 100644 trial/resources/views/pages/error-print.html",
+            "42c40b128f4cd6bb3c6b1d2129c3f9aabb970f67d05607e068ccff00cbf621e1 100644 trial/resources/views/pages/error-public.html",
+            "4e78e84c3b8b8e17102181b0f541dba4ab9023b7f9463b44dc82c29e287d5501 100644 trial/resources/views/pages/error.html",
+            "5ee71970cd1960411f01ab24b5d53bf8af84b78e00a2f5664f5ec5ec4535954c 100644 trial/resources/views/pages/feedback.html",
+            "b6f4eb4cea063b18307e2e2b92a74c2ea68c1d884562e9d8ce6868c8c132be18 100644 trial/resources/views/pages/guide.html",
+            "f79a8ef63c625803578385c229a08a2bf8a6c4c994d29d772cbaa010eff1aa47 100644 trial/resources/views/pages/handover.html",
+            "20435887155be04d17bc9c454796f06246bdf514f6adec82ab04d7d422365a74 100644 trial/resources/views/pages/inbox/index.html",
+            "028f35e6f05da9679f2c58abb23997b4df378c8a2f77a0198ad4259489625b96 100644 trial/resources/views/pages/inquiries/edit.html",
+            "9b1fabced135c1c468e0e607f87fb27f295eac8e1c33a20159d4e4277bf854ed 100644 trial/resources/views/pages/inquiries/index.html",
+            "4a0ffd39f98705219db668b0fd06c48cb30553abb68f5b4462f8a41496925977 100644 trial/resources/views/pages/inquiries/show.html",
+            "e37f8da43ed83c8f963882c171c7c0d2d368a49f41d29ed5d24965aa8876942e 100644 trial/resources/views/pages/loan-calculator.html",
+            "b09847385238149510acfbc2e33b7a307bb2eb0e2c87dfc843fc8f6ec168eb09 100644 trial/resources/views/pages/loans/create.html",
+            "67b269d5fd3883ea52b6249e0da822e7cff3eea9c2ba0a61737a6fd4cb44b050 100644 trial/resources/views/pages/loans/edit.html",
+            "fa0204cbef6199d964e0612880c38ff737dc4a89fe0a9c9b13e825927db72498 100644 trial/resources/views/pages/loans/index.html",
+            "09dabff19cf2f0b1d3c048e1aaf217075aa74ee7fda9b4d705158ff247b036d3 100644 trial/resources/views/pages/loans/show.html",
+            "581ad7e60582ed7bc37767618f5c86a864444a49da7dc25679647df64dda2909 100644 trial/resources/views/pages/members/invited.html",
+            "c14b8d8e109a4c0dc8c17fcd1a1e5e9dedab6da4fd005ed19df7d4d25cd0f8e1 100644 trial/resources/views/pages/notes/create.html",
+            "aa4595e936e8df5e0de9d6fd3e6470112fc0b517d0cec1d382974369ae2fa75b 100644 trial/resources/views/pages/notes/edit.html",
+            "b9bf56c4a76cff45790ec4dfe1f4ca57ac657901800b75ae91544245f162a462 100644 trial/resources/views/pages/notes/index.html",
+            "af48afce3e3af3f42ee17913aad62af6a916dc5b34b49d394109f73ead2bba26 100644 trial/resources/views/pages/notes/show.html",
+            "c9cd7debc9a9f53f59723d07b47350c10c9224664a9629ebe68553b4d3eb7886 100644 trial/resources/views/pages/notice.html",
+            "0f00435d5fb1c39553a2bdb4bf82e31c7bfef1e580d4097353b857b488c1726e 100644 trial/resources/views/pages/open-tasks.html",
+            "7999d4dfaaccb0197c1a4fe039ebe43ad36ddc852acd1c3a2f061b1e8888b948 100644 trial/resources/views/pages/overview.html",
+            "1f73cb6e16b4329965914382e123ac4ddd37669aa470e40e0a4a79e371a02eae 100644 trial/resources/views/pages/parcel-label.html",
+            "e83ebabac2a5272952983cd68be8b360c0413c6ee13479ac6f8595b40d093c8a 100644 trial/resources/views/pages/parcels/create.html",
+            "715d009e8f280a7d7a2f54f25421c9411dab73f8fce74767814112f5efc81f5c 100644 trial/resources/views/pages/parcels/edit.html",
+            "3209c4b04576eeed5fc91a8adc919af5f2e659119d6181eb6f6fac599beebd74 100644 trial/resources/views/pages/parcels/index.html",
+            "150d9712c73cb6fb437fd2f6acb37275cf04a150e19ed7229a084efbfed5c013 100644 trial/resources/views/pages/parcels/show.html",
+            "f5d12f6299f236de1365e4c3c800e5679bac95cbefcd7c8d7831127b19823e68 100644 trial/resources/views/pages/reports.html",
+            "f3d574af3faafe7cef49a1593409b55e4d9213f198529d3739d880b6d5429169 100644 trial/resources/views/pages/settings/edit.html",
+            "c69ac77f034e297811de847f4d501d3e02edd54987b23f05b15c69b930147454 100644 trial/resources/views/pages/settings/show.html",
+            "f93292937ea7b1b9ac06ca90c2174ad16fd550be4df5bf3fd0b9ca68bd4a24e5 100644 trial/resources/views/pages/sign-in.html",
+            "1cc1fc6298a2fbfcb65186e525a4eeb977ad3e233dd0d8534ca6ab6c3baaf22f 100644 trial/resources/views/pages/staff.html",
+            "d382cc39f33d0f82ba80dc0da0ee63879ff6e94ab05f00d2d6964573ecda6584 100644 trial/resources/views/pages/staff/member.html",
+            "7b5096062c60cfb6c371a6cdd162a8203cb4071532b7b71725ee665fa67921e7 100644 trial/resources/views/pages/task-card.html",
+            "b9c9abdd73be950df84292e67babe5ea113336907d9a2b268142832370a63245 100644 trial/resources/views/pages/task-sheet.html",
+            "b9b271a624a3066882140eea98fc93a62921a2046bb03e801826fc56bfcbd2c4 100644 trial/resources/views/pages/tasks/create.html",
+            "ef63ce06b6ac5aba75257ef6836ca90652dc583aebe8b39e3bfc208f841f7451 100644 trial/resources/views/pages/tasks/edit.html",
+            "d276c19b25c11d3bc271c43d11f3e49bde2e993f86aa3ceba28d3e1429cd797d 100644 trial/resources/views/pages/tasks/index.html",
+            "32a1bfcfc8c49261e33fbf2318811a413642ddcdb51610f6b9c4befd3894467a 100644 trial/resources/views/pages/tasks/show.html",
+            "f63d728adad4ab7fbb2a921f631e1f8c14e6a2aef9f21952137b8514f2258c7d 100644 trial/resources/views/pages/upkeep.html",
+            "c20099ec02bbe430d36a03d8b1ae28f3cb604683c6fb0e0f2141c47a493a7039 100644 trial/resources/views/pages/urgent-announcements.html",
+            "cf6bd0de78ae910294169dd99f1d388408c0d509bf58755c98edeae53efa6684 100644 trial/resources/views/pages/welcome.html",
+            "0f68be1b05cef3e863674ac937cfd771017294a86147a5a98552006fc11abd25 100644 trial/roles/admin.role.toml",
+            "0337f444064f78b5f381da8f6e3654a8f40e4ecc046c05557a19c66a6af09ccb 100644 trial/roles/editor.role.toml",
+            "e090969e99df9360705680cc0097cfaddae10c22dc2e01470592cf3b9787fd36 100644 trial/rustfmt.toml",
+            "2e598900bb518063aad618dce13bab679e8eaadbddab393dcb1234b5c245c1b6 100644 trial/seeds/announcements.seed.toml",
+            "2997a5c810c66f4c04be3a32758c23717c52cd9e4fff7636efd9e5b5a93b779c 100644 trial/seeds/inquiries.seed.toml",
+            "d9272351c2ab8f99f654c0f377632b56e6cc4337cb7ee79817caf4835b3fed17 100644 trial/seeds/notes.seed.toml",
+            "60c8fc12f5570bb811b5e8caadfd937c24832c41e3821fb7df257a38a1275c63 100644 trial/seeds/samples.seed.toml",
+            "73f8ae19c36b0800743063c514bceaca43c1365eef6f70f799b85b4fe0a0a13a 100644 trial/src/actions/ask_about_notice.rs",
+            "24b85d3e675d8a1e3ad857ed8f66d514e063f44e7ce2a80b0a1500a7670787a6 100644 trial/src/actions/assign_announcement.rs",
+            "21a774866e67eed7f53bd2c62c7421ac2237fa99b454bbf72e25286f84c26a3c 100644 trial/src/actions/finish_task.rs",
+            "0d825b86c9f205f620b0cac20da1cb9e5dc6b759acbfbf32b3cc3caed9be3af1 100644 trial/src/actions/half/ask_about_notice.rs",
+            "78a7c86604e387304d6d3b1a7863eacb666658243e36ef8968efd5438a9b95ee 100644 trial/src/actions/half/assign_announcement.rs",
+            "916ad1c616829a69da9e36fb0b26eefde1395c75b210cdaaa026e3b5060d62b8 100644 trial/src/actions/half/finish_task.rs",
+            "db4eacd7952f4dd8f45fc9ee8afcace04a06ae732c0fc4364d94b5be03401ff9 100644 trial/src/actions/half/pass_announcement.rs",
+            "e3e8293c77c619fafe2d3c1ff957d2543960b13e91e973309790857ed41f0253 100644 trial/src/actions/half/send_parcel.rs",
+            "d04877a06bde356bb0b81208cb439ddbbcaae06155fd05235fc897c251f7148a 100644 trial/src/actions/mod.rs",
+            "f037f41f032ccab53d0492e4909b4186e1a04562ca4af373cb39f7fc9d2264eb 100644 trial/src/actions/pass_announcement.rs",
+            "ee863b44a502a8a31274d7f0f69bdf84f5a849501b133e24e73c134350dd6197 100644 trial/src/actions/posts.rs",
+            "b4e775497f97071fe3bb46ee4bbb370a4c92ab7a609f28136678f24ab74d1b0d 100644 trial/src/actions/send_parcel.rs",
+            "a8ac7d6bf2e7a466ce241c52823c7a0b4158d0d15f59751052f7acae9d8336c8 100644 trial/src/app.rs",
+            "e606b58e3e315a7e0efb59892a80c18e4881c0a1d1210b0fbe779caa65657978 100644 trial/src/blocks/core.rs",
+            "674100a236b8b587aac01e7f46435a425152f1b982ebf9b087a8cf7916f2c4b6 100644 trial/src/blocks/mod.rs",
+            "6113e5c5d82372685dc394d240c176c6d4d35ea83f2ed950c374fdd324ee38ed 100644 trial/src/blocks/notice.rs",
+            "4f19fa78c17f9d55e556c0f0a04b6796a801548545b493e78d9e02a367bccca7 100644 trial/src/blocks/parts.rs",
+            "74a59e38190ff59514042c7fd448926a79521b064f057cc9e788aa767596a041 100644 trial/src/blocks/your_tasks.rs",
+            "1f2000c6d4d43bd88ed5245a4f42b6bfa8a348f19b7985349687aae7e9087bac 100644 trial/src/calculators/loan_payment.rs",
+            "76d71f95171d4051042e7de31d1c4e95f5b7c86395090ab26abaa74965ade41f 100644 trial/src/calculators/mod.rs",
+            "39022238c386ea616eedc2cf551a093c7f8982bf32dd0568273077063f29ae18 100644 trial/src/checks/check_digit.rs",
+            "54c356072a22d2fe27f7e49dcf8c44d19d8553e0a36abcf4edbb6cf2f003105d 100644 trial/src/checks/mod.rs",
+            "1e61f406e97492ec6e016fe3705c8c6f041d96acccd524436cdc99db5a64071d 100644 trial/src/checks/office_hours.rs",
+            "415d6cc52705076fc4757e689359346f6d594bd29a6363c1ab3d3834a8741361 100644 trial/src/checks/this_century.rs",
+            "cccced36c679f17f50117af73d353ec22dd34cbe8387c7266896abc3485bb832 100644 trial/src/config/cors.rs",
+            "fde801edc05cb8a018f860d16a2b9e7ebc9fc7bf4ab9364bef8ef698ac4cd797 100644 trial/src/config/database.rs",
+            "4f8f81ba91b67f2b808a053dd2efcb300283a323b4c8650ff39235c5f348e965 100644 trial/src/config/filesystems.rs",
+            "f40875d8c05d0a92550eacb11c2c3ef0a33c85a16f80706b2a0f83bba7de9392 100644 trial/src/config/mod.rs",
+            "f0dbe14a435d0799c606b41985b171709ed6af84e6b4f325916be23566201669 100644 trial/src/config/services.rs",
+            "b992decb5070f89f69daf313e65c1fe94de62759b659b8bf6ca8e3142b5584a0 100644 trial/src/console/inspire.rs",
+            "90311413524cc1845da002f8f0a2ac793409b850424f26f87ebce7fd939ed615 100644 trial/src/console/mod.rs",
+            "d9c527e864c7662be9d1b7f1ad265e5334fc2b7c89b7bac259cd691e44816c2c 100644 trial/src/console/send_digests.rs",
+            "5497bece01c0eb8462184903e7d7bc6292fc31536a553585b97da1006aaec214 100644 trial/src/console/user_create.rs",
+            "05efb6590c4bf736a63640d160d9e57f64d245512e798c260c7d550a5640863c 100644 trial/src/crud/announcement.rs",
+            "a59d98e408d887d1ac0d9825f2cb47a2d38c06cf0afd2cf8eb186b83d43dcfab 100644 trial/src/crud/core.rs",
+            "98608a6a94cc23951aaad5aa029a1e89bc6683cb4c8f7752826b55201e3438d0 100644 trial/src/crud/database.rs",
+            "50b2c806571b0404ec27d695de4440551a1414b46b033821dc3a1c60931d97df 100644 trial/src/crud/files.rs",
+            "a42bd58871eb35d99e2237e16c6a076748e2613dd7eb76c936ac136ea9448f60 100644 trial/src/crud/inquiry.rs",
+            "b543992cc81d44aeb5069ceb3cd94b8542e47d529dceac90495a19f8ae4ee857 100644 trial/src/crud/mod.rs",
+            "bcf1a0341a129cc7fe6627781468865466c77f26b7876cb0937abf9dfe7e6c19 100644 trial/src/crud/note.rs",
+            "b7543701b7236d47dea794086cbf28ba01d8963cf746c1fa08f606a3736cd2a5 100644 trial/src/crud/parcel.rs",
+            "78c7d3e225d7b8d9bf023c72f792363028a8938fd8fd1fd2ebfd351b592f2b39 100644 trial/src/crud/setting.rs",
+            "8f68cee4f7a7d731255f36bd2c83431294b5fc009a9ba8ddc68f379f7db0fb93 100644 trial/src/crud/task.rs",
+            "c436ce1169ac110a50f6d2bd6e9f6764676256ab03d7114c30904c2d68e45bdb 100644 trial/src/dashboards/core.rs",
+            "7b3ccadea3f5bf3e003f1d4007bb68aeb14700c38530a8c7d182621c83287c3b 100644 trial/src/dashboards/dashboard.rs",
+            "238b9a1227fa3e635af9c721a8fb91c9a0eaad8691720a8cbebbe8aa9938310a 100644 trial/src/dashboards/mod.rs",
+            "2aa161713bfffeae2b68323fc0591de7bfc00c2842423c43cc748ae6c372f4d2 100644 trial/src/dashboards/shown.rs",
+            "d570a00a57d652d93a21dcd2f4f51db77b4e4fa2eeafbe7ecd404845dc05b86d 100644 trial/src/events/mod.rs",
+            "a6df75ac8f8b8ba9c8be39bbed22928414da9876c10ea8fec98d1a9ec8f3d029 100644 trial/src/exports/csv.rs",
+            "a083a606a2b2e5168c96f060f90ce4454762e739d9e7c5a1de7cc623c522c52d 100644 trial/src/exports/dashboard_report.rs",
+            "2403267fb953a363ef93c7d6890d4e920100fa42d4e96b24de3ed44c399aab25 100644 trial/src/exports/mod.rs",
+            "020f3e3e3c21d463fc4f6366fc65d22a7aaa7f87f19f630cbc3d15e5a0d342d9 100644 trial/src/feeds/core.rs",
+            "5ab0d20e8d1e9e63e9d3ae99bb2d488e338490b296f3c01699dadb23e7e64246 100644 trial/src/feeds/mod.rs",
+            "c29dbcb5bab9c84d79ec0516fd6d9c738a67d59339ca1e8497621ca8fc24c667 100644 trial/src/feeds/notices.rs",
+            "54ebb168f790fde89d0a8e1b2e6b21a35d67123cf9b2df22ca8bc5d7a3c05d29 100644 trial/src/forms/feedback.rs",
+            "d27c2aea07c4dbc8fc0f3cc269729fb9dc0cf798b4a92b3a3d1da545ba9aa9ef 100644 trial/src/forms/handover.rs",
+            "b31ffe0476cf154d1aa1d2223e53816737b94dd2aafe9152e0df28c7f4ba6615 100644 trial/src/forms/mod.rs",
+            "60c0415ee8224c150864732a8a6b7aa57c15eb65bbf47abe8327162f57892847 100644 trial/src/http/handlers/account.rs",
+            "bae4d278c8aebb95f3f156d038f04d55ff1a0820f933e57c1d294de09eda92cf 100644 trial/src/http/handlers/announcements.rs",
+            "451801e9947e21b980878788bf25c30b0beee777fd6381b0f214058b7b15e834 100644 trial/src/http/handlers/auth.rs",
+            "d729c62ff69318d714fcdaba4b07798b18c26f200f3417bb085e3c26bb75490d 100644 trial/src/http/handlers/bulletin.rs",
+            "ccfea5a39099b6a0fd42c07b6273f866d03b7187dfba34e113c84be9a9328f71 100644 trial/src/http/handlers/dashboard.rs",
+            "d078a02900612a9cbe2db9fe028a6b5334622e3a77f271665b03a25a9faac6c0 100644 trial/src/http/handlers/feedback.rs",
+            "66a98ca697e8d08b8eb01f468f5c4afed61af39a00cf8fb8e838ce72fe8522ac 100644 trial/src/http/handlers/guide.rs",
+            "025008a6db1f5aa9f251ee8044722ae82dc6a1cdf59d92ea3f6e7890aeb5619e 100644 trial/src/http/handlers/handover.rs",
+            "f8559016a1aca72dca35631aebe829a3ff3d008b334ecf657affb63d4c1870dd 100644 trial/src/http/handlers/inquiries.rs",
+            "312b88bb7e0bcb7215ba359d32318403fc559ca7eb11ff8a42441fd7a81983a5 100644 trial/src/http/handlers/loan_calculator.rs",
+            "ed9d63f91d95b898c7e2cf66602dfe962aeb9b076452addb6671429d64378073 100644 trial/src/http/handlers/mod.rs",
+            "fa68e369bae283d27886754f8debeaf17bf64a98689193617973bcc5dbec00cd 100644 trial/src/http/handlers/notes.rs",
+            "cb43e06859fa5c1171f3666822e727feed83ead0719d478ee3c04b04da722951 100644 trial/src/http/handlers/notice.rs",
+            "48fb4088ed0691f8ee4eae33ac3090ebf1d2b187de42d670de264ac4b00287f7 100644 trial/src/http/handlers/open_tasks.rs",
+            "e647cad6a5c069c4cbe6553a7bf756d2ec76eceaff0aa579e4109e2b578363de 100644 trial/src/http/handlers/overview.rs",
+            "041a5d5f11f48bfb586c4f796c4efa3ba1b21f820ceb8cf588eae9e96cbeb0f0 100644 trial/src/http/handlers/parcel_label.rs",
+            "b81f0435147548285e662b99b33b0713ae84904c3014764933cbe2ceb53caafd 100644 trial/src/http/handlers/parcels.rs",
+            "3309b6928fd17bdae334de84d7fd9f0d95d0d788678b4ac5eca1fe556ed0d1a3 100644 trial/src/http/handlers/reports.rs",
+            "16e7a8481e31ceba2ec0d24dc41ef9f60d3686e4f873577dcd3c33bfef954d0a 100644 trial/src/http/handlers/settings.rs",
+            "aca5e63abf28259aae9d98af24f8e2dc9898f4d87644e7c0ef41002bbb6a947e 100644 trial/src/http/handlers/staff.rs",
+            "29bed50a32a47af9d29308d253d524dd87f2ac2203c149f6a0b56938b61138c7 100644 trial/src/http/handlers/task_card.rs",
+            "927f84e8c9146937fd64c22b4408514f03a4073e1075268ce93ebf730a8bdcd5 100644 trial/src/http/handlers/task_sheet.rs",
+            "17c68e8843c77e5378bdae666db081b828e4efc383ea00cc8d065eff8e38c852 100644 trial/src/http/handlers/tasks.rs",
+            "0e7fd28c9e0b423e841f0bb62bbe263e19a6d6e81b95f3f61b2c7ee26b66e174 100644 trial/src/http/handlers/upkeep.rs",
+            "d357b6a5e9a45c69662c5453e0c1f2cee43373aec53706af85bdb4fc53c258fc 100644 trial/src/http/handlers/urgent_announcements.rs",
+            "7af20235df6f71b934b8af4f280ac8957866b62fbc6998d181ab7487d25abb15 100644 trial/src/http/handlers/welcome.rs",
+            "4ec63412c453be56660fbf326aad01598c0a96dad163641b39badfa55ad8dcaa 100644 trial/src/http/middleware/csp.rs",
+            "972fbb87c8dce8ad2b0e88b842aac0a31ebe841132d11504d0e6c1d642bd12a9 100644 trial/src/http/middleware/mod.rs",
+            "a8ac773c595abc54eb6cc42877f031b5e5bf160a27fe5779b36229697a34cc7b 100644 trial/src/http/middleware/one_session.rs",
+            "fc39432cd298ad1f03d52450caee57fde52d7464a8b62205a2f87bb043852dab 100644 trial/src/http/middleware/server_timing.rs",
+            "17019f8cb58327a51f3dd456d47ca3240f7ab0aed6c9deba555e1a32e943dc40 100644 trial/src/http/mod.rs",
+            "7de94c655e0390fa64c5f84b331ac6efb0c1f2fc4b756cae0f30e8a8f772db4b 100644 trial/src/inbox/mod.rs",
+            "8f8b45689a5d127a156ed37d026d218ad821a6bd771b1fb6dd25f607fbfbc181 100644 trial/src/jobs/mod.rs",
+            "c4f7c97fd2fd23a31a74104702465d445e0506d856ff7bfa7a1fcc4db87deef6 100644 trial/src/jobs/runs.rs",
+            "c5692c48d563f328aeff7d913fb053cf044f2eb04627e16b3cfad8fc386986c1 100644 trial/src/jobs/schedule.rs",
+            "e2053fc535d09826c2553ed2e37cd36f98322356a9c91c0e676437102fe71735 100644 trial/src/jobs/schedule/zoned.rs",
+            "cacab4907e7d6506980bafe9e49f5608832adce41d9dec0f840df4304875f885 100644 trial/src/jobs/send_digest.rs",
+            "8dc9120bed1f77aaf4d3b3d8708c88493eece0b76910c19c89984551ac426df3 100644 trial/src/jobs/send_reminders.rs",
+            "dd791d04025e36f5fb9afa6cb7d925b376bf5656f5dd18425185b43c52c0b750 100644 trial/src/jobs/tell_overdue.rs",
+            "2053ffb7eae3100e020de82a4614e3a27a3172595a54e939aef9fb7464b9b0ec 100644 trial/src/jobs/when.rs",
+            "cc875a4b819bdf3d3cc015bb582142437f596384859c86992a5398e4db93d568 100644 trial/src/lib.rs",
+            "29227367aa29c6bf6609174c68db4804ba9acb2e2a890804a0abedf8a5cc5a32 100644 trial/src/listeners/mod.rs",
+            "65809612dea5b804e03610060b98a8e6c7a7ee6bf10113885d8b9f65c9f7ec82 100644 trial/src/lists/bulletin.rs",
+            "3523adf80489aea433612fc115ff44e6d2661a076c1fbe4000dd99dc078b8de5 100644 trial/src/lists/mod.rs",
+            "0064e07ea0a0085fd1d14416f8401f35bea10922f5429231620f4b4b45e667e2 100644 trial/src/lists/open_tasks.rs",
+            "0402359aef7d411a964fc6bce5ea909b308cd404cdcf899060ed729c1764ecea 100644 trial/src/lists/urgent_announcements.rs",
+            "67fc7bc181fa956f25df6e2559461b4360239ea3fd127fe41e6c6b0553dba4db 100644 trial/src/live/core.rs",
+            "2964e33795eb67c999a355e1c65102d1bacc4e8627626ce188d7c6a7fc6dd53a 100644 trial/src/live/mod.rs",
+            "ed6464135df68d915f0aca7c6fcff5bd84d62af5895ce2710ee46fc44bbca1d3 100644 trial/src/live/version.rs",
+            "e8957a4b483698ed1e0c11c4193fc0e19f7b1d44e935e1c42fd2b4e195db036a 100644 trial/src/main.rs",
+            "70b84204b63a8fac010181334df6dc9eb6d1f809450a7be07ce56d790f85abfb 100644 trial/src/members/core.rs",
+            "8687d4df0bb74e05501e0d8487a1974cfada8adb62e7dfb4c7a7543eec6682d6 100644 trial/src/members/invitation.rs",
+            "0c3b83238a3ca74461453712e71cbfc442826e95b06b6fe0d37fcb7ca8176e68 100644 trial/src/members/mod.rs",
+            "d51e495ce2a1b47418c2ae4beab8e063de2a157bb799229adeae5b9d4eca1889 100644 trial/src/members/staff.rs",
+            "fd474d9378c46cc6484965a0eda34b5d78b0ddbe4752673ce0ee3092512bcfa8 100644 trial/src/models/announcement.rs",
+            "680f578ecffafe45ead1228540d93b1e696e7a041c86a32dfa3c7e4b2095acc0 100644 trial/src/models/inquiry.rs",
+            "c9e5e477c9b3b7d1a8a2115797ba5944ea5cb57b81e5c06608be9c423859136b 100644 trial/src/models/mod.rs",
+            "2140e99ad62aff066563fc28726a3026fc6274af91035c3661d4d57fe1e1d0a1 100644 trial/src/models/note.rs",
+            "7a5d45dc92fa4f9faf1a4fac838d555f623972ed05e5ae176af54e92d0003b70 100644 trial/src/models/parcel.rs",
+            "d3d14abd0b5721e4dec4f53e7c1caaf8b09ac46ce3332ce6f41433ee03c7780f 100644 trial/src/models/sample.rs",
+            "97377a38b1e7e9c7268f61a9f01808aab2793300305b2905058a671fd2b78389 100644 trial/src/models/setting.rs",
+            "99ca47abc7bafdcfbf98c72bfb354619cf98f2117d94bc3c512f5b84e8c7e19b 100644 trial/src/models/task.rs",
+            "01b8e1b4d020a92e03fc7fd7f6e04cc6013b4292f4ce232a80150d70ccd8db67 100644 trial/src/models/user.rs",
+            "fff1a85295804404a03b456763be75ce4a4ee3580e8c3d15d6fc6866460104af 100644 trial/src/modules.rs",
+            "ee9fe106a434da7aff5de8fc323a4af9950cc809a8904675a62d3178797b3fa1 100644 trial/src/notifications/due_reminder.rs",
+            "d47d1975b627b1e0b39b64bf57d39450347a02c06c66d0e3a3a3e9f66116628c 100644 trial/src/notifications/mod.rs",
+            "f094141bd137252a1d0da7dbd43f38743f06572a1924fb93c96904d48e748ccd 100644 trial/src/notifications/task_digest.rs",
+            "4ee4926903b41b0c0bf0eeb33420ecc7b574a3b3dc3c41036642804923d85e20 100644 trial/src/notifications/thanks.rs",
+            "485208d4d5099ceec0d907395103f58c580cb0a73e2361521dee50c3b681f2f3 100644 trial/src/page/clock.rs",
+            "8ce7d30d8d4a7c2ad88bc4fdeee47cfaf00b0ee382fa486596a1fb1f24d3f5f8 100644 trial/src/page/core.rs",
+            "414b7d7da7d1596c0923842afd3e477d5a8bfd45e6d525984022cd0c6b69d14b 100644 trial/src/page/draw.rs",
+            "d64b8c2b6fd0056f1660a910465427e6af56d467bb387e8894b48258ddfb8420 100644 trial/src/page/drawn.rs",
+            "55a6a70adde1019300ad7b8ece58388f16239536dec521a63d644f7460edf9a7 100644 trial/src/page/errors.rs",
+            "d8df03661a0c26d183507100ce06b2dd868d07f92f4ffbc1f16703f3a09250f9 100644 trial/src/page/fields.rs",
+            "d544c937d3105844c304d3a5249434b79007f39f3ed0d3a0193f6203639a3a9c 100644 trial/src/page/layouts.rs",
+            "87bc39d933b71953b885e53217c695a9efe9eafcb3d7233eca9b25119ae978d7 100644 trial/src/page/list.rs",
+            "4e05e084bff31519dff10e51e816f37c06daed9d8ab244435346e14874e96ddc 100644 trial/src/page/marks.rs",
+            "c4d966d3950ca16ecab237e8d34a252ee95d6c6e43753136163b26b62e7a925b 100644 trial/src/page/messages.rs",
+            "57dce43cddc2a40190e96e336551f2b6f0b35505696b30b1d91cea639e9a3f73 100644 trial/src/page/mod.rs",
+            "47599d520c24e1681d52dc1c0713a903b8432a02fb4d84e34efcf41c6e68e042 100644 trial/src/page/nav.rs",
+            "0f000b9cfc0241bb47da4f449a12b3b615975294d2b59d0947b3753a79cc3aaf 100644 trial/src/page/tessera.rs",
+            "8ef6d02c9501cb53552396956d5a85788a3ad895685a22e6b2dab8fc13146e25 100644 trial/src/roles/core.rs",
+            "489f3f3e17eb3bd525eba06cd1eb573670fd221b3ed4fe8162bbe84b2dfa0d51 100644 trial/src/roles/mod.rs",
+            "ddf3ee64eb7dd87ca4c967dde806e45c6355df1f11b89ec3268dd676512ebb95 100644 trial/src/routes/api.rs",
+            "afa9e1f91a7d218319dd3a0fd507f8247a87a926e04384b4653d31e0ea6bae7b 100644 trial/src/routes/channels.rs",
+            "71505a02e9bda75b0f9060cec4e163d5351cb7e8aa4338823d90e421b1cfdd12 100644 trial/src/routes/mod.rs",
+            "f7237097bbe81a38a23df33cf3dc991bd8b93755c20549a3f76d8f0c85391fb9 100644 trial/src/routes/pages.rs",
+            "7463b9ccf70770f2e9882ad7751ba08b3147916cf076f4e39672ec6e796bc229 100644 trial/src/routes/shell.rs",
+            "a2460c8f4730913327e299175b8b3ebbfba489bb7fa29a5c749cabeaa4813098 100644 trial/src/routes/web.rs",
+            "735c24d1891d066be7392cc880f4cb47e5970e4888e8d1cc832e21ff91771173 100644 trial/src/rows/mod.rs",
+            "ff12bd7373825b4d1d3b569ca341a60b0252c453e4f0ff62e9d60bb75a10de0e 100644 trial/src/rows/notice.rs",
+            "cd796c31e1deaf5f9707ff6b7d0282407bb630784c069018995ecc55542e4b57 100644 trial/src/rows/parcel_label.rs",
+            "0029460032bdf7229519b190f56a7961ed7a4a43684f60fb70214e4e6e9f11a7 100644 trial/src/rows/task_card.rs",
+            "5efca7e38610d06f2fcb3aa89b08b94290787e408520a15fbe5a1b490674332a 100644 trial/src/rows/task_sheet.rs",
+            "4db606b1652be3ac2462520192616ad5bca761d06b971914b89b51b8f48e29bb 100644 trial/src/seeds/announcements.rs",
+            "f46449b30f8cb19d15dce7d68f930fb8dcba05a1e1ff60aa0261f048589b92ca 100644 trial/src/seeds/inquiries.rs",
+            "ba8d6b6cd4d430d2160011c4cedb71fc8941e2ccfc9ef4f3aa45df4d4615f2b7 100644 trial/src/seeds/mod.rs",
+            "07f11910177afbfc7f0d5607ee4c43011c41ee0d547a5c05d0fc1b48aad18601 100644 trial/src/seeds/notes.rs",
+            "f8e04a4a265b8237399c811e14620a4ff8b82b3121c517a43f9331a4fbbfff0d 100644 trial/src/seeds/samples.rs",
+            "a6513ed9035564ffc6320ca9c9c9ea1dee1a24d67c8f259137bc07c9b8615e01 100644 trial/src/services/digest.rs",
+            "69639224b9dcc0963cdd07851a6d25ad77533af8fe9b0c6aa703bb56e84c7760 100644 trial/src/services/mod.rs",
+            "182aadfb2c42437c3babfd73f73f71be7a5d3a81623c7ea79ec7993f89ea4f27 100644 trial/src/testing.rs",
+            "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d 100644 trial/storage/app/.gitignore",
+            "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d 100644 trial/storage/logs/.gitignore",
+            "8600f3193de20ad357268d33b375db79b102a7a03ae8166fdae4e5b7fc97e9d4 100644 trial/surface.jsonl",
+            "5c9751a06eaa4d4ebe92d1804acec9aa8a78c3ed66f7ffb3deba76a808cc563f 100644 trial/tests/api.rs",
+            "cb926ea3ef080d15b2a1eacd900efca6747700a5115d67d76fc570dc73b8bd83 100644 trial/tsconfig.json",
+            "ddb3268ca8d79543750f6d6b25ca9dd019f201a1d5e4d1c6d77cabc831d6a5ec 100644 trial/vibe/Overview.html",
+            "6d7919b2de3a3f3d6dca01c0ce43bbb0da7d37fa3965db5dc016e8ff083c93f7 100644 trial/vite.config.ts"
+          ]
+        },
+        {
+          "name": "browser",
+          "digest": "5e085a397b148eca3a81a163893452aab2588b51b7dffe0d381c5a0c7fff9048",
+          "files": [
+            "9bd1d278078cf34142d42b01e70e25095e7578bbf56e0f0b72e25eb16136035f 100644 tests/browser/account.ts",
+            "9ab1e3842bc46207ef20363af94180b50b717fae6b1701b3ffcc2106d2ddbc86 100644 tests/browser/audit.ts",
+            "6c6734e538f886b1f72d7aac0871a5ef872a3bd7b8b74b84cc19256391f83ea3 100644 tests/browser/audit/pages.spec.ts",
+            "995b26da5072232234d1d971bf2ddff11db545b5fad020c2a3c6054b91879678 100644 tests/browser/census.ts",
+            "b635ec5dd2f4c6b5c47e9b67e44446689fb4eac1526857b17703c69e645f5e36 100644 tests/browser/functional/actions.spec.ts",
+            "e921e42aa85ae23186056960230e6c10f2becfff7a02d253ae454ea723730282 100644 tests/browser/functional/blocks.spec.ts",
+            "3a22a93bdd72126e642f8fb9686ac6cd6f3b4866fbb2e0a1854826ba3f687ca6 100644 tests/browser/functional/books.spec.ts",
+            "dbbde564994cb884337209eadd53d9dd5ef94ae667784c623885016c23169657 100644 tests/browser/functional/census.spec.ts",
+            "dac7cb0c597debbcac868d472d0db8a0f4ef5d1173ab6528d42c14a6f793d8c8 100644 tests/browser/functional/dashboard.spec.ts",
+            "a041269ff0f5d6a488e7427d6ff77aa073d7d0ba742f447711306a25107ad7fc 100644 tests/browser/functional/digest.spec.ts",
+            "0bf852781127ce65ff679e1ffe1e3ee4fbd6d6577f3cea4e91486e478a7be597 100644 tests/browser/functional/expired.spec.ts",
+            "55c105826423d488036e9011b908fa4cb7f10c783a7abfa9fbabb0d45bd15990 100644 tests/browser/functional/feeds.spec.ts",
+            "90e80141043c295ac832be5a841df39de9b564950e01f80e313d93574cf07af7 100644 tests/browser/functional/fields.spec.ts",
+            "7912f3f81ab77ad785080d576fe8254935f36da86655174d0f28e78b91cf102c 100644 tests/browser/functional/files.spec.ts",
+            "e785fb1e916b423fff99b080d45183065ac893ebfafb9f760d8a61f099cb537f 100644 tests/browser/functional/form.spec.ts",
+            "b9250f5ec9a9653d397478a1fc53e9a118af20c1cb1e85f67bc3595b989f26f5 100644 tests/browser/functional/guard.spec.ts",
+            "3aaac45afa1678fec356a6ef7343f1b927a30997990c26e6b5ee7260cd0d5219 100644 tests/browser/functional/guards.spec.ts",
+            "5634801312abf9dc7c2c9eda70f8af855bde15cc34fb17c2018b79d9d3329d18 100644 tests/browser/functional/layout.spec.ts",
+            "656a3b89935c219aa231d137fae1ba1c3638ff224be062398ded031c029bc0a0 100644 tests/browser/functional/list.spec.ts",
+            "2899f6a06612c6df5a577c1e9b6560f5172ead79ae712d3cabb9b3d9334415ac 100644 tests/browser/functional/live.spec.ts",
+            "5015170ebdd4cc84b96a528b5e0789e3041f960fa32648cf7ba302f9da906741 100644 tests/browser/functional/loans.spec.ts",
+            "77e765008c325728e6e667a5b66aec97277ae600b8c170f3d5fb4bd0f28eda6a 100644 tests/browser/functional/members.spec.ts",
+            "ddfa63a7f85b39243aaa31d048d610d8a36d750fd8ee5dba6bc2bf616cef081a 100644 tests/browser/functional/messages.spec.ts",
+            "1a3d1d9b513d28bc13b8c3afdb76475db278b366194784f6e94a3b895d811f71 100644 tests/browser/functional/moments.spec.ts",
+            "a7c13f25864b4ff7671460ab11b072afbacd1e4df05429648bb5ca7bf746a115 100644 tests/browser/functional/no-script.spec.ts",
+            "2e5b5889e9c176e68c6ad391153b40cfc8f3957e68b9b0bbac1cc726cd54a792 100644 tests/browser/functional/notes.spec.ts",
+            "8ce18e06c512b826a2efdf8dba638f1cd6a2a89957bf9752f2e4a8fcb204e72a 100644 tests/browser/functional/pages.spec.ts",
+            "c2fdc19a32f713cb4698e07fd2a3832b797e996f705980ec29574230533d4b27 100644 tests/browser/functional/parcels.spec.ts",
+            "f15767614f9da5241b8ba843029e1a7aa6e1a78ef914632cdd258d75220627c7 100644 tests/browser/functional/pieces.spec.ts",
+            "39b77e706ad900e831c4fb5921bdb10aa0581695d2ab823dce631500484e64c4 100644 tests/browser/functional/roles.spec.ts",
+            "b939841c3b5b878c561dc8adc58feb0920b50e6c4e4028d264a89ccb2b5a88d5 100644 tests/browser/functional/row.spec.ts",
+            "23f9975f21751f6855cae25d31986259c3e523c5c42bead40375d4833f9dca7e 100644 tests/browser/functional/schedule.spec.ts",
+            "791d14352c1de97c8a56fe8d2a551a2f0d749a9eef5c6083d802e9ec0a53fe20 100644 tests/browser/functional/search.spec.ts",
+            "793c3a53dad1ff2988c0b0e262bff657902baf4e773f76efa17487a61647fbcc 100644 tests/browser/functional/session.spec.ts",
+            "7b391e95011475f8f6bfc5f5d51f1f5a8ec7a256469b0881ee742afc3a7c1d39 100644 tests/browser/functional/shown.spec.ts",
+            "4c5a98b8c950f3cb11616f1b2a645e5916a9c8530a27ff9f0cd5a13406c6ec59 100644 tests/browser/functional/sign-in.spec.ts",
+            "93ec3d7ba0681921cc1a80c07d3884bde9112040faf971618012f6cc59cb48ac 100644 tests/browser/functional/single.spec.ts",
+            "8d89fccc41a159dbd823000a7a80c4b3b751ea5b7dddb3673a14f95f26e69557 100644 tests/browser/functional/tasks.spec.ts",
+            "9aeba521847e927d677d4591adc7c92f07eaaee239c5f9a392c40291c790d685 100644 tests/browser/functional/theme.spec.ts",
+            "e34691e456aca0a0a389402889f5132c977501cae902d2be8c78262524a86f4b 100644 tests/browser/functional/times.spec.ts",
+            "4493fbf3501285c80ac58d6d3555e7c6ccf8d7b82d9dd80f6e94ea12c0a81b89 100644 tests/browser/functional/visit.spec.ts",
+            "c29a1dd0c1bc72a7fe5c009bfb26d2273f1086fb83acd1d8f4a98bc444def921 100644 tests/browser/guard.ts",
+            "3e61396d8f5b8732e900cea3f3bb2a1c2a8348d57ef308bbe5af37a8d1278a32 100644 tests/browser/package-lock.json",
+            "dfb5c58e24ccc0a1a0615ac015d9109bc76f467cd714e4df656f48abdd8c2dd0 100644 tests/browser/package.json",
+            "fa9757946e166eb3d09d704498ee8d7c9b8b7b8c2a41af064c366e167c72f22a 100644 tests/browser/pages.ts",
+            "cc3fa9de1f09331caf87a6aa514d73e956457b23a000d6d36f56af48688c176e 100644 tests/browser/playwright.config.ts",
+            "7a61e266b09ed987850520e986dab9d6cd783f2c840c3aab989bbbaaf5a41836 100644 tests/browser/trial.ts",
+            "5993858e053ae1be27e11e04be951300d4a69a696d7b3d26ff6062725d76216f 100644 tests/browser/tsconfig.json",
+            "58c5a26c01372da2bc97fe3552b619f8d636d6dd456f9d68334eb73e09d33c20 100644 tests/browser/visual/__screenshots__/layout.spec.ts/expired-dark.png",
+            "097ea73dcbf101540d5d140cd3995c4e73238ab0ba448fed0cc1df4bbcc288e2 100644 tests/browser/visual/__screenshots__/layout.spec.ts/expired-light.png",
+            "ea74219413632fcbc29dab73914d7cefd18dee4ca248e49ac864301e60101416 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-drawer-dark.png",
+            "5797931c51a4db0779ce2749ca8d6d75bcc97c121a9f172d1dd33a17166db69f 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-drawer-light.png",
+            "9c500679711374860c918d5bdb56c2058cd1a57a11ab4959f77cdcbc34bb9e7e 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-page-dark.png",
+            "31c01ce25147d833d0f120bec3f73ce9d3548f41def552169386b28dc4a90c47 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-page-light.png",
+            "14a42642c6ece15adf563c97c17e15ad578b56d506bb4b23f66fd30782fe35e9 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-theme-menu-dark.png",
+            "429829636720238b656cdca1abda13e088439a63f23e6ec68c7b2bdbf87cd16a 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-theme-menu-light.png",
+            "c0ba17d0f3c02140495cbe7e12a56c13159045614be479e40a3c5edcc9849bad 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-user-menu-dark.png",
+            "e832dd5796304d63cca9ee2e6fb4cf8e99b1f9fc3a230e52412e96e33d0a1ee2 100644 tests/browser/visual/__screenshots__/layout.spec.ts/phone-user-menu-light.png",
+            "e8bf6510045f4b35998bc4ee6244e933a56d660dd7e3b38d82c76c78c97ca645 100644 tests/browser/visual/__screenshots__/layout.spec.ts/wide-dark.png",
+            "8a3a889a62d2c904934fa19f883a3c5b9d899a589f78990fe45298504ec0989b 100644 tests/browser/visual/__screenshots__/layout.spec.ts/wide-light.png",
+            "2931a18a7abcf2ba90b1aed40991f25f417df2d49c0a89a54b321d02b0beb21e 100644 tests/browser/visual/__screenshots__/library.spec.ts/alert-dark.png",
+            "90d95b714c4bc3038116afca1ee4b9134bda550a0e3e7d9686db355e09358384 100644 tests/browser/visual/__screenshots__/library.spec.ts/alert-light.png",
+            "bed7486b905832fd36a85fe54c3e4566640d3f2eece52baf3b9c037d108b3852 100644 tests/browser/visual/__screenshots__/library.spec.ts/avatar-dark.png",
+            "a8c509511184dfb32ce81080f134665246b9d58647d0479921cc5483d9fb7426 100644 tests/browser/visual/__screenshots__/library.spec.ts/avatar-light.png",
+            "d2272cb9486180fcfdd73602250feeadc9a6a1838c3092e19b1f7ac03ee21ab3 100644 tests/browser/visual/__screenshots__/library.spec.ts/badge-dark.png",
+            "f17ccdfc9d3a7c9e5b29492c8b52ceb2ba564ea7aa3be8cd87bc6a9be04bc36d 100644 tests/browser/visual/__screenshots__/library.spec.ts/badge-light.png",
+            "7245a3f3365bc99b913aa1170f4c0103ace78b9b4ad59ae6a923784ee560685c 100644 tests/browser/visual/__screenshots__/library.spec.ts/breadcrumb-dark.png",
+            "4e2d4b52b69e659fecc607bd243d5a9465d2d9232ed33f463c2ac2bef9a09714 100644 tests/browser/visual/__screenshots__/library.spec.ts/breadcrumb-light.png",
+            "b56e2a3e1caab9b8201b1e50144d6faef8428fb52d90bbd33aac1928a35854eb 100644 tests/browser/visual/__screenshots__/library.spec.ts/button-dark.png",
+            "d535e4446723b6fe8795a38b54397b54588b7eb3bb0b3f85900a8cbe679e5933 100644 tests/browser/visual/__screenshots__/library.spec.ts/button-light.png",
+            "013eca545a61ec2aa84a81e29800c194eaeee97f1cc8ac31df4f812f7164082c 100644 tests/browser/visual/__screenshots__/library.spec.ts/card-dark.png",
+            "e08b39496c9ff917a9503b0767c2b7a9bd1b84dec67936a681a06ca1eac7b1be 100644 tests/browser/visual/__screenshots__/library.spec.ts/card-light.png",
+            "8144e37ecd16c0df5e779d828f1f0e26b0751d0a5daa5bd4b87aefcb94bbe2c9 100644 tests/browser/visual/__screenshots__/library.spec.ts/controls-dark.png",
+            "90a4ee426b01932316f3a71225685031c170bc335e43cac2eb577b426d63fddf 100644 tests/browser/visual/__screenshots__/library.spec.ts/controls-light.png",
+            "f08ecd1eb9e24cef0993eaf8749828ca4955e4e2ebdf0ed71914254043b8687f 100644 tests/browser/visual/__screenshots__/library.spec.ts/detail-view-dark.png",
+            "7e7d1294ba495fa47756d5506ca80849afe2858b39875c97e29a37a5572875e5 100644 tests/browser/visual/__screenshots__/library.spec.ts/detail-view-light.png",
+            "f5a8d869b047c20a6574e18341bfbf29f8f416314ff0d8e1b142cc5f528078cf 100644 tests/browser/visual/__screenshots__/library.spec.ts/empty-state-dark.png",
+            "1eba24fd2ee8e78929ce9f3a8cf26b8126f474f1d8826b2c3b72f5f6c9f96913 100644 tests/browser/visual/__screenshots__/library.spec.ts/empty-state-light.png",
+            "60481b673492de1b710b242b9ef13081d32a87da5387ff4a6bf71109a5a11c2e 100644 tests/browser/visual/__screenshots__/library.spec.ts/facts-dark.png",
+            "67cc16a9b77245d401fc9d46dd7ef1c9e15146ae8215346eb4c27f623ac6d690 100644 tests/browser/visual/__screenshots__/library.spec.ts/facts-light.png",
+            "e6f4b0cb348555feaf9ae41c0e212b3aadc9d2e363d8626d1429d9f4fd7f2a62 100644 tests/browser/visual/__screenshots__/library.spec.ts/field-dark.png",
+            "139a68bcc483592e5feeb30186e175951921b6227eda98c8d975a3400f50f62e 100644 tests/browser/visual/__screenshots__/library.spec.ts/field-light.png",
+            "7e54af0ed7b38303483447518af4ea44245b2c67f716dd3fa1f2388f785599f6 100644 tests/browser/visual/__screenshots__/library.spec.ts/icon-dark.png",
+            "07020af835ec25a8f41c1ca0c9db0ca0811fe3ff4c515326ba1e20c88eced1b6 100644 tests/browser/visual/__screenshots__/library.spec.ts/icon-light.png",
+            "79809e3365b67e41f0c510031998f79d285609580035d1e33270671a61cd5294 100644 tests/browser/visual/__screenshots__/library.spec.ts/inbox-list-dark.png",
+            "f8d8325d4dea4613aacb86a375a21f9033a44ad247902a863783d4c9fa13d3b7 100644 tests/browser/visual/__screenshots__/library.spec.ts/inbox-list-light.png",
+            "9b8294bae3fa901894ee0a86509a2bd1ab77665e98e2159045adc532b6fea770 100644 tests/browser/visual/__screenshots__/library.spec.ts/line-of-words-dark.png",
+            "3ff783e7983217e548f26e02820309d140ade2e6e112b52e55adcc23c22080d0 100644 tests/browser/visual/__screenshots__/library.spec.ts/line-of-words-light.png",
+            "9d65fd88476b6fe31affb54f1a3567977bfa2ab0ff74e96ffa89bcce875849b7 100644 tests/browser/visual/__screenshots__/library.spec.ts/list-ends-dark.png",
+            "3fe2b5c1f7e69cb57c1562a1ed5f9dd1dd22c65d3d9b25abd59a58061af4af6c 100644 tests/browser/visual/__screenshots__/library.spec.ts/list-ends-light.png",
+            "acff275d74a7d1df44b069b3cd24b53dac1d95d4e3e13e70934da25de4b40997 100644 tests/browser/visual/__screenshots__/library.spec.ts/list-view-dark.png",
+            "79346b881054eb6aada2a1b0e86274c94d86473b47e8f4879194639b5461a205 100644 tests/browser/visual/__screenshots__/library.spec.ts/list-view-light.png",
+            "e99373db223a4bdab715097e64b4d331d5502d06d9fae414307098be5c122bf4 100644 tests/browser/visual/__screenshots__/library.spec.ts/member-actions-dark.png",
+            "2aa5d1fc20b31f337eb3bc52b95c87f1d3fcb2c5e29ad7b709f91c8acf8b21c7 100644 tests/browser/visual/__screenshots__/library.spec.ts/member-actions-light.png",
+            "b794cbbc95b6ca03d5425662293207cee5f854ce56f3936c06c7298d8976a910 100644 tests/browser/visual/__screenshots__/library.spec.ts/messages-dark.png",
+            "7e222f8a625fc0ec0fc1ea6b13ecd0537a8017354f51ef4c03a86b61ed910a33 100644 tests/browser/visual/__screenshots__/library.spec.ts/messages-light.png",
+            "186d396f33616be7dc2be950caed1a5dcbe349d20465ad9ca8a5d691295fb097 100644 tests/browser/visual/__screenshots__/library.spec.ts/nav-list-dark.png",
+            "9a6f366cd10c6ccfe80f80f067acf783f0932dbdfb8cc531757ea960c85ae1dc 100644 tests/browser/visual/__screenshots__/library.spec.ts/nav-list-light.png",
+            "d100ceb642a17213a4af7704449e67eac5a502e274dff3a2ea2e71e9628bde10 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-confirm-scrap-dark.png",
+            "0972b27c63427b4e6b1262ee9f78418df67b88a92912e72d9ce3eac91c617f07 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-confirm-scrap-light.png",
+            "78ef8ee091743c8eb29c16d2b9cd46f10f7b7f442ad7cdf3f4cdef87026f769b 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-dialog-terms-dark.png",
+            "589e5e239f898b5d9ef0e8b8d1edd07fedeba63ff979d78de96bb6bf2e37bbc6 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-dialog-terms-light.png",
+            "2e992f0a5c8eeda8a60cddc5d4a1fd9f47eceef170686b6cf85624e875370e50 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-menu-export-dark.png",
+            "5bdc4315a515a2de960ebd902465503a07ce5994b2a0fb0e2495edacdc07e606 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-menu-export-light.png",
+            "81744908683490bf02fb6f77a4ecc4045a1c9211bc7b20c33a895202b413a567 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-menu-more-dark.png",
+            "f441fceece505f957e0ddfc36034324706d48ea029c09acf2a4664a30ef1aeaf 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-menu-more-light.png",
+            "be2ffaa2a0e7b43ccde41be8d7df6d00ce39425817866efba3b5f63689f4d272 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-tip-price-dark.png",
+            "a93ea9edebf34026d0337002f0823917d1c7dd71be8bb0a4a34cfd24fe3a83ef 100644 tests/browser/visual/__screenshots__/library.spec.ts/open-tip-price-light.png",
+            "d49976288de0000b05648f15615d152d3b3bd718d356ce2026864a5186abfcca 100644 tests/browser/visual/__screenshots__/library.spec.ts/openers-dark.png",
+            "03514b572700bb3caa0c58533db13853c97bc144a0534453fd54da83137d4593 100644 tests/browser/visual/__screenshots__/library.spec.ts/openers-light.png",
+            "7378ad1af99104fc97c268ac082c05258bcb6d115bd8a4a340b35bf60f0dc752 100644 tests/browser/visual/__screenshots__/library.spec.ts/progress-dark.png",
+            "2bf3fe009a3b3d3f02e875bf66182ee99de9606fee9dd807d9df3caf90f04f2a 100644 tests/browser/visual/__screenshots__/library.spec.ts/progress-light.png",
+            "ceaaf4957ddfb045ad8157d4c527cde2957e549ac59ad2338d5454e69b1e9292 100644 tests/browser/visual/__screenshots__/library.spec.ts/range-form-dark.png",
+            "b4cf02401c0dcce2e4cabcda4ceeeb3f105a581d1cf70c8c5dbf73af76bdd90f 100644 tests/browser/visual/__screenshots__/library.spec.ts/range-form-light.png",
+            "7da3334bcf8444e42d61fc3a334fe91c7050599a17cb9ef264022f313b49592c 100644 tests/browser/visual/__screenshots__/library.spec.ts/row-actions-dark.png",
+            "189e30deefa28dea5fafa7b6faeffd94cad327ebd6ea2a361eaf3c6f848a8c96 100644 tests/browser/visual/__screenshots__/library.spec.ts/row-actions-light.png",
+            "a1241418ad3370a9863d1c6dd7109d3c5a381653a508277d321be0dca0b38f73 100644 tests/browser/visual/__screenshots__/library.spec.ts/skeleton-dark.png",
+            "853973392f01b59014ab44134b815f49997b1f73a48a4311bf248ba787959e6f 100644 tests/browser/visual/__screenshots__/library.spec.ts/skeleton-light.png",
+            "2d2183d3594878406957248b5468ed858da98fde9e80eef38b368497b2cd4fe1 100644 tests/browser/visual/__screenshots__/library.spec.ts/stat-dark.png",
+            "bba6c3586de0760fde71b425baefeaf6c65b683b98ccd7d18e117bbb07ab6ef2 100644 tests/browser/visual/__screenshots__/library.spec.ts/stat-light.png",
+            "35dcb0a669a4ad38aa72150f9c3cb4ff6d86831ef219a38e2bbf6c5fc5fdce1e 100644 tests/browser/visual/__screenshots__/library.spec.ts/switch-dark.png",
+            "57e2b262504cf69520d6055d2043ced5a62182ba428d684171df2cbcc9d143eb 100644 tests/browser/visual/__screenshots__/library.spec.ts/switch-light.png",
+            "00790ab92ba23e3d46c5ae39cf845c7d882b28a5a018ab595c7f90a8c30e9736 100644 tests/browser/visual/__screenshots__/library.spec.ts/table-dark.png",
+            "46cc700936d81c3eb436d1b683bd0b2819578c1eeb6d675913747f11274f0e76 100644 tests/browser/visual/__screenshots__/library.spec.ts/table-light.png",
+            "b0f49f2a4754991ed4c97620f2a2e3ad21abce7c14e0253b5f96b1bcc13214b7 100644 tests/browser/visual/__screenshots__/library.spec.ts/tabs-dark.png",
+            "564b7cad85dabc3ebaff92982beef2bf6e2e37ce323fbf1a03fa7944a9280d7c 100644 tests/browser/visual/__screenshots__/library.spec.ts/tabs-light.png",
+            "22dba9c1e5c812bc27aec0cfa58838ff78e94d56af44440cf9580e13a678f37b 100644 tests/browser/visual/__screenshots__/library.spec.ts/words-dark.png",
+            "bdaaddea048175f5b4b237f4c7faf268df210a7de34dbe8993e8b8772eddf0db 100644 tests/browser/visual/__screenshots__/library.spec.ts/words-light.png",
+            "5011cc2ffb41e87c09a899798567919f7ed7824847c0963ee4c3d64c01648e92 100644 tests/browser/visual/__screenshots__/pages.spec.ts/account-dark.png",
+            "983cb1cdebd0304327dfb65c0ee49b1f4e75881120c7f587807e04c7498d34cf 100644 tests/browser/visual/__screenshots__/pages.spec.ts/account-light.png",
+            "2ef87303c27771e214ea23398e6025cd65b171edb8060bd02d4f0b06af3284c9 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-dark.png",
+            "bf7e57091e2c89415554b69d40de45dd9ecca8c4434ceb70ab1cd487a97a6c1b 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-light.png",
+            "a47ddc9c8cff25f17294c78f7d025f364d5d0a68849faef3ea852d8a995fdfe8 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-public-dark.png",
+            "15e021abc2490972b14e1e3e6366e7c2b141702011f22ea40b35807b0f299758 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-public-light.png",
+            "b111651737921e6f53092561e680ac189ad7b45000cd2f2cb55503c043e41fa4 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-refused-dark.png",
+            "0ab396eb77144858f6092b30ba49dc3a45fab2dc51f056877057206bb90cf1c1 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-refused-light.png",
+            "77b903b1a2896e8eef3acda0f21f3ed5fa09448e8f57152c6ddb4de0a6341662 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-staff-dark.png",
+            "9fcd4c54c43547417d189839a1676dbc858d9bdfccfd81f7f851bf649d52cbba 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-staff-light.png",
+            "90bd259e4e0311dcc88a777209a9b4017bd43619d5a584665031f60503d9e6a8 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-staff-role-dark.png",
+            "3e6d5055992fc7ee79b3581bca409dcdf47627daa55d7a6d6f0efb2782e12b3d 100644 tests/browser/visual/__screenshots__/pages.spec.ts/action-staff-role-light.png",
+            "a629d4225a481181744ed257bab22d29a858aac8e446e5851f3de9f87e15e0b7 100644 tests/browser/visual/__screenshots__/pages.spec.ts/calculator-dark.png",
+            "02da4cd8e2e2680c84f04c9b10e42cd8c91aa381b6ecdeba8de5a92e338e5b3f 100644 tests/browser/visual/__screenshots__/pages.spec.ts/calculator-light.png",
+            "75446b3a575a451149b60d50c8571be11f9ca674d8ff5109a4e3b8f38bceb684 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-dark.png",
+            "178a698938b34c3323b47af80af3bbb2dfab0d56ca532569c32032ae5aa8ebcd 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-every-type-dark.png",
+            "97d49161435636d6689c5a9cf75cfbe2386b4364e93e1ab8d79d5147e98ee902 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-every-type-light.png",
+            "3a7861f71b3f7f7f3c80536afd3a2a27e4f668a0b8892f56337cedbcb1c9eced 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-light.png",
+            "d0d385e73461021aba7dfcae857d6ddb99c1fbb8d6cd68a2d59ca0659a909610 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-reference-dark.png",
+            "cab7ffed2b6746cb63c44764ebbf866d813463519737999df03042c9892c1189 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-reference-light.png",
+            "c7489a49b8463a26044044f639dc1a1640bf705f048a16ade3c5782a12b229b2 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-refused-dark.png",
+            "bfb10d993c93b647e1e1a52eb903b2a9a222faf3942a1a3a91ae3a507e861cd7 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-refused-light.png",
+            "5054fc8ac694a13fa182be95a893775ca58bc685858e681bdc68187c4d77b6db 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-ruled-dark.png",
+            "2a06e4305477e5ee75e048007285be969ea02077e4668d542d3f3f8d06d71ba0 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-ruled-light.png",
+            "19ba723288f9bec2ac7ff39861c68d22c3f6c5a7fb0d816bb6cdc82f983cf572 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-shared-dark.png",
+            "2e00ee9e3e06c87508f4588a657eed0c4f341f3a28d1a450648922b80488714d 100644 tests/browser/visual/__screenshots__/pages.spec.ts/create-shared-light.png",
+            "99c41032333dd1a9d5f238c13d81c64a035e48664beea12a88af957e472331c0 100644 tests/browser/visual/__screenshots__/pages.spec.ts/dashboard-dark.png",
+            "be98f5fb0e5708b9c063643b1bee23bb65788526b13aac4190df022806bd8eec 100644 tests/browser/visual/__screenshots__/pages.spec.ts/dashboard-light.png",
+            "e19f03d534d99521764d26293eeb49dc2e56cb88c23875f82a419fe46bb30554 100644 tests/browser/visual/__screenshots__/pages.spec.ts/delete-refused-dark.png",
+            "52ba690d2d39e9a00af3893e6c3fef1accca29b6f9cf9c5922f1ffe07f1d87f6 100644 tests/browser/visual/__screenshots__/pages.spec.ts/delete-refused-light.png",
+            "e1efab9f02327c3718c6d012682864a7ee26b6dc782014f08b961b971a65a416 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-dark.png",
+            "df9d67fd3e14291c27e46498192e12b3e5c8ff8b60d05b0912a712831512bdee 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-every-type-dark.png",
+            "829b83f668c4e8bf09bb69a5cc9e07ce6c1c0c1f3ec09f199d24f0e8c761c3d5 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-every-type-light.png",
+            "6a951f10dcfddf1af4be0cd17e69880bddfeee7e712e8b1a3d2e4694cab72a02 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-light.png",
+            "db049e087e3f902bb05f8edf2de054ff80d15b88b531b84776227cb24c2c359b 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-reference-dark.png",
+            "a5fd53d886988ad7b82dd57ac8d0f2b4fb2aac2b9b2dc879fd358ca08d436be2 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-reference-light.png",
+            "d6ec10df2851749b97635b33409a1228442bf7cf30e49577bf26fcabef0886c9 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-ruled-dark.png",
+            "85c196d51777d2dc79c48a4c5630cf34e2c673721d6cded6cf9c991149a6d4d4 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-ruled-light.png",
+            "df5b1c754e7472057099eb3a4e5f4664af4a67a8bf99063dbba934cd74e0dc7f 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-shared-dark.png",
+            "6bdb6533df57fbffd05502a1752044f1abf1aefd88346cefc03b1fac83639eec 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-shared-light.png",
+            "519e58561db8e2ee398c82529c0e6e6355f03d88096785661fbe78d4d3a5ac5b 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-stale-dark.png",
+            "501f2645831779efadc57b9f2d4f8e8e659037fd660021e34f31e91e4a43cfc1 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-stale-light.png",
+            "9dd2c494b1f371a92ab36a383d60792931d1ec770a6be770af3a1718d7e27651 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-uncreated-dark.png",
+            "8065ad4f87e7cfb49c5cbef3205239a0d887253a6274669c351c3f47686c7f7a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/edit-uncreated-light.png",
+            "c247f64c3fff6c314cdc1d41d3e829b51df207e7de1190de5012b68734661a8a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/forbidden-dark.png",
+            "77ba9170025e580db83e0a90de88465f585f822ec4a71bec7b393550f268f7e3 100644 tests/browser/visual/__screenshots__/pages.spec.ts/forbidden-light.png",
+            "05eaa6e0909389702df6166738d0ef7bde39e93a6bad44e464ac0e9822c0cda3 100644 tests/browser/visual/__screenshots__/pages.spec.ts/form-dark.png",
+            "478e5c25b9e8a44cedb581b6a1caace8f46397f83d53de9e9dbcbf0e7ac26bcf 100644 tests/browser/visual/__screenshots__/pages.spec.ts/form-for-a-role-dark.png",
+            "f5bf296f986ad440d7ecf28b1e2bfa65080ae091ddb179109812f020787d780a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/form-for-a-role-light.png",
+            "c9a7a6fdcd83c20a4b68898f456f3f67f82426bee9856256e952224ff7d5d544 100644 tests/browser/visual/__screenshots__/pages.spec.ts/form-light.png",
+            "368e56301cd9c1ea3c94b9bcc3e36a2240286e24a63a5f2f9169f9e316b8d7a6 100644 tests/browser/visual/__screenshots__/pages.spec.ts/form-refused-dark.png",
+            "ea1a3d0056d776fc0284def9791f996173afd11f9ad54267207f83bef58c948f 100644 tests/browser/visual/__screenshots__/pages.spec.ts/form-refused-light.png",
+            "2138d4e3f963056de605a57f351f32cf9953b1639b1a640d0e29368199457e63 100644 tests/browser/visual/__screenshots__/pages.spec.ts/inbox-dark.png",
+            "d1b64c30b3a6ed4141286d41e5bcf7dc3b666211da18fa2d08724745df2906fe 100644 tests/browser/visual/__screenshots__/pages.spec.ts/inbox-empty-dark.png",
+            "5b50264873944baf3d2b538769e8a639d2b64c5bce4c47cb15caf3109a930eeb 100644 tests/browser/visual/__screenshots__/pages.spec.ts/inbox-empty-light.png",
+            "42fbf2440efb3d1241ac25dccc8406dfc427dd6f0b0ce8b4ab043abc08504f8c 100644 tests/browser/visual/__screenshots__/pages.spec.ts/inbox-light.png",
+            "f83fde507235857629e292f4f2426049f0144143d61c09bf3b697a248b19ae54 100644 tests/browser/visual/__screenshots__/pages.spec.ts/invited-dark.png",
+            "e84bf1ab128d541467d509a55ec3e296de6fc4864695472eb69580e207cb4a1c 100644 tests/browser/visual/__screenshots__/pages.spec.ts/invited-light.png",
+            "318e8f6fe0254acc4d50a2396636f4f9998493a54a9b8422f721304018cac5d5 100644 tests/browser/visual/__screenshots__/pages.spec.ts/invited-refused-dark.png",
+            "742ba30b95cc1d2a90c3a68d8d4e0f3cb3cb83a516f59590de2da0de3b5577d9 100644 tests/browser/visual/__screenshots__/pages.spec.ts/invited-refused-light.png",
+            "9ee4d8c2ee607c30347dde5abde75bd67340d972a2af295af5b758d98b9d5198 100644 tests/browser/visual/__screenshots__/pages.spec.ts/layout-of-its-own-dark.png",
+            "6bd3cf90031a4b199d6c5913895b13e6032b043cfcb2a43186f5320e1b87142a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/layout-of-its-own-light.png",
+            "01f14dd63a30370d5d5e5210471a26ec2ceb3432292230363e9d15d47cabfa5d 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-dark.png",
+            "3c83f372e6bf34be7876676f29b17b20b330031a4ff97a14c54ed5c1204c828a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-empty-dark.png",
+            "c932c30a64e510a7e73b89d27dd56ddd2791ab11143f35c8e3701e56829584c6 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-empty-light.png",
+            "5ed173ef5cb09351340bb7845ed0d26e014d812a469f926689265b77da445ac2 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-every-type-dark.png",
+            "8e14a0e47a620b8270fa022649fea0dec94636ccc05bcb86cd12e751f240a7bb 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-every-type-light.png",
+            "c386988a92814a56bd6bb03a47ac1ec8c0028de79dc029d033ad035e1f7a464b 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-filtered-dark.png",
+            "5efe278e3f414354ffc94364da1c8c26cdeb182611119ad101fce0b451db33d3 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-filtered-light.png",
+            "50c865d64c4e3cbfb1fb8e1a767e88fd398f1aea219c6413ee7f731bbeee5925 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-for-roles-dark.png",
+            "ad7b529b8f88c7f3ea47320312fbbdd807a4e1c51409356d5521a167b8c1e69e 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-for-roles-light.png",
+            "7de87d87bba3833936b1177fe50e643b35fcd47ff81a37503ed3fcc1ba8710fb 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-light.png",
+            "ec334a6925b60104d48ab8fd456e1ff8392df1cc6d063cf2e46c20bb0507d023 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-numbered-dark.png",
+            "d8095b174b7274f22378578e4faebefc68c338a01cdd99aa2874ce0e74aac3af 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-numbered-light.png",
+            "53130d4a6a9d0e5073431b6a56bc0a86e955b75cd642a65c57a9d7012b55242a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-reference-dark.png",
+            "f96ac037c1d7a9ba43c1d3296e8c7caad83e85dcccad5dee9807ad757c895495 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-reference-light.png",
+            "82fb8f6c318c5344d4b8d78c0ef04844776c4d78306b2e7d0588429d5396924a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-shared-dark.png",
+            "8418c577646e941807590d662fbd8b458e255d2d0c42a70501b691f5eddd9eb7 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-shared-light.png",
+            "81b30d7930b52441d3ef528e50dd00ec94e52a78cdba439caccc6f287028464a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-shared-reader-dark.png",
+            "cb3ea6711d9afb8b82bb4fd6e6b1f0da4bb3704dd3b6b5758920b0d10118ed95 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-shared-reader-light.png",
+            "79d64f164197a4d77aecf922ecf57f9d82029fcb3c6c6c68bcb56921c02e2954 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-uncreated-dark.png",
+            "eb93c4377b2071219972d46f0131fc37f8df141e3e9c17a249e10a6180d1d554 100644 tests/browser/visual/__screenshots__/pages.spec.ts/list-uncreated-light.png",
+            "1f9157cb89168e5ebd579a2234bae1375b826c21d0be5d232b2706b6297b0190 100644 tests/browser/visual/__screenshots__/pages.spec.ts/member-dark.png",
+            "5eff93e6905a739f563a03e10d33fcd62716c5d3650080889a0bc22d34722de8 100644 tests/browser/visual/__screenshots__/pages.spec.ts/member-light.png",
+            "5a40afb0fb6d5b6b58fe2a069a6e84197a2f698d7239441965c87684614d2471 100644 tests/browser/visual/__screenshots__/pages.spec.ts/member-said-dark.png",
+            "2c57566d6845c6726a88fd6e23a316c2cb0db50d95f86610304e3f31b03fdaad 100644 tests/browser/visual/__screenshots__/pages.spec.ts/member-said-light.png",
+            "b6f91f5a3afd5ed71c4deee66920c321884f3d19c50ecf80d349d4a6590a974c 100644 tests/browser/visual/__screenshots__/pages.spec.ts/members-dark.png",
+            "84f0fb9a21abf167a544861a9c87d49e98baf171da8a6070090456aeb7748201 100644 tests/browser/visual/__screenshots__/pages.spec.ts/members-light.png",
+            "dda8f9eb014c6a6df0a9b427e5b004f2e6bc4f7711cd88c4488840dab48576f3 100644 tests/browser/visual/__screenshots__/pages.spec.ts/members-refused-dark.png",
+            "a6f49c3ef1b14c79a23fdb5168731b1a26776d4e4dddc0b201a6d7f581ce2c22 100644 tests/browser/visual/__screenshots__/pages.spec.ts/members-refused-light.png",
+            "21a5b600b69ac04d2ce5cc9ab6e01ebb085aeb29dc20c2eff2fd9c0c4c08ab9e 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-create-dark.png",
+            "d702261503525210562bc93d55e9cd3e2085668951f4b0d5c7cc329450dc79cf 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-create-light.png",
+            "a421c159a6b000e45be56ad5fc227a7c998f48f3a8332b126dbe6d863abb6384 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-edit-dark.png",
+            "ffeee533fe1fc60136b728a6b81676f08956cd3cdf28551baa12e942679b0b41 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-edit-light.png",
+            "da6424ccf9ffa91a9934824988e8244d6598515f1c0acf875595aad7de84b136 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-list-dark.png",
+            "724bf35c0ee71435b62cbb0a1078ffae7e96c01e03ddb0669630d96c81aad91a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-list-light.png",
+            "f81d06c6a5d8e4b272c6e2358d6afb1faab3b3fced443efc69657c827921d3f9 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-show-dark.png",
+            "39a7dcc7703a107633c9f00aa416053a289ee711b12afdc2c86940a071645400 100644 tests/browser/visual/__screenshots__/pages.spec.ts/module-show-light.png",
+            "ee5fbcf64c3d2e1dc8891678e8d909e97ef3eeeb4e52876b524ead878b340c30 100644 tests/browser/visual/__screenshots__/pages.spec.ts/not-found-dark.png",
+            "2a516f7061b7c08680239ba7cd4fb3490e99e27a728ebe7beabc0a498d3f70b2 100644 tests/browser/visual/__screenshots__/pages.spec.ts/not-found-light.png",
+            "9afd71000c66fd845de3c73f91b52de4724801975b7c72831c532aedc58d8d81 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-dark.png",
+            "9cb0c4286aed1352cfccd2dcf23719cd6213bd9595966d503f5dfa395e8eaa85 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-for-a-role-dark.png",
+            "dbd880e94d89eda9ba690a2f5537ad9586776861e7e5072b2718712abd782fc5 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-for-a-role-light.png",
+            "8f4be028d1b660dcb6c24b9028d84028db850c3d9572fc889b84eb9603f29dae 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-from-draft-dark.png",
+            "ac1d4b2f5fd2bceba66462d1d83044e50f64d51611462a5e104eaead83a65596 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-from-draft-light.png",
+            "c1be805cb05ea2d9c74d76cba7f13184cb8f197ae0a055a8e2421388f76f7179 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-light.png",
+            "6bdbdfeca67f375f874e57706a7b92d614276d1a5aab0597d8ba37a39564a790 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-with-block-dark.png",
+            "b506a8ac567c6243222cb0f26e7f292ce3f03722159b71df2b0dcf9d4dbe74d5 100644 tests/browser/visual/__screenshots__/pages.spec.ts/page-with-block-light.png",
+            "af3195206a6ef16670c454d8ce50ba97cb9759601489f8c371fcc7b33c3f7f8f 100644 tests/browser/visual/__screenshots__/pages.spec.ts/print-card-dark.png",
+            "5ebf1496fc479c184c381c354cc578e6b068042797f887b0e68b07ebb49bdd68 100644 tests/browser/visual/__screenshots__/pages.spec.ts/print-card-light.png",
+            "714e0b2d30540eccd22b4d9ff9f9268d0a96a6e0e54723e59ebb6644da085075 100644 tests/browser/visual/__screenshots__/pages.spec.ts/print-not-found-dark.png",
+            "74232fd616d8d37ee06b53354bcb97813b5b0484bb96a91302b4b02a6411a16a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/print-not-found-light.png",
+            "ccd71f35bb6c0798a12a421916678a06c511b47ec857efe690ce135a34158b3b 100644 tests/browser/visual/__screenshots__/pages.spec.ts/print-row-dark.png",
+            "500afb26429a6d0437d0c2305448c3dd89d7be2da30e01674f92ec7887f6630e 100644 tests/browser/visual/__screenshots__/pages.spec.ts/print-row-light.png",
+            "30d4cf84e2f4ed35d1c183474dc002169754c92af19ed10ba9a4eaac605d199a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/public-list-dark.png",
+            "4b5af5e98b486f9a1bffd18d81b62438a14c194f8f33f0a078f73b3734fb88ad 100644 tests/browser/visual/__screenshots__/pages.spec.ts/public-list-light.png",
+            "9e7afffb7d1646ed866d401ed462a8a37f964042c5d69e23a5077a8a2c552d39 100644 tests/browser/visual/__screenshots__/pages.spec.ts/public-not-found-dark.png",
+            "b7dc4e63fe657d8b70aecdaaf1b7acfb92c6ce9738322fb66b056957eb80c006 100644 tests/browser/visual/__screenshots__/pages.spec.ts/public-not-found-light.png",
+            "c3514fc7b60be91d478abd2f4f2e3ff034a1d3495337aaab65e1deb9622c3ffa 100644 tests/browser/visual/__screenshots__/pages.spec.ts/public-row-dark.png",
+            "100f4f78d0907d56e20f9aa2758a9f60fa344baeddabe4eb850f4347b30ca8ef 100644 tests/browser/visual/__screenshots__/pages.spec.ts/public-row-light.png",
+            "ad69acdf5ef9435593f3318b8d711ed1212b48cd5cc644ee373f53bc8e34b8c2 100644 tests/browser/visual/__screenshots__/pages.spec.ts/row-by-key-dark.png",
+            "4e7e42f4b8d74bd980402ad039896b6812314a2ce2fb3706cdeb5873006e7dba 100644 tests/browser/visual/__screenshots__/pages.spec.ts/row-by-key-light.png",
+            "104b957ca159c8b95230595e1934b50c47580d5ef8475f4bf1db14763fd7f267 100644 tests/browser/visual/__screenshots__/pages.spec.ts/settings-dark.png",
+            "1a670040f9b9674bacc4b4ec677ec681ed929167dc0b50323490f9e71b86ef62 100644 tests/browser/visual/__screenshots__/pages.spec.ts/settings-edit-dark.png",
+            "3d1b71118c74b785a78b8de41404324f7bfe2816d2fa25ea0e08c1726545b8be 100644 tests/browser/visual/__screenshots__/pages.spec.ts/settings-edit-light.png",
+            "c2cf5cf992e69da621b10686cab3e406b23ecb63aa88c9d5af9277df1f760c2a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/settings-light.png",
+            "29e811826753c5f3b7a911401078fe97814994933733db1f25d9bbb3092fce51 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-dark.png",
+            "0d1939fe259f8d890800a5c5257b4161bf1e6a4efa9c3382131dcda27363db33 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-every-type-dark.png",
+            "5584581fb2b47f2a37ae6a0a88c4784334ebf02b9e13b8d3a1a8730eea9f7af0 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-every-type-light.png",
+            "db5b18279a05370d841f88064ec5c4ecd7151cb9e83cb358860782950d59f402 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-light.png",
+            "df6c385db50318310ae0acadb85032f3208283dc8c2a04662fb429d172ec800a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-numbered-dark.png",
+            "8cca1f76331b9fe293d8451e6b5f28084eb82bdb339bd816347b458bb339efb3 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-numbered-light.png",
+            "501803e2114b2520b6a03167f2d4d440cb24b5daa5a3d11f3579d797580a78bf 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-reference-dark.png",
+            "f6675f263970526f086ddb995efd39eace7013ff82129ca511220a808257707a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-reference-light.png",
+            "52a0a5c47764c2268a7b8bdb547dca06f8a0d5a9835b01f1b261f9f4019944c1 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-shared-dark.png",
+            "3086e116530e538ca2d6da03d0b24b1a70ee998d829bd6d155282c31a4bc9049 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-shared-light.png",
+            "b24e561a4a832447b2a2b2c953a16e0156a63aa82ebee4d950e3171774f339ed 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-uncreated-dark.png",
+            "fe0d7f177b6f1c6010762826f146a8634273cdad109d1be89efe3152a12a2eeb 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-uncreated-light.png",
+            "a90e648a563181f7c2229389cc598ae8b33415aac34ef24f294918bb9505e2b9 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-with-files-dark.png",
+            "4b671a7b15c81d8f07202a84028f3d13526bbe25094fc775919e436447ab1f1f 100644 tests/browser/visual/__screenshots__/pages.spec.ts/show-with-files-light.png",
+            "b4a7814847af781b97d178a03b53b6086a92cb624e3ccee04acb012fcee4d682 100644 tests/browser/visual/__screenshots__/pages.spec.ts/sign-in-dark.png",
+            "0cf665b01c088f8d3f086813bd1890ce89dfce07173db5f0092bbaddfb48379a 100644 tests/browser/visual/__screenshots__/pages.spec.ts/sign-in-light.png",
+            "6fda94af4fbf5571d583d2df04bb36610091ac10dc52f0f85ea940afe8697997 100644 tests/browser/visual/__screenshots__/pages.spec.ts/sign-in-refused-dark.png",
+            "1e03f43f22c92030216754e790a74387c88c66fabbca28238cb72c385e53d7b6 100644 tests/browser/visual/__screenshots__/pages.spec.ts/sign-in-refused-light.png",
+            "5803df16e91b84f4a09c7d1c497543773d85abc29c66901ba55f1d9ac92a30f5 100644 tests/browser/visual/layout.spec.ts",
+            "b95f6ad468f75ba938091fc14d6ba2675677d2e1299c75be261427e129406d29 100644 tests/browser/visual/library.spec.ts",
+            "f88f004e126a223c75284478a29de49d299ad7393a9246b6256f505a982c952a 100644 tests/browser/visual/pages.spec.ts"
+          ]
+        },
+        {
+          "name": "product",
+          "digest": "a420882005fa3b374dc3687794d49d0b0327c8f8655f34ad8062482dff63da3f",
+          "files": [
+            "9d6dc471156e3959ffa14bac7af4cf9259b1f7fe23d2755f87aa2ddad4a372f9 100644 trial/tests/product/add-member/adds-an-editor.spec.ts",
+            "b73a72962ca7fffb6bed975170d08df3cb18380f2264deb4aec1ad92db86db05 100644 trial/tests/product/add-member/email-has-an-account.spec.ts",
+            "a111b4a2f3624a68b19abb55e7e61efd2c778ee652b3818d6fc26bb575debfb8 100644 trial/tests/product/add-member/link-out-of-date.spec.ts",
+            "0e450b29629ca1968ccdedfaf1a435cb2eced170ce0e2aba3c1d0af98de7c028 100644 trial/tests/product/add-member/link-used-once.spec.ts",
+            "c2c4932aad653f914d8a06091fbb2ff6ae2b7f6011224932208c4940e5b2abee 100644 trial/tests/product/add-member/not-an-admin.spec.ts",
+            "6be75ac2e4ef53c60137f148fb691faa60e9d748b340a7d81b73ec71ddb5b4ef 100644 trial/tests/product/add-user/email-taken.spec.ts",
+            "bea9fea2516232213d65fc2360579fdcddac005e382b2c1de14ec896589ed846 100644 trial/tests/product/add-user/from-the-console.spec.ts",
+            "e57d1fd8ed65380b1081664b240518cc316feefc6b94d5c331209aa3b1294d60 100644 trial/tests/product/answer-inquiries/no-new-one.spec.ts",
+            "cd58ca0112f6712c65fbfbd0abf7fe189cd04e1fcf28b7da6a04fdbac4ecd1b5 100644 trial/tests/product/app.ts",
+            "678d775f4e08daf33172dedcfeac2c766ac25fcc7ca070f4c242993fd2b11943 100644 trial/tests/product/ask-about-notice/ask.spec.ts",
+            "7fc167de1fe3d881fb27d94e7f3a13ce56c3c33177fb092587fee875927faa58 100644 trial/tests/product/ask-about-notice/call-after-hours.spec.ts",
+            "e9405f99a44f8fca627537de822b9c0f7fa076c4d54890613c7f3a026918e2cb 100644 trial/tests/product/ask-about-notice/no-address.spec.ts",
+            "f1aaee8c90f4ce94103e5d159608238f5ca228b09aeae04811dbb1b21dee2d9f 100644 trial/tests/product/assign-announcement/role-changed.spec.ts",
+            "4e00d0ccdf3a194c459c2d4dd0ca4a3f3c575996b22408306b412ece75879c3b 100644 trial/tests/product/assign-announcement/to-an-editor.spec.ts",
+            "f0279351ad8b5d5684b2624d0e42ba39fee40a57c6733e9b6e86ef87544e5127 100644 trial/tests/product/assign-announcement/turned-off.spec.ts",
+            "406f4e9dfdb91274ffb84b674571f9b48349f346d1d9dc81fa76ec35e795932a 100644 trial/tests/product/change-member-role/made-an-admin.spec.ts",
+            "9382b831d32a00691370e5d38da31b6e236973530a687a96cfa10fae6b4a55cf 100644 trial/tests/product/clock.ts",
+            "c2e4522e4a87e53ac7c0a0fd387f20a8ca3143969ef421a0a86cbe599106f831 100644 trial/tests/product/export-dashboard/made.spec.ts",
+            "3b7a28777350ddd988382222dea84f595625d47b33ae92fd4cd502cacb0b0752 100644 trial/tests/product/export-dashboard/out-of-date.spec.ts",
+            "2ddd934535b81d538f4a432e9ec5aae5ee2d361e638c941ea64f9c300d57c405 100644 trial/tests/product/export-dashboard/theirs.spec.ts",
+            "d5fafe5c0147952102bbaba4cdfc50f772a15a18782f6fe8ac79eefed707be30 100644 trial/tests/product/finish-task/finish-task.spec.ts",
+            "da1a913d69d38343e64a27e38e5a68694e60b49b7e4741a42189cd38fadf1560 100644 trial/tests/product/finish-task/no-time.spec.ts",
+            "7f1faceb7a429bfb0829be5d1ab1659e9040d7e245d3f0d814826a7c45a020ae 100644 trial/tests/product/give-feedback/no-message.spec.ts",
+            "943728affe95740c373f89261be66e67b0bd2353a7122d897abeab2adc8980ab 100644 trial/tests/product/give-feedback/send-feedback.spec.ts",
+            "3c685c17363a7ae03ea6c62b893661c85ba0dd66d61896d351ff383a9a5494eb 100644 trial/tests/product/guard.ts",
+            "3130d4f6cfc630becfdf365135f846fb6a68918728b4ecda4d92063296a1ca40 100644 trial/tests/product/hand-over/at-the-end.spec.ts",
+            "894c3995be06e36cae832cfcc8a1c09bd829d91ac7faf6cf0ca8bb9c00c4540e 100644 trial/tests/product/keep-books/add-a-book.spec.ts",
+            "c64842e151cb877d34cf8af739bf809db870a8b1df3c18c40a762b1214e8839c 100644 trial/tests/product/keep-books/title-taken.spec.ts",
+            "b791d7516611af8f758a78225b1a5b1c0680efdabd0493ad0f45a304a58eb734 100644 trial/tests/product/keep-notes/another-users-note.spec.ts",
+            "b6332394a101c39372de26533a5c9b19ee93a0769fe0c4ee1a2384e366704ea9 100644 trial/tests/product/keep-notes/changed-underneath.spec.ts",
+            "0e9dbeb7987e6d8df16b7d47e852a6db1c293dfa5850d043b92bd0855057211f 100644 trial/tests/product/keep-notes/write-a-note.spec.ts",
+            "839b17f028498fb0732b79f15d0301328bc02396737e52034af72807560482bd 100644 trial/tests/product/lend-books/a-books-loans.spec.ts",
+            "eb5a3b81c5de9decebb69b308b1f7d1320e337ddae00b8c49702d29cbd3d9cb3 100644 trial/tests/product/lend-books/find-a-book.spec.ts",
+            "3e9e8b724652c5e5c51f7c4147033ddac2b5b25f702ea0cbf781846cabf33f66 100644 trial/tests/product/lend-books/lend-a-book.spec.ts",
+            "d2c10fcf93a983a3f43a44e8840f717c4d609a7302b062d861581527487fd9ff 100644 trial/tests/product/lend-books/lent-book-is-kept.spec.ts",
+            "15b583bcf5f260bb9284219779dd3ec452840206f5aaae1342de72eaac861a81 100644 trial/tests/product/log-parcel/a-wrong-digit.spec.ts",
+            "06672fc81e17e44eab21c30c6e8be8aec63c744c6bffa329a57b778795890ba5 100644 trial/tests/product/log-parcel/in-order.spec.ts",
+            "6679c5d665789bea6020eb7d1abffd9e57ec252c0d38d78b52cea313f183e094 100644 trial/tests/product/look-after-app/another-user.spec.ts",
+            "77f89f3b49a2ba3f2471c3946f5e13aa4f0b2b690aee0a030160671a9c84dc33 100644 trial/tests/product/look-after-app/from-the-nav.spec.ts",
+            "7c86690cccd95a320b7bbd3872190394c48a593537ac9ed94ffb19b5565fa521 100644 trial/tests/product/mail-digest/an-open-task.spec.ts",
+            "6b28726e45c829745468ae333badc8a84a3bcfb46de0421ed9bd0d73fb6f59dc 100644 trial/tests/product/mail-digest/nothing-left.spec.ts",
+            "21f26973c7ee8ec3043fa62b0119955ea183339936b2f86f5fdd38370256dfab 100644 trial/tests/product/open-home/as-a-guest.spec.ts",
+            "37f4d32e06cfe70c6a3c47b59617eb3bc1f394592d1c1a138c75cc0fd62e04e4 100644 trial/tests/product/open-session/sign-in-and-out.spec.ts",
+            "4c698043ae78efa7ff9b1e26f53e1a4cf84ba453eb0aae7123fe4cfcd2362fb0 100644 trial/tests/product/open-session/wrong-password.spec.ts",
+            "9c726be0f3c0d85e0d8319915f3ebb77154a8d358f69b6b24961932dde338e9e 100644 trial/tests/product/pages.ts",
+            "b4a8664a8a0ab439b8c32c26cebe2d8ae9ad4d078814cc71849fe7237fa2fbee 100644 trial/tests/product/pass-announcement/another-s.spec.ts",
+            "a7c160a7cc10a80b6927b40058465f819135c38d73555ce927bb261bb0036334 100644 trial/tests/product/pass-announcement/pass-it-on.spec.ts",
+            "8db22a6871913e7854c8e6418fc1130e77baa7df389c4e7252803b795dd18873 100644 trial/tests/product/playwright.config.ts",
+            "c1953fb7e17eb4c5fa063b1abcc4883c6374cb94885eabbe48c690e420a6a54d 100644 trial/tests/product/post-announcement/a-reader-posts.spec.ts",
+            "3acf76b5dcba32a791c3283362659122edda838cba0080bb4acb5b5677587ddb 100644 trial/tests/product/post-announcement/an-urgent-one.spec.ts",
+            "1b3b5ad018bf81d11b35d4bc7b218ad1ec8612f9eb5fc8285b84c8f24120a1e2 100644 trial/tests/product/read-guide/from-the-home.spec.ts",
+            "2a769a0836ad1dbbec15864114d38bd58c3a541e64be651c94e68d387f7c6d96 100644 trial/tests/product/read-inbox/own-notices.spec.ts",
+            "fcda8b288a0b8324c1e43d5b31aeb258fa60698cdd97f268c0c0fc7a00e12484 100644 trial/tests/product/read-notice/public-part.spec.ts",
+            "9192213f479a287a0a16d45b02a659bf8353cff7ff5039747487e458bbf02a2e 100644 trial/tests/product/read-notice/titled.spec.ts",
+            "783d15b24fde32852cefbecd73228dfa5b21ebd90026fa727466abdad2e0a009 100644 trial/tests/product/read-noticeboard/whole-board.spec.ts",
+            "985edd9628a2a6f7e3a86f709cf25bb7e724bb996e2d4ee8b2d92928b18822b0 100644 trial/tests/product/read-reports/from-the-nav.spec.ts",
+            "0bebc9db92412c2c1f8b28e2d2e275ba33c4180e57b515aee49f079a5c74c700 100644 trial/tests/product/remind-due-tasks/once-a-day.spec.ts",
+            "7e51972e33490a4730116aca9fbea4f6f0fb50c6a500948aac4bea5ca73e693d 100644 trial/tests/product/remove-announcement/an-old-one.spec.ts",
+            "9d477248874b225fbc651d32cfe2a10e87c573af1fae3baca758636021770dd6 100644 trial/tests/product/scenario.ts",
+            "cdabf96d05ace6365bd2b6b3de43782dc8a7ac4e662c7463b9b3a7d17a2b3b2a 100644 trial/tests/product/scenarios.ts",
+            "2a4e348a0aacd04a1c113768d0435d64ddaf8913b748f28939329415cc7af0f6 100644 trial/tests/product/see-dashboard/counted.spec.ts",
+            "550c84bf23fac70eca108d5e812b62399b47f32c57ebb42b450ec329e941bd6b 100644 trial/tests/product/see-dashboard/live.spec.ts",
+            "31fb476f290174f5be40676cd846274816f1ab881254afb43ae26ffa4174b32a 100644 trial/tests/product/see-dashboard/this-year.spec.ts",
+            "7872e65cc80239cb85d9278fbf3f95f3fe91a4ae38f614a7954f847b2791424d 100644 trial/tests/product/see-open-tasks/narrow-to-what-is-left.spec.ts",
+            "61eaac8ebb82169d05c12204c667f7f48030c935bcd8573818e1d4e72e046e89 100644 trial/tests/product/see-team-overview/who-is-late.spec.ts",
+            "79137a9721478284e8726528d8fd01e63193c08c10ab09df2b2cf1ed7e789aa0 100644 trial/tests/product/see-what-is-left/beside-the-reports.spec.ts",
+            "9bb58bfdfd0b84e2564ef19ea35bd875f59024abb4fa5cca5ca5ca7f62d1913a 100644 trial/tests/product/send-parcel/send-parcel.spec.ts",
+            "935e55b66846f633683795d5293fb5065a95b193fbcc2337cf39457f132d1931 100644 trial/tests/product/set-business/opens-earlier.spec.ts",
+            "b54fc6116c9edc9492d0648936e081640187336cfa514b151706f858a5031e19 100644 trial/tests/product/set-business/renamed.spec.ts",
+            "ce3d8884dea11ce6efc9122676b9c282885b5919fbfb09601caab0686c1ff771 100644 trial/tests/product/set-business/stale.spec.ts",
+            "3a0924310fddeb392fcdaa6965e54336b6682f4978fd01077c9073cdca8b9580 100644 trial/tests/product/shared.ts",
+            "d8e3dca905e35c462c2df947042bb5a92682afa594f1fc104d3b2b0ef59d8f36 100644 trial/tests/product/tell-overdue/a-night-with-no-half-past-one.spec.ts",
+            "38c4c4fa21bebea9171987dabd3e3d300052e518efa56d6e9681841eddd68536 100644 trial/tests/product/tell-overdue/once-when-the-hour-comes-twice.spec.ts",
+            "c1b12fe1293af706a2f2524de0c37f9cd17527ae007788e82910ad8bedb257d0 100644 trial/tests/product/track-tasks/add-a-task.spec.ts",
+            "dc2bd0d622a8457d187cd1f1ec4ee42cb5f203cb9d13a4d4fcc6d87cf064bb9a 100644 trial/tests/product/track-tasks/last-century.spec.ts",
+            "5dc95a6a7af55694c2a485086ce88f0317ad4ffff003eaef546141d98cfe498a 100644 trial/tests/product/track-tasks/no-title.spec.ts",
+            "5771c71272585dff9f9d45b90ae4d66d676a8237117068fdab3d29a5e2a54c21 100644 trial/tests/product/turn-off-member/off-not-offered.spec.ts",
+            "d416359bc08bdab9e86ab6fd6d46ae37a5a4ad6fc9b08f402a617048ced2b7d7 100644 trial/tests/product/turn-off-member/turned-off.spec.ts",
+            "afb9e8efdf241fa391bd8684e461502e0fb6598b876382fb117934cf9b74e822 100644 trial/tests/product/turn-off-member/turned-on.spec.ts",
+            "3f55323cb1b5a19f90a7ae85ac3c32ffac53073702bb1e2b3b25cd3fc729e532 100644 trial/tests/product/work-out-loan/grouped.spec.ts",
+            "024aadde5c4fc11922dbebf8f1d86602387ced805a4b775a2badad679440487e 100644 trial/tests/product/work-out-loan/without-script.spec.ts",
+            "343c2e8a0b4523e73fe06004b6e5161c3f2c6ea191979ecf33252e440b7691be 100644 trial/tests/product/work-out-loan/worked-out.spec.ts"
+          ]
+        },
+        {
+          "name": "runner",
+          "digest": "c07a7edddf314f34bf9ffaec6ca741d39208d349b5b87f7a01691e2aaf47ba86",
+          "files": [
+            "fcd0383eb78fb5507ef7b40608a657a6fe3cdc9635fa22606b90f33cd273ac85 100755 bin/db.sh",
+            "700ff23413c5b6cfa3ef011f7685db5dea7193ec8776a597130949c4dce29b64 100755 bin/env.sh",
+            "ba8b290e7975e8128636b0087f25020337d74e3f18d6551bb96315985efab165 100755 bin/gate.sh",
+            "c36833436e6c38bd7160a3f3e863eb628ad0941bad73f03c2f762375de504d0d 100755 bin/renderer.sh",
+            "e7da591704ddb166d7308205856964321103c04a417098560ec2217b3f24005f 100755 bin/trial.sh",
+            "d8954df4329ae2a380356e293f753d5d54a2941f55dd5d58cc0d14313eadf3bb 100644 crates/recipes/src/scenarios.rs",
+            "ae22c7c14abbfe94def52674e7e654582b320b66ea2457de8c05a2b8f519a007 100644 crates/recipes/src/scenarios/app.ts",
+            "653cf25dbef6c194b6a6bf7be9eb66ceca8e5de6580af3f3d561d49200ea6209 100644 crates/recipes/src/scenarios/clock.rs",
+            "d6ae82b7f92ee1c24e7c4e33e72641db0fee81972c865b7a0f7b92f7e27b4bb1 100644 crates/recipes/src/scenarios/clock/hold.cjs",
+            "e6d5150f011eae2d9d47d44c62f3695463567463386a1b3baf505f8a70eae9c2 100644 crates/recipes/src/scenarios/clock/program.rs"
+          ]
+        }
+      ],
+      "rest": {
+        "files": 6154,
+        "digest": "89803e19f20cb89a159d41894f1fc860510a022edb8cd3dec8e981791343b06f"
+      },
+      "links": [],
+      "local": [
+        "rust-toolchain.toml",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/phone-page-dark.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/phone-page-light.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/phone-theme-menu-dark.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/phone-theme-menu-light.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/phone-user-menu-dark.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/phone-user-menu-light.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/wide-dark.png",
+        "tests/browser/visual/__screenshots__/layout.spec.ts/wide-light.png",
+        "trial/Cargo.lock",
+        "trial/Cargo.toml",
+        "trial/docs/wiki.md",
+        "trial/modules/library/Cargo.toml",
+        "trial/modules/library/src/crud/database.rs",
+        "trial/src/crud/database.rs",
+        "trial/surface.jsonl"
+      ]
+    }
+  ],
+  "tree": [
+    {
+      "name": "add-member/adds-an-editor.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-member/adds-an-editor.spec.ts",
+      "sha256": "9d6dc471156e3959ffa14bac7af4cf9259b1f7fe23d2755f87aa2ddad4a372f9"
+    },
+    {
+      "name": "add-member/email-has-an-account.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-member/email-has-an-account.spec.ts",
+      "sha256": "b73a72962ca7fffb6bed975170d08df3cb18380f2264deb4aec1ad92db86db05"
+    },
+    {
+      "name": "add-member/link-out-of-date.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-member/link-out-of-date.spec.ts",
+      "sha256": "a111b4a2f3624a68b19abb55e7e61efd2c778ee652b3818d6fc26bb575debfb8"
+    },
+    {
+      "name": "add-member/link-used-once.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-member/link-used-once.spec.ts",
+      "sha256": "0e450b29629ca1968ccdedfaf1a435cb2eced170ce0e2aba3c1d0af98de7c028"
+    },
+    {
+      "name": "add-member/not-an-admin.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-member/not-an-admin.spec.ts",
+      "sha256": "c2c4932aad653f914d8a06091fbb2ff6ae2b7f6011224932208c4940e5b2abee"
+    },
+    {
+      "name": "add-user/email-taken.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-user/email-taken.spec.ts",
+      "sha256": "6be75ac2e4ef53c60137f148fb691faa60e9d748b340a7d81b73ec71ddb5b4ef"
+    },
+    {
+      "name": "add-user/from-the-console.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/add-user/from-the-console.spec.ts",
+      "sha256": "bea9fea2516232213d65fc2360579fdcddac005e382b2c1de14ec896589ed846"
+    },
+    {
+      "name": "answer-inquiries/no-new-one.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/answer-inquiries/no-new-one.spec.ts",
+      "sha256": "e57d1fd8ed65380b1081664b240518cc316feefc6b94d5c331209aa3b1294d60"
+    },
+    {
+      "name": "app.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/app.ts",
+      "sha256": "cd58ca0112f6712c65fbfbd0abf7fe189cd04e1fcf28b7da6a04fdbac4ecd1b5"
+    },
+    {
+      "name": "ask-about-notice/ask.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/ask-about-notice/ask.spec.ts",
+      "sha256": "678d775f4e08daf33172dedcfeac2c766ac25fcc7ca070f4c242993fd2b11943"
+    },
+    {
+      "name": "ask-about-notice/call-after-hours.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/ask-about-notice/call-after-hours.spec.ts",
+      "sha256": "7fc167de1fe3d881fb27d94e7f3a13ce56c3c33177fb092587fee875927faa58"
+    },
+    {
+      "name": "ask-about-notice/no-address.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/ask-about-notice/no-address.spec.ts",
+      "sha256": "e9405f99a44f8fca627537de822b9c0f7fa076c4d54890613c7f3a026918e2cb"
+    },
+    {
+      "name": "assign-announcement/role-changed.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/assign-announcement/role-changed.spec.ts",
+      "sha256": "f1aaee8c90f4ce94103e5d159608238f5ca228b09aeae04811dbb1b21dee2d9f"
+    },
+    {
+      "name": "assign-announcement/to-an-editor.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/assign-announcement/to-an-editor.spec.ts",
+      "sha256": "4e00d0ccdf3a194c459c2d4dd0ca4a3f3c575996b22408306b412ece75879c3b"
+    },
+    {
+      "name": "assign-announcement/turned-off.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/assign-announcement/turned-off.spec.ts",
+      "sha256": "f0279351ad8b5d5684b2624d0e42ba39fee40a57c6733e9b6e86ef87544e5127"
+    },
+    {
+      "name": "change-member-role/made-an-admin.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/change-member-role/made-an-admin.spec.ts",
+      "sha256": "406f4e9dfdb91274ffb84b674571f9b48349f346d1d9dc81fa76ec35e795932a"
+    },
+    {
+      "name": "clock.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/clock.ts",
+      "sha256": "9382b831d32a00691370e5d38da31b6e236973530a687a96cfa10fae6b4a55cf"
+    },
+    {
+      "name": "export-dashboard/made.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/export-dashboard/made.spec.ts",
+      "sha256": "c2e4522e4a87e53ac7c0a0fd387f20a8ca3143969ef421a0a86cbe599106f831"
+    },
+    {
+      "name": "export-dashboard/out-of-date.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/export-dashboard/out-of-date.spec.ts",
+      "sha256": "3b7a28777350ddd988382222dea84f595625d47b33ae92fd4cd502cacb0b0752"
+    },
+    {
+      "name": "export-dashboard/theirs.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/export-dashboard/theirs.spec.ts",
+      "sha256": "2ddd934535b81d538f4a432e9ec5aae5ee2d361e638c941ea64f9c300d57c405"
+    },
+    {
+      "name": "finish-task/finish-task.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/finish-task/finish-task.spec.ts",
+      "sha256": "d5fafe5c0147952102bbaba4cdfc50f772a15a18782f6fe8ac79eefed707be30"
+    },
+    {
+      "name": "finish-task/no-time.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/finish-task/no-time.spec.ts",
+      "sha256": "da1a913d69d38343e64a27e38e5a68694e60b49b7e4741a42189cd38fadf1560"
+    },
+    {
+      "name": "give-feedback/no-message.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/give-feedback/no-message.spec.ts",
+      "sha256": "7f1faceb7a429bfb0829be5d1ab1659e9040d7e245d3f0d814826a7c45a020ae"
+    },
+    {
+      "name": "give-feedback/send-feedback.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/give-feedback/send-feedback.spec.ts",
+      "sha256": "943728affe95740c373f89261be66e67b0bd2353a7122d897abeab2adc8980ab"
+    },
+    {
+      "name": "guard.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/guard.ts",
+      "sha256": "3c685c17363a7ae03ea6c62b893661c85ba0dd66d61896d351ff383a9a5494eb"
+    },
+    {
+      "name": "hand-over/at-the-end.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/hand-over/at-the-end.spec.ts",
+      "sha256": "3130d4f6cfc630becfdf365135f846fb6a68918728b4ecda4d92063296a1ca40"
+    },
+    {
+      "name": "keep-books/add-a-book.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/keep-books/add-a-book.spec.ts",
+      "sha256": "894c3995be06e36cae832cfcc8a1c09bd829d91ac7faf6cf0ca8bb9c00c4540e"
+    },
+    {
+      "name": "keep-books/title-taken.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/keep-books/title-taken.spec.ts",
+      "sha256": "c64842e151cb877d34cf8af739bf809db870a8b1df3c18c40a762b1214e8839c"
+    },
+    {
+      "name": "keep-notes/another-users-note.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/keep-notes/another-users-note.spec.ts",
+      "sha256": "b791d7516611af8f758a78225b1a5b1c0680efdabd0493ad0f45a304a58eb734"
+    },
+    {
+      "name": "keep-notes/changed-underneath.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/keep-notes/changed-underneath.spec.ts",
+      "sha256": "b6332394a101c39372de26533a5c9b19ee93a0769fe0c4ee1a2384e366704ea9"
+    },
+    {
+      "name": "keep-notes/write-a-note.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/keep-notes/write-a-note.spec.ts",
+      "sha256": "0e9dbeb7987e6d8df16b7d47e852a6db1c293dfa5850d043b92bd0855057211f"
+    },
+    {
+      "name": "lend-books/a-books-loans.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/lend-books/a-books-loans.spec.ts",
+      "sha256": "839b17f028498fb0732b79f15d0301328bc02396737e52034af72807560482bd"
+    },
+    {
+      "name": "lend-books/find-a-book.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/lend-books/find-a-book.spec.ts",
+      "sha256": "eb5a3b81c5de9decebb69b308b1f7d1320e337ddae00b8c49702d29cbd3d9cb3"
+    },
+    {
+      "name": "lend-books/lend-a-book.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/lend-books/lend-a-book.spec.ts",
+      "sha256": "3e9e8b724652c5e5c51f7c4147033ddac2b5b25f702ea0cbf781846cabf33f66"
+    },
+    {
+      "name": "lend-books/lent-book-is-kept.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/lend-books/lent-book-is-kept.spec.ts",
+      "sha256": "d2c10fcf93a983a3f43a44e8840f717c4d609a7302b062d861581527487fd9ff"
+    },
+    {
+      "name": "log-parcel/a-wrong-digit.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/log-parcel/a-wrong-digit.spec.ts",
+      "sha256": "15b583bcf5f260bb9284219779dd3ec452840206f5aaae1342de72eaac861a81"
+    },
+    {
+      "name": "log-parcel/in-order.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/log-parcel/in-order.spec.ts",
+      "sha256": "06672fc81e17e44eab21c30c6e8be8aec63c744c6bffa329a57b778795890ba5"
+    },
+    {
+      "name": "look-after-app/another-user.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/look-after-app/another-user.spec.ts",
+      "sha256": "6679c5d665789bea6020eb7d1abffd9e57ec252c0d38d78b52cea313f183e094"
+    },
+    {
+      "name": "look-after-app/from-the-nav.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/look-after-app/from-the-nav.spec.ts",
+      "sha256": "77f89f3b49a2ba3f2471c3946f5e13aa4f0b2b690aee0a030160671a9c84dc33"
+    },
+    {
+      "name": "mail-digest/an-open-task.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/mail-digest/an-open-task.spec.ts",
+      "sha256": "7c86690cccd95a320b7bbd3872190394c48a593537ac9ed94ffb19b5565fa521"
+    },
+    {
+      "name": "mail-digest/nothing-left.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/mail-digest/nothing-left.spec.ts",
+      "sha256": "6b28726e45c829745468ae333badc8a84a3bcfb46de0421ed9bd0d73fb6f59dc"
+    },
+    {
+      "name": "open-home/as-a-guest.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/open-home/as-a-guest.spec.ts",
+      "sha256": "21f26973c7ee8ec3043fa62b0119955ea183339936b2f86f5fdd38370256dfab"
+    },
+    {
+      "name": "open-session/sign-in-and-out.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/open-session/sign-in-and-out.spec.ts",
+      "sha256": "37f4d32e06cfe70c6a3c47b59617eb3bc1f394592d1c1a138c75cc0fd62e04e4"
+    },
+    {
+      "name": "open-session/wrong-password.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/open-session/wrong-password.spec.ts",
+      "sha256": "4c698043ae78efa7ff9b1e26f53e1a4cf84ba453eb0aae7123fe4cfcd2362fb0"
+    },
+    {
+      "name": "pages.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/pages.ts",
+      "sha256": "9c726be0f3c0d85e0d8319915f3ebb77154a8d358f69b6b24961932dde338e9e"
+    },
+    {
+      "name": "pass-announcement/another-s.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/pass-announcement/another-s.spec.ts",
+      "sha256": "b4a8664a8a0ab439b8c32c26cebe2d8ae9ad4d078814cc71849fe7237fa2fbee"
+    },
+    {
+      "name": "pass-announcement/pass-it-on.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/pass-announcement/pass-it-on.spec.ts",
+      "sha256": "a7c160a7cc10a80b6927b40058465f819135c38d73555ce927bb261bb0036334"
+    },
+    {
+      "name": "playwright.config.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/playwright.config.ts",
+      "sha256": "8db22a6871913e7854c8e6418fc1130e77baa7df389c4e7252803b795dd18873"
+    },
+    {
+      "name": "post-announcement/a-reader-posts.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/post-announcement/a-reader-posts.spec.ts",
+      "sha256": "c1953fb7e17eb4c5fa063b1abcc4883c6374cb94885eabbe48c690e420a6a54d"
+    },
+    {
+      "name": "post-announcement/an-urgent-one.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/post-announcement/an-urgent-one.spec.ts",
+      "sha256": "3acf76b5dcba32a791c3283362659122edda838cba0080bb4acb5b5677587ddb"
+    },
+    {
+      "name": "read-guide/from-the-home.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/read-guide/from-the-home.spec.ts",
+      "sha256": "1b3b5ad018bf81d11b35d4bc7b218ad1ec8612f9eb5fc8285b84c8f24120a1e2"
+    },
+    {
+      "name": "read-inbox/own-notices.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/read-inbox/own-notices.spec.ts",
+      "sha256": "2a769a0836ad1dbbec15864114d38bd58c3a541e64be651c94e68d387f7c6d96"
+    },
+    {
+      "name": "read-notice/public-part.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/read-notice/public-part.spec.ts",
+      "sha256": "fcda8b288a0b8324c1e43d5b31aeb258fa60698cdd97f268c0c0fc7a00e12484"
+    },
+    {
+      "name": "read-notice/titled.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/read-notice/titled.spec.ts",
+      "sha256": "9192213f479a287a0a16d45b02a659bf8353cff7ff5039747487e458bbf02a2e"
+    },
+    {
+      "name": "read-noticeboard/whole-board.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/read-noticeboard/whole-board.spec.ts",
+      "sha256": "783d15b24fde32852cefbecd73228dfa5b21ebd90026fa727466abdad2e0a009"
+    },
+    {
+      "name": "read-reports/from-the-nav.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/read-reports/from-the-nav.spec.ts",
+      "sha256": "985edd9628a2a6f7e3a86f709cf25bb7e724bb996e2d4ee8b2d92928b18822b0"
+    },
+    {
+      "name": "remind-due-tasks/once-a-day.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/remind-due-tasks/once-a-day.spec.ts",
+      "sha256": "0bebc9db92412c2c1f8b28e2d2e275ba33c4180e57b515aee49f079a5c74c700"
+    },
+    {
+      "name": "remove-announcement/an-old-one.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/remove-announcement/an-old-one.spec.ts",
+      "sha256": "7e51972e33490a4730116aca9fbea4f6f0fb50c6a500948aac4bea5ca73e693d"
+    },
+    {
+      "name": "scenario.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/scenario.ts",
+      "sha256": "9d477248874b225fbc651d32cfe2a10e87c573af1fae3baca758636021770dd6"
+    },
+    {
+      "name": "scenarios.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/scenarios.ts",
+      "sha256": "cdabf96d05ace6365bd2b6b3de43782dc8a7ac4e662c7463b9b3a7d17a2b3b2a"
+    },
+    {
+      "name": "see-dashboard/counted.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/see-dashboard/counted.spec.ts",
+      "sha256": "2a4e348a0aacd04a1c113768d0435d64ddaf8913b748f28939329415cc7af0f6"
+    },
+    {
+      "name": "see-dashboard/live.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/see-dashboard/live.spec.ts",
+      "sha256": "550c84bf23fac70eca108d5e812b62399b47f32c57ebb42b450ec329e941bd6b"
+    },
+    {
+      "name": "see-dashboard/this-year.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/see-dashboard/this-year.spec.ts",
+      "sha256": "31fb476f290174f5be40676cd846274816f1ab881254afb43ae26ffa4174b32a"
+    },
+    {
+      "name": "see-open-tasks/narrow-to-what-is-left.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/see-open-tasks/narrow-to-what-is-left.spec.ts",
+      "sha256": "7872e65cc80239cb85d9278fbf3f95f3fe91a4ae38f614a7954f847b2791424d"
+    },
+    {
+      "name": "see-team-overview/who-is-late.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/see-team-overview/who-is-late.spec.ts",
+      "sha256": "61eaac8ebb82169d05c12204c667f7f48030c935bcd8573818e1d4e72e046e89"
+    },
+    {
+      "name": "see-what-is-left/beside-the-reports.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/see-what-is-left/beside-the-reports.spec.ts",
+      "sha256": "79137a9721478284e8726528d8fd01e63193c08c10ab09df2b2cf1ed7e789aa0"
+    },
+    {
+      "name": "send-parcel/send-parcel.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/send-parcel/send-parcel.spec.ts",
+      "sha256": "9bb58bfdfd0b84e2564ef19ea35bd875f59024abb4fa5cca5ca5ca7f62d1913a"
+    },
+    {
+      "name": "set-business/opens-earlier.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/set-business/opens-earlier.spec.ts",
+      "sha256": "935e55b66846f633683795d5293fb5065a95b193fbcc2337cf39457f132d1931"
+    },
+    {
+      "name": "set-business/renamed.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/set-business/renamed.spec.ts",
+      "sha256": "b54fc6116c9edc9492d0648936e081640187336cfa514b151706f858a5031e19"
+    },
+    {
+      "name": "set-business/stale.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/set-business/stale.spec.ts",
+      "sha256": "ce3d8884dea11ce6efc9122676b9c282885b5919fbfb09601caab0686c1ff771"
+    },
+    {
+      "name": "shared.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/shared.ts",
+      "sha256": "3a0924310fddeb392fcdaa6965e54336b6682f4978fd01077c9073cdca8b9580"
+    },
+    {
+      "name": "tell-overdue/a-night-with-no-half-past-one.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/tell-overdue/a-night-with-no-half-past-one.spec.ts",
+      "sha256": "d8e3dca905e35c462c2df947042bb5a92682afa594f1fc104d3b2b0ef59d8f36"
+    },
+    {
+      "name": "tell-overdue/once-when-the-hour-comes-twice.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/tell-overdue/once-when-the-hour-comes-twice.spec.ts",
+      "sha256": "38c4c4fa21bebea9171987dabd3e3d300052e518efa56d6e9681841eddd68536"
+    },
+    {
+      "name": "track-tasks/add-a-task.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/track-tasks/add-a-task.spec.ts",
+      "sha256": "c1b12fe1293af706a2f2524de0c37f9cd17527ae007788e82910ad8bedb257d0"
+    },
+    {
+      "name": "track-tasks/last-century.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/track-tasks/last-century.spec.ts",
+      "sha256": "dc2bd0d622a8457d187cd1f1ec4ee42cb5f203cb9d13a4d4fcc6d87cf064bb9a"
+    },
+    {
+      "name": "track-tasks/no-title.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/track-tasks/no-title.spec.ts",
+      "sha256": "5dc95a6a7af55694c2a485086ce88f0317ad4ffff003eaef546141d98cfe498a"
+    },
+    {
+      "name": "turn-off-member/off-not-offered.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/turn-off-member/off-not-offered.spec.ts",
+      "sha256": "5771c71272585dff9f9d45b90ae4d66d676a8237117068fdab3d29a5e2a54c21"
+    },
+    {
+      "name": "turn-off-member/turned-off.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/turn-off-member/turned-off.spec.ts",
+      "sha256": "d416359bc08bdab9e86ab6fd6d46ae37a5a4ad6fc9b08f402a617048ced2b7d7"
+    },
+    {
+      "name": "turn-off-member/turned-on.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/turn-off-member/turned-on.spec.ts",
+      "sha256": "afb9e8efdf241fa391bd8684e461502e0fb6598b876382fb117934cf9b74e822"
+    },
+    {
+      "name": "work-out-loan/grouped.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/work-out-loan/grouped.spec.ts",
+      "sha256": "3f55323cb1b5a19f90a7ae85ac3c32ffac53073702bb1e2b3b25cd3fc729e532"
+    },
+    {
+      "name": "work-out-loan/without-script.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/work-out-loan/without-script.spec.ts",
+      "sha256": "024aadde5c4fc11922dbebf8f1d86602387ced805a4b775a2badad679440487e"
+    },
+    {
+      "name": "work-out-loan/worked-out.spec.ts",
+      "repository": "framework",
+      "path": "trial/tests/product/work-out-loan/worked-out.spec.ts",
+      "sha256": "343c2e8a0b4523e73fe06004b6e5161c3f2c6ea191979ecf33252e440b7691be"
+    }
+  ],
+  "cases": [
+    {
+      "name": "add-member/adds-an-editor.spec.ts",
+      "digest": "3230975f04e3c5ad86aa556049fb1de24457b30060fe26cdb3ed48ec326ce46e",
+      "files": [
+        "add-member/adds-an-editor.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "add-member/email-has-an-account.spec.ts",
+      "digest": "2061467c75aec8f3be5bf3be9fb79284c0cf3b5f2cee6d11ee160f445b60884a",
+      "files": [
+        "add-member/email-has-an-account.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "add-member/link-out-of-date.spec.ts",
+      "digest": "de87b77ea2ced84619b9f5ca35545e90a40ab5f3f6fffd69e59860047245c5cf",
+      "files": [
+        "add-member/link-out-of-date.spec.ts",
+        "app.ts",
+        "clock.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto",
+        "node:net"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "add-member/link-used-once.spec.ts",
+      "digest": "1ced8f16a4eaa7c55ecd07f4f4b66db232e6530f51c824278679ae78c73dbee4",
+      "files": [
+        "add-member/link-used-once.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "add-member/not-an-admin.spec.ts",
+      "digest": "f7d38cee1558889b8b70d7a6527c18890988b122753088e608e644e011d40dcd",
+      "files": [
+        "add-member/not-an-admin.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "add-user/email-taken.spec.ts",
+      "digest": "1250f8b913d6843477d6727d281cc0af5ecde546e98434a51b436d3be50d33c5",
+      "files": [
+        "add-user/email-taken.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "add-user/from-the-console.spec.ts",
+      "digest": "624d8cf9b982772572484c97275705a6a7a3894c1cb674490bea46c50538738f",
+      "files": [
+        "add-user/from-the-console.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "answer-inquiries/no-new-one.spec.ts",
+      "digest": "1ff0e58c74c51f39f50dbc51837759164135795d7028885cdb066a29754f29ee",
+      "files": [
+        "answer-inquiries/no-new-one.spec.ts",
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "ask-about-notice/ask.spec.ts",
+      "digest": "3f50eebdd9d24ce20cb6f6d207cfc75715915d03e48bff0a2d3c099abe739b2e",
+      "files": [
+        "app.ts",
+        "ask-about-notice/ask.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "ask-about-notice/call-after-hours.spec.ts",
+      "digest": "44fd98aa6fcd793e95f7a20bed9407b0dd6a3d7fea481b608c6fc7f46f1c69f3",
+      "files": [
+        "app.ts",
+        "ask-about-notice/call-after-hours.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "ask-about-notice/no-address.spec.ts",
+      "digest": "6378f20a9a0a2c184a80ddc96fab58430205b2f249a60c5c277f8492d3db41a2",
+      "files": [
+        "app.ts",
+        "ask-about-notice/no-address.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "assign-announcement/role-changed.spec.ts",
+      "digest": "d2ae192ddf1fd2d6995558a9502278156004134b2ce184b261380ee670da6eb6",
+      "files": [
+        "app.ts",
+        "assign-announcement/role-changed.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "assign-announcement/to-an-editor.spec.ts",
+      "digest": "0d81b1f7484f936d34a3aa01c9cef19e15703e5f039c3f2a4908fc3af87045c2",
+      "files": [
+        "app.ts",
+        "assign-announcement/to-an-editor.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "assign-announcement/turned-off.spec.ts",
+      "digest": "6d3372b786f4a4787aa9ca2fc5a33e67c00e1c33d6a9acc92c2c0a7112770771",
+      "files": [
+        "app.ts",
+        "assign-announcement/turned-off.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "change-member-role/made-an-admin.spec.ts",
+      "digest": "0f3ad38101bc06d4eda3ec89d18608c2e8f7068df81ae1583fe2e0fa8679ff20",
+      "files": [
+        "app.ts",
+        "change-member-role/made-an-admin.spec.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "export-dashboard/made.spec.ts",
+      "digest": "de8f458a74e9d76fca0d11dff650ce22d4e42b759c7ac6bf9b64a2b6d5a3eb1b",
+      "files": [
+        "app.ts",
+        "export-dashboard/made.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "export-dashboard/out-of-date.spec.ts",
+      "digest": "27ffc2bb288d428351f3e1de6a810504e73b45ee141cc995398aec0c86ecb260",
+      "files": [
+        "app.ts",
+        "export-dashboard/out-of-date.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "export-dashboard/theirs.spec.ts",
+      "digest": "7ac2259024b09de9debeff350f0308ebe512b3f66e1fa077757a93c45b84d835",
+      "files": [
+        "app.ts",
+        "export-dashboard/theirs.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "finish-task/finish-task.spec.ts",
+      "digest": "ddd64f468506d0d60305542b159ce44344d496397812910483c41c51b8e7ccce",
+      "files": [
+        "app.ts",
+        "finish-task/finish-task.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "finish-task/no-time.spec.ts",
+      "digest": "24baf883aeda93cd2074b798cbbe7120780aaec8b9154af65f86ae8a6d5de3d7",
+      "files": [
+        "app.ts",
+        "finish-task/no-time.spec.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "give-feedback/no-message.spec.ts",
+      "digest": "c8cc966c8b8af72e94a91aa7712fe10e9ec1a9dbb02afca2453786802d28e84d",
+      "files": [
+        "give-feedback/no-message.spec.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "give-feedback/send-feedback.spec.ts",
+      "digest": "2f375689f9a9ee4e165f0ea9e5a0536a2524c5b4ad7bb33b78241be07b6ccdee",
+      "files": [
+        "give-feedback/send-feedback.spec.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "hand-over/at-the-end.spec.ts",
+      "digest": "df0bdb3b855fa14a18807fd1b563d7fccec7f25d4c745f79d7eabd1fe4dcf929",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "hand-over/at-the-end.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "keep-books/add-a-book.spec.ts",
+      "digest": "2530041bcf27fd7d0c79d27b4e04424e9bdac50db43398db7e9921588572f2ac",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "keep-books/add-a-book.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "keep-books/title-taken.spec.ts",
+      "digest": "367754782d8241254eb2a7ba55c9e735922bb2a832a1570693cc4f837afb4ccd",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "keep-books/title-taken.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "keep-notes/another-users-note.spec.ts",
+      "digest": "4f891e45ffe9cf79a5a8c4340afea6028fd0b2d170665ae9176aea5026f64004",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "keep-notes/another-users-note.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "keep-notes/changed-underneath.spec.ts",
+      "digest": "8745fd03afb351336c6307377b0f62dac460064afcdb52b80d9ce8ffb3bdf038",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "keep-notes/changed-underneath.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "keep-notes/write-a-note.spec.ts",
+      "digest": "2176e5c3778d7d793701f34546d056f2422e977e69d9139203976be87d68b8c3",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "keep-notes/write-a-note.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "lend-books/a-books-loans.spec.ts",
+      "digest": "b5aeb9426837b2c36f2c361883d17d8c7f33c63cd9748bb87d12ec3f0bb77854",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "lend-books/a-books-loans.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "lend-books/find-a-book.spec.ts",
+      "digest": "9c22136032e06a60de7a2cb9dcab61954d1410d9a880f1299fed5036365ebc70",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "lend-books/find-a-book.spec.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "lend-books/lend-a-book.spec.ts",
+      "digest": "0e3ea452597e720d930c35877b51666df28c72f1a948eb56f279eec8b28ca07d",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "lend-books/lend-a-book.spec.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "lend-books/lent-book-is-kept.spec.ts",
+      "digest": "9c7d09c8c18ef67b5ca1dd74963455cd317c63a80529e6c88e3745ea40a50509",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "lend-books/lent-book-is-kept.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "log-parcel/a-wrong-digit.spec.ts",
+      "digest": "2fa0dd68787f5e8634d0042c9d2e42bfd2b3ce5e41a9da702f44ef1c0759015a",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "log-parcel/a-wrong-digit.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "log-parcel/in-order.spec.ts",
+      "digest": "5a8732bf38de9854a2570f33b845027542a1702ff0f01b9e692e22754bb4d52e",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "log-parcel/in-order.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "look-after-app/another-user.spec.ts",
+      "digest": "4054b6f3083694753bb9d3778abdb15bbd1e15f521eb63fbe84c345ac09c1c26",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "look-after-app/another-user.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "look-after-app/from-the-nav.spec.ts",
+      "digest": "b62a2e48d46c12b3117f2e7f88918ee8c7a2a72b773150e271d0fa36414c5d62",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "look-after-app/from-the-nav.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "mail-digest/an-open-task.spec.ts",
+      "digest": "480c02fdc96f18a9ddf1b2ddceab1eb28e77e1d82c200b105a6f0eb30149e0ff",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "mail-digest/an-open-task.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "mail-digest/nothing-left.spec.ts",
+      "digest": "88993c7687483735ccd5e3201b255ca6f5a945de7df5a47847369f464efa59f9",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "mail-digest/nothing-left.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "open-home/as-a-guest.spec.ts",
+      "digest": "362847d6078432e07334a559825f012ac29450e2a828259d399affc329e88523",
+      "files": [
+        "guard.ts",
+        "open-home/as-a-guest.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "open-session/sign-in-and-out.spec.ts",
+      "digest": "752c54b93087715d2e1819c7b6701af30e6aef425138126ce852e8d36bd7e8de",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "open-session/sign-in-and-out.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "open-session/wrong-password.spec.ts",
+      "digest": "d26d96eecab647faa6b1e4e7e25308e0f145068ee17545fa453270e4bd50d7e0",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "open-session/wrong-password.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "pass-announcement/another-s.spec.ts",
+      "digest": "abaf24915e8828d3b88ac63d1b7933c598ae50b240be80e85e65d29e7f72e638",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "pass-announcement/another-s.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "pass-announcement/pass-it-on.spec.ts",
+      "digest": "ae72eb25984ab16cff3e72d10f3be8f286d3d104dab1feb54bb5528fa089cf3c",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "pass-announcement/pass-it-on.spec.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "post-announcement/a-reader-posts.spec.ts",
+      "digest": "fd098b05a239ad2f85f884fabef8c7e59e8165e5a9041904c4af2267eea9ab0e",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "post-announcement/a-reader-posts.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "post-announcement/an-urgent-one.spec.ts",
+      "digest": "f6601716f06f988f18f6a4aecad0e2a02c7c7762641eb484c5ae08f038788526",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "post-announcement/an-urgent-one.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "read-guide/from-the-home.spec.ts",
+      "digest": "40c1f3cf4e61b4f486dea9606cb9d8c1cee18d7292d4725fede838905a5e5989",
+      "files": [
+        "guard.ts",
+        "playwright.config.ts",
+        "read-guide/from-the-home.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "read-inbox/own-notices.spec.ts",
+      "digest": "3584a4b1deccbed12c04f5813499d511aaab29a1bd66cf13ce2391120f4ff32b",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "read-inbox/own-notices.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "read-notice/public-part.spec.ts",
+      "digest": "22883270d9b106feb2e9d9b7eff7508b21de80173d05761fe987f5d0bdf760ff",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "read-notice/public-part.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "read-notice/titled.spec.ts",
+      "digest": "3e95f03d2dd241526dc82073657c8a34edbe752423db39207e8789c5dee37752",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "read-notice/titled.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "read-noticeboard/whole-board.spec.ts",
+      "digest": "31d4b7a879ce108594d07405596242ebef87cc5dd03c46c60f2d41e9f77b3590",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "read-noticeboard/whole-board.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "read-reports/from-the-nav.spec.ts",
+      "digest": "4a40ab06c4bfdded20acb211e9e1f915357f0f62525d3156bec5ae169fea2677",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "read-reports/from-the-nav.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "remind-due-tasks/once-a-day.spec.ts",
+      "digest": "b9f3c8146f6ce72cd5e149c3770fbfc40e116497b2b1cdfe02452353d1d551eb",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "remind-due-tasks/once-a-day.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "remove-announcement/an-old-one.spec.ts",
+      "digest": "b52d15bb9ad2295d386bed51968de096f8ef2e8b2c2e223b430b9798330aef03",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "remove-announcement/an-old-one.spec.ts",
+        "scenario.ts",
+        "scenarios.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "see-dashboard/counted.spec.ts",
+      "digest": "ba85f3e1cbe61ecfae83cb79ea50ac6e413e6c433b478694a11dcc562a6af4b6",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "see-dashboard/counted.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "see-dashboard/live.spec.ts",
+      "digest": "2a336e00ca1ad4612a786e1159f73ab0732f820139cb3358e363b542dd9c22e8",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "see-dashboard/live.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "see-dashboard/this-year.spec.ts",
+      "digest": "8fad5646f17ae1265b9350762caabdf06fed3b74afe4bce7943cd14035cbc2b8",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "see-dashboard/this-year.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "see-open-tasks/narrow-to-what-is-left.spec.ts",
+      "digest": "911b23b8bbe0be8a041f895f4e30e5cd415e01d3f093a1394dfd7e58daddd5db",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "see-open-tasks/narrow-to-what-is-left.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "see-team-overview/who-is-late.spec.ts",
+      "digest": "eef2d6be5ed29884ef5744a6064fb3c9d3f9791e1fef2c73b4b2a2b569de6445",
+      "files": [
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "see-team-overview/who-is-late.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "see-what-is-left/beside-the-reports.spec.ts",
+      "digest": "3da527d4c209e3ef20ac41283a61e1aa0ff278b70977e88230a3c9c3ff236464",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "see-what-is-left/beside-the-reports.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "send-parcel/send-parcel.spec.ts",
+      "digest": "a43dfa60bb59f9eea2b1394093865626e7c64c2c95f786498998831a89129247",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "send-parcel/send-parcel.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "set-business/opens-earlier.spec.ts",
+      "digest": "7999972ab1f597516585f392484cb7c47dc2a0e151e69b01cddde75e70e383a6",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "set-business/opens-earlier.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "set-business/renamed.spec.ts",
+      "digest": "b5ab212b27c5f768d0c86c10b361849c1d30f5d915e130a5e2cd8d9ed8c60a44",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "set-business/renamed.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "set-business/stale.spec.ts",
+      "digest": "87f60edfbca50227f5f230e3c2145c164315996349f79ffab92ff18f58b14734",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "set-business/stale.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "tell-overdue/a-night-with-no-half-past-one.spec.ts",
+      "digest": "5ee5ec6df95b7f6473403dc942695cae0a242046421f089904a17f070649881d",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "tell-overdue/a-night-with-no-half-past-one.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "tell-overdue/once-when-the-hour-comes-twice.spec.ts",
+      "digest": "d57024e240c32af1de15fae5911e62043e46c0b87400bb742e9f1fc7feda6850",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "tell-overdue/once-when-the-hour-comes-twice.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "track-tasks/add-a-task.spec.ts",
+      "digest": "d025c3fcc2d33e7eee3723d962c896e75e784c1d7a9a929208e22861c16b95f8",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "track-tasks/add-a-task.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "track-tasks/last-century.spec.ts",
+      "digest": "0738256a4ae3ea00e39abbbed17c7205fc35feb4da6fb233aca39421e48802ec",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "track-tasks/last-century.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "track-tasks/no-title.spec.ts",
+      "digest": "e4e5004057409615633c721dc3ee7014258e49582879efdbe2ac1b0101e74241",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "track-tasks/no-title.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "turn-off-member/off-not-offered.spec.ts",
+      "digest": "90760b23402dc06a11379b02695ccb4366e17b0a1583b38a39cce6a2a7f9c414",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts",
+        "turn-off-member/off-not-offered.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "turn-off-member/turned-off.spec.ts",
+      "digest": "0d470acc551614721a2f6ddfafe2974759ba5f1bbe6cb50e008adbb56f0c6125",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "turn-off-member/turned-off.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "turn-off-member/turned-on.spec.ts",
+      "digest": "f087027415cdd3dc86c5d534c938caa113fd33e4972056e711e0fb29ee3d4114",
+      "files": [
+        "app.ts",
+        "guard.ts",
+        "pages.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "shared.ts",
+        "turn-off-member/turned-on.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:child_process",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "work-out-loan/grouped.spec.ts",
+      "digest": "54c71a1e025e9ea3889e385b84fb9ccfcdc0162b81d8aee96efc32440b8edbb3",
+      "files": [
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "work-out-loan/grouped.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "work-out-loan/without-script.spec.ts",
+      "digest": "f1e1a08de7a16cb9a53583791ed4421e2ffd600815dc701d281eab20b193da35",
+      "files": [
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "work-out-loan/without-script.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "work-out-loan/worked-out.spec.ts",
+      "digest": "ac7c637f8d441fc480dce19a4f7613a7a4c68929934e840adc97bb668b1333e6",
+      "files": [
+        "guard.ts",
+        "playwright.config.ts",
+        "scenario.ts",
+        "scenarios.ts",
+        "work-out-loan/worked-out.spec.ts"
+      ],
+      "packages": [
+        "@playwright/test",
+        "node:crypto"
+      ],
+      "unresolved": []
+    }
+  ]
+}

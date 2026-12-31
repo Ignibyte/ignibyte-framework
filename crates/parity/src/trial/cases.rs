@@ -6,6 +6,7 @@
 //! command said may hold a mail and its link, and is on no disk.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::fs;
 use std::fs::File;
 use std::fs::OpenOptions;
@@ -58,7 +59,6 @@ use crate::trial::copy::Copy;
 use crate::trial::effects;
 use crate::trial::effects::State;
 use crate::trial::effects::Told;
-use crate::trial::fixture;
 use crate::trial::fixture::Files;
 use crate::trial::measured;
 use crate::trial::owned::Act;
@@ -73,9 +73,6 @@ use crate::trial::set::Set;
 use crate::trial::snapshot;
 use crate::trial::snapshot::Raw;
 use crate::trial::snapshot::Snapshot;
-
-/// The manifest of the frozen cases, in the checkout.
-const MANIFEST: &str = "crates/parity/golden/rust-6722175.json";
 
 /// The product's model in the commit, by capability.
 const MODEL: &str = "trial/product/capabilities/";
@@ -386,7 +383,7 @@ pub(super) fn run(set: &Set, asked: &Asked) -> Result<PathBuf, Error> {
     {
         return Err(Error::Refused(format!("copy: {name} is there already")));
     }
-    let read = Manifest::read(&set.root.join(MANIFEST))?;
+    let read = Manifest::read(&set.root.join(set.fixture.manifest()))?;
     let stands = Stands::new(set, &read.manifest, &read.sha256, asked, before.as_ref())?;
     record::folder(&asked.out)?;
     let folder = asked
@@ -449,18 +446,22 @@ impl<'run> Stands<'run> {
         before: Option<&Results>,
     ) -> Result<Self, Error> {
         let refused = |fact: String| Err(Error::Refused(format!("manifest: {fact}")));
+        if !set.fixture.is_its_manifest(sum) {
+            return refused("it is not the one this tool was built with".to_owned());
+        }
         let settles = measured::settles();
         let mut absent = manifest.absent.iter();
         if let Some(one) = absent.find(|one| !settles.contains_key(&one.name)) {
             return refused(format!("nothing settles its {}", one.name));
         }
         let frozen = &set.fixture.commit;
-        if !manifest
-            .repositories
-            .iter()
-            .any(|one| one.commit == *frozen)
-        {
+        let mut repositories = manifest.repositories.iter();
+        let Some(its) = repositories.find(|one| one.commit == *frozen) else {
             return refused("it is of another revision than the fixture".to_owned());
+        };
+        let laid: BTreeSet<&String> = set.fixture.changed.iter().map(|one| &one.path).collect();
+        if its.local.iter().collect::<BTreeSet<_>>() != laid {
+            return refused("other files are laid over the revision than the fixture's".to_owned());
         }
         let app = set.fixture.app(&set.root)?;
         let mut files = Files::new();
@@ -902,7 +903,7 @@ impl Laid<'_, '_> {
         let copy = self.copy;
         let lines = copy.ask(snapshot::QUESTIONS)?;
         let files = snapshot::stored(&copy.folder.join("app"))?;
-        let state = Snapshot::new(&copy.set.fixture, &fixture::inputs(), &lines, files)?;
+        let state = Snapshot::new(&copy.set.fixture, &copy.set.fixture.inputs(), &lines, files)?;
         let unwritten = |error| Error::Failed(format!("the state cannot be written: {error}"));
         let mut state = serde_json::to_value(state).map_err(unwritten)?;
         keeping.names.json(&mut state);

@@ -196,6 +196,8 @@ pub(crate) fn regenerate(
     if !problems.is_empty() {
         return Err(Error::Specs(problems));
     }
+    // Asked before anything goes, for a manifest that cannot be moved is refused.
+    let moved = framework::moved(root)?;
     // What no recipe writes now goes first, so nothing planned is read from it:
     // the icons a deleted page's template named.
     let gone = if mode == Mode::Write {
@@ -203,7 +205,6 @@ pub(crate) fn regenerate(
     } else {
         Vec::new()
     };
-    let moved = framework::moved(root)?;
     let mut plan = Vec::new();
     let mut newest = newest(root)?;
     let output = recipe.output("alter")?;

@@ -771,7 +771,8 @@ or was gone.
   `golden/rust-6722175.json` are of this repository's trial, and a pin makes the second again
   from the history, so `cargo test` needs a full clone. `trial` makes disposable copies of the
   trial for a comparison to run on, each with a PostgreSQL container, storage, mail, users and
-  clock of its own, starts them from the committed rows of `fixtures/trial-1/`, and resets or
+  clock of its own, starts them from the committed rows of a fixture, `trial-1` for the frozen
+  trial or `trial-2` for the same trial moved to Laravel Rust 0.7.0, and resets or
   removes one only when every fact shows that it is its own. `trial cases` runs the frozen
   product cases once on such copies and keeps what each did, `results` reads that, and `join`
   holds two engines' runs to each other (`RESULTS.md`). It runs no other engine, and a case it
@@ -817,7 +818,7 @@ or was gone.
 - `rustfmt.toml`, `clippy.toml`, `deny.toml`, `_typos.toml`: the policy the
   gate's lanes hold the tree to.
 - `trial/`: the trial app, Laravel's starter (`laravel/rust`) with
-  `laravel-rust` pinned at exactly 0.5.0 and a strict content security
+  `laravel-rust` pinned at exactly 0.7.0 and a strict content security
   policy. The recipes write into it: its three entities, `Note`, `Sample`
   and `Task` (`trial/entities/`), are generated and committed, and the
   gate's `drift` lane holds them to their specs. `Note` and `Task` have

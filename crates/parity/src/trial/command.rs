@@ -37,7 +37,6 @@ use crate::trial::copy::Gone;
 use crate::trial::copy::Halt;
 use crate::trial::copy::Made;
 use crate::trial::copy::Ran;
-use crate::trial::fixture;
 use crate::trial::fixture::Fixture;
 use crate::trial::owned::Act;
 use crate::trial::owned::Clock;
@@ -484,7 +483,7 @@ fn state(copy: &Copy<'_>, given: &ArgMatches) -> Result<ExitCode, Error> {
     let set = copy.set;
     record::held(&app, set.owner)?;
     let files = snapshot::stored(&app)?;
-    let state = Snapshot::new(&set.fixture, &fixture::inputs(), &lines, files)?;
+    let state = Snapshot::new(&set.fixture, &set.fixture.inputs(), &lines, files)?;
     let text = state.text()?;
     if let Some(what) = scan::found(&text, &secrets(set)?) {
         return Err(Error::Failed(format!(
@@ -497,14 +496,14 @@ fn state(copy: &Copy<'_>, given: &ArgMatches) -> Result<ExitCode, Error> {
         println!("{}: {}", copy.name(), out.display());
         return Ok(ExitCode::SUCCESS);
     }
-    let start: Snapshot = serde_json::from_str(fixture::START)
+    let start: Snapshot = serde_json::from_str(set.fixture.start_state())
         .map_err(|error| Error::Failed(format!("the starting state cannot be read: {error}")))?;
     let found = start.differences(&state);
     if found.is_empty() {
         println!(
             "{}: the starting state, sha256:{}",
             copy.name(),
-            fixture::digest()
+            set.fixture.digest()
         );
         return Ok(ExitCode::SUCCESS);
     }

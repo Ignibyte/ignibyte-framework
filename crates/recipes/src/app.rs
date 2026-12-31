@@ -123,6 +123,7 @@ fn write(app: &Path, arguments: &Arguments<'_>) -> Result<Vec<String>, Error> {
     let given = [
         ("name", arguments.name),
         ("framework", starter(&recipe)?.framework.as_str()),
+        ("vite", starter(&recipe)?.vite.as_str()),
     ];
     for edit in &recipe.edits {
         apply(app, edit, &given)?;

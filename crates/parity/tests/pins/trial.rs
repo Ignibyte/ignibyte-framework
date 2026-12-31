@@ -3,6 +3,9 @@
 
 use std::collections::BTreeMap;
 use std::env;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::symlink;
 use std::path::Path;
 use std::process::Command;
 use std::thread;
@@ -10,7 +13,8 @@ use std::time::Duration;
 use std::time::Instant;
 
 use ignibyte_parity::Error;
-use ignibyte_parity::trial::fixture;
+use ignibyte_parity::manifest::Manifest;
+use ignibyte_parity::trial::changed::Changed;
 use ignibyte_parity::trial::fixture::Files;
 use ignibyte_parity::trial::fixture::Fixture;
 use ignibyte_parity::trial::instance;
@@ -36,8 +40,28 @@ use serde_json::Value;
 
 use crate::support;
 
-/// The digest of the fixture, which the results of a comparison name.
-const FIXTURE: &str = "811b9c59b94439b0e275de1de58888db98f43c813d6bc6637c7eb771f8f89eb5";
+/// The digest of each fixture, which the results of a comparison name.
+const FIXTURES: [(&str, &str); 2] = [
+    (
+        "trial-1",
+        "811b9c59b94439b0e275de1de58888db98f43c813d6bc6637c7eb771f8f89eb5",
+    ),
+    (
+        "trial-2",
+        "73a5783771efefd7716b9e7c7d2dec06745414f5fc465c2cbf5f23d23945408e",
+    ),
+];
+
+/// A commit whose app is of Laravel Rust 0.4.0, and what its next one has for its manifest,
+/// which no checkout has any more: mode, SHA-256 and object.
+const MOVED: (&str, [&str; 3]) = (
+    "380c652a12fe63f5798a846a98546820a8f475ff",
+    [
+        "100644",
+        "2b0f8608029eebc9d14767ba672016194455106fff0c6b4010669d8c1af84249",
+        "dcc52343312d45e1c54628ea07d99653a861cc15",
+    ],
+);
 
 /// The variable that makes the pin of the environment the caller it plants.
 const CALLER: &str = "PARITY_PLANTED_CALLER";
@@ -70,10 +94,15 @@ fn json<T: serde::de::DeserializeOwned>(name: &str) -> Result<T, String> {
 
 /// The fixture.
 fn trial() -> Result<Fixture, String> {
-    Fixture::named("trial-1").map_err(|error| error.to_string())
+    named("trial-1")
 }
 
-/// The app at the fixture's commit.
+/// The fixture `name`.
+fn named(name: &str) -> Result<Fixture, String> {
+    Fixture::named(name).map_err(|error| error.to_string())
+}
+
+/// The app of the fixture.
 fn app(fixture: &Fixture) -> Result<Files, String> {
     let root = Path::new(support::CRATE).join("../..");
     fixture.app(&root).map_err(|error| error.to_string())
@@ -253,9 +282,16 @@ fn a_process_is_given_nothing_of_its_callers() -> Result<(), String> {
 }
 
 #[test]
-fn the_fixture_says_what_its_commit_holds() -> Result<(), String> {
-    let fixture = trial()?;
-    let mut app = app(&fixture)?;
+fn a_fixture_says_what_its_app_holds() -> Result<(), String> {
+    for (name, _) in FIXTURES {
+        says_what_its_app_holds(&named(name)?).map_err(|error| format!("{name}: {error}"))?;
+    }
+    Ok(())
+}
+
+/// Holds `fixture` to its app, and to a migration, a seed and a clock that are planted there.
+fn says_what_its_app_holds(fixture: &Fixture) -> Result<(), String> {
+    let mut app = app(fixture)?;
     none(&fixture.faults(&app))?;
     let plants = [
         (
@@ -291,8 +327,16 @@ fn the_fixture_says_what_its_commit_holds() -> Result<(), String> {
 
 #[test]
 fn the_digest_is_of_every_input() -> Result<(), String> {
-    let fixture = trial()?;
-    let mut app = app(&fixture)?;
+    for (name, digest) in FIXTURES {
+        its_digest_is_of_every_input(&named(name)?, digest)
+            .map_err(|error| format!("{name}: {error}"))?;
+    }
+    Ok(())
+}
+
+/// Holds `fixture` to `digest`, and its digest to each file its inputs name.
+fn its_digest_is_of_every_input(fixture: &Fixture, digest: &str) -> Result<(), String> {
+    let mut app = app(fixture)?;
     let altered = fixture.altered(&app);
     if !altered.is_empty() {
         return Err(format!(
@@ -300,11 +344,11 @@ fn the_digest_is_of_every_input() -> Result<(), String> {
              it again with sha256sum"
         ));
     }
-    let first = fixture::inputs();
-    let start: Snapshot =
-        serde_json::from_str(fixture::START).map_err(|error| format!("start.json: {error}"))?;
-    let expected = (first.as_str(), FIXTURE);
-    let found = (start.inputs.sha256.as_str(), &*fixture::digest());
+    let first = fixture.inputs();
+    let start: Snapshot = serde_json::from_str(fixture.start_state())
+        .map_err(|error| format!("start.json: {error}"))?;
+    let expected = (first.as_str(), digest);
+    let found = (start.inputs.sha256.as_str(), &*fixture.digest());
     if expected != found {
         return Err(format!(
             "start.json and this pin must name {found:?}, and are of {expected:?}; when the \
@@ -315,7 +359,10 @@ fn the_digest_is_of_every_input() -> Result<(), String> {
         .seeds
         .iter()
         .flat_map(|one| [&one.spec, &one.seeder]);
-    for path in fixture.migrations.iter().chain(&fixture.locks).chain(seeds) {
+    let laid = fixture.changed.iter().map(|one| &one.path);
+    let laid = laid.filter(|path| path.starts_with("trial/") && !fixture.locks.contains(path));
+    let paths = fixture.migrations.iter().chain(&fixture.locks);
+    for path in paths.chain(seeds).chain(laid) {
         let bytes = app.get_mut(path).ok_or_else(|| format!("no {path}"))?;
         bytes.push(b'\n');
         let changed = fixture.altered(&app);
@@ -331,6 +378,200 @@ fn the_digest_is_of_every_input() -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[test]
+fn a_run_is_of_the_very_manifest_its_fixture_was_built_with() -> Result<(), String> {
+    let folder = support::scratch("very-manifest")?;
+    let read = |path: &Path| Manifest::read(path).map_err(|error| error.to_string());
+    for (name, _) in FIXTURES {
+        let fixture = named(name)?;
+        let own = read(
+            &Path::new(support::CRATE)
+                .join("../..")
+                .join(fixture.manifest()),
+        )?;
+        // Planted: the same paths, and one listed file with other bytes, sealed again.
+        let mut planted = own.manifest.clone();
+        let entry = planted
+            .repositories
+            .iter_mut()
+            .flat_map(|repository| &mut repository.groups)
+            .filter(|group| group.name == "browser")
+            .flat_map(|group| &mut group.files)
+            .next()
+            .ok_or("the manifest lists no browser file")?;
+        entry.sha256 = "0".repeat(64);
+        let path = folder.join(format!("{name}.json"));
+        support::put(&path, &planted.sealed()?.text())?;
+        let planted =
+            read(&path).map_err(|error| format!("the planted one is no manifest: {error}"))?;
+        if !fixture.is_its_manifest(&own.sha256) || fixture.is_its_manifest(&planted.sha256) {
+            return Err(format!(
+                "{name} must take its own manifest, whole, and no other"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_file_laid_over_the_commit_is_taken_only_as_it_is_named() -> Result<(), String> {
+    let root = Path::new(support::CRATE).join("../..");
+    let whole = named("trial-2")?;
+    let first = whole.changed.first().ok_or("it lays no file over")?;
+    let with = |path: &str| Changed {
+        path: path.to_owned(),
+        ..first.clone()
+    };
+    let other = "0".repeat(64);
+    let nowhere = "0".repeat(40);
+    let plants = [
+        (with("../trial/Cargo.toml"), "is no plain path"),
+        (with("/etc/hostname"), "is no plain path"),
+        (with("trial/./Cargo.toml"), "is no plain path"),
+        (with("trial//Cargo.toml"), "is no plain path"),
+        (with(""), "is no plain path"),
+        (first.clone(), "is named twice"),
+        (with(&first.path.to_uppercase()), "is named twice"),
+        (
+            Changed {
+                mode: "120000".to_owned(),
+                ..with("trial/planted")
+            },
+            "has a mode that is not laid",
+        ),
+        (
+            Changed {
+                mode: "100755".to_owned(),
+                ..with("trial/planted")
+            },
+            "has a mode that is not laid",
+        ),
+        (with("bin/gate.sh"), "has another mode in the commit"),
+        (with("trial/Cargo.toml/planted"), "is under"),
+        (with("trial/entities"), "is a folder there"),
+        (
+            Changed {
+                blob: "HEAD".to_owned(),
+                ..with("trial/planted")
+            },
+            "has no whole digest and object",
+        ),
+        (
+            Changed {
+                blob: first.blob.to_uppercase(),
+                ..with("trial/planted")
+            },
+            "has no whole digest and object",
+        ),
+        (
+            Changed {
+                blob: nowhere.clone(),
+                ..with("trial/planted")
+            },
+            "Git has no such object",
+        ),
+        (
+            Changed {
+                sha256: other,
+                blob: nowhere,
+                ..with("trial/look.toml")
+            },
+            "Git has no such object",
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (plant, says) in plants {
+        let mut fixture = whole.clone();
+        let name = format!("{plant:?}");
+        fixture.changed.push(plant);
+        match fixture.app(&root) {
+            Err(Error::Refused(fault)) if fault.contains(says) => {}
+            found => wrong.push(format!(
+                "{name} must be refused as `{says}`; found {:?}",
+                found.map(|files| files.len())
+            )),
+        }
+    }
+    none(&wrong)
+}
+
+#[test]
+fn a_file_the_checkout_has_no_more_is_laid_out_of_git() -> Result<(), String> {
+    let root = Path::new(support::CRATE).join("../..");
+    let mut wrong = Vec::new();
+    // Moved on: the checkout has another file there, and Git the one that is named.
+    let (commit, [mode, sha256, blob]) = MOVED;
+    let moved = Changed {
+        path: "trial/Cargo.toml".to_owned(),
+        mode: mode.to_owned(),
+        sha256: sha256.to_owned(),
+        blob: blob.to_owned(),
+    };
+    let mut fixture = named("trial-2")?;
+    commit.clone_into(&mut fixture.commit);
+    fixture.changed = vec![moved.clone()];
+    let bytes = app(&fixture)?.remove(&moved.path).unwrap_or_default();
+    if !String::from_utf8_lossy(&bytes).contains("version = \"=0.5.0\"") {
+        wrong.push("a file the checkout has no more must come out of Git".to_owned());
+    }
+    let plants = [
+        ("sha256", "has other bytes"),
+        ("blob", "Git has no such object"),
+        ("own", "is the commit's own"),
+    ];
+    for (what, says) in plants {
+        let mut plant = moved.clone();
+        match what {
+            "sha256" => plant.sha256 = "0".repeat(64),
+            "blob" => plant.blob = "0".repeat(40),
+            _ => named("trial-1")?.commit.clone_into(&mut fixture.commit),
+        }
+        fixture.changed = vec![plant];
+        if !matches!(fixture.app(&root), Err(Error::Refused(fault)) if fault.contains(says)) {
+            wrong.push(format!("another {what} must be refused as `{says}`"));
+        }
+    }
+    none(&wrong)
+}
+
+#[test]
+fn a_file_laid_over_the_commit_is_read_through_no_link() -> Result<(), String> {
+    let root = support::scratch("changed")?;
+    let said = |error: std::io::Error| error.to_string();
+    fs::create_dir_all(root.join("trial/src")).map_err(said)?;
+    fs::write(root.join("trial/src/one.rs"), "one\n").map_err(said)?;
+    symlink("one.rs", root.join("trial/src/link.rs")).map_err(said)?;
+    symlink("src", root.join("trial/other")).map_err(said)?;
+    let one = |path: &str| Changed {
+        path: path.to_owned(),
+        mode: "100644".to_owned(),
+        sha256: "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806".to_owned(),
+        blob: String::new(),
+    };
+    fs::write(root.join("trial/src/run.rs"), "one\n").map_err(said)?;
+    let run = fs::Permissions::from_mode(0o700);
+    fs::set_permissions(root.join("trial/src/run.rs"), run).map_err(said)?;
+    let mut wrong = Vec::new();
+    for (path, is_there) in [
+        ("trial/src/one.rs", true),
+        ("trial/src/run.rs", false),
+        ("trial/src", false),
+        ("trial/src/none.rs", false),
+    ] {
+        let found = one(path).here(&root).map_err(|error| error.to_string())?;
+        if found.is_some() != is_there {
+            wrong.push(format!("{path}: found {found:?}"));
+        }
+    }
+    for path in ["trial/src/link.rs", "trial/other/one.rs"] {
+        let found = one(path).here(&root);
+        if !matches!(&found, Err(Error::Refused(fault)) if fault.contains("behind one")) {
+            wrong.push(format!("{path} is a link, or behind one; found {found:?}"));
+        }
+    }
+    none(&wrong)
 }
 
 #[test]
@@ -595,7 +836,7 @@ fn what_may_not_be_kept_is_found() -> Result<(), String> {
             wrong.push(format!("{name}: expected `{kind}`, found {found:?}"));
         }
     }
-    let start = ("start.json".to_owned(), fixture::START.to_owned());
+    let start = ("start.json".to_owned(), trial()?.start_state().to_owned());
     for (name, text) in planted.let_through.into_iter().chain([start]) {
         if let Some(found) = scan::found(&text, &planted.private) {
             wrong.push(format!(

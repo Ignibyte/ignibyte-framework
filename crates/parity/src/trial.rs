@@ -1,7 +1,8 @@
 //! Disposable copies of this repository's trial, for a comparison to run in.
 //!
 //! A [`fixture::Fixture`] says what a copy starts from. A set is a folder under the
-//! checkout's `var/tmp/` with one build of the trial at the frozen commit, and each copy in
+//! checkout's `var/tmp/` with one build of the trial at the fixture's commit, with the
+//! files the fixture lays over it, and each copy in
 //! it has a PostgreSQL instance, a role, a database, a storage, a mail folder, a clock and
 //! users of its own. The instance is a container with no network, reached by a socket in
 //! the copy's folder.
@@ -13,6 +14,7 @@
 
 mod build;
 mod cases;
+pub mod changed;
 pub mod command;
 mod copy;
 pub mod effects;

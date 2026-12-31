@@ -15,7 +15,6 @@ use crate::error::Error;
 use crate::plain;
 use crate::trial::copy;
 use crate::trial::copy::Copy;
-use crate::trial::fixture;
 use crate::trial::set::Set;
 
 /// The toolchain a set is built with, under the user's home, as the build has it.
@@ -91,9 +90,9 @@ pub(super) fn conditions(copy: &Copy<'_>) -> Result<Facts, Error> {
     Ok(facts([
         (
             "fixture",
-            format!("{} {}", fixture.name, word(&fixture::digest())),
+            format!("{} {}", fixture.name, word(&fixture.digest())),
         ),
-        ("fixture inputs", word(&fixture::inputs())),
+        ("fixture inputs", word(&fixture.inputs())),
         ("clock of the app", app.clone()),
         ("clock of a command", app),
         (
@@ -143,6 +142,19 @@ pub(super) fn own(
         .iter()
         .map(|(name, text)| ((*name).to_owned(), plain::declared(text.as_bytes())));
     own.extend(instruments);
+    // What was run is the commit with these over it, and is not called the commit's.
+    if !set.fixture.changed.is_empty() {
+        let laid = set.fixture.changed.iter();
+        let laid: String = laid
+            .map(|one| format!("{} {} {}\n", one.sha256, one.mode, one.path))
+            .collect();
+        let count = set.fixture.changed.len();
+        let sum = plain::declared(laid.as_bytes());
+        own.insert(
+            "laid over the commit".to_owned(),
+            format!("{count} files, {sum}"),
+        );
+    }
     Ok(own)
 }
 

@@ -40,7 +40,7 @@ fn task(app: &Path, given: &[&str]) -> Result<(), String> {
 #[test]
 fn an_entity_is_refused_a_name_or_a_table_that_is_taken() -> Result<(), String> {
     let app = shell("recheck-names")?;
-    let cases: [(&str, &str, &str); 5] = [
+    let cases: [(&str, &str, &str); 6] = [
         ("User", "people", "`User` is a name the generated files use"),
         (
             "Decimal",
@@ -61,6 +61,11 @@ fn an_entity_is_refused_a_name_or_a_table_that_is_taken() -> Result<(), String> 
             "Session",
             "sessions",
             "`table` is `sessions`, which Laravel's own migrations make",
+        ),
+        (
+            "PersonalAccessToken",
+            "personal_access_tokens",
+            "`table` is `personal_access_tokens`, which Laravel's own migrations make",
         ),
     ];
     for (name, table, reason) in cases {

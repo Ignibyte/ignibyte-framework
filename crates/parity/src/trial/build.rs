@@ -1,5 +1,5 @@
-//! The one build of a set: the app's tree at the frozen commit, caches made from its locks
-//! alone, its stylesheet, and the program that gives it a clock.
+//! The one build of a set: the app's tree at the fixture's commit, with what is laid over it,
+//! caches made from its locks alone, its stylesheet, and the program that gives it a clock.
 //!
 //! This is the only place that runs cargo or npm. Each runs to its end, however long, in a
 //! group of its own, so that no signal to this program reaches it.
@@ -40,8 +40,10 @@ const CRATES: &str = ".cargo/registry/cache";
 /// The tarballs npm has fetched before, under the user's home.
 const TARBALLS: &str = ".npm/_cacache/content-v2/sha512";
 
-/// The package of the program with a clock. Its lock is the app's, and itself.
-const PACKAGE: &str = r#"[workspace]
+/// The package of the program with a clock, but for the version of the framework, which goes
+/// between. Its lock is the app's, and itself.
+const PACKAGE: [&str; 2] = [
+    r#"[workspace]
 
 [package]
 name = "parity-clock"
@@ -51,7 +53,8 @@ publish = false
 
 [dependencies]
 app = { package = "ignibyte-trial", path = "../trial" }
-laravel-rust = { version = "=0.5.0", default-features = false, features = ["database-postgres", "minijinja"] }
+laravel-rust = { version = "="#,
+    r#"", default-features = false, features = ["database-postgres", "minijinja"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt"] }
 
@@ -60,7 +63,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
-"#;
+"#,
+];
 
 /// A `Cargo.lock`.
 #[derive(Debug, Deserialize)]
@@ -100,7 +104,7 @@ struct Tarball {
 }
 
 /// Sets the app's tree out in `into`, a folder that is there: `trial/` and the
-/// toolchain's file.
+/// toolchain's file, with the fixture's files over them.
 pub(super) fn tree(set: &Set, into: &Path) -> Result<(), Error> {
     let places = Places {
         root: set.root.clone(),
@@ -115,6 +119,16 @@ pub(super) fn tree(set: &Set, into: &Path) -> Result<(), Error> {
     )?;
     unpack(&archive, into)?;
     fs::remove_file(&archive).map_err(Error::io("remove", &archive))?;
+    for (path, bytes) in set.fixture.laid(&set.root)? {
+        if !paths.iter().any(|one| Path::new(&path).starts_with(one)) {
+            continue;
+        }
+        let place = into.join(&path);
+        if let Some(folder) = place.parent() {
+            fs::create_dir_all(folder).map_err(Error::io("make", folder))?;
+        }
+        record::file(&place, &bytes)?;
+    }
     own(into)
 }
 
@@ -141,7 +155,8 @@ pub(super) fn build(set: &Set) -> Result<(), Error> {
     let clock = base.join("clock");
     record::folder(&clock)?;
     record::folder(&clock.join("src"))?;
-    record::file(&clock.join("Cargo.toml"), PACKAGE.as_bytes())?;
+    let package = PACKAGE.join(set.fixture.laravel());
+    record::file(&clock.join("Cargo.toml"), package.as_bytes())?;
     record::file(&clock.join("src/main.rs"), fixture::PROGRAM.as_bytes())?;
     let (theirs, ours) = (trial.join("Cargo.lock"), clock.join("Cargo.lock"));
     fs::copy(&theirs, &ours).map_err(Error::io("copy", &theirs))?;

@@ -199,6 +199,30 @@ impl Repository<'_> {
         }
     }
 
+    /// The name Git gives an object of `bytes`. Nothing is written.
+    pub(crate) fn object(&self, bytes: &[u8]) -> Result<String, Error> {
+        let mut child = self
+            .command(&["hash-object", "--stdin"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| self.fault(format!("cannot be run: {error}")))?;
+        // Git answers once it has read them all. Dropped here, so that its input ends.
+        let is_given = child
+            .stdin
+            .take()
+            .is_some_and(|mut input| input.write_all(bytes).is_ok());
+        let output = child
+            .wait_with_output()
+            .map_err(|error| self.fault(format!("did not end: {error}")))?;
+        if is_given && output.status.success() {
+            Ok(said(&output.stdout))
+        } else {
+            Err(self.fault("hash-object ended with an error".to_owned()))
+        }
+    }
+
     /// The next answer of `cat-file --batch`, which must be `object`'s.
     fn blob(&self, output: &mut BufReader<ChildStdout>, object: &str) -> Result<Vec<u8>, Error> {
         let mut head = String::new();

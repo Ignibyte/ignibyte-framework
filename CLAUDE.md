@@ -44,7 +44,7 @@ says what it is for and declares each prop (`@prop tone: neutral|info = neutral 
 ## What this is
 
 Ignibyte is Rustal rebuilt on Laravel Rust (`laravel/rust-framework`, pinned
-at tag `v0.5.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
+at tag `v0.7.0`). Laravel Rust is the framework. Ignibyte is the recipes, the
 entity specs, the templates Rust draws pages with, the gate and the workflow
 engine. The workflow engine is named **`rustal_wf`**. The closed Rustal
 tree is the parts bin: `Ignibyte/rustal-nextgen` at `a31c0da`, checked out
@@ -863,7 +863,10 @@ directory, or on `--root <dir>`.
   new law gets its planted record in `crates/recipes/tests/pins/workflow.rs`.
 - `ignibyte regenerate` moves an older app, and its modules, to the Laravel Rust the
   recipes write for (`[starter] framework` of the `app` recipe, the one place that
-  version is), writes an alter migration for each spec edited
+  version is), and to the one `laravel-vite-rust` beside it (`vite`, there), whose line it adds to an app that has none.
+  It edits those values alone, found in the parsed manifest (`crates/recipes/src/framework.rs`), and refuses, before it writes or deletes anything,
+  a version that is newer or not three exact numbers, or a declaration that is patched, renamed, a path or of Git.
+  Then it writes an alter migration for each spec edited
   since its snapshot, and rewrites the generated files, the shell's
   included once the layout exists, each crud's once its
   `src/crud/<name>.rs` exists, and the pages' once `pages/` holds a
@@ -959,7 +962,7 @@ documents the fields, and `build.rs` embeds them.
 - `make:entity` writes an index for each reference into the spec, the
   owner's with `created_at`. A reference added later needs its `[[index]]`
   added with it. A unique index is answered at the form's field.
-- Sign-in takes five attempts a minute for an email and an address. By upstream's code (0.5.0, read and not run), an IPv6 address
+- Sign-in takes five attempts a minute for an email and an address. By upstream's code (0.7.0, read and not run), an IPv6 address
   counts as its whole `/64`, here, in a visitor's form and in a feed.
 - A `datetime` is posted and stored in UTC, and typed and shown in the
   browser's zone. The suite's browser is in `America/Chicago`, so a moment
@@ -1133,13 +1136,13 @@ that a comparison passed. It is this repository's own tool: no recipe writes it,
   README names each commit. A new refusal gets a branch there or an edit in `planted/refused/`, and a text
   whose line ends matter goes in `breaks.toml`, in escapes. `planted/compare/` and the
   goldens are written by `IGNIBYTE_GOLDEN=write cargo test -p ignibyte-parity`. The pinned commit and
-  `golden/rust-6722175.json` do not move with the trial: a later state is a manifest beside it.
+  `golden/rust-6722175.json` do not move with the trial: a later state is a manifest beside it, as `rust-trial-2.json` is.
 
 ### A copy of the trial to compare on (`ignibyte-parity trial`)
 
 It makes disposable copies of the trial at the frozen commit. `trial cases`, below, runs the frozen cases on them. `S` is a set's folder, given whole, and `C` a copy's name.
 
-- `begin --fixture trial-1` makes a set in `var/tmp/`, builds once and prints `S`; it alone runs cargo and npm, offline. `make S C --start
+- `begin --fixture trial-1` (or `trial-2`) makes a set in `var/tmp/`, builds once and prints `S`; it alone runs cargo and npm, offline. `make S C --start
   seeded|users|migrated [--clock stopped|running]` makes a copy: a PostgreSQL container of its own with no network, a role, a database, storage, mail, a clock and users.
   Then `status`, `seed`, `act`, `run`, `advance --to`, `contract`, `round`, `snapshot [--against start]`, `scan <folder>`, `reset`, `remove [--stopped]`, and `end S`. Exit 1 is a
   difference or an act that failed, 2 a refusal that changed nothing.
@@ -1148,7 +1151,8 @@ It makes disposable copies of the trial at the frozen commit. `trial cases`, bel
 - A kill of the tool ends neither docker's client nor cargo. The client holds a log of the copy and cargo one of the set, so `remove` and `end` are refused while either runs: wait, and
   ask again. An instance that is just starting is refused too (`it did not answer`).
 - The app's server and its commands go by the copy's clock, and so does a round's node. PostgreSQL and the browser keep the host's. The fixture lists each reader that does.
-- `fixtures/trial-1/` never changes: a new starting state is a new folder beside it. `inputs.sha256` is made with `git cat-file` and `sha256sum`, never by the tool.
+- `fixtures/trial-1/` and `fixtures/trial-2/` never change: a new starting state is a new folder beside them, with its row in `fixture.rs` (`Kept`) and its manifest in `golden/`, which is built into the tool.
+  `trial-2` is a commit with files laid over it (`[[changed]]`: path, mode `100644`, SHA-256, Git object), which are read from the checkout, or from Git once it has moved on. A run of it says `laid over the commit`, and is never called the commit's. `inputs.sha256` is made with `git cat-file` and `sha256sum`, never by the tool.
 - The gate has no docker lane for it. The pins hold the judging; **a change of `src/trial/` that touches docker, a process or a removal needs the live checks again** (ticket 125's V-1, V-2 and V-8).
   Three copies at most are up at once, and none while the gate runs.
 

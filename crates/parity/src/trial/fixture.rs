@@ -9,18 +9,54 @@ use serde::Deserialize;
 use crate::digest;
 use crate::error::Error;
 use crate::git::Places;
+use crate::trial::changed;
+use crate::trial::changed::Changed;
 
-/// The name of the one fixture there is.
-pub(super) const NAME: &str = "trial-1";
+/// What is one fixture's own, beside what its text says.
+#[derive(Debug)]
+struct Kept {
+    /// Its name.
+    name: &'static str,
+    /// Its text.
+    text: &'static str,
+    /// The state it gives, as [`crate::trial::snapshot`] writes it.
+    start: &'static str,
+    /// The digest of each input, as `sha256sum` gives it. It is no work of this tool's.
+    inputs: &'static str,
+    /// The path of the manifest of the cases that run on it.
+    manifest: &'static str,
+    /// That manifest, whole, as this tool was built with it. It holds nothing of this crate's
+    /// but the frozen commit's, so it can be built in.
+    frozen: &'static str,
+    /// The version of `laravel-rust` its app is of.
+    laravel: &'static str,
+}
 
-/// Its text.
-const TOML: &str = include_str!("../../fixtures/trial-1/fixture.toml");
+/// The first one: the trial of the frozen archive.
+const FIRST: Kept = Kept {
+    name: "trial-1",
+    text: include_str!("../../fixtures/trial-1/fixture.toml"),
+    start: include_str!("../../fixtures/trial-1/start.json"),
+    inputs: include_str!("../../fixtures/trial-1/inputs.sha256"),
+    manifest: "crates/parity/golden/rust-6722175.json",
+    frozen: include_str!("../../golden/rust-6722175.json"),
+    laravel: "0.5.0",
+};
 
-/// The state it gives, as [`crate::trial::snapshot`] writes it.
-pub const START: &str = include_str!("../../fixtures/trial-1/start.json");
+/// The second: the same trial, moved to Laravel Rust 0.7.0. The texts of this crate that both
+/// use are the first one's, and stay as they are.
+const SECOND: Kept = Kept {
+    name: "trial-2",
+    text: include_str!("../../fixtures/trial-2/fixture.toml"),
+    start: include_str!("../../fixtures/trial-2/start.json"),
+    inputs: include_str!("../../fixtures/trial-2/inputs.sha256"),
+    manifest: "crates/parity/golden/rust-trial-2.json",
+    frozen: include_str!("../../golden/rust-trial-2.json"),
+    laravel: "0.7.0",
+};
 
-/// The digest of each input, as `sha256sum` gives it. It is no work of this tool's.
-const INPUTS: &str = include_str!("../../fixtures/trial-1/inputs.sha256");
+/// The names of the fixtures there are.
+pub(super) const NAMES: [&str; 2] = [FIRST.name, SECOND.name];
 
 /// The program built beside the copied app.
 pub(super) const PROGRAM: &str = include_str!("program.rs");
@@ -40,10 +76,10 @@ pub(super) const WRITES: &str = include_str!("../../fixtures/trial-1/probes/writ
 /// The probe `looks`.
 pub(super) const LOOKS: &str = include_str!("../../fixtures/trial-1/probes/looks.spec.ts");
 
-/// The files of this crate the digest covers, by the names it gives them.
-const OWN: [(&str, &str); 7] = [
+/// The files of this crate each fixture's digest covers, by the names it gives them. Its own
+/// text is one more.
+const OWN: [(&str, &str); 6] = [
     ("date.cjs", DATE),
-    ("fixture.toml", TOML),
     ("probes/clocks.spec.ts", CLOCKS),
     ("probes/looks.spec.ts", LOOKS),
     ("probes/writes.spec.ts", WRITES),
@@ -51,7 +87,7 @@ const OWN: [(&str, &str); 7] = [
     ("start.sh", START_SH),
 ];
 
-/// The folder of the commit the copies are of.
+/// The folder of the app in the repository.
 const APP: &str = "trial/";
 
 /// The folder of a round's config and helpers.
@@ -118,6 +154,12 @@ pub struct Fixture {
     pub seeds: Vec<Seed>,
     /// What a snapshot does not show.
     pub masks: Vec<Mask>,
+    /// The files laid over the commit, which are not its own.
+    #[serde(default)]
+    pub changed: Vec<Changed>,
+    /// What is kept beside its text.
+    #[serde(skip, default = "first")]
+    kept: &'static Kept,
 }
 
 /// A column that names stored files, whose names are random.
@@ -232,20 +274,63 @@ impl Fixture {
     ///
     /// [`Error::Refused`] when there is none of that name.
     pub fn named(name: &str) -> Result<Self, Error> {
-        let fixture: Self = toml::from_str(TOML)
+        let Some(kept) = [&FIRST, &SECOND].into_iter().find(|one| one.name == name) else {
+            return Err(Error::Refused(format!("fixture: there is no `{name}`")));
+        };
+        let fixture: Self = toml::from_str(kept.text)
             .map_err(|error| Error::Failed(format!("the fixture cannot be read: {error}")))?;
         if fixture.name == name {
-            Ok(fixture)
+            Ok(Self { kept, ..fixture })
         } else {
-            Err(Error::Refused(format!("fixture: there is no `{name}`")))
+            Err(Error::Failed(format!("the text of `{name}` is another's")))
         }
     }
 
-    /// The app's own files at the fixture's commit, out of the checkout at `root`.
+    /// The state it gives, as it is committed.
+    #[must_use]
+    pub fn start_state(&self) -> &'static str {
+        self.kept.start
+    }
+
+    /// Its digest, which its results name: that of the state it gives, which holds the digest
+    /// of its inputs.
+    #[must_use]
+    pub fn digest(&self) -> String {
+        digest::of(self.kept.start.as_bytes())
+    }
+
+    /// The digest of its inputs: that of the committed list of the digest of each.
+    #[must_use]
+    pub fn inputs(&self) -> String {
+        digest::of(self.kept.inputs.as_bytes())
+    }
+
+    /// The path of the manifest of the cases that run on it.
+    #[must_use]
+    pub fn manifest(&self) -> &'static str {
+        self.kept.manifest
+    }
+
+    /// Whether `sum` is the SHA-256 of that very manifest. One with the same names and other
+    /// bytes agrees with itself, and is of another build.
+    #[must_use]
+    pub fn is_its_manifest(&self, sum: &str) -> bool {
+        digest::of(self.kept.frozen.as_bytes()) == sum
+    }
+
+    /// The version of `laravel-rust` its app is of.
+    #[must_use]
+    pub fn laravel(&self) -> &'static str {
+        self.kept.laravel
+    }
+
+    /// The app's own files: those of the fixture's commit, out of the checkout at `root`, with
+    /// the ones it lays over them.
     ///
     /// # Errors
     ///
-    /// When the commit is not there.
+    /// When the commit is not there, and [`Error::Refused`] for a file it lays over that is
+    /// not as it is named.
     pub fn app(&self, root: &Path) -> Result<Files, Error> {
         let places = Places {
             root: root.to_path_buf(),
@@ -253,19 +338,38 @@ impl Fixture {
         };
         let repository = places.repository("ignibyte", /* is_here */ true)?;
         let mut listed = repository.listed(&self.commit)?;
+        let laid = changed::read(&self.changed, root, &repository, &listed)?;
         listed.retain(|one| one.path.starts_with(APP) && !one.is_link());
         let objects: Vec<&str> = listed.iter().map(|one| one.object.as_str()).collect();
         let blobs = repository.blobs(&objects)?;
         let paths = listed.into_iter().map(|one| one.path);
-        Ok(paths.zip(blobs).collect())
+        let mut files: Files = paths.zip(blobs).collect();
+        files.extend(laid.into_iter().filter(|(path, _)| path.starts_with(APP)));
+        Ok(files)
+    }
+
+    /// The files it lays over its commit, by path.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::app`].
+    pub fn laid(&self, root: &Path) -> Result<Files, Error> {
+        let places = Places {
+            root: root.to_path_buf(),
+            folders: BTreeMap::new(),
+        };
+        let repository = places.repository("ignibyte", /* is_here */ true)?;
+        let listed = repository.listed(&self.commit)?;
+        changed::read(&self.changed, root, &repository, &listed)
     }
 
     /// Every input the committed list and the bytes there are do not agree on: this crate's
-    /// own files, and of `app` the migrations, the seeds and the locks.
+    /// own files, and of `app` the migrations, the seeds, the locks and what is laid over it.
     #[must_use]
     pub fn altered(&self, app: &Files) -> Vec<String> {
         let mut found: BTreeMap<&str, String> = OWN
             .iter()
+            .chain([&("fixture.toml", self.kept.text)])
             .map(|(name, text)| (*name, digest::of(text.as_bytes())))
             .collect();
         for path in self.sources() {
@@ -273,7 +377,9 @@ impl Fixture {
                 found.insert(path, digest::of(bytes));
             }
         }
-        let listed: BTreeMap<&str, &str> = INPUTS
+        let listed: BTreeMap<&str, &str> = self
+            .kept
+            .inputs
             .lines()
             .filter_map(|line| line.split_once("  "))
             .map(|(sum, path)| (path, sum))
@@ -310,7 +416,13 @@ impl Fixture {
             .seeds
             .iter()
             .flat_map(|seed| [&seed.spec, &seed.seeder]);
-        self.migrations.iter().chain(&self.locks).chain(seeds)
+        let laid = self.changed.iter().map(|one| &one.path);
+        let laid = laid.filter(|path| path.starts_with(APP) && !self.locks.contains(path));
+        self.migrations
+            .iter()
+            .chain(&self.locks)
+            .chain(seeds)
+            .chain(laid)
     }
 
     /// Where `app` is not what the fixture says of it: a migration or a seed more or less,
@@ -366,17 +478,9 @@ impl Fixture {
     }
 }
 
-/// The digest of the fixture, which its results name: that of the state it gives, which
-/// holds the digest of its inputs.
-#[must_use]
-pub fn digest() -> String {
-    digest::of(START.as_bytes())
-}
-
-/// The digest of the fixture's inputs: that of the committed list of the digest of each.
-#[must_use]
-pub fn inputs() -> String {
-    digest::of(INPUTS.as_bytes())
+/// What is kept of a fixture whose text alone was read: the first one's.
+fn first() -> &'static Kept {
+    &FIRST
 }
 
 /// Whether the file at `path` is Rust.

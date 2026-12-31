@@ -17,10 +17,13 @@ remove = [".agents/skills/inertia-frontend", ".github", "CONTRIBUTING.md", "reso
 
 [starter]
 url = "https://github.com/laravel/rust"
-# laravel/rust, 2026-12-22, which requires `laravel-rust 0.5`.
-hash = "2b825621c61a6118256dcc3186a084f18ef2da4b"
+# laravel/rust v0.7.0, 2026-12-27, which requires `laravel-rust 0.7`.
+hash = "6f13e0f7ab4a0382e915c1e3bc6dbfe2dda8f546"
 # The framework an app is held to. `ignibyte regenerate` brings an older app to it.
-framework = "0.5.0"
+framework = "0.7.0"
+# The one package of the framework's that it asks for loosely, at the version of the trial's
+# lock. An app is held to it as to the framework.
+vite = "0.1.2"
 
 [[argument]]
 id = "name"
@@ -68,13 +71,13 @@ note = "the app's package and its binary, in a workspace of its own"
 
 [[edit]]
 path = "Cargo.toml"
-from = 'laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }'
+from = 'laravel-rust = { version = "0.7", features = ["database-postgres", "redis", "sqs"] }'
 to = '''
 # Pinned exactly: `ignibyte` knows this version, and the two move together.
 laravel-rust = { version = "={{ framework }}", default-features = false, features = ["database-postgres", "minijinja"] }
 # The one package of the framework's that it asks for loosely. A project is recorded with the
 # engine's packages of its release, so each is named exactly, and no line of ours uses this one.
-laravel-vite-rust = "=0.1.1"'''
+laravel-vite-rust = "={{ vite }}"'''
 note = "the framework, at the version the recipes write for, with templates and no Inertia, and its one loose package at the version of this release"
 
 [[edit]]
@@ -412,9 +415,21 @@ note = "what this app uses"
 
 [[edit]]
 path = ".agents/skills/auth-and-authorization/SKILL.md"
-from = "leaking into Inertia props or JSON responses"
-to = "leaking into a page or a JSON response"
+from = "to keep secrets out of Inertia props and JSON responses."
+to = "to keep secrets out of a page and a JSON response."
 note = "the app has no Inertia"
+
+[[edit]]
+path = ".agents/skills/auth-and-authorization/SKILL.md"
+from = " and enable Inertia history encryption when displaying QR codes or recovery codes."
+to = "."
+note = "the same"
+
+[[edit]]
+path = ".agents/skills/auth-and-authorization/SKILL.md"
+from = "and flash `token.plain_text()` once with `inertia::flash`, since"
+to = "and flash `token.plain_text()` once with the redirect, since"
+note = "the same"
 
 [[edit]]
 path = ".agents/skills/testing-laravel-rust-apps/SKILL.md"

@@ -1,0 +1,464 @@
+{
+  "fixture": "trial-2",
+  "inputs": {
+    "sha256": "328ef4dd4f9f12a599d2ec31f1236251d9331bca0ab749b3a3c405c7ae846010"
+  },
+  "tables": {
+    "action_posts": {
+      "rows": []
+    },
+    "announcements": {
+      "rows": [
+        {
+          "body": "The heating is being mended. Work from home.",
+          "cost": null,
+          "created_at": "2026-10-24T12:00:00",
+          "id": "1",
+          "picture": "[]",
+          "title": "The office is closed on Friday",
+          "updated_at": "2026-10-24T12:00:00",
+          "urgent": "true",
+          "written_by_id": null
+        },
+        {
+          "body": "Parcels are now handed over at the front desk.",
+          "cost": "120.00",
+          "created_at": "2026-10-24T12:00:00",
+          "id": "2",
+          "picture": "[]",
+          "title": "New parcels desk",
+          "updated_at": "2026-10-24T12:00:00",
+          "urgent": "false",
+          "written_by_id": null
+        },
+        {
+          "body": null,
+          "cost": null,
+          "created_at": "2026-10-24T12:00:00",
+          "id": "3",
+          "picture": "[]",
+          "title": "Lunch on the roof",
+          "updated_at": "2026-10-24T12:00:00",
+          "urgent": "false",
+          "written_by_id": null
+        }
+      ]
+    },
+    "books": {
+      "rows": []
+    },
+    "cache": {
+      "count": 0
+    },
+    "cache_locks": {
+      "count": 0
+    },
+    "exports": {
+      "rows": []
+    },
+    "failed_jobs": {
+      "rows": []
+    },
+    "inbox_items": {
+      "rows": []
+    },
+    "inquiries": {
+      "rows": [
+        {
+          "announcement_id": "1",
+          "call_at": "10:30:00",
+          "created_at": "2026-10-24T12:00:00",
+          "email": "visitor@example.test",
+          "id": "1",
+          "name": "Grace Hopper",
+          "question": "Is the office open on Saturday instead?",
+          "updated_at": "2026-10-24T12:00:00"
+        }
+      ]
+    },
+    "job_batch_jobs": {
+      "rows": []
+    },
+    "job_batches": {
+      "rows": []
+    },
+    "job_runs": {
+      "rows": []
+    },
+    "jobs": {
+      "rows": []
+    },
+    "live_versions": {
+      "rows": []
+    },
+    "loans": {
+      "rows": []
+    },
+    "migrations": {
+      "rows": [
+        {
+          "batch": "1",
+          "id": "1",
+          "migration": "0001_01_01_000000_create_users_table"
+        },
+        {
+          "batch": "1",
+          "id": "2",
+          "migration": "0001_01_01_000001_create_sessions_table"
+        },
+        {
+          "batch": "1",
+          "id": "3",
+          "migration": "0001_01_01_000002_create_cache_table"
+        },
+        {
+          "batch": "1",
+          "id": "4",
+          "migration": "0001_01_01_000003_create_jobs_table"
+        },
+        {
+          "batch": "1",
+          "id": "5",
+          "migration": "2026_12_14_120000_create_notes_table"
+        },
+        {
+          "batch": "1",
+          "id": "6",
+          "migration": "2026_12_14_120100_create_samples_table"
+        },
+        {
+          "batch": "1",
+          "id": "7",
+          "migration": "2026_12_14_130000_create_tasks_table"
+        },
+        {
+          "batch": "1",
+          "id": "8",
+          "migration": "2026_12_14_140000_create_books_table"
+        },
+        {
+          "batch": "1",
+          "id": "9",
+          "migration": "2026_12_14_140100_create_loans_table"
+        },
+        {
+          "batch": "1",
+          "id": "10",
+          "migration": "2026_12_15_140114_alter_notes_table"
+        },
+        {
+          "batch": "1",
+          "id": "11",
+          "migration": "2026_12_15_140115_alter_samples_table"
+        },
+        {
+          "batch": "1",
+          "id": "12",
+          "migration": "2026_12_15_140116_alter_tasks_table"
+        },
+        {
+          "batch": "1",
+          "id": "13",
+          "migration": "2026_12_15_140117_alter_books_table"
+        },
+        {
+          "batch": "1",
+          "id": "14",
+          "migration": "2026_12_15_140118_alter_loans_table"
+        },
+        {
+          "batch": "1",
+          "id": "15",
+          "migration": "2026_12_16_100000_add_role_to_users_table"
+        },
+        {
+          "batch": "1",
+          "id": "16",
+          "migration": "2026_12_16_100100_create_announcements_table"
+        },
+        {
+          "batch": "1",
+          "id": "17",
+          "migration": "2026_12_16_100101_create_parcels_table"
+        },
+        {
+          "batch": "1",
+          "id": "18",
+          "migration": "2026_12_16_100102_alter_parcels_table"
+        },
+        {
+          "batch": "1",
+          "id": "19",
+          "migration": "2026_12_16_221023_alter_announcements_table"
+        },
+        {
+          "batch": "1",
+          "id": "20",
+          "migration": "2026_12_17_150702_alter_parcels_table"
+        },
+        {
+          "batch": "1",
+          "id": "21",
+          "migration": "2026_12_17_193931_create_action_posts_table"
+        },
+        {
+          "batch": "1",
+          "id": "22",
+          "migration": "2026_12_18_014108_alter_announcements_table"
+        },
+        {
+          "batch": "1",
+          "id": "23",
+          "migration": "2026_12_18_014109_alter_tasks_table"
+        },
+        {
+          "batch": "1",
+          "id": "24",
+          "migration": "2026_12_20_100000_create_job_runs_table"
+        },
+        {
+          "batch": "1",
+          "id": "25",
+          "migration": "2026_12_20_100100_create_inbox_items_table"
+        },
+        {
+          "batch": "1",
+          "id": "26",
+          "migration": "2026_12_20_100101_create_live_versions_table"
+        },
+        {
+          "batch": "1",
+          "id": "27",
+          "migration": "2026_12_20_100102_watch_tasks_live"
+        },
+        {
+          "batch": "1",
+          "id": "28",
+          "migration": "2026_12_21_100000_create_settings_table"
+        },
+        {
+          "batch": "1",
+          "id": "29",
+          "migration": "2026_12_22_100000_add_deactivated_at_to_users_table"
+        },
+        {
+          "batch": "1",
+          "id": "30",
+          "migration": "2026_12_22_100001_alter_announcements_table"
+        },
+        {
+          "batch": "1",
+          "id": "31",
+          "migration": "2026_12_22_100002_alter_parcels_table"
+        },
+        {
+          "batch": "1",
+          "id": "32",
+          "migration": "2026_12_22_100003_create_inquiries_table"
+        },
+        {
+          "batch": "1",
+          "id": "33",
+          "migration": "2026_12_22_100004_create_exports_table"
+        },
+        {
+          "batch": "1",
+          "id": "34",
+          "migration": "2026_12_22_100005_add_body_to_inbox_items_table"
+        },
+        {
+          "batch": "1",
+          "id": "35",
+          "migration": "2026_12_22_133707_alter_inquiries_table"
+        },
+        {
+          "batch": "1",
+          "id": "36",
+          "migration": "2026_12_22_133708_alter_samples_table"
+        },
+        {
+          "batch": "1",
+          "id": "37",
+          "migration": "2026_12_22_133709_alter_settings_table"
+        },
+        {
+          "batch": "1",
+          "id": "38",
+          "migration": "2026_12_22_220528_add_queued_id_to_job_runs_table"
+        }
+      ]
+    },
+    "notes": {
+      "rows": [
+        {
+          "body": "Milk, bread and coffee.",
+          "created_at": "2026-10-24T12:00:00",
+          "id": "1",
+          "owner_id": "1",
+          "title": "Shopping",
+          "updated_at": "2026-10-24T12:00:00"
+        },
+        {
+          "body": "Before the weekend, about the kitchen tap.",
+          "created_at": "2026-10-24T12:00:00",
+          "id": "2",
+          "owner_id": "1",
+          "title": "Call the plumber",
+          "updated_at": "2026-10-24T12:00:00"
+        }
+      ]
+    },
+    "parcels": {
+      "rows": []
+    },
+    "samples": {
+      "rows": [
+        {
+          "active": "true",
+          "amount": "1.00",
+          "created_at": "2026-10-24T12:00:00",
+          "data": "{}",
+          "due": "2026-02-28",
+          "id": "1",
+          "label": "Plain",
+          "note_id": "1",
+          "notes": null,
+          "quantity": "1",
+          "sent_at": null,
+          "starts": null,
+          "status": "draft",
+          "total_cents": "1",
+          "updated_at": "2026-10-24T12:00:00"
+        },
+        {
+          "active": "false",
+          "amount": "99.50",
+          "created_at": "2026-10-24T12:00:00",
+          "data": "{\"tags\": [\"a\", \"b\"], \"count\": 2}",
+          "due": "2026-09-24",
+          "id": "2",
+          "label": "Every type",
+          "note_id": "1",
+          "notes": "With a note.",
+          "quantity": "3",
+          "sent_at": "2026-03-01T09:30:00",
+          "starts": "23:59:00",
+          "status": "paid",
+          "total_cents": "12345",
+          "updated_at": "2026-10-24T12:00:00"
+        },
+        {
+          "active": "true",
+          "amount": "12.00",
+          "created_at": "2026-10-24T12:00:00",
+          "data": "[]",
+          "due": "2026-10-31",
+          "id": "3",
+          "label": "Later",
+          "note_id": "2",
+          "notes": null,
+          "quantity": "1",
+          "sent_at": null,
+          "starts": "00:00:00",
+          "status": "draft",
+          "total_cents": "7",
+          "updated_at": "2026-10-24T12:00:00"
+        }
+      ]
+    },
+    "sessions": {
+      "count": 0
+    },
+    "settings": {
+      "rows": [
+        {
+          "created_at": "2026-10-24T12:00:00",
+          "currency": "usd",
+          "desk_opens": "09:00:00",
+          "id": "1",
+          "name": "Ignibyte Trial",
+          "opens": null,
+          "updated_at": "2026-10-24T12:00:00"
+        }
+      ]
+    },
+    "tasks": {
+      "rows": []
+    },
+    "users": {
+      "rows": [
+        {
+          "created_at": "2026-10-24T12:00:00",
+          "deactivated_at": null,
+          "email": "trial@example.test",
+          "email_verified_at": null,
+          "id": "1",
+          "name": "Trial",
+          "password": "<bcrypt>",
+          "remember_token": null,
+          "role": null,
+          "updated_at": "2026-10-24T12:00:00"
+        },
+        {
+          "created_at": "2026-10-24T12:00:00",
+          "deactivated_at": null,
+          "email": "admin@example.test",
+          "email_verified_at": null,
+          "id": "2",
+          "name": "Admin",
+          "password": "<bcrypt>",
+          "remember_token": null,
+          "role": "admin",
+          "updated_at": "2026-10-24T12:00:00"
+        },
+        {
+          "created_at": "2026-10-24T12:00:00",
+          "deactivated_at": null,
+          "email": "editor@example.test",
+          "email_verified_at": null,
+          "id": "3",
+          "name": "Editor",
+          "password": "<bcrypt>",
+          "remember_token": null,
+          "role": "editor",
+          "updated_at": "2026-10-24T12:00:00"
+        },
+        {
+          "created_at": "2026-10-24T12:00:00",
+          "deactivated_at": null,
+          "email": "other@example.test",
+          "email_verified_at": null,
+          "id": "4",
+          "name": "Other",
+          "password": "<bcrypt>",
+          "remember_token": null,
+          "role": null,
+          "updated_at": "2026-10-24T12:00:00"
+        }
+      ]
+    }
+  },
+  "sequences": {
+    "action_posts_id_seq": null,
+    "announcements_id_seq": 3,
+    "books_id_seq": null,
+    "exports_id_seq": null,
+    "failed_jobs_id_seq": null,
+    "inbox_items_id_seq": null,
+    "inquiries_id_seq": 1,
+    "job_runs_id_seq": null,
+    "jobs_id_seq": null,
+    "live_versions_id_seq": null,
+    "loans_id_seq": null,
+    "migrations_id_seq": 38,
+    "notes_id_seq": 2,
+    "parcels_id_seq": null,
+    "parcels_number_counter": null,
+    "parcels_ticket_counter": null,
+    "samples_id_seq": 3,
+    "settings_id_seq": null,
+    "tasks_id_seq": null,
+    "users_id_seq": 4
+  },
+  "files": []
+}
