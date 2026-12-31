@@ -114,6 +114,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ignibyte-adapter"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "ignibyte-pair",
+ "ignibyte-project",
+ "rustix",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ignibyte-gates"
 version = "0.1.0"
 dependencies = [

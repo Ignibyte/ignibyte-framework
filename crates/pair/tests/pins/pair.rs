@@ -1379,3 +1379,151 @@ fn a_release_is_taken_away_alone() -> Result<(), String> {
     work.good(&["in:plain", "run", "--release", "@2", "--", "new"])?;
     refused("remove", Work::both, KEPT)
 }
+
+/// What a client's hook asks before a call, from the app's folder.
+const GUARD: &[&str] = &["in:app", "hook", "guard"];
+
+/// Puts `text` in the place of the app's record.
+fn rewritten(work: &Work, text: &str) -> Result<(), String> {
+    put(&work.at("app/.ignibyte/project.json"), text)
+}
+
+/// The app's record, by which nothing can be proven.
+const UNPROVEN: &[Case] = &[
+    (
+        "a release that is not installed",
+        uninstalled,
+        GUARD,
+        "provider-missing",
+    ),
+    (
+        "the other release's gate",
+        |work| swap(&program(work, "ignibyte-gates"), &work.script("two")),
+        GUARD,
+        "tool-differs",
+    ),
+    (
+        "a record that cannot be read",
+        |work| rewritten(work, "{"),
+        GUARD,
+        "malformed",
+    ),
+    (
+        "an empty record",
+        |work| rewritten(work, ""),
+        GUARD,
+        "malformed",
+    ),
+    (
+        "a record that is a link to nowhere",
+        |work| {
+            fs::remove_file(work.at("app/.ignibyte/project.json")).map_err(said)?;
+            symlink(work.at("nowhere"), work.at("app/.ignibyte/project.json")).map_err(said)
+        },
+        GUARD,
+        "unsafe-path",
+    ),
+    (
+        "a record's folder that is a link to nowhere",
+        |work| {
+            fs::remove_dir_all(work.at("app/.ignibyte")).map_err(said)?;
+            symlink(work.at("nowhere"), work.at("app/.ignibyte")).map_err(said)
+        },
+        GUARD,
+        "unsafe-path",
+    ),
+    (
+        "a record's folder that is a file",
+        |work| {
+            fs::remove_dir_all(work.at("app/.ignibyte")).map_err(said)?;
+            put(&work.at("app/.ignibyte"), "")
+        },
+        GUARD,
+        "unsafe-path",
+    ),
+    (
+        "a record's folder with nothing in it",
+        |work| fs::remove_file(work.at("app/.ignibyte/project.json")).map_err(said),
+        GUARD,
+        "unrecorded",
+    ),
+    (
+        "the record of a folder above",
+        |_| Ok(()),
+        &["in:app/below", "hook", "guard"],
+        "no-project",
+    ),
+];
+
+#[test]
+fn a_hook_becomes_the_recorded_pair() -> Result<(), String> {
+    let work = Work::both("hook")?;
+    swap(&work.at("path/ignibyte"), &work.script("decoy"))?;
+    let path = format!("{}:/usr/bin:/bin", work.at("path").display());
+    let mut due = Vec::new();
+    for (at, event) in ["guard", "after"].iter().enumerate() {
+        if at == 1 {
+            // Another package, which is not the engine's: its hooks go on while it is taken in.
+            let lock = format!(
+                "{{\"more\": \"{}\", \"reed-core\": \"{}\"}}\n",
+                "d".repeat(40),
+                "c".repeat(40)
+            );
+            put(&work.at("app/reed.json"), &lock)?;
+        }
+        let ran = work
+            .command(&["in:app", "hook", event])
+            .env("PATH", &path)
+            .output()
+            .map_err(said)?;
+        due.push(format!(
+            "one {} {} wf {event}",
+            program(&work, "ignibyte").display(),
+            work.at("app").display()
+        ));
+        if ran.status.code() != Some(0) || work.started()? != due {
+            return Err(format!(
+                "expected {due:?}, found {:?}: {}",
+                work.started()?,
+                String::from_utf8_lossy(&ran.stderr)
+            ));
+        }
+    }
+    // What builds is still refused.
+    work.bad(RUN, "lock-differs")
+}
+
+#[test]
+fn a_hook_that_cannot_prove_the_pair_starts_nothing() -> Result<(), String> {
+    refused("unproven", Work::both, UNPROVEN)?;
+    for (at, (name, plant, words, _)) in UNPROVEN.iter().enumerate() {
+        let work = Work::both(&format!("silent-{at}"))?;
+        plant(&work)?;
+        let words = words
+            .iter()
+            .map(|word| if *word == "guard" { "after" } else { word });
+        let words: Vec<&str> = words.collect();
+        let ran = work.command(&words).output().map_err(said)?;
+        let is_silent = ran.stdout.is_empty() && ran.stderr.is_empty();
+        if ran.status.code() != Some(0) || !is_silent || !work.started()?.is_empty() {
+            return Err(format!(
+                "{name}: once a call is over nothing is said, found {ran:?} and {:?}",
+                work.started()?
+            ));
+        }
+    }
+    let work = Work::both("relative")?;
+    for prefix in ["", "../prefix"] {
+        let ran = Command::new(env!("CARGO_BIN_EXE_ignibyte-pair"))
+            .current_dir(work.at("app"))
+            .args(["hook", "guard", "--prefix", prefix])
+            .output()
+            .map_err(said)?;
+        let error = String::from_utf8_lossy(&ran.stderr);
+        if ran.status.code() != Some(2) || !error.contains("usage: ") || !work.started()?.is_empty()
+        {
+            return Err(format!("the prefix `{prefix}` must be refused: {ran:?}"));
+        }
+    }
+    Ok(())
+}

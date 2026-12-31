@@ -1,0 +1,95 @@
+{
+  "about": "A release whose preview writes is told of",
+  "exit": 1,
+  "request": {
+    "arguments": [
+      "make:sly",
+      "X"
+    ],
+    "engine": "rust",
+    "id": "1",
+    "operation": "scaffold",
+    "preview": true,
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "written",
+    "error": {
+      "says": "the preview of `make:sly` changed the project; see `changed`",
+      "word": "failed"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "scaffold",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": {
+      "changed": [
+        "pages",
+        "pages/sly.toml"
+      ],
+      "lock": {
+        "path": "Cargo.lock",
+        "sha256": "<sha256>",
+        "state": "recorded"
+      },
+      "writes": {
+        "schema": "ignibyte.writes/1",
+        "writes": []
+      }
+    },
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "make:sly",
+          "--dry-run",
+          "--json",
+          "X"
+        ],
+        "exit": 0,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 0,
+          "tail": ""
+        },
+        "sha256": "<sha256>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "about": "A cargo with no rustc to run",
+  "exit": 2,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "operation": "build",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "there is no `rustc` in PATH; install the toolchain the project names, for none is fetched here",
+      "word": "compiler-missing"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "build",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

@@ -13,10 +13,12 @@ use std::process::Command;
 
 use ignibyte_project::Asked;
 use ignibyte_project::Known;
+use ignibyte_project::Reading;
 use ignibyte_project::Refusal;
 use ignibyte_project::Word;
 use ignibyte_project::host;
 use ignibyte_project::read;
+use ignibyte_project::recorded;
 use ignibyte_project::unrecorded;
 use rustix::io::FdFlags;
 use rustix::io::fcntl_setfd;
@@ -129,6 +131,43 @@ pub fn resolve(
     named: Option<&str>,
     engine: Option<&str>,
 ) -> Result<Pair, Refusal> {
+    chosen(prefix, start, named, engine, read)
+}
+
+/// The pair for a hook of the app in the folder `start`, whose own the record must be. All is
+/// held as [`resolve`] holds it but the lock: a hook builds nothing, and one that refused while
+/// the lock is changed would refuse the change that mends it too.
+///
+/// # Errors
+///
+/// What [`resolve`] refuses, but for what it says of a lock, and `no-project` when the record is
+/// one of a folder above.
+pub fn hooked(prefix: &Path, start: &Path) -> Result<Pair, Refusal> {
+    let pair = chosen(prefix, start, None, None, recorded)?;
+    let start = fs::canonicalize(start).map_err(Refusal::io("find", start))?;
+    if pair.folder == start {
+        Ok(pair)
+    } else {
+        Err(Refusal::new(
+            Word::NoProject,
+            format!(
+                "{} has no record of its own, and is inside the project {}; restore the record \
+                 from the project's history",
+                start.display(),
+                pair.folder.display()
+            ),
+        ))
+    }
+}
+
+/// The pair for the folder `start`, whose project `reads` reads.
+fn chosen(
+    prefix: &Path,
+    start: &Path,
+    named: Option<&str>,
+    engine: Option<&str>,
+    reads: fn(&Asked<'_>) -> Result<Reading, Refusal>,
+) -> Result<Pair, Refusal> {
     let (sound, unsound) = Prefix::open(prefix)?.releases()?;
     let known: Vec<Known> = sound.iter().map(|one| one.known.clone()).collect();
     let engines: Vec<String> = engine.map(str::to_owned).into_iter().collect();
@@ -142,12 +181,12 @@ pub fn resolve(
         target: &target,
     };
     let (release, folder) = if let Some(named) = named {
-        let chosen = pick(sound, unsound, named, engine)?;
-        allowed(&asked, &chosen)?;
+        let its = pick(sound, unsound, named, engine)?;
+        allowed(&asked, &its)?;
         let folder = fs::canonicalize(start).map_err(Refusal::io("find", start))?;
-        (chosen, folder)
+        (its, folder)
     } else {
-        let reading = read(&asked).map_err(|refusal| besides(refusal, &unsound))?;
+        let reading = reads(&asked).map_err(|refusal| besides(refusal, &unsound))?;
         let its = pick(sound, unsound, &reading.revision, Some(&reading.engine))?;
         (its, reading.root)
     };
@@ -204,39 +243,53 @@ pub fn diverted(arguments: &[OsString]) -> bool {
 }
 
 impl Pair {
-    /// Becomes the program `name` of the release, with `arguments`, in the folder. This process
-    /// is then that program, by its absolute path; `PATH` was not asked, and is handed on as
-    /// it is. It comes back only when nothing was started.
-    #[must_use = "it comes back only with why nothing was started"]
-    pub fn run(&self, name: &str, arguments: &[OsString]) -> Refusal {
+    /// The program `name` of the release, by its absolute path, to be started with `arguments`
+    /// in the folder. It keeps the release from being removed for as long as it runs.
+    ///
+    /// # Errors
+    ///
+    /// `usage`, for another program and for an argument that would take it to another folder,
+    /// and `unreadable`.
+    pub fn command(&self, name: &str, arguments: &[OsString]) -> Result<Command, Refusal> {
         if diverted(arguments) {
-            return Refusal::new(
+            return Err(Refusal::new(
                 Word::Usage,
                 "`--root` would take the program to a folder its release was not held to; go \
                  there, or name it with `--project`",
-            );
+            ));
         }
         let programs = self.release.programs();
         let Some(path) = programs.get(name) else {
             let names: Vec<&str> = programs.into_keys().collect();
-            return Refusal::new(
+            return Err(Refusal::new(
                 Word::Usage,
                 format!(
                     "`{}` is no program of the release; it has `{}`",
                     name.escape_debug(),
                     names.join("`, `")
                 ),
-            );
+            ));
         };
         // The program keeps the lock, for as long as it runs.
-        if let Err(error) = fcntl_setfd(&self.held, FdFlags::empty()) {
-            return Refusal::io("keep", &self.release.path)(error.into());
+        fcntl_setfd(&self.held, FdFlags::empty())
+            .map_err(|error| Refusal::io("keep", &self.release.path)(error.into()))?;
+        let mut command = Command::new(path);
+        command.args(arguments).current_dir(&self.folder);
+        Ok(command)
+    }
+
+    /// Becomes the program `name` of the release, with `arguments`, in the folder. This process
+    /// is then that program, by its absolute path; `PATH` was not asked, and is handed on as
+    /// it is. It comes back only when nothing was started.
+    #[must_use = "it comes back only with why nothing was started"]
+    pub fn run(&self, name: &str, arguments: &[OsString]) -> Refusal {
+        match self.command(name, arguments) {
+            Ok(mut command) => {
+                let error = command.exec();
+                Refusal::io("start", Path::new(command.get_program()))(error)
+            }
+            Err(refusal) => refusal,
         }
-        let error = Command::new(path)
-            .args(arguments)
-            .current_dir(&self.folder)
-            .exec();
-        Refusal::io("start", path)(error)
     }
 }
 

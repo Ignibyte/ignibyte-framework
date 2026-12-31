@@ -1,0 +1,31 @@
+{
+  "about": "A command that has no preview",
+  "exit": 2,
+  "request": {
+    "arguments": [
+      "remove:page",
+      "Reports"
+    ],
+    "engine": "rust",
+    "id": "1",
+    "operation": "scaffold",
+    "preview": true,
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "`remove:page` has no preview; ask for it without one",
+      "word": "usage"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "scaffold",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

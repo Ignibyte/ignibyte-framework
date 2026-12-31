@@ -1,0 +1,31 @@
+{
+  "about": "The same in one word",
+  "exit": 2,
+  "request": {
+    "arguments": [
+      "make:page",
+      "Reports",
+      "--root=/work/new"
+    ],
+    "engine": "rust",
+    "id": "1",
+    "operation": "scaffold",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "`--root` is not taken here: the folder is the project's",
+      "word": "usage"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "scaffold",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

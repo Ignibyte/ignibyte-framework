@@ -1,0 +1,24 @@
+{
+  "about": "A list in the request's place",
+  "exit": 2,
+  "request": [
+    "ignibyte.request/1",
+    "1",
+    "check"
+  ],
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "the request is no JSON object; send one, as `PROTOCOL.md` has it",
+      "word": "malformed"
+    },
+    "id": null,
+    "ok": false,
+    "operation": null,
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

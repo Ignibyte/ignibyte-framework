@@ -1,0 +1,116 @@
+{
+  "about": "A red check, named beside the green one",
+  "exit": 1,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "operation": "check",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [
+      {
+        "check": "lint",
+        "level": "error",
+        "says": "src/lib.rs: a fault"
+      }
+    ],
+    "effect": "written",
+    "error": {
+      "says": "red: lint; see `diagnostics`",
+      "word": "failed"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "check",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": {
+      "checks": [
+        {
+          "name": "generated",
+          "passed": true
+        },
+        {
+          "name": "lint",
+          "passed": false
+        }
+      ]
+    },
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "node",
+        "path": "/work/tools/node",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "check"
+        ],
+        "exit": 1,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 108,
+          "tail": "=== generated ===\ncheck-result: generated passed\n=== lint ===\nsrc/lib.rs: a fault\ncheck-result: lint failed\n"
+        },
+        "sha256": "<sha256>"
+      }
+    ]
+  }
+}

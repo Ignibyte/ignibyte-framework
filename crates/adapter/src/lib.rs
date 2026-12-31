@@ -1,0 +1,26 @@
+//! One request in, one answer out: a project of the Rust engine found, made, grown, built,
+//! checked or worked, by the programs of the exact release it is recorded with.
+//!
+//! `PROTOCOL.md` is the protocol. What is refused is said in one word, and every answer says
+//! which programs were started and whether anything may have been written.
+
+mod fault;
+mod operation;
+mod report;
+mod request;
+mod run;
+mod site;
+mod surroundings;
+mod tree;
+
+pub use fault::Fault;
+pub use fault::Word;
+pub use operation::answer;
+pub use report::Diagnostic;
+pub use report::Effect;
+pub use report::Identity;
+pub use report::Reason;
+pub use report::Response;
+pub use report::Said;
+pub use report::Started;
+pub use request::MOST;

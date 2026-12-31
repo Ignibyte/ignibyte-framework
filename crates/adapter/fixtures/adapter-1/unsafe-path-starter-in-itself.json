@@ -1,0 +1,30 @@
+{
+  "about": "A folder of the starter that holds itself, whose copy would not end",
+  "exit": 2,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "into": "/work/new",
+    "name": "field-notes",
+    "offline": true,
+    "operation": "create",
+    "release": "1111111111111111111111111111111111111111",
+    "schema": "ignibyte.request/1",
+    "starter": "/work/starter"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "/work/starter/docs/again is a folder that holds itself, and the release copies the whole starter; give a checkout without it",
+      "word": "unsafe-path"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "create",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

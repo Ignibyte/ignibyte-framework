@@ -1,0 +1,110 @@
+{
+  "about": "A generated file that was edited, found before anything is built",
+  "exit": 1,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "operation": "build",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [
+      {
+        "file": "src/models/note.rs",
+        "level": "error",
+        "says": "stale src/models/note.rs (recipe `entity`)"
+      },
+      {
+        "level": "error",
+        "says": "missing the migration that watches `notes` (recipe `block`)"
+      }
+    ],
+    "effect": "read",
+    "error": {
+      "says": "a generated file is not what its spec writes; `scaffold` `regenerate`, and look at what it changes",
+      "word": "generated-differs"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "build",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "node",
+        "path": "/work/tools/node",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "regenerate",
+          "--check"
+        ],
+        "exit": 1,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 188,
+          "tail": "ignibyte: generated files differ from what `ignibyte regenerate` writes; run it:\n  stale src/models/note.rs (recipe `entity`)\n  missing the migration that watches `notes` (recipe `block`)\n"
+        },
+        "sha256": "<sha256>"
+      }
+    ]
+  }
+}

@@ -25,6 +25,7 @@ mod golden;
 mod guard;
 mod handwritten;
 mod held;
+mod hooks;
 mod icon;
 mod knowledge;
 mod list;

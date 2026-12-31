@@ -13,6 +13,8 @@ export default defineConfig({
         tabWidth: 4,
         singleQuote: true,
         ignorePatterns: ['**/*.md', 'public/**', 'resources/views/**', 'vibe/**'],
+        // The record of the engine's release is written with two spaces, by its contract.
+        overrides: [{ files: ['.ignibyte/project.json'], options: { tabWidth: 2 } }],
     },
     plugins: lazyPlugins(() => [
         laravel({

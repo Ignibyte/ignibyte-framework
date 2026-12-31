@@ -5,7 +5,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || { echo 'the guard of this app is `ignibyte`, which is not in PATH' >&2; exit 2; }; ignibyte wf guard || exit 2",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 2; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) \"$IGNIBYTE_PAIR\" hook guard --prefix \"$IGNIBYTE_RELEASES\" || exit 2;; *) echo 'this app is recorded with one release: set IGNIBYTE_PAIR to the whole path of `ignibyte-pair`, and IGNIBYTE_RELEASES to the folder of the releases, where this client is started' >&2; exit 2;; esac; else command -v ignibyte >/dev/null || { echo 'the guard of this app is `ignibyte`, which is not in PATH' >&2; exit 2; }; ignibyte wf guard || exit 2; fi",
                         "timeout": 60
                     }
                 ]
@@ -16,7 +16,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -27,7 +27,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -38,7 +38,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -49,7 +49,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -60,7 +60,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -71,7 +71,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -82,7 +82,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -93,7 +93,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -104,7 +104,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -115,7 +115,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -126,7 +126,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]
@@ -137,7 +137,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && command -v ignibyte >/dev/null || exit 0; ignibyte wf after",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -e .ignibyte ] || [ -L .ignibyte ]; then case \"$IGNIBYTE_PAIR\" in /*) [ -f \"$IGNIBYTE_PAIR\" ] && [ -x \"$IGNIBYTE_PAIR\" ] || exit 0; \"$IGNIBYTE_PAIR\" hook after --prefix \"$IGNIBYTE_RELEASES\";; esac; else command -v ignibyte >/dev/null || exit 0; ignibyte wf after; fi",
                         "timeout": 60
                     }
                 ]

@@ -1,0 +1,30 @@
+{
+  "about": "The same before an app is made",
+  "exit": 2,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "into": "/work/new",
+    "name": "field-notes",
+    "offline": true,
+    "operation": "create",
+    "release": "1111111111111111111111111111111111111111",
+    "schema": "ignibyte.request/1",
+    "starter": "/work/starter"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "there is no `rustc` in PATH; install the toolchain the project names, for none is fetched here",
+      "word": "compiler-missing"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "create",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

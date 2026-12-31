@@ -18,6 +18,7 @@ use ignibyte_pair::Pair;
 use ignibyte_pair::Prefix;
 use ignibyte_pair::Release;
 use ignibyte_pair::here;
+use ignibyte_pair::hooked;
 use ignibyte_pair::install;
 use ignibyte_pair::remove;
 use ignibyte_pair::resolve;
@@ -50,6 +51,10 @@ fn main() -> ExitCode {
         Some(("list", given)) => listed(given),
         Some(("where", given)) => resolved(given).and_then(|pair| found(&pair)),
         Some(("run", given)) => Err(started(given)),
+        Some(("hook", given)) => match asked(given) {
+            Some(refusal) => Err(refusal),
+            None => return ExitCode::SUCCESS,
+        },
         Some(("remove", given)) => removed(given),
         _ => Err(Refusal::new(Word::Usage, "ask for a command")),
     };
@@ -143,12 +148,38 @@ fn command() -> Command {
                         .help("What the program is given"),
                 ),
         )
+        .subcommand(hook_command())
         .subcommand(
             Command::new("remove")
                 .about("Takes one release away, and leaves the rest as it is")
                 .arg(prefix.clone())
                 .arg(release.required(true))
                 .arg(engine.clone()),
+        )
+}
+
+/// `ignibyte-pair hook`.
+fn hook_command() -> Command {
+    Command::new("hook")
+        .about(
+            "Proves the pair of the app in this folder, and becomes its answer to a client's \
+             hook. The app's lock is not held, for a hook builds nothing",
+        )
+        .arg(
+            Arg::new("event")
+                .required(true)
+                .value_parser(["guard", "after"])
+                .help(
+                    "`guard`, before a call, which is refused when the pair is; or `after`, once \
+                     it is over, which then says nothing",
+                ),
+        )
+        .arg(
+            Arg::new("prefix")
+                .long("prefix")
+                .required(true)
+                .value_parser(value_parser!(OsString))
+                .help("The folder of the releases, by its whole path"),
         )
 }
 
@@ -290,6 +321,27 @@ fn started(given: &ArgMatches) -> Refusal {
         Ok(pair) => pair.run(name, &arguments),
         Err(refusal) => refusal,
     }
+}
+
+/// `ignibyte-pair hook`: why the call is refused, or nothing when it is over and there is no one
+/// to refuse. Else this is over.
+fn asked(given: &ArgMatches) -> Option<Refusal> {
+    let event = text(given, "event").unwrap_or_default();
+    let prefix = given.get_one::<OsString>("prefix").map(Path::new);
+    let refusal = match prefix.filter(|prefix| prefix.is_absolute()) {
+        Some(prefix) => here()
+            .and_then(|folder| hooked(prefix, &folder))
+            .map_or_else(
+                |refusal| refusal,
+                |pair| pair.run(GENERATOR, &["wf".into(), event.into()]),
+            ),
+        None => Refusal::new(
+            Word::Usage,
+            "the folder of the releases is no whole path; set `IGNIBYTE_RELEASES` to it where \
+             the client is started",
+        ),
+    };
+    (event != "after").then_some(refusal)
 }
 
 /// `ignibyte-pair remove`.

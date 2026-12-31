@@ -1,0 +1,99 @@
+{
+  "about": "The app is made, and is not one that can be recorded",
+  "exit": 1,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "into": "/work/new",
+    "name": "field-notes",
+    "offline": true,
+    "operation": "create",
+    "release": "1111111111111111111111111111111111111111",
+    "schema": "ignibyte.request/1",
+    "starter": "/work/starter"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "written",
+    "error": {
+      "says": "the app is made and kept at /work/new/field-notes, and its record was refused: no-project: /work/new/field-notes is not empty, and has no mark of `rust`; record what that engine made",
+      "word": "unrecorded-after"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "create",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "node",
+        "path": "/work/tools/node",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "new",
+          "field-notes",
+          "--starter",
+          "/work/starter"
+        ],
+        "exit": 0,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 17,
+          "tail": "made field-notes\n"
+        },
+        "sha256": "<sha256>"
+      }
+    ]
+  }
+}

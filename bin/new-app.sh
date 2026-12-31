@@ -13,7 +13,9 @@
 #    its record is refused once it is tampered with;
 #    the hooks of both clients, run as a client runs them, refuse a write and a
 #    commit out of turn, and the wall a commit made past them. Its plan waits for what an agent
-#    of each client, played by script, read, and for what it decided on it;
+#    of each client, played by script, read, and for what it decided on it. A copy of the app
+#    recorded with this release is answered by it, with another `ignibyte` first in PATH, and
+#    by none when the release cannot be proven;
 # 5. two pages written by hand as HTML drafts go in with no run open, and come
 #    out as the app's, rebuilt, alike and audited;
 # 6. a model written by hand turns `ignibyte check` red, and so does a service;
@@ -35,7 +37,7 @@ cd "$root"
 # shellcheck source=bin/env.sh
 . "$root/bin/env.sh"
 
-cargo build --quiet --locked -p ignibyte-recipes -p ignibyte-gates
+cargo build --quiet --locked -p ignibyte-recipes -p ignibyte-gates -p ignibyte-pair -p ignibyte-project
 ignibyte="$root/target/debug/ignibyte"
 
 recipe="$root/crates/recipes/recipes/app/recipe.toml"
@@ -600,6 +602,59 @@ asked 2 "no run is open" "$with" Write "$write"
 asked 2 "no run is open" "$with" apply_patch "$patch"
 asked 2 "is not in PATH" /usr/bin:/bin Write "$write"
 asked 0 "" "$with" Write '{"file_path": "docs/note.md", "content": ""}'
+
+# The same app, recorded: its own release answers, whatever PATH holds, or none does.
+echo "=== the hooks of a recorded app ==="
+app=$PWD
+git clone --quiet "$app" "$home/recorded"
+cd "$home/recorded"
+tools="$(dirname "$ignibyte")"
+# This tree has no commit yet, so the release has a made-up one.
+revision=1300000000000000000000000000000000000000
+"$tools/ignibyte-project" provider --profile "$root/crates/project/profiles/rust.toml" --revision "$revision" \
+    --lock Cargo.lock --build "ignibyte=$ignibyte" --build "ignibyte-gates=$tools/ignibyte-gates" \
+    --out "$home/release.json"
+"$tools/ignibyte-pair" install --prefix "$home/releases" --provider "$home/release.json" \
+    --tool "ignibyte=$ignibyte" --tool "ignibyte-gates=$tools/ignibyte-gates" >/dev/null
+"$tools/ignibyte-project" record . --provider "$home/release.json" >/dev/null
+mkdir "$home/decoy"
+printf '#!/bin/sh\necho "$*" >>"%s"\n' "$home/decoy/started" >"$home/decoy/ignibyte"
+chmod +x "$home/decoy/ignibyte"
+other="$home/decoy:/usr/bin:/bin"
+export IGNIBYTE_PAIR="$tools/ignibyte-pair" IGNIBYTE_RELEASES="$home/releases"
+asked 2 "no run is open" "$other" Write "$write"
+asked 0 "" "$other" Write '{"file_path": "docs/note.md", "content": ""}'
+# A package more: the hooks go on, or none could mend the lock.
+printf '\n# more\n' >>Cargo.lock
+asked 2 "no run is open" "$other" Write "$write"
+git checkout --quiet Cargo.lock
+# The app's formatter takes the record as its contract writes it, and in no other form.
+ln -s "$app/node_modules" node_modules
+./node_modules/.bin/vp fmt --check .ignibyte/project.json >/dev/null
+cp .ignibyte/project.json "$home/project.json"
+sed -i.bak 's/^  /    /' .ignibyte/project.json
+rm .ignibyte/project.json.bak
+if ./node_modules/.bin/vp fmt --check .ignibyte/project.json >/dev/null 2>&1; then
+    echo "new-app: the formatter took a record that is not as its contract writes it" >&2
+    exit 1
+fi
+rm .ignibyte/project.json
+ln -s nowhere .ignibyte/project.json
+asked 2 "unsafe-path: " "$other" Write "$write"
+rm .ignibyte/project.json
+mv "$home/project.json" .ignibyte/project.json
+mv "$home/releases" "$home/moved"
+asked 2 "provider-missing: " "$other" Write "$write"
+mv "$home/moved" "$home/releases"
+unset IGNIBYTE_PAIR
+asked 2 "set IGNIBYTE_PAIR" "$other" Write "$write"
+unset IGNIBYTE_RELEASES
+if [ -e "$home/decoy/started" ]; then
+    echo "new-app: a hook of the recorded app started the \`ignibyte\` in PATH" >&2
+    exit 1
+fi
+cd "$app"
+
 "$ignibyte" wf start take-returns
 asked 2 "is at \`plan\`" "$with" Write "$write"
 asked 2 "the run \`take-returns\` is open" "$with" Bash '{"command": "git commit -m early"}'
@@ -1000,4 +1055,4 @@ if [[ "$kept" != "00:00:00|23:59:00|11:30:00" ]]; then
 fi
 printf '%s\n' "new-app: each time of a long table has its own guard:" "$guards"
 
-echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited as each identity, a page open to the wrong users refused, a counter added to rows"
+echo "new-app: an app made, grown, told and checked; an untold route, a deleted capability, a run worked whole and its faults held, a recorded app answered by its own release, two drafts taken in, a hand-written model and service refused, a look taken, restyled and audited as each identity, a page open to the wrong users refused, a counter added to rows"

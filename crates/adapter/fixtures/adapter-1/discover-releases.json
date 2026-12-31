@@ -1,0 +1,71 @@
+{
+  "about": "Which releases are there, and what may be asked",
+  "exit": 0,
+  "request": {
+    "id": "1",
+    "operation": "discover",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": null,
+    "id": "1",
+    "ok": true,
+    "operation": "discover",
+    "project": null,
+    "result": {
+      "operations": [
+        "discover",
+        "create",
+        "scaffold",
+        "build",
+        "check",
+        "workflow"
+      ],
+      "releases": {
+        "installed": [
+          {
+            "document": "<sha256>",
+            "engine": "rust",
+            "fault": null,
+            "programs": [
+              {
+                "name": "ignibyte",
+                "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+                "sha256": "<sha256>"
+              },
+              {
+                "name": "ignibyte-gates",
+                "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte-gates",
+                "sha256": "<sha256>"
+              }
+            ],
+            "revision": "1111111111111111111111111111111111111111"
+          },
+          {
+            "document": "<sha256>",
+            "engine": "rust",
+            "fault": null,
+            "programs": [
+              {
+                "name": "ignibyte",
+                "path": "/work/releases/rust/2222222222222222222222222222222222222222/bin/ignibyte",
+                "sha256": "<sha256>"
+              },
+              {
+                "name": "ignibyte-gates",
+                "path": "/work/releases/rust/2222222222222222222222222222222222222222/bin/ignibyte-gates",
+                "sha256": "<sha256>"
+              }
+            ],
+            "revision": "2222222222222222222222222222222222222222"
+          }
+        ],
+        "unsound": []
+      }
+    },
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

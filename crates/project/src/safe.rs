@@ -166,8 +166,14 @@ pub fn bytes(path: &Path, most: u64) -> Result<Option<Vec<u8>>, Refusal> {
     }
 }
 
-/// What `below` holds in `root`, by the rules of [`place`] and [`bytes`].
-pub(crate) fn within(root: &Path, below: &str, most: u64) -> Result<Option<Vec<u8>>, Refusal> {
+/// What the normal file `below` holds in `root`, `most` bytes at the most. `None` when it is not
+/// there. Nothing is opened through a link, whichever part of `below` it is.
+///
+/// # Errors
+///
+/// `unsafe-path` for a path that leaves `root`, for a link in it and for what [`bytes`] refuses,
+/// and `unreadable`.
+pub fn within(root: &Path, below: &str, most: u64) -> Result<Option<Vec<u8>>, Refusal> {
     match place(root, below)? {
         Some(path) => bytes(&path, most),
         None => Ok(None),

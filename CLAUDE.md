@@ -812,7 +812,7 @@ directory, or on `--root <dir>`.
   `.claude/skills/` and `.agents/skills/`, all generated, and the region `agents` of the
   app's `AGENTS.md` (between two comments, `@generated:begin ignibyte agents`), whose text is
   `recipes/workflow/templates/agents.md`; `ignibyte new` runs it, and the trial
-  has none. No hook has a matcher. The hook before a call is `ignibyte wf guard`, which answers 0 or 2: only
+  has none. No hook has a matcher. In an app with a record they ask `ignibyte-pair hook` (below), else the `ignibyte` in `PATH`. The hook before a call is `ignibyte wf guard`, which answers 0 or 2: only
   exit 2 refuses a call in either client. What a path is to a run, and the
   phase that may write it, is `rustal_wf::Area` (`crates/workflow/src/area.rs`).
   A **ruler** is a file that measures the app: a run changes one only when its
@@ -1159,7 +1159,7 @@ contract, for a reader in any language. It is installed nowhere, no recipe write
 
 ## One release's programs, whatever `PATH` holds (`crates/pair`)
 
-`ignibyte-pair` keeps releases of `ignibyte` and `ignibyte-gates` side by side, and runs a program of exactly one. It is installed nowhere, no recipe writes it, and no app calls it yet.
+`ignibyte-pair` keeps releases of `ignibyte` and `ignibyte-gates` side by side, and runs a program of exactly one. It is installed nowhere and no recipe writes it. The hooks of a recorded app call it.
 
 - `install --prefix <dir> --provider <json> --tool <name>=<file>…` puts a release at `<prefix>/<engine>/<commit>/`, whole or not at all. `list`, and `where` and `run` with `--project <dir>` or
   `--release <commit>`, prove it: `run … -- <arguments>` becomes the program, by its absolute path, with the same process id. `remove --release <commit>` takes one away. The prefix is always given.
@@ -1169,8 +1169,28 @@ contract, for a reader in any language. It is installed nowhere, no recipe write
 - **No name authorizes a deletion or a write.** A file here is written with no name (`O_TMPFILE`) and gets one when it is whole, so a killed call leaves no part of a file, and what is cut short is someone else's. A leftover is
   deleted only when every entry has the release's bytes and one name; else all of it stays.
 - Refusals are the words of `crates/project/CONTRACT.md`, exit 2. After the start the exit is the program's own. `--root` among the arguments is refused, for it would lead away from the project that was proven.
-- **A client's hooks are not held**: an app's `.claude/settings.json` and `.codex/hooks.json` call `ignibyte` by `PATH`. That is ticket 130's.
+- `hook guard|after --prefix <dir>` is what a recorded app's hooks ask, in Claude Code and in Codex. It proves the record and both programs, and **not the lock**: an agent that adds a crate changes the lock, and must still be able to mend it.
+  The guard refuses with exit 2 and the reason; `after` starts nothing and says nothing.
+- The machine names it to a client, by two whole paths in the environment the client is started with: `IGNIBYTE_PAIR`, the program, and `IGNIBYTE_RELEASES`, the folder. There is no default, and **an app with anything named `.ignibyte` never falls back to `PATH`**. One with nothing of that name asks `PATH`, as before.
+  An app whose hooks an older release wrote asks `PATH` too, recorded or not: `discover` says so of it (`path`), and `ignibyte make:workflow` or `regenerate` of a newer release writes today's.
 - **A change of how it writes, moves or deletes needs the live kills again** (ticket 129's V-6, `test-1/v6.py`): no pin kills a writer. The pins' engine, `reed`, is fictional, with scripts for programs.
+
+## A request for a project, answered by its own release (`crates/adapter`)
+
+`ignibyte-adapter --prefix <dir>` reads one JSON request and prints one answer: `discover`, `create`, `scaffold`, `build`, `check` and `workflow`, each by the programs of the exact release the project is recorded with. `crates/adapter/PROTOCOL.md` is
+the contract, for a caller in any language. It is installed nowhere, and no recipe writes it.
+
+- A refusal has one word, and `effect` says whether anything was written (`none`, `read`, `written`): a caller that asks again must know. `started` has each program, its arguments and what it said.
+- Before anything is started, `scaffold`, `build`, `check` and `workflow` hold the request, the record, the lock and both programs, and that no link in the project leads out of it, in `target`, `storage`, `public/build` and `node_modules` too, for there tools write.
+- `discover` holds the record and both programs, **tells how the lock is and refuses nothing for it**, and does not look through the project for links. `create` has no lock to hold until the app is made: it holds the release and that the place is free, and that no link of a given `starter` leads out of it, for the
+  release's copy follows links.
+- **A path of a project is read by `ignibyte_project::within`, never by a joined path**: a folder on the way may be a link to another app. `discover` says `unreadable` of hooks behind one. And a path that a tool names is held to the project before it is opened, not after.
+- **A program is given the variables the protocol names and no other.** A `SCENARIO_DATABASE_URL` left in a caller's environment would empty another project's database. A new variable goes in `surroundings.rs`, `PROTOCOL.md` and the pin.
+- `offline` needs a `starter`, and tells npm not to ask for a newer npm, which it does even when it is offline. No pin can see that: a change of what is started offline is tried under `strace`.
+- `build` tells a program only when nothing of the project changed meanwhile, a file changed and put back too.
+- `fixtures/adapter-1` has a request and its answer for each operation and each word, written by the pin (`IGNIBYTE_GOLDEN=write cargo test -p ignibyte-adapter`). Its scripts stand for `ignibyte`, cargo and npm: print there what the real ones print.
+- **A release's document is made from the lock of an app that the release made**, not from the trial's. A new app has no lock, so cargo takes the newest `laravel-vite-rust` that fits, and `create` ends in `unrecorded-after` once it is newer than the document's (131).
+- After `make:module`, which adds a crate, the lock is another: `ignibyte-project relock` before the next operation.
 
 ## Rules a session keeps
 

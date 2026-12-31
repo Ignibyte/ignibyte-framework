@@ -234,8 +234,10 @@ path = "vite.config.ts"
 from = '''
 ignorePatterns: ['**/*.md', 'resources/views/**'],'''
 to = '''
-ignorePatterns: ['**/*.md', 'public/**', 'resources/views/**', 'vibe/**'],'''
-note = "what `ignibyte` writes into `public/` is not formatted"
+ignorePatterns: ['**/*.md', 'public/**', 'resources/views/**', 'vibe/**'],
+        // The record of the engine's release is written with two spaces, by its contract.
+        overrides: [{ files: ['.ignibyte/project.json'], options: { tabWidth: 2 } }],'''
+note = "what `ignibyte` writes into `public/` is not formatted, and a project's record is held to its own form"
 
 [[edit]]
 path = "vite.config.ts"

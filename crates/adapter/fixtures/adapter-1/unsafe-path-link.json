@@ -1,0 +1,37 @@
+{
+  "about": "A folder of the project that is a link out of it",
+  "exit": 2,
+  "request": {
+    "arguments": [
+      "make:page",
+      "Reports"
+    ],
+    "engine": "rust",
+    "id": "1",
+    "operation": "scaffold",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "/work/shop/pages is a link that leads out of the project, or nowhere; put the file itself there",
+      "word": "unsafe-path"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "scaffold",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

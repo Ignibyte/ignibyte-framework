@@ -21,4 +21,5 @@ pub use remove::remove;
 pub use resolve::Pair;
 pub use resolve::diverted;
 pub use resolve::here;
+pub use resolve::hooked;
 pub use resolve::resolve;

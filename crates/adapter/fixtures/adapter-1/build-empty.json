@@ -1,0 +1,129 @@
+{
+  "about": "cargo built no program",
+  "exit": 1,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "operation": "build",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "written",
+    "error": {
+      "says": "cargo ended well, and built no program of the project",
+      "word": "failed"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "build",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "node",
+        "path": "/work/tools/node",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "regenerate",
+          "--check"
+        ],
+        "exit": 0,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 8,
+          "tail": "current\n"
+        },
+        "sha256": "<sha256>"
+      },
+      {
+        "arguments": [
+          "run",
+          "build"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 0,
+          "tail": ""
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "build",
+          "--locked",
+          "--message-format=json"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 0,
+          "tail": ""
+        },
+        "sha256": null
+      }
+    ]
+  }
+}

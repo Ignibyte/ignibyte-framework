@@ -780,7 +780,14 @@ or was gone.
 - `crates/pair`: `ignibyte-pair`, which keeps releases of our two programs side by side in a
   folder you name, and runs the ones a project is recorded with, whatever `PATH` holds. It
   proves both by their bytes before either starts, and removes one release without touching
-  another. Nothing installs it yet either.
+  another. Nothing installs it yet either. Once an app is recorded, the hooks of its agent,
+  in Claude Code and in Codex, ask `ignibyte-pair hook` in place of the `ignibyte` in `PATH`:
+  start the client with `IGNIBYTE_PAIR` and `IGNIBYTE_RELEASES` set to whole paths, or its
+  guard refuses each call and says why.
+- `crates/adapter`: `ignibyte-adapter`, by which another program asks for a project to be
+  found, made, grown, built, checked or worked, with one JSON request and one answer
+  (`PROTOCOL.md`, with an example of each). It uses the release the project is recorded with
+  and no other, and says of a refusal whether anything was written. Nothing installs it yet.
 - `lean/`: two models and what Lean proves of them, with no library but
   Lean's own. `Laws.lean` lists the claims. Of a run: a completed one's record
   has plan, code, test, document and complete passed in that order, on one

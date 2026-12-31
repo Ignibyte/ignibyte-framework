@@ -1,0 +1,31 @@
+{
+  "about": "A page of sources, which would not reach the agent as it was printed",
+  "exit": 2,
+  "request": {
+    "arguments": [
+      "read",
+      "--for",
+      "x"
+    ],
+    "engine": "rust",
+    "id": "1",
+    "operation": "workflow",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "`wf read` is not asked for here: a page counts once it came back to the agent byte for byte, which inside an answer it does not; the agent runs it itself",
+      "word": "usage"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "workflow",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}

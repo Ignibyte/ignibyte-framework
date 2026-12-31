@@ -377,6 +377,19 @@ pub fn read(asked: &Asked<'_>) -> Result<Reading, Refusal> {
     Ok(answer(proven, now.is_some(), tools))
 }
 
+/// Reads the project `asked` of as [`read`] does, but for its lock, which it leaves unread and
+/// says so. It is for a caller that builds nothing with what is locked, and that has to answer
+/// while the lock is being changed. It writes nothing and runs nothing.
+///
+/// # Errors
+///
+/// What [`read`] refuses, but for what it says of a lock.
+pub fn recorded(asked: &Asked<'_>) -> Result<Reading, Refusal> {
+    let proven = prove(asked.start, asked.known, asked.engines)?;
+    let tools = used(proven.known, asked)?;
+    Ok(answer(proven, /* is_hashed */ false, tools))
+}
+
 /// What is said of `proven`.
 pub(crate) fn answer(proven: Proven<'_>, is_hashed: bool, tools: Vec<Used>) -> Reading {
     let its = proven.project;

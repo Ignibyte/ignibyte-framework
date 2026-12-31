@@ -1,0 +1,122 @@
+{
+  "about": "Links that stay in the starter, and one in a folder that is not copied",
+  "exit": 0,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "into": "/work/new",
+    "name": "field-notes",
+    "offline": true,
+    "operation": "create",
+    "release": "1111111111111111111111111111111111111111",
+    "schema": "ignibyte.request/1",
+    "starter": "/work/starter"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "written",
+    "error": null,
+    "id": "1",
+    "ok": true,
+    "operation": "create",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/new/field-notes"
+    },
+    "result": {
+      "hooks": [
+        {
+          "by": "path",
+          "client": "claude-code",
+          "file": ".claude/settings.json"
+        },
+        {
+          "by": "none",
+          "client": "codex",
+          "file": ".codex/hooks.json"
+        }
+      ],
+      "lock": {
+        "path": "Cargo.lock",
+        "sha256": "<sha256>",
+        "state": "recorded"
+      },
+      "root": "/work/new/field-notes"
+    },
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "node",
+        "path": "/work/tools/node",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "new",
+          "field-notes",
+          "--starter",
+          "/work/starter"
+        ],
+        "exit": 0,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 17,
+          "tail": "made field-notes\n"
+        },
+        "sha256": "<sha256>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "about": "A phase that did not pass",
+  "exit": 1,
+  "request": {
+    "arguments": [
+      "pass"
+    ],
+    "engine": "rust",
+    "id": "1",
+    "operation": "workflow",
+    "project": "/work/shop",
+    "schema": "ignibyte.request/1"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "written",
+    "error": {
+      "says": "`wf pass` was refused by the release, which says why under `started`",
+      "word": "failed"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "workflow",
+    "project": {
+      "document": "<sha256>",
+      "engine": "rust",
+      "file": "<sha256>",
+      "id": "<id>",
+      "revision": "1111111111111111111111111111111111111111",
+      "root": "/work/shop"
+    },
+    "result": {
+      "changed": [],
+      "lock": {
+        "path": "Cargo.lock",
+        "sha256": "<sha256>",
+        "state": "recorded"
+      }
+    },
+    "schema": "ignibyte.response/1",
+    "started": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "rustc",
+        "path": "/work/tools/rustc",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "cargo",
+        "path": "/work/tools/cargo",
+        "said": {
+          "bytes": 13,
+          "tail": "cargo 1.99.1\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "node",
+        "path": "/work/tools/node",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "--version"
+        ],
+        "exit": 0,
+        "name": "npm",
+        "path": "/work/tools/npm",
+        "said": {
+          "bytes": 4,
+          "tail": "v26\n"
+        },
+        "sha256": null
+      },
+      {
+        "arguments": [
+          "wf",
+          "pass"
+        ],
+        "exit": 1,
+        "name": "ignibyte",
+        "path": "/work/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+        "said": {
+          "bytes": 4,
+          "tail": "red\n"
+        },
+        "sha256": "<sha256>"
+      }
+    ]
+  }
+}

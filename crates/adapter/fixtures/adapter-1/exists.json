@@ -1,0 +1,30 @@
+{
+  "about": "Something has the new app's name",
+  "exit": 2,
+  "request": {
+    "engine": "rust",
+    "id": "1",
+    "into": "/work/new",
+    "name": "field-notes",
+    "offline": true,
+    "operation": "create",
+    "release": "1111111111111111111111111111111111111111",
+    "schema": "ignibyte.request/1",
+    "starter": "/work/starter"
+  },
+  "response": {
+    "diagnostics": [],
+    "effect": "none",
+    "error": {
+      "says": "/work/new/field-notes is there, and is not written over; choose another name",
+      "word": "exists"
+    },
+    "id": "1",
+    "ok": false,
+    "operation": "create",
+    "project": null,
+    "result": null,
+    "schema": "ignibyte.response/1",
+    "started": []
+  }
+}
