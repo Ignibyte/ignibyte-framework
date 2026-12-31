@@ -21,7 +21,7 @@ first="shell guard secrets typos fmt clippy doc pins deny proofs drift detectors
 base="$scratch/base"
 mkdir -p "$base/bin" "$base/.claude/hooks" "$base/docs/planning/parity" "$base/src" "$base/trial/entities" "$base/trial/src/page" \
     "$base/trial/tests/product/do-thing" "$base/tests/browser/functional" "$base/tests/browser/visual"
-cp "$here/bin/gate.sh" "$here/bin/delivery.py" "$here/bin/fingerprint.sh" "$base/bin/"
+cp "$here/bin/gate.sh" "$here/bin/delivery.py" "$here/bin/fingerprint.sh" "$here/bin/tools.sh" "$base/bin/"
 cp "$here/.claude/hooks/guard.py" "$base/.claude/hooks/"
 printf '/docs/planning/\n__pycache__/\n' > "$base/.gitignore"
 for file in Cargo.toml src/lib.rs trial/package.json trial/src/page/draw.rs tests/browser/package.json \
@@ -61,7 +61,7 @@ if matches empty; then echo "  0 passed (1ms)"; exit 0; fi
 echo "  1 passed (1ms)"
 EOF
 chmod +x "$base/.git/stub/answer"
-for name in cargo shellcheck gitleaks typos npm npx; do ln -s answer "$base/.git/stub/$name"; done
+for name in cargo shellcheck gitleaks typos npm npx node docker rustup elan; do ln -s answer "$base/.git/stub/$name"; done
 cat > "$base/docs/planning/parity/check.py" <<'EOF'
 import pathlib, sys
 said = pathlib.Path(__file__).with_name("said.json")
@@ -143,6 +143,53 @@ full_green() {
 full_with_no_planning() {
     rm -r "$here_now/docs/planning"
     full_green
+}
+# The programs of a log, by the bytes of each, and the one it cannot name by that.
+tools_told() {
+    mkdir -p "$here_now/target/debug"
+    printf 'target/\n' >> "$here_now/.git/info/exclude"
+    gate 0 --diff
+    said "gate-tool: shellcheck $(sha256sum "$here_now/.git/stub/answer" | cut -d ' ' -f 1) shell 1 passed (1ms)"
+    said "gate-tool: rustc unrecorded"
+    said "gate-tool: postgres unrecorded"
+    # A program that was there before, and that no lane of this gate built.
+    said "gate-tool: ignibyte-gates unrecorded"
+    said "gate-summary: green (21 passed)"
+    [ "$(grep -n '^gate-tool: ' "$here_now/.git/log" | tail -n 1 | cut -d : -f 1)" -lt "$(grep -n '^gate-seal: ' "$here_now/.git/log" | cut -d : -f 1)" ] \
+        || wrong "a program is told after the seal"
+    [ -z "$(find "$here_now/.git" -name 'ignibyte-gate-tools.*')" ] || wrong "left its notes of the programs"
+    # Built again between two lanes, it is no one program.
+    printf 'again\n' > "$here_now/target/debug/ignibyte"
+    /bin/bash "$here_now/bin/tools.sh" note drift > "$here_now/.git/notes"
+    printf 'other\n' > "$here_now/target/debug/ignibyte"
+    /bin/bash "$here_now/bin/tools.sh" note trace >> "$here_now/.git/notes"
+    /bin/bash "$here_now/bin/tools.sh" tell "$here_now/.git/notes" drift trace > "$here_now/.git/log"
+    said "gate-tool: ignibyte unrecorded"
+    sed -i.bak '1d' "$here_now/.git/notes"
+    /bin/bash "$here_now/bin/tools.sh" tell "$here_now/.git/notes" drift trace > "$here_now/.git/log"
+    said "gate-tool: ignibyte $(printf 'other\n' | sha256sum | cut -d ' ' -f 1) trace built from this tree"
+    # And of no lane that is not among those that passed.
+    /bin/bash "$here_now/bin/tools.sh" tell "$here_now/.git/notes" shell > "$here_now/.git/log"
+    said "gate-tool: ignibyte unrecorded"
+    # The browser is that of the lanes that ran: an app that an older gate left has no say.
+    mkdir -p "$here_now/trial/node_modules/playwright" "$here_now/target/new-app/shop/node_modules/playwright" "$here_now/.git/browsers"
+    cat > "$here_now/.git/browsers/node" <<EOF
+#!/bin/bash
+case "\$PWD" in */trial) echo "$here_now/.git/browsers/ours" ;; *) echo "$here_now/.git/browsers/older" ;; esac
+EOF
+    printf '#!/bin/bash\necho Browser 1.0\n' > "$here_now/.git/browsers/ours"
+    printf '#!/bin/bash\necho Browser 0.9\n' > "$here_now/.git/browsers/older"
+    chmod +x "$here_now/.git/browsers/node" "$here_now/.git/browsers/ours" "$here_now/.git/browsers/older"
+    PATH="$here_now/.git/browsers:$PATH" /bin/bash "$here_now/bin/tools.sh" tell /dev/null likeness affected > "$here_now/.git/log"
+    said "gate-tool: chromium-headless-shell $(sha256sum "$here_now/.git/browsers/ours" | cut -d ' ' -f 1) likeness Browser 1.0"
+    PATH="$here_now/.git/browsers:$PATH" /bin/bash "$here_now/bin/tools.sh" tell /dev/null shell likeness scenarios affected > "$here_now/.git/log"
+    said "gate-tool: chromium-headless-shell $(sha256sum "$here_now/.git/browsers/ours" | cut -d ' ' -f 1) likeness,scenarios Browser 1.0"
+    PATH="$here_now/.git/browsers:$PATH" /bin/bash "$here_now/bin/tools.sh" tell /dev/null likeness app > "$here_now/.git/log"
+    said "gate-tool: chromium-headless-shell unrecorded"
+    # It judges nothing: with no such script the gate is as green, and says so.
+    rm "$here_now/bin/tools.sh"
+    gate 0 --diff
+    said "does not say what the lanes ran with"
 }
 feature_green() {
     gate 0 --feature
@@ -309,6 +356,7 @@ run() {
 run "a full gate" full_green
 run "a full gate with no planning there" full_with_no_planning
 run "a feature's gate" feature_green
+run "the programs of a gate" tools_told
 while IFS='|' read -r name pattern; do
     run "a feature with $name red" lane_red "$name" "$pattern"
 done <<'EOF'

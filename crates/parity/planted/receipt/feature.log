@@ -1,0 +1,89 @@
+delivery: TICKET-901, TICKET-902 of PAR-90, a feature gate
+delivery: affected: browser functional/one.spec.ts
+delivery: affected: scenarios do-thing/well
+gate: revoked the old receipt
+=== shell ===
+gate-time: shell 1s
+gate-result: shell passed
+=== guard ===
+gate-time: guard 2s
+gate-result: guard passed
+=== secrets ===
+gate-time: secrets 3s
+gate-result: secrets passed
+=== typos ===
+gate-time: typos 4s
+gate-result: typos passed
+=== fmt ===
+gate-time: fmt 5s
+gate-result: fmt passed
+=== clippy ===
+gate-time: clippy 6s
+gate-result: clippy passed
+=== doc ===
+gate-time: doc 7s
+gate-result: doc passed
+=== pins ===
+gate-time: pins 8s
+gate-result: pins passed
+=== deny ===
+gate-time: deny 9s
+gate-result: deny passed
+=== proofs ===
+proved   crates/planted a_law_that_holds
+refused  crates/planted a_law_that_holds: "it does not"
+gate-time: proofs 10s
+gate-result: proofs passed
+=== drift ===
+gate-time: drift 11s
+gate-result: drift passed
+=== detectors ===
+gate-time: detectors 12s
+gate-result: detectors passed
+=== surface ===
+gate-time: surface 13s
+gate-result: surface passed
+=== trace ===
+gate-time: trace 14s
+gate-result: trace passed
+=== tsc ===
+gate-time: tsc 15s
+gate-result: tsc passed
+=== lint ===
+gate-time: lint 16s
+gate-result: lint passed
+=== likeness ===
+gate-time: likeness 17s
+gate-result: likeness passed
+=== affected ===
+gate-time: affected 18s
+gate-result: affected passed
+gate-result: app skipped (--feature: the delivery that ends this section runs it whole)
+gate-result: scenarios skipped (--feature: the delivery that ends this section runs it whole)
+gate-result: browser skipped (--feature: the delivery that ends this section runs it whole)
+gate-tool: rustc 6fcd351889eb0caf54c459904e996ac7480a7843a5e8a25c8c6b59a0f975ca19 clippy rustc 1.0
+gate-tool: cargo 3322532d8589f95c912a7c956aecd5b0d8847263b9021438c72a126041f612e8 fmt cargo 1.0
+gate-tool: clippy-driver aacc8ccddd14d491783efb1680486451227cee643e094bcfdc6b06442d05df81 clippy clippy-driver 1.0
+gate-tool: rustfmt 247992d2db5e7a3c9935ea4c98811a654a0598f9c08152a213c03e1a6e2e8873 fmt rustfmt 1.0
+gate-tool: rustdoc 646f1f4e19a9699e6d2cd0dc31f72e10a9342434af559a21821d9c03f763f102 doc rustdoc 1.0
+gate-tool: cargo-deny 0caf7ab91956b2a24ec97afe763ce69dbdb9496801eb55f9918f801b576c2dea deny cargo-deny 1.0
+gate-tool: kani-driver 7b3ba47823c38ed1f5dc1f2b908a4927445d2f16481370f36685c9d2f43c007f proofs kani-driver 1.0
+gate-tool: cbmc 39949cf4ff3943ae9fbaf5ac80ed47373f15a717dd98396f2aa334e8dd92fd41 proofs cbmc 1.0
+gate-tool: lean 92e89a1ed0d392158c9144cd57e48a1545e46928d65d2e4a382f7af577e38190 proofs lean 1.0
+gate-tool: shellcheck e0feeff705f2c41109aa86a93c5d59e3b3bcad2e39dc7621ab911897e22c7bc4 shell shellcheck 1.0
+gate-tool: typos 865c2d7a02ef557efb086df5b663f9cbb4a653cba1afdc3d51176b00496325e9 typos typos 1.0
+gate-tool: node 545ea538461003efdc8c81c244531b003f6f26cfccf6c0073b3239fdedf49446 tsc,lint,likeness node 1.0
+gate-tool: git 9a881b9b9f23849475296a8cd768ea1965bc3152df7118e60c145975af6aa58a secrets git 1.0
+gate-tool: python3 c1cc69e61c0f1c7ade8df0f2994e582e7c1f2c57d1ec192a0baf9f96b7739d9d guard python3 1.0
+gate-tool: gitleaks f0469ec6e4d6370876fe201c7d2ce2300f3355841c93d2326784d865a6c2f681 secrets gitleaks 1.0
+gate-tool: chromium-headless-shell 6da3d2c19aaad4daab2065319100d5e399a483ce8b0e9ea0d22321b012068b70 likeness chromium-headless-shell 1.0
+gate-tool: postgres a942b37ccfaf5a813b1432caa209a43b9d144e47ad0de1549c289c253e556cd5 likeness postgres 1.0
+gate-tool: ignibyte ffc5608a36623522526bde87ec545d5ecb55a191596adb7c11e114de2a2c4174 drift,surface,trace,likeness ignibyte 1.0
+gate-tool: ignibyte-gates 22d9fae3916f24db5ad00eff5eb450a8f14ddae86f9acd381fd74fb41a9142fc detectors ignibyte-gates 1.0
+gate-tool: trial 79891e980747ffbd21e690297394efe764fa56d7e37750f800879fbb2d34571a surface,likeness trial 1.0
+=== receipt ===
+gate-seal: feature 0b2fdd18c19b7d42fbec594d0eb95cc0c5e84b2d7e769e514a6baac9085d7120 1350000000000000000000000000000000000000 8244f79a8efee2c895b1919faab6859b2f654a78f737ffe24559b009613bd530
+gate-time: receipt 0s
+gate-result: receipt passed
+receipt: .git/ignibyte-gate-receipt
+gate-summary: green (19 passed)

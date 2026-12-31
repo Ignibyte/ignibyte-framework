@@ -6,8 +6,6 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-use rustal_wf::digest;
-
 use crate::catalog;
 use crate::engine;
 use crate::entity;
@@ -54,7 +52,7 @@ pub(crate) struct Passage {
 impl Passage {
     /// The digest of the text.
     pub(crate) fn hash(&self) -> String {
-        digest(&self.text)
+        rustal_wf::digest(&self.text)
     }
 }
 
@@ -80,7 +78,7 @@ impl Found {
 
 /// The digest that stands for `address` where the app has no such thing.
 pub(crate) fn absence(address: &Address) -> String {
-    digest(&format!("absent {address}"))
+    rustal_wf::digest(&format!("absent {address}"))
 }
 
 /// The app's files in a folder: on disk, or as a commit has them.
@@ -329,7 +327,8 @@ impl Tree {
     /// [`Error::Io`] when a page cannot be read.
     pub(crate) fn sections(&self) -> Result<Vec<Section>, Error> {
         let mut out = Vec::new();
-        for path in engine::within(&self.folder.join(DOCS))? {
+        let paths = engine::within(&self.folder.join(DOCS))?;
+        for path in paths {
             let path = format!("{DOCS}/{path}");
             let is_page = Path::new(&path).extension().is_some_and(|end| end == "md");
             if is_page && path != WIKI {
@@ -386,7 +385,8 @@ impl Tree {
         let mut out = Vec::new();
         for top in self.tops()? {
             let folder = format!("{top}{}", kind.folder);
-            for file in engine::within(&self.folder.join(&folder))? {
+            let files = engine::within(&self.folder.join(&folder))?;
+            for file in files {
                 let Some(stem) = file.strip_suffix(kind.suffix) else {
                     continue;
                 };
@@ -421,7 +421,8 @@ impl Tree {
             return Ok(out);
         }
         let fault = || Error::io(format!("list {MODULES}"));
-        for entry in fs::read_dir(&folder).map_err(fault())? {
+        let entries = fs::read_dir(&folder).map_err(fault())?;
+        for entry in entries {
             let name = entry.map_err(fault())?.file_name();
             out.push(format!("{MODULES}/{}/", name.to_string_lossy()));
         }

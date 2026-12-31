@@ -6,7 +6,6 @@ use rustal_wf::Event;
 use rustal_wf::Phase;
 use rustal_wf::Run;
 use rustal_wf::Standing;
-use rustal_wf::digest;
 
 use crate::error::Error;
 use crate::knowledge::address::Address;
@@ -46,7 +45,7 @@ impl Open {
     /// What tells it from every other run, and from itself begun again.
     pub(crate) fn id(&self) -> String {
         let began = self.events().first().map_or("", |(at, _)| at.as_str());
-        digest(&format!("{} {} {began}", self.run.name(), self.run.base()))
+        rustal_wf::digest(&format!("{} {} {began}", self.run.name(), self.run.base()))
     }
 
     /// Adds `event` to its record.

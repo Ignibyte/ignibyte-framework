@@ -20,7 +20,8 @@ pub(crate) fn tables(text: &str) -> Vec<Table> {
         keys: Vec::new(),
     }];
     let mut value = Value::default();
-    for (nth, line) in text.lines().enumerate() {
+    let lines = text.lines().enumerate();
+    for (nth, line) in lines {
         let number = nth.saturating_add(1);
         let is_within = value.is_open();
         let trimmed = line.trim();
@@ -120,7 +121,8 @@ fn after(text: &str, count: usize) -> &str {
 /// The lines of `text` that `ranges` name, in order, each from 1.
 pub(crate) fn cut(text: &str, ranges: &[(usize, usize)]) -> String {
     let mut out = String::new();
-    for (nth, line) in text.lines().enumerate() {
+    let lines = text.lines().enumerate();
+    for (nth, line) in lines {
         let number = nth.saturating_add(1);
         if ranges
             .iter()

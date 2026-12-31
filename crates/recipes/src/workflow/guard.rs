@@ -225,6 +225,13 @@ fn waits(root: &Path, run: &Run, path: &str) -> Result<Option<String>, Error> {
 
 /// Judges the calls of git in `command`, run in the folder `cwd`.
 fn shell(root: &Path, cwd: &Path, command: &str) -> Result<(), Error> {
+    if calls::decides(command) {
+        return Err(Error::Blocked(
+            "a review is decided by somebody who did not make the change, and never by the agent: \
+             give whoever looks the lines that `ignibyte wf review ask` printed"
+                .to_owned(),
+        ));
+    }
     let home = whole(root)?;
     let calls = calls::git(command);
     for (at, call) in calls.iter().enumerate() {

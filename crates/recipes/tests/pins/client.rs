@@ -12,7 +12,6 @@ use std::process::Stdio;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use rustal_wf::digest;
 use serde_json::Value;
 use serde_json::json;
 
@@ -115,7 +114,7 @@ impl Client {
     fn call(&mut self) -> String {
         let id = self.id("call");
         if self.kind == Kind::Script {
-            let hash = digest(&id);
+            let hash = rustal_wf::digest(&id);
             let hash = hash.trim_start_matches("sha256:");
             let part = |from: usize, to: usize| hash.get(from..to).unwrap_or_default();
             let (first, second) = (part(0, 8), part(8, 12));

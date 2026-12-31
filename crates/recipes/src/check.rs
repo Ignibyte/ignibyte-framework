@@ -20,6 +20,7 @@ use crate::scenarios;
 use crate::surface;
 use crate::tool;
 use crate::trace;
+use crate::wiki;
 
 /// The detectors' binary, without the platform's suffix.
 const GATES: &str = "ignibyte-gates";
@@ -136,7 +137,15 @@ pub(crate) fn judged(root: &Path, scope: Scope) -> Judged {
         surface::make(root, None, Mode::Check)
     });
     judge("trace", &|| trace::run(root));
-    judge(explain::CHECK, &|| explain::check(root));
+    judge(explain::CHECK, &|| {
+        let mut lines = explain::check(root)?;
+        match scope {
+            // A phase before the documents has the tests of its tree still to come.
+            Scope::Static => lines.extend(wiki::told(root)?),
+            Scope::All => wiki::held_here(root)?,
+        }
+        Ok(lines)
+    });
     for (name, program, arguments) in TOOLS {
         judge(name, &|| ran(root, program, arguments));
     }

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
+use rustal_wf::How;
 
 use crate::action;
 use crate::app;
@@ -24,6 +25,7 @@ use crate::export;
 use crate::feed;
 use crate::find;
 use crate::form;
+use crate::guide;
 use crate::handwritten;
 use crate::helpers;
 use crate::knowledge;
@@ -49,6 +51,7 @@ use crate::specs;
 use crate::surface;
 use crate::trace;
 use crate::vibe;
+use crate::wiki;
 use crate::workflow;
 
 /// Runs `ignibyte` with `arguments`, the program's name first. It prints
@@ -260,6 +263,19 @@ fn wiki_command() -> Command {
             "Say which sections are owed new words, and which files that changed are owed a section",
         ))
         .subcommand(
+            Command::new("revise")
+                .about(
+                    "Write the wiki's revision: each rule with its lines and the tests that \
+                     showed it, and the guides made of it",
+                )
+                .arg(
+                    Arg::new("check")
+                        .long("check")
+                        .action(ArgAction::SetTrue)
+                        .help("Write nothing, and fail when it is behind the app"),
+                ),
+        )
+        .subcommand(
             Command::new("record")
                 .about("Write the hash of each file beside it, once the section says what is so now")
                 .arg(
@@ -273,14 +289,16 @@ fn wiki_command() -> Command {
         )
 }
 
+/// The argument that says why.
+fn because(help: &'static str) -> Arg {
+    Arg::new("because")
+        .long("because")
+        .value_name("WHY")
+        .help(help)
+}
+
 /// `ignibyte wf`.
 fn workflow_command() -> Command {
-    let because = |help: &'static str| {
-        Arg::new("because")
-            .long("because")
-            .value_name("WHY")
-            .help(help)
-    };
     Command::new("wf")
         .about("Work one change from plan to complete, each phase passed on checks run here")
         .subcommand_required(true)
@@ -319,6 +337,7 @@ fn workflow_command() -> Command {
                 )
                 .arg(because("Why").required(true)),
         )
+        .subcommand(review_command())
         .subcommand(
             Command::new("note")
                 .about("Keep a line in the run's record")
@@ -329,6 +348,48 @@ fn workflow_command() -> Command {
                 .about("End the run unfinished, and leave the app's files as they are")
                 .arg(because("Why").required(true)),
         )
+}
+
+/// `ignibyte wf review`.
+fn review_command() -> Command {
+    let decision = |name: &'static str, about: &'static str| {
+        Command::new(name)
+            .about(about)
+            .arg(
+                Arg::new("request")
+                    .required(true)
+                    .value_name("REQUEST")
+                    .help("What `ignibyte wf review ask` printed"),
+            )
+            .arg(
+                Arg::new("by")
+                    .long("by")
+                    .required(true)
+                    .value_name("WHO")
+                    .help("Who decided"),
+            )
+            .arg(because("Why").required(true))
+            .arg(
+                Arg::new("scripted")
+                    .long("scripted")
+                    .action(ArgAction::SetTrue)
+                    .help("A program decided: it shows nothing but how a decision is kept"),
+            )
+    };
+    Command::new("review")
+        .about("Have somebody else look at what the run made, once its documents passed")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("ask").about("Ask for a review of the app and its pages as they are now"),
+        )
+        .subcommand(decision(
+            "accept",
+            "Accept what was asked for; an agent does not",
+        ))
+        .subcommand(decision(
+            "refuse",
+            "Refuse what was asked for; an agent does not",
+        ))
 }
 
 /// `ignibyte wf wall`.
@@ -571,7 +632,12 @@ fn pages(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
     };
     match name {
         "record" => explain::record(root, &Given(matches).many("page")),
-        _ => explain::check(root),
+        "revise" => wiki::revise(root, Given(matches).flag("check")),
+        _ => {
+            let mut lines = explain::check(root)?;
+            lines.extend(wiki::told(root)?);
+            Ok(lines)
+        }
     }
 }
 
@@ -639,10 +705,36 @@ fn work(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
         "start" => workflow::start(root, given.required("name")),
         "pass" => workflow::pass(root, given.one("because")),
         "reopen" => workflow::reopen(root, given.required("phase"), given.required("because")),
+        "review" => review(root, &given),
         "note" => workflow::note(root, given.required("text")),
         "abandon" => workflow::abandon(root, given.required("because")),
         _ => workflow::status(root),
     }
+}
+
+/// Runs the subcommand of `ignibyte wf review` that `given` names.
+fn review(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
+    let Some((name, matches)) = given.0.subcommand() else {
+        return Err(Error::Recipe("no subcommand was given".to_owned()));
+    };
+    if name == "ask" {
+        return workflow::ask(root);
+    }
+    let given = Given(matches);
+    workflow::decide(
+        root,
+        &workflow::Given {
+            request: given.required("request"),
+            is_accepted: name == "accept",
+            by: given.required("by"),
+            how: if given.flag("scripted") {
+                How::Scripted
+            } else {
+                How::Attested
+            },
+            because: given.required("because"),
+        },
+    )
 }
 
 /// Runs `name`, a `make:*` command, in the app at `root`.
@@ -662,6 +754,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
                 recipes: given.many("recipe"),
                 out: given.many("out"),
                 rulers: given.many("ruler"),
+                review: given.flag("review"),
                 answers: given.many("answer"),
                 assumed: given.many("assume"),
             },
@@ -700,6 +793,7 @@ fn make(root: &Path, name: &str, given: &Given<'_>) -> Result<Vec<String>, Error
         "make:export" => make_export(root, given, mode),
         "make:calculator" => make_calculator(root, given, mode),
         "make:seed" => make_seed(root, given, mode),
+        "make:guide" => make_guide(root, given, mode),
         "make:layout" => library::layout(
             root,
             given.required("name"),
@@ -792,6 +886,17 @@ fn make_seed(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, 
         owner: given.one("owner"),
     };
     seed::make(root, arguments, mode)
+}
+
+/// Runs `make:guide` in the app at `root`.
+fn make_guide(root: &Path, given: &Given<'_>, mode: Mode) -> Result<Vec<String>, Error> {
+    let arguments = guide::Arguments {
+        name: given.required("name"),
+        about: given.required("about"),
+        reader: guide::Reader::parse(given.required("for"))?,
+        capabilities: given.many("capability"),
+    };
+    guide::make(root, arguments, mode)
 }
 
 /// Runs `make:calculator` in the app at `root`.

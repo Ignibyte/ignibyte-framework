@@ -19,12 +19,14 @@ use crate::explain;
 use crate::knowledge;
 use crate::specs;
 use crate::specs::State;
+use crate::wiki;
 use crate::workflow::git;
 use crate::workflow::git::Listing;
+use crate::workflow::review;
 use crate::workflow::store;
 
 /// The folders a commit's evidence is in.
-const EVIDENCE: [&str; 2] = ["runs", "specs"];
+const EVIDENCE: [&str; 2] = [store::RUNS, "specs"];
 
 /// How much of a commit's hash a line shows.
 const SHORT: usize = 12;
@@ -71,7 +73,8 @@ pub(crate) fn proposed(root: &Path, tree: &str, parent: &str) -> Result<(), Erro
 /// Judges `commit`, a commit or a tree, against its `parent`.
 fn compared(root: &Path, commit: &str, parent: &str) -> Result<String, Error> {
     let folder = git::scratch(root)?.join(format!("wall-{}", std::process::id()));
-    let outcome = git::copy(root, commit, &EVIDENCE, &folder)
+    let folders = [&EVIDENCE[..], &wiki::FOLDERS].concat();
+    let outcome = git::copy(root, commit, &folders, &folder)
         .and_then(|()| judged(root, &folder, commit, parent));
     let _ = fs::remove_dir_all(&folder);
     outcome
@@ -91,9 +94,13 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
         records.push(before);
     }
     let runs = store::all(folder)?;
+    review::whole(folder, &runs)?;
     let tree = git::listing_of(root, commit)?;
     let was = git::listing_of(root, parent)?;
-    if tree.digest(Counting::Now) == was.digest(Counting::Now) {
+    // A commit of prose alone may take the revision or a guide away, or edit one.
+    let digest = tree.digest(Counting::Now);
+    wiki::held(folder, &digest, &wiki::Was::of(root, Some(parent))?)?;
+    if digest == was.digest(Counting::Now) {
         explain::held(root, parent, commit, None, &records)?;
         return Ok("changes nothing of the app".to_owned());
     }
@@ -127,6 +134,7 @@ fn judged(root: &Path, folder: &Path, commit: &str, parent: &str) -> Result<Stri
         }
     }
     let log = store::load(folder, name)?;
+    review::held(folder, &run, &log, &tree)?;
     explain::held(root, parent, commit, Some(&log), &records)?;
     if let Some(plan) = specs::plan(folder, name)? {
         knowledge::held(root, commit, run.base(), &log, &plan.decisions)?;

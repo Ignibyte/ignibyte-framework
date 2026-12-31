@@ -11,8 +11,7 @@ use crate::client::Client;
 use crate::client::Kind;
 use crate::knowledge;
 use crate::support;
-use crate::wall::put;
-use crate::wall::text;
+use crate::wall;
 
 /// What the hooks told, in order.
 const HEARD: &str = "target/ignibyte/heard.jsonl";
@@ -191,12 +190,14 @@ fn a_page_comes_back_to_codex_by_one_admission_of_one_answer() -> Result<(), Str
             ));
         }
         let mut heard = Vec::new();
-        for line in text(&app, HEARD)?.lines() {
+        let kept = wall::text(&app, HEARD)?;
+        let lines = kept.lines();
+        for line in lines {
             heard.push(serde_json::from_str(line).map_err(|error| format!("{line}: {error}"))?);
         }
         change(&mut heard)?;
         let lines: Vec<String> = heard.iter().map(|entry| format!("{entry}\n")).collect();
-        put(&app, HEARD, &lines.concat())?;
+        wall::put(&app, HEARD, &lines.concat())?;
         let noted = crate::client::run(&app, &command)?;
         client.after(&call, &noted)?;
         returned(&app, name, *wanted)?;
@@ -241,9 +242,9 @@ fn an_answer_may_end_while_the_hook_of_its_call_waits() -> Result<(), String> {
 /// Runs `ignibyte wf read` of `address` in `app`, and holds it to exit `code`, to
 /// saying `says`, and to a record that is written only when it reads.
 fn reads(app: &Path, address: &str, code: i32, says: &str) -> Result<(), String> {
-    let before = text(app, crate::workflow::RECORD)?;
+    let before = wall::text(app, crate::workflow::RECORD)?;
     let run = support::run(app, &["wf", "read", address])?;
-    let is_kept = text(app, crate::workflow::RECORD)? != before;
+    let is_kept = wall::text(app, crate::workflow::RECORD)? != before;
     let said = format!("{}{}", run.stdout, run.stderr);
     if run.code == Some(code) && said.contains(says) && is_kept == (code == 0) {
         Ok(())
@@ -274,19 +275,19 @@ fn a_source_that_does_not_read_is_unknown_and_never_absent() -> Result<(), Strin
     // A spec that says no name may be of any thing of its kind.
     let role = "roles/helper.role.toml";
     for broken in ["about = \"Helps.\"\n", "name = 3\n", "name = \"helper\n"] {
-        put(&app, role, broken)?;
+        wall::put(&app, role, broken)?;
         reads(&app, "role:helper", 1, UNKNOWN)?;
         reads(&app, "role:clerk", 1, UNKNOWN)?;
     }
-    put(&app, role, "name = \"helper\"\nabout = \"Helps.\"\n")?;
+    wall::put(&app, role, "name = \"helper\"\nabout = \"Helps.\"\n")?;
     reads(&app, "role:helper", 0, "about = \"Helps.\"")?;
 
     // What the run drafts itself is no source, and must read all the same.
     let draft = "product/capabilities/let-locker.toml";
     let whole = "name = \"let-locker\"\nabout = \"Let one.\"\nactor = \"clerk\"\nuses = [\"entity:Locker\"]\n\n[[scenario]]\nid = \"let-locker\"\nkind = \"primary\"\nstarts = \"/lockers\"\nsteps = [\"let A1\"]\noutcome = \"A1 is let\"\n";
-    put(&app, draft, "name = \"let-locker\nabout = ")?;
+    wall::put(&app, draft, "name = \"let-locker\nabout = ")?;
     reads(&app, "capability:let-locker", 1, UNKNOWN)?;
-    put(&app, draft, whole)?;
+    wall::put(&app, draft, whole)?;
     reads(
         &app,
         "capability:let-locker/let-locker",
@@ -297,11 +298,11 @@ fn a_source_that_does_not_read_is_unknown_and_never_absent() -> Result<(), Strin
     // A guard the change adds is known to have been none, and one it takes away to
     // have been there; of a file that does not read, neither is.
     let entity = "entities/locker.entity.toml";
-    let was = text(&app, entity)?;
+    let was = wall::text(&app, entity)?;
     let guard = "\n[[guard]]\non = [\"delete\"]\nfield = \"state\"\nis = [\"let\"]\nsays = \"It is let.\"\n";
-    put(&app, entity, &format!("{was}{guard}"))?;
+    wall::put(&app, entity, &format!("{was}{guard}"))?;
     reads(&app, "entity:Locker/guard:1", 0, "It is let.")?;
-    put(&app, entity, &format!("{was}[[guard]\n"))?;
+    wall::put(&app, entity, &format!("{was}[[guard]\n"))?;
     reads(&app, "entity:Locker/guard:1", 1, UNKNOWN)?;
     reads(&app, "entity:Locker/deposit", 1, UNKNOWN)
 }
@@ -312,13 +313,13 @@ fn a_guard_that_was_there_is_shown_as_it_was() -> Result<(), String> {
     let app = knowledge::locker("receipt-guard")?;
     support::done(&app, &["wf", "abandon", "--because", "a guard first"])?;
     let entity = "entities/locker.entity.toml";
-    let was = text(&app, entity)?;
-    put(&app, entity, &format!("{was}{guard}"))?;
+    let was = wall::text(&app, entity)?;
+    wall::put(&app, entity, &format!("{was}{guard}"))?;
     support::done(&app, &["regenerate"])?;
     crate::wall::save(&app, "a guard")?;
     support::done(&app, &["wf", "start", crate::workflow::NAME])?;
-    put(&app, entity, &was)?;
+    wall::put(&app, entity, &was)?;
     reads(&app, "entity:Locker/guard:1", 0, "It is let.")?;
-    put(&app, entity, &format!("{was}[[guard]\n"))?;
+    wall::put(&app, entity, &format!("{was}[[guard]\n"))?;
     reads(&app, "entity:Locker/guard:1", 1, UNKNOWN)
 }

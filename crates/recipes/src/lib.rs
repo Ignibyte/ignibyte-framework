@@ -30,6 +30,7 @@ mod find;
 mod form;
 mod frame;
 mod framework;
+mod guide;
 mod handwritten;
 mod helpers;
 mod icons;

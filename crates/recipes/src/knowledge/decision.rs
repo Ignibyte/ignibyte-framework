@@ -195,7 +195,8 @@ pub(super) fn written(value: &toml::Value) -> String {
 /// What in `decisions` is refused, one line each.
 pub(crate) fn problems(decisions: &[Decision]) -> Vec<String> {
     let mut out = Vec::new();
-    for (nth, one) in decisions.iter().enumerate() {
+    let numbered = decisions.iter().enumerate();
+    for (nth, one) in numbered {
         if decisions.iter().take(nth).any(|other| other.id == one.id) {
             out.push(format!("the decision `{}` is given twice", one.id));
         }

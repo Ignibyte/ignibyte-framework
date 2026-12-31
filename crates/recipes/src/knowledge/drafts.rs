@@ -5,7 +5,6 @@ use std::path::Path;
 
 use rustal_wf::Draft;
 use rustal_wf::Phase;
-use rustal_wf::digest;
 use serde::Deserialize as _;
 
 use crate::engine;
@@ -47,7 +46,7 @@ pub(super) fn present(root: &Path, open: &Open, sources: &Sources) -> Result<Vec
         .map(|one| Draft {
             name: decision(&one.id),
             form: one.revision.to_string(),
-            hash: digest(&one.text()),
+            hash: rustal_wf::digest(&one.text()),
         })
         .collect();
     let mut things = scope::drafted(sources).unwrap_or_default();
@@ -56,7 +55,8 @@ pub(super) fn present(root: &Path, open: &Open, sources: &Sources) -> Result<Vec
     if open.phase == Phase::Plan {
         let named = open::asked(open.events()).into_iter();
         let named = named.chain(decisions.iter().flat_map(Decision::sources));
-        for address in named.filter(|one| !one.is_model()) {
+        let others = named.filter(|one| !one.is_model());
+        for address in others {
             if !things.contains(&address) {
                 things.push(address);
             }

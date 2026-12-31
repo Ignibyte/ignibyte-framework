@@ -1,0 +1,4 @@
+name = "TaskGuide"
+about = "How a task is finished."
+for = "user"
+capabilities = ["finish-task"]

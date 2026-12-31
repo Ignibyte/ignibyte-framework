@@ -14,12 +14,14 @@ mod due;
 mod verdict;
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::fmt;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fs;
 use std::path::Path;
 
+use rustal_wf::Tried;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value as Json;
@@ -37,6 +39,7 @@ use crate::members;
 use crate::page;
 use crate::rules;
 use crate::scenarios;
+use crate::scenarios::Ran;
 use crate::tool;
 use crate::wiki;
 
@@ -314,6 +317,16 @@ impl Display for Theme {
 /// [`Error::Audit`] with each fault, a page that cannot be opened among them,
 /// and what [`scenarios::ready`], [`scenarios::Ready::renewed`] and [`tool::run`] return.
 pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
+    observed(root)?.told()
+}
+
+/// [`run`], with each page as each identity by a name of its own. A fault may be of what
+/// several visits share, so a red audit tells none of them as held: it is red as one.
+///
+/// # Errors
+///
+/// What [`run`] returns, but for the faults of its pages.
+pub(crate) fn observed(root: &Path) -> Result<Ran, Error> {
     let (asked, mut faults) = asked(root)?;
     let mut ready = scenarios::ready(root)?;
     let home = root.join(FOLDER);
@@ -345,11 +358,37 @@ pub(crate) fn run(root: &Path) -> Result<Vec<String>, Error> {
         seen.push(one);
     }
     faults.extend(judge(&asked, &seen));
-    if faults.is_empty() {
-        Ok(told(&asked))
+    Ok(if faults.is_empty() {
+        Ran {
+            lines: told(&asked),
+            tried: tried(&asked),
+            failure: None,
+        }
     } else {
-        Err(Error::Audit(faults))
-    }
+        Ran {
+            lines: Vec::new(),
+            tried: Vec::new(),
+            failure: Some(Error::Audit(faults)),
+        }
+    })
+}
+
+/// Each visit of `asked`, which all held, as `audit:<who>:<page>:<path>`.
+fn tried(asked: &Asked) -> Vec<Tried> {
+    let visits = asked.rounds.iter().flat_map(|round| &round.visits);
+    let names: BTreeSet<String> = visits
+        .map(|one| {
+            let who = String::from(one.who.clone());
+            format!("audit:{who}:{}:{}", one.page, one.path)
+        })
+        .collect();
+    let tried = names.into_iter().map(|name| Tried {
+        name,
+        held: true,
+        source: None,
+        steps: Vec::new(),
+    });
+    tried.collect()
 }
 
 /// What was shown of each page of `asked`, when nothing was wrong, and how much it was.
@@ -711,7 +750,8 @@ impl<'app> Rows<'app> {
         if *who == Who::Guest && is_drawn(ERROR) {
             out.push(missing(ERROR, NOWHERE.to_owned()));
         }
-        for (page, layout) in ERRORS.iter().filter(|(page, _)| is_drawn(page)) {
+        let drawn = ERRORS.iter().filter(|(page, _)| is_drawn(page));
+        for (page, layout) in drawn {
             // An error of a layout no row's page stands in is never drawn.
             let route = self
                 .rowed
@@ -814,7 +854,8 @@ fn keyed(rows: &mut [Row], named: &str, key: Option<&str>, specs: &[(String, Spe
         .and_then(|(_, spec)| spec.public.as_ref());
     let kept = public.and_then(|one| Some((one.when.as_deref()?, one.is.first()?)));
     if let Some((field, value)) = kept {
-        for given in row.values.iter_mut().filter(|given| given.name == field) {
+        let named = row.values.iter_mut().filter(|given| given.name == field);
+        for given in named {
             given.text.clone_from(value);
         }
     }

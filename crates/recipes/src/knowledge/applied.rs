@@ -359,7 +359,8 @@ fn states(sources: &Sources, decision: &Decision, out: &mut Applied) -> Result<(
             }
         }
         let moves = [("min", &field.min), ("max", &field.max)].into_iter();
-        for (key, limit) in moves.filter_map(|(key, limit)| Some((key, limit.as_ref()?))) {
+        let limits = moves.filter_map(|(key, limit)| Some((key, limit.as_ref()?)));
+        for (key, limit) in limits {
             let text = number::typed(limit);
             if Number::read(&text).is_none() {
                 out.review.push(format!(
@@ -439,7 +440,8 @@ fn told(tree: &Tree, plan: &Plan, phase: Phase) -> Result<Vec<Told>, Error> {
     if phase == Phase::Plan {
         return Ok(out);
     }
-    for path in engine::within(&tree.folder().join(ACTIONS))? {
+    let paths = engine::within(&tree.folder().join(ACTIONS))?;
+    for path in paths {
         if !path.ends_with(ACTION) {
             continue;
         }
@@ -457,7 +459,8 @@ fn told(tree: &Tree, plan: &Plan, phase: Phase) -> Result<Vec<Told>, Error> {
         let writes = writes.map(Vec::as_slice).unwrap_or_default().iter();
         entities.extend(writes.filter_map(toml::Value::as_str).map(str::to_owned));
         let fields = spec.get("fields").and_then(toml::Value::as_table);
-        for (name, value) in fields.into_iter().flatten() {
+        let fields = fields.into_iter().flatten();
+        for (name, value) in fields {
             if let Ok(field) = value.clone().try_into::<Field>() {
                 out.push(Told {
                     by: path.clone(),
@@ -601,8 +604,15 @@ fn has(text: &str, value: &str) -> bool {
         .any(|number| number.is(wanted))
 }
 
-/// The values of the cases of `scenario` that its spec never has but in the words of
-/// its steps.
+/// The cases of `scenario` whose value `text`, its spec, never has but in the words of its
+/// steps.
+pub(crate) fn idle(text: String, scenario: &Scenario) -> Vec<&Case> {
+    let text = beside_its_words(text, scenario);
+    let cases = scenario.cases.iter();
+    cases.filter(|case| !has(&text, &case.value)).collect()
+}
+
+/// A line for each of the [`idle`] cases of `scenario`, which `decision` rests on.
 fn unexercised(
     root: &Path,
     decision: &Decision,
@@ -614,11 +624,8 @@ fn unexercised(
     }
     let path = scenarios::path(&capability.name, &scenario.id);
     let text = engine::read(&root.join(&path))?.unwrap_or_default();
-    let text = beside_its_words(text, scenario);
-    Ok(scenario
-        .cases
-        .iter()
-        .filter(|case| !has(&text, &case.value))
+    Ok(idle(text, scenario)
+        .into_iter()
         .map(|case| {
             format!(
                 "unexercised {} capability:{}/{}: no step of {path} has {}, which its cases say \

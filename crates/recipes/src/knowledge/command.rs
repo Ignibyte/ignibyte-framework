@@ -5,7 +5,6 @@ use std::fs;
 use std::path::Path;
 
 use rustal_wf::Event;
-use rustal_wf::digest;
 
 use crate::error::Error;
 use crate::knowledge::address::Address;
@@ -59,7 +58,7 @@ pub(crate) fn read(root: &Path, asked: &Asked<'_>) -> Result<String, Error> {
         addresses.push(Address::Inventory);
     }
     let sources = Sources::of(root, open.run.base())?;
-    let mut gatherer = Gatherer::new(&sources, false)?;
+    let mut gatherer = Gatherer::new(&sources, /* decides_heads */ false)?;
     for address in &addresses {
         // What is not known is said of the address, whatever it leads to.
         sources.versions(address)?;
@@ -96,9 +95,9 @@ pub(crate) fn read(root: &Path, asked: &Asked<'_>) -> Result<String, Error> {
     fs::write(&file, &own.text).map_err(Error::io(format!("write {}", file.display())))?;
     Log::open(root)?.add(What::Printed(Printed {
         run: open.id(),
-        page: digest(&own.text),
-        frame: digest(&framed),
-        token: digest(&token),
+        page: rustal_wf::digest(&own.text),
+        frame: rustal_wf::digest(&framed),
+        token: rustal_wf::digest(&token),
         passages: own.passages.clone(),
         reading,
     }))?;
@@ -139,7 +138,7 @@ fn took(root: &Path, asked: &Asked<'_>) -> Result<String, Error> {
     }
     let log = Log::open(root)?;
     for name in &asked.took {
-        let own = digest(name);
+        let own = rustal_wf::digest(name);
         let is_known = log.entries.iter().any(|entry| match &entry.what {
             What::Printed(one) => one.token == own,
             What::After {

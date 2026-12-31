@@ -27,6 +27,7 @@ use crate::entity;
 use crate::error::Error;
 use crate::export;
 use crate::feed;
+use crate::guide;
 use crate::inbox;
 use crate::library;
 use crate::module;
@@ -274,6 +275,7 @@ pub(crate) fn make(root: &Path, binary: Option<&str>, mode: Mode) -> Result<Vec<
     things.extend(export::items(root)?);
     things.extend(calculator::items(root)?);
     things.extend(seed::items(root)?);
+    things.extend(guide::items(root)?);
     things.extend(product::items(root)?);
     let shell = shell::command(root)?;
     if let Some((name, path)) = shell
@@ -327,7 +329,8 @@ pub(crate) fn served(root: &Path) -> Result<Vec<Served>, Error> {
 fn pages(root: &Path) -> Result<Vec<Page>, Error> {
     let written = written::written(root)?;
     let mut out = Vec::new();
-    for file in engine::within(&root.join(compose::PAGES))? {
+    let files = engine::within(&root.join(compose::PAGES))?;
+    for file in files {
         let path = format!("{}/{file}", compose::PAGES);
         let Some(name) = compose::named(&path).map(str::to_owned) else {
             continue;

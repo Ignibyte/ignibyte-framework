@@ -3,7 +3,6 @@
 
 use rustal_wf::Instant;
 use rustal_wf::Standpoint;
-use rustal_wf::standpoint;
 
 /// The passage came back to `sitting` in `version`.
 const fn returned(sitting: &'static str, version: &'static str) -> Instant<&'static str> {
@@ -95,7 +94,7 @@ fn one_return_excuses_a_draft_and_no_two_that_share_it() -> Result<(), String> {
         ("nothing", &[appeared(mine, "1")], Standpoint::Unreturned),
     ];
     for (name, record, wanted) in cases {
-        let found = standpoint(record, "floor", "1", "deposit", "new");
+        let found = rustal_wf::standpoint(record, "floor", "1", "deposit", "new");
         if found != wanted {
             return Err(format!(
                 "{name}: it is {wanted:?}, and the law says {found:?}"

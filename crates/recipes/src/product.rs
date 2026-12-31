@@ -4,6 +4,7 @@
 //! seam. `ignibyte trace` holds the model to the app; what is refused here
 //! is a file that is not the format.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -23,6 +24,7 @@ use crate::scenarios;
 use crate::shell;
 use crate::surface::Item;
 use crate::trace;
+use crate::workflow::git;
 
 /// The file that says what the product is for.
 pub(crate) const FILE: &str = "product/product.toml";
@@ -337,7 +339,8 @@ impl Product {
         }
         let untold: Vec<&str> = self.untold.iter().map(|one| one.thing.as_str()).collect();
         out.extend(misnamed(&untold, &[&KINDS[..], &[ROLE]].concat()));
-        for one in self.untold.iter().filter(|one| !says(&one.reason)) {
+        let mute = self.untold.iter().filter(|one| !says(&one.reason));
+        for one in mute {
             out.push(format!(
                 "`{}` is untold and has no `reason`, one line saying why no capability uses it",
                 one.thing
@@ -501,6 +504,17 @@ impl Capability {
     /// One line saying what it is for.
     pub(crate) fn about(&self) -> &str {
         &self.about
+    }
+
+    /// Each scenario it has, by `<capability>/<id>`.
+    pub(crate) fn addresses(&self) -> impl Iterator<Item = String> {
+        let ids = self.scenarios.iter().map(|one| &one.id);
+        ids.map(|id| format!("{}/{id}", self.name))
+    }
+
+    /// Who does it, as its file says.
+    pub(crate) fn actor(&self) -> &str {
+        self.actor.name()
     }
 
     /// The role that does it; none when anyone, any user or the app does.
@@ -812,6 +826,24 @@ pub(crate) fn model(root: &Path) -> Result<Model, Error> {
 /// [`Error::Specs`] naming each file that is refused.
 pub(crate) fn capabilities(root: &Path) -> Result<Vec<(String, Capability)>, Error> {
     record::load(root, CAPABILITIES, SUFFIX)
+}
+
+/// The scenarios that the app at `root` had at the commit `commit`, by
+/// `<capability>/<id>`. A capability there that this `ignibyte` does not read has none.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when git fails.
+pub(crate) fn scenarios_in(root: &Path, commit: &str) -> Result<BTreeSet<String>, Error> {
+    let mut out = BTreeSet::new();
+    let files = git::files(root, commit, &[CAPABILITIES])?;
+    let specs = files.iter().filter(|path| path.ends_with(SUFFIX));
+    for path in specs {
+        if let Ok(one) = toml::from_str::<Capability>(&git::text(root, commit, path)?) {
+            out.extend(one.addresses());
+        }
+    }
+    Ok(out)
 }
 
 /// The app's rules, each with its file.

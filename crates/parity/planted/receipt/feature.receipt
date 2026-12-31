@@ -1,0 +1,14 @@
+fingerprint 0b2fdd18c19b7d42fbec594d0eb95cc0c5e84b2d7e769e514a6baac9085d7120
+head 1350000000000000000000000000000000000000
+written 2026-12-31T12:00:00Z
+scope feature
+lanes shell guard secrets typos fmt clippy doc pins deny proofs drift detectors surface trace tsc lint likeness affected receipt
+tickets TICKET-901, TICKET-902
+section PAR-90
+plan 64879f7d6b960a01909762d911a32d4582c20010c5641ee90278b644a9e3b525
+case browser functional/one.spec.ts
+case scenarios do-thing/well
+result 901/REQ-001 901/V-1 7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed
+result 902/REQ-001 902/V-1 3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3
+ran 901/V-1 0b2fdd18c19b7d42fbec594d0eb95cc0c5e84b2d7e769e514a6baac9085d7120 2be23c585f15e5fd3279d0663036dd9f6e634f4225ef326fc83fb874dbb81a0f
+ran 902/V-1 0b2fdd18c19b7d42fbec594d0eb95cc0c5e84b2d7e769e514a6baac9085d7120 2be23c585f15e5fd3279d0663036dd9f6e634f4225ef326fc83fb874dbb81a0f

@@ -881,6 +881,48 @@ explained docs/plans.md "What each plan costs" "A visitor compares the plans at 
 saved "Say what each plan costs"
 "$ignibyte" wf wall --since HEAD~1
 
+# The wiki's revision and a guide, in a copy of the app that is of this journey alone: an app
+# that has a revision keeps it current, and what follows here changes this one with no run.
+# Both have one build folder, where each is a package of its own path.
+echo "=== a guide, from what the tests showed, and a review ==="
+cp -a . "$home/guided"
+(
+    cd "$home/guided"
+    "$ignibyte" wf start tell-plans
+    agent claude learn "--for 'a visitor reads how to compare the plans' capability:compare-plans page:pricing page:activity guide:ComparePlans recipe:make:guide"
+    agent claude call "$(printf '%q ' ignibyte make:spec tell-plans --intent "A visitor reads how to compare the plans." \
+        --capability compare-plans --recipe "make:guide ComparePlans" --review "${answers[@]}")"
+    "$ignibyte" wf pass
+    "$ignibyte" make:guide ComparePlans --about "How a visitor compares the plans." --for user --capability compare-plans
+    cargo build --quiet
+    "$ignibyte" surface
+    "$ignibyte" wiki record docs/guides/compare_plans.md
+    "$ignibyte" wf pass
+    "$ignibyte" wf pass
+    held "a guide that no revision stands behind" "missing docs/wiki/revision.jsonl"
+    "$ignibyte" wiki revise
+    grep -F '1. open what the team did' docs/guides/compare_plans.md
+    "$ignibyte" wf pass
+    # Somebody else is to look. Here a script stands for them, and says so.
+    held "a change nobody was asked to look at" "nobody was asked"
+    request=$("$ignibyte" wf review ask | sed -n '1s/.* //p')
+    asked 2 "never by the agent" "$with" Bash "{\"command\": \"ignibyte wf review accept $request --by me --because ok\"}"
+    "$ignibyte" wf review accept "$request" --by "the gate" --because "it shows how a decision is kept" --scripted
+    "$ignibyte" wf pass
+    saved "Say how the plans are compared"
+    "$ignibyte" wf wall --since HEAD~1
+    "$ignibyte" check
+    # A counted file that no test has seen since is behind the revision, and `check` says so.
+    printf '\n// Looked at once more.\n' >> tests/product/compare-plans/compare-plans.spec.ts
+    if output=$("$ignibyte" wiki revise --check 2>&1); then
+        echo "new-app: a revision was current for a tree no test has seen" >&2
+        exit 1
+    fi
+    printf '%s\n' "$output" | grep -F 'unobserved'
+)
+# The original's own program again, where the copy's was.
+cargo build --quiet
+
 # What the app has and what makes one, from the surface just written.
 "$ignibyte" find invoice --kind entity
 "$ignibyte" find "queued job" --kind recipe

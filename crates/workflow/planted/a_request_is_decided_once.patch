@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/inspected.rs
++++ b/crates/workflow/src/inspected.rs
+@@ -109,7 +109,7 @@
+             is_accepted,
+         } => last.map(|last| Last {
+             decided: if last.request == request {
+-                last.decided.or(Some(is_accepted))
++                Some(is_accepted)
+             } else {
+                 last.decided
+             },

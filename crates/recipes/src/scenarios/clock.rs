@@ -16,6 +16,7 @@ use std::process::Command;
 
 use super::Chosen;
 use super::Ready;
+use super::seen::Shown;
 use crate::engine;
 use crate::entity;
 use crate::error::Error;
@@ -166,13 +167,19 @@ fn inline(value: &toml::Value) -> String {
 }
 
 /// Runs `one` alone, the `nth` time, on a server of `program` and a database emptied for
-/// it. What its browser leaves of a failure is kept apart from every other round's.
+/// it, and adds what it showed to `shown`. What its browser leaves of a failure is kept apart from every other round's.
 ///
 /// # Errors
 ///
 /// What [`Ready::emptied`] returns, [`Error::Io`] when the socket's folder cannot be made
 /// or removed, and [`Error::Refused`] when the scenario fails.
-pub(super) fn round(root: &Path, program: &str, one: &Chosen<'_>, nth: usize) -> Result<(), Error> {
+pub(super) fn round(
+    root: &Path,
+    program: &str,
+    one: &Chosen<'_>,
+    nth: usize,
+    shown: &mut Shown,
+) -> Result<(), Error> {
     let ready = Ready::emptied(root, program.to_owned())?;
     let sockets = root.join(FOLDER).join(SOCKETS);
     gone(&sockets)?;
@@ -188,7 +195,8 @@ pub(super) fn round(root: &Path, program: &str, one: &Chosen<'_>, nth: usize) ->
     let results = format!("{FOLDER}/results/{}/{}/{nth}", one.capability, one.id);
     let mut environment = ready.environment().to_vec();
     environment.push((SOCKET, socket.as_str()));
-    let ran = super::play(root, &["--output", &results, &one.file()], &environment);
+    let arguments = ["--output", &results, &one.file()];
+    let ran = super::play(root, &arguments, &environment, shown);
     // The scenario's own failure is the one to tell.
     let cleaned = gone(&sockets);
     ran.and(cleaned)

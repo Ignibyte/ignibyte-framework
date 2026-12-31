@@ -1,0 +1,520 @@
+{
+  "format": "ignibyte.workflow/1",
+  "engine": "rust",
+  "revision": "git:cccccccccccccccccccccccccccccccccccccccc",
+  "run": "rank-notes",
+  "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "sources": {
+    "runs/rank-notes.review.jsonl": "sha256:1dcaf497ec769f2890c8d2b30ad0e0e2e015bcd98e7858f486ef697725a493bc",
+    "runs/rank-notes.run.jsonl": "sha256:91e296cdb28f3178d9143869f94f40a0b59bb0f2f7c12594d312aba9f818ca84",
+    "runs/rank-notes.seen.jsonl": "sha256:0d1d2393c487214d3be9a4107bf44c7fbf67ad13f7b0479d5e9bbcb05fadd21d"
+  },
+  "transitions": [
+    {
+      "nth": 1,
+      "line": "sha256:558c7f67bce789a76ac3596abe017bb1169f3d75ccf2070de13db3c46adec189",
+      "at": "2026-12-31T12:00:01Z",
+      "native": "begun",
+      "kind": "begun",
+      "phase": null,
+      "to": "plan",
+      "attempt": 1,
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "actor": "unrecorded",
+      "tree": null,
+      "promise": null,
+      "evidence": [],
+      "because": null,
+      "voided": null
+    },
+    {
+      "nth": 2,
+      "line": "sha256:3c0a77d700660e94dd922dab92c9994b7b0ff3773a7b865fd42622d6f48bb0ad",
+      "at": "2026-12-31T12:00:02Z",
+      "native": "returned",
+      "kind": "other",
+      "phase": null,
+      "to": "plan",
+      "attempt": 1,
+      "base": null,
+      "actor": "sitting:sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+      "tree": null,
+      "promise": null,
+      "evidence": [
+        "withheld:sha256:f074402e6b43a9ea6b4366371606e38b16b7308eee4576a1d2a24a7909777d60"
+      ],
+      "because": null,
+      "voided": null
+    },
+    {
+      "nth": 3,
+      "line": "sha256:ca81a0141ca624225f8d1d1a74f558d081c70b228a1946e3350ef9a0a2d5f832",
+      "at": "2026-12-31T12:00:03Z",
+      "native": "noted",
+      "kind": "other",
+      "phase": null,
+      "to": "plan",
+      "attempt": 1,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": null,
+      "promise": null,
+      "evidence": [],
+      "because": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+      "voided": null
+    },
+    {
+      "nth": 4,
+      "line": "sha256:bdf46edc9d417e48a1e8bf75a202ff4f7c5861c99b4029c00ba51fe9fde08fe5",
+      "at": "2026-12-31T12:00:04Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "plan",
+      "to": "code",
+      "attempt": 1,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:64879f7d6b960a01909762d911a32d4582c20010c5641ee90278b644a9e3b525",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "check:generated",
+        "asks:review"
+      ],
+      "because": null,
+      "voided": 13
+    },
+    {
+      "nth": 5,
+      "line": "sha256:97eedfaf6577239dd32801b2069864b010b030a9015d49f3e2c5b28c72776471",
+      "at": "2026-12-31T12:00:05Z",
+      "native": "held",
+      "kind": "held",
+      "phase": "code",
+      "to": "code",
+      "attempt": 1,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": null,
+      "promise": null,
+      "evidence": [],
+      "because": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+      "voided": null
+    },
+    {
+      "nth": 6,
+      "line": "sha256:1083c193e228e7409bca1a247b724217b3e348db95c0e1fc97839f6a3b260523",
+      "at": "2026-12-31T12:00:06Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "code",
+      "to": "test",
+      "attempt": 1,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "check:clippy"
+      ],
+      "because": null,
+      "voided": 9
+    },
+    {
+      "nth": 7,
+      "line": "sha256:b2919b0c99a7d99da32612ce108cf9d1de8667f5071bdca949e3f9651b711427",
+      "at": "2026-12-31T12:00:09Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "test",
+      "to": "document",
+      "attempt": 1,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "scenario:rank-notes/keeps-order",
+        "seen:sha256:943cc2d55695dcd77e0c8778c4a4e3b9a76659d33963d5764da50c0dadcd296e"
+      ],
+      "because": null,
+      "voided": 9
+    },
+    {
+      "nth": 8,
+      "line": "sha256:00a0d57875c056959beedec2eaab3cd963be6e849385f02a2268a16564731386",
+      "at": "2026-12-31T12:00:10Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "document",
+      "to": "complete",
+      "attempt": 1,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "no-document"
+      ],
+      "because": null,
+      "voided": 9
+    },
+    {
+      "nth": 9,
+      "line": "sha256:210c855d5ada59247e8ba964382fc0c410af3464ff98ee34d5cf04b22032a55d",
+      "at": "2026-12-31T12:00:13Z",
+      "native": "reopened",
+      "kind": "reopened",
+      "phase": "code",
+      "to": "code",
+      "attempt": 2,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": null,
+      "promise": null,
+      "evidence": [],
+      "because": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+      "voided": null
+    },
+    {
+      "nth": 10,
+      "line": "sha256:6f07d9de70e7bd0880f30a4dc83b6dc3e6e29d35dde44abe4f382772b8c26c20",
+      "at": "2026-12-31T12:00:14Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "code",
+      "to": "test",
+      "attempt": 2,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "check:clippy"
+      ],
+      "because": null,
+      "voided": 13
+    },
+    {
+      "nth": 11,
+      "line": "sha256:0e1c54dbd38990e088f7a07ae0601098b346f0a196936dbb79b4634142e5f436",
+      "at": "2026-12-31T12:00:16Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "test",
+      "to": "document",
+      "attempt": 2,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "scenario:rank-notes/keeps-order",
+        "seen:sha256:4681118ba5ccd4bb0150689b2bca2cf31345f7ceb13b60379be793b02e7d47c7"
+      ],
+      "because": null,
+      "voided": 13
+    },
+    {
+      "nth": 12,
+      "line": "sha256:452a1a412f3eab857712e40e85a3ff5bdffe7f4fa9f6e119c34f6425e17b05b9",
+      "at": "2026-12-31T12:00:17Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "document",
+      "to": "complete",
+      "attempt": 2,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "docs/notes.md"
+      ],
+      "because": null,
+      "voided": 13
+    },
+    {
+      "nth": 13,
+      "line": "sha256:8b045ac2876d67f66d4cebdb63546a39b0e42196b08ca208032fd98bc3cbe3bf",
+      "at": "2026-12-31T12:00:19Z",
+      "native": "reopened",
+      "kind": "reopened",
+      "phase": "plan",
+      "to": "plan",
+      "attempt": 3,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": null,
+      "promise": null,
+      "evidence": [],
+      "because": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+      "voided": null
+    },
+    {
+      "nth": 14,
+      "line": "sha256:5bce4069a7262f416805c8f92cdca5a7b30ad84b9c515e7da913113999cf3439",
+      "at": "2026-12-31T12:00:20Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "plan",
+      "to": "code",
+      "attempt": 3,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "check:generated",
+        "asks:review"
+      ],
+      "because": null,
+      "voided": null
+    },
+    {
+      "nth": 15,
+      "line": "sha256:b4d8104709eb753e66317081cefb34bb7e1eafb0ea7909b8738f81e59dc7efa9",
+      "at": "2026-12-31T12:00:21Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "code",
+      "to": "test",
+      "attempt": 3,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "check:clippy"
+      ],
+      "because": null,
+      "voided": null
+    },
+    {
+      "nth": 16,
+      "line": "sha256:b8d74bea30d99220e70623d0eeb7e402ce66c05f1144f6fb1bcd6d5776ab2cce",
+      "at": "2026-12-31T12:00:23Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "test",
+      "to": "document",
+      "attempt": 3,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "scenario:rank-notes/keeps-order",
+        "seen:sha256:1cf5442334f8ec7e636d3b16352c4fc86e635b20743ab2ab08302f7358555c5a"
+      ],
+      "because": null,
+      "voided": null
+    },
+    {
+      "nth": 17,
+      "line": "sha256:c47c218f66be966c2e0432cea812ee1cc41da699e53b09777f9563c95e06f938",
+      "at": "2026-12-31T12:00:24Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "document",
+      "to": "complete",
+      "attempt": 3,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "docs/notes.md"
+      ],
+      "because": null,
+      "voided": null
+    },
+    {
+      "nth": 18,
+      "line": "sha256:9cd2e6106113ca8e9b2d224e1accd685f56aab7fa341841de875109360e51354",
+      "at": "2026-12-31T12:00:27Z",
+      "native": "passed",
+      "kind": "passed",
+      "phase": "complete",
+      "to": "completed",
+      "attempt": 3,
+      "base": null,
+      "actor": "unrecorded",
+      "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "evidence": [
+        "check:clippy",
+        "review:sha256:df5f92cbd4b5dc49bd6ae50a9ba785badb38732abe866b50dd690bd8ec328a84"
+      ],
+      "because": null,
+      "voided": null
+    }
+  ],
+  "reviews": [
+    {
+      "line": "sha256:bc49a91f04d1806b8272d22fd1d04a794798ab0d0f8641b74db6ed418dc3a700",
+      "name": "sha256:15e47f2527772febc8b42fd0150448df31b13d7f7fd4a54708aa22c5400b1218",
+      "sight": {
+        "run": "rank-notes",
+        "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "attempt": "1",
+        "tree": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+        "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+        "pages": "sha256:7fa15ab1b329239b3001a9d1ba8be8b05c89e99fb3c0b6210cddcc24abc061e7"
+      },
+      "decision": {
+        "line": "sha256:a46f58cf72a43e336b2ed3c48266865d2f300b1d3a9e88d15a356f563bc6a62a",
+        "request": "sha256:15e47f2527772febc8b42fd0150448df31b13d7f7fd4a54708aa22c5400b1218",
+        "is_accepted": false,
+        "by": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+        "how": "attested",
+        "because": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860"
+      },
+      "is_current": false
+    },
+    {
+      "line": "sha256:301bf20bf1b129548190235296b15c41c6e194eb90335e8bcaa1bc0adcaa49fa",
+      "name": "sha256:504c4e1bef8e2ca4af026af09c329392b3310fdec6fb64b077c8a04a502d1d22",
+      "sight": {
+        "run": "rank-notes",
+        "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "attempt": "2",
+        "tree": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+        "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+        "pages": "sha256:fe19d43023b05d308b8a93fb8d29aef4a71c90cbfba4ece86f4cd60ef4fba1d7"
+      },
+      "decision": null,
+      "is_current": false
+    },
+    {
+      "line": "sha256:a8a40f92bafe3b56cab1231418a96a9f5981a2c5efbcc52ca5647a19ea21afcf",
+      "name": "sha256:3b9a9b3d469d52eda3de8a25c37a3a975a5178af81e1c6c1782f3a097516fb17",
+      "sight": {
+        "run": "rank-notes",
+        "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "attempt": "3",
+        "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+        "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+        "pages": "sha256:c244c89b05d9d4e6ff877a0fb5545bff648432e94e315081df588fc56762a3ae"
+      },
+      "decision": {
+        "line": "sha256:df5f92cbd4b5dc49bd6ae50a9ba785badb38732abe866b50dd690bd8ec328a84",
+        "request": "sha256:3b9a9b3d469d52eda3de8a25c37a3a975a5178af81e1c6c1782f3a097516fb17",
+        "is_accepted": true,
+        "by": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860",
+        "how": "scripted",
+        "because": "sha256:199a9b271bcc42a64e92c3eb9032a2b40a3ff73167406b605cec2f1848bb0860"
+      },
+      "is_current": true
+    }
+  ],
+  "observations": [
+    {
+      "line": "sha256:6ac39bfaeac73addd0b74866f6afee4242e840f88a0dd9d32e30429cd32feba4",
+      "attempt": 1,
+      "tree": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "programs": [
+        {
+          "name": "ignibyte",
+          "version": "0.1.0",
+          "hash": "sha256:1310ca2c8932dbd118668bd97442558a3e1f546b5e15c69699dfbd6024f548d8"
+        }
+      ],
+      "tried": [
+        {
+          "name": "scenario:rank-notes/keeps-order",
+          "held": true
+        },
+        {
+          "name": "audit:user:/notes",
+          "held": false
+        }
+      ]
+    },
+    {
+      "line": "sha256:943cc2d55695dcd77e0c8778c4a4e3b9a76659d33963d5764da50c0dadcd296e",
+      "attempt": 1,
+      "tree": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "programs": [
+        {
+          "name": "ignibyte",
+          "version": "0.1.0",
+          "hash": "sha256:1310ca2c8932dbd118668bd97442558a3e1f546b5e15c69699dfbd6024f548d8"
+        }
+      ],
+      "tried": [
+        {
+          "name": "scenario:rank-notes/keeps-order",
+          "held": true
+        },
+        {
+          "name": "audit:user:/notes",
+          "held": true
+        }
+      ]
+    },
+    {
+      "line": "sha256:4681118ba5ccd4bb0150689b2bca2cf31345f7ceb13b60379be793b02e7d47c7",
+      "attempt": 2,
+      "tree": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "programs": [
+        {
+          "name": "ignibyte",
+          "version": "0.1.0",
+          "hash": "sha256:1310ca2c8932dbd118668bd97442558a3e1f546b5e15c69699dfbd6024f548d8"
+        }
+      ],
+      "tried": [
+        {
+          "name": "scenario:rank-notes/keeps-order",
+          "held": true
+        },
+        {
+          "name": "audit:user:/notes",
+          "held": true
+        }
+      ]
+    },
+    {
+      "line": "sha256:1cf5442334f8ec7e636d3b16352c4fc86e635b20743ab2ab08302f7358555c5a",
+      "attempt": 3,
+      "tree": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+      "promise": "sha256:3513d9452af7c1768eeba7e47bdd0920aeb18360dc15a1a7759fc0f0e4f3ca02",
+      "programs": [
+        {
+          "name": "ignibyte",
+          "version": "0.1.0",
+          "hash": "sha256:1310ca2c8932dbd118668bd97442558a3e1f546b5e15c69699dfbd6024f548d8"
+        }
+      ],
+      "tried": [
+        {
+          "name": "scenario:rank-notes/keeps-order",
+          "held": true
+        },
+        {
+          "name": "audit:user:/notes",
+          "held": true
+        }
+      ]
+    }
+  ],
+  "seal": {
+    "state": "completed",
+    "last": "sha256:9cd2e6106113ca8e9b2d224e1accd685f56aab7fa341841de875109360e51354",
+    "mechanical": [
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "unnamed": [],
+    "tests": "sha256:1cf5442334f8ec7e636d3b16352c4fc86e635b20743ab2ab08302f7358555c5a",
+    "inspection": "accepted",
+    "independence": "not established"
+  },
+  "summary": "sha256:6691327fd3e2d857c34622bb24dac9417976d95118e4eaeecda99913747c410b"
+}

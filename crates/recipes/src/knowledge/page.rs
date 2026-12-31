@@ -108,12 +108,14 @@ pub(crate) fn pages(
             .iter()
             .map(|(address, about)| format!("by name alone: {address}: {about}\n"))
             .collect();
-        for line in lines.iter().flat_map(|line| split(line, ROOM)) {
+        let pieces = lines.iter().flat_map(|line| split(line, ROOM));
+        for line in pieces {
             put(&mut out, &line);
         }
     }
     let of = out.len();
-    for (nth, page) in out.iter_mut().enumerate() {
+    let numbered = out.iter_mut().enumerate();
+    for (nth, page) in numbered {
         let next = nth.saturating_add(2);
         if next <= of {
             page.text.push_str(&format!(
@@ -127,7 +129,8 @@ pub(crate) fn pages(
 /// The passages of `pages`, each once and whole.
 pub(crate) fn passages(pages: &[Page]) -> Vec<rustal_wf::Passage> {
     let mut out: Vec<rustal_wf::Passage> = Vec::new();
-    for one in pages.iter().flat_map(|page| &page.passages) {
+    let every = pages.iter().flat_map(|page| &page.passages);
+    for one in every {
         let whole = rustal_wf::Passage {
             piece: None,
             ..one.clone()
@@ -278,7 +281,8 @@ fn laid(blocks: &[Block]) -> Vec<Page> {
             .saturating_add(place.len());
         let pieces = split(&text, ROOM.saturating_sub(marks));
         let of = pieces.len();
-        for (at, text) in pieces.into_iter().enumerate() {
+        let numbered = pieces.into_iter().enumerate();
+        for (at, text) in numbered {
             let nth = at.saturating_add(1);
             let number = if of > 1 {
                 format!(" ({nth} of {of})")

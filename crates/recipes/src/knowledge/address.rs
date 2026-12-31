@@ -8,7 +8,7 @@ use crate::product;
 /// The kinds of thing that have a spec, each with the recipe that makes one, the
 /// folder and the ending of its spec, and the seams beside it. `{}` is the thing's
 /// name in snake case, and `{-}` in kebab case.
-pub(crate) const KINDS: [Kind; 16] = [
+pub(crate) const KINDS: [Kind; 17] = [
     Kind::new("action", "actions", ".action.toml", &["src/actions/{}.rs"]),
     Kind::new(
         "block",
@@ -50,6 +50,7 @@ pub(crate) const KINDS: [Kind; 16] = [
         &["src/notifications/{}.rs", "resources/views/mail/{-}.html"],
     ),
     Kind::new(PAGE, "pages", ".page.toml", &["src/http/handlers/{}.rs"]),
+    Kind::new("guide", "guides", ".guide.toml", &["docs/guides/{}.md"]),
     Kind::new("role", "roles", ".role.toml", &[]),
     Kind::new("seed", "seeds", ".seed.toml", &[]),
     Kind::new("service", "parts", ".service.toml", &["src/services/{}.rs"]),

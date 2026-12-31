@@ -25,6 +25,7 @@ use crate::error::Error;
 use crate::export;
 use crate::feed;
 use crate::framework;
+use crate::guide;
 use crate::icons;
 use crate::inbox;
 use crate::library;
@@ -360,6 +361,7 @@ fn everything(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<P
     plan.extend(export::current(root)?);
     plan.extend(calculator::current(root)?);
     plan.extend(seed::current(root)?);
+    plan.extend(guide::current(root)?);
     plan.extend(product::current(root)?);
     plan.extend(specs::current(root)?);
     plan.extend(workflow::current(root)?);
@@ -669,7 +671,9 @@ pub(crate) fn migrations(root: &Path) -> Result<Vec<String>, Error> {
 fn emptied(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = Vec::new();
     let modules = module::names(root)?;
-    for within in std::iter::once(None).chain(modules.iter().map(|name| Some(name.as_str()))) {
+    let named = modules.iter().map(|name| Some(name.as_str()));
+    let each = std::iter::once(None).chain(named);
+    for within in each {
         if !entities
             .iter()
             .any(|entity| module::of(&entity.path) == within)
@@ -689,7 +693,8 @@ fn emptied(root: &Path, recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Plan
 /// models' declarations of the app and of each module. `entities` are in path order, so each side's are together.
 fn generated(recipe: &Recipe, entities: &[Entity]) -> Result<Vec<Planned>, Error> {
     let mut plan = Vec::new();
-    for side in entities.chunk_by(|left, right| module::of(&left.path) == module::of(&right.path)) {
+    let sides = entities.chunk_by(|left, right| module::of(&left.path) == module::of(&right.path));
+    for side in sides {
         let within = side.first().and_then(|entity| module::of(&entity.path));
         plan.extend(declared(recipe, within, side)?);
     }

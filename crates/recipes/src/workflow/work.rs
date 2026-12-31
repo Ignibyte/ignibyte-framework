@@ -20,6 +20,9 @@ use crate::workflow::git;
 use crate::workflow::phases;
 use crate::workflow::phases::Outcome;
 use crate::workflow::replay;
+use crate::workflow::review;
+use crate::workflow::review::Given;
+use crate::workflow::seen;
 use crate::workflow::store;
 
 /// `ignibyte wf start <name>`: begins a run at plan, from HEAD.
@@ -89,46 +92,78 @@ fn open(root: &Path) -> Result<(Run, Log, Phase), Error> {
 /// [`Error::Refused`] when no run is open, when the phase is held, and what
 /// [`phases::judge`] returns.
 pub(crate) fn pass(root: &Path, because: Option<&str>) -> Result<Vec<String>, Error> {
-    let (run, mut log, phase) = open(root)?;
+    let (run, log, phase) = open(root)?;
     if because.is_some() && phase != Phase::Document {
         return Err(Error::Refused(format!(
             "`--because` says why no document changed, and the run is at `{phase}`"
         )));
     }
-    match phases::judge(root, &run, phase, because)? {
+    let passed = judged(root, &run, &log, phase, because);
+    if phase == Phase::Complete && passed.is_err() {
+        // The checks were run on a done spec, whatever they came to.
+        reset(root, run.name())?;
+    }
+    passed?;
+    if phase != Phase::Complete {
+        return status(root);
+    }
+    let beside = [review::path(run.name()), seen::path(run.name())];
+    let mut files = vec![store::path(run.name())];
+    files.extend(beside.into_iter().filter(|path| root.join(path).exists()));
+    let mut out = vec![format!(
+        "the run `{}` is complete, and its spec is done; stage the change with {}, then commit it \
+         in a command of its own",
+        run.name(),
+        files.join(", ")
+    )];
+    out.extend(assumed(root, run.name())?);
+    Ok(out)
+}
+
+/// Runs the checks of `phase`, and keeps what they came to when the run still stands as
+/// `log` has it. A pass is kept only when what it is of is still so.
+fn judged(
+    root: &Path,
+    run: &Run,
+    log: &Log,
+    phase: Phase,
+    because: Option<&str>,
+) -> Result<(), Error> {
+    match phases::judge(root, run, log, phase, because)? {
         Outcome::Passed {
             tree,
             promise,
+            pages,
             proofs,
         } => {
             let event = Event::Passed {
                 phase,
-                tree,
-                promise,
-                proofs,
+                tree: tree.clone(),
+                promise: promise.clone(),
+                proofs: proofs.clone(),
             };
-            store::add(root, run.name(), &mut log, event)?;
-            if phase == Phase::Complete {
-                let mut out = vec![format!(
-                    "the run `{}` is complete, and its spec is done; stage the change with {}, then \
-                     commit it in a command of its own",
-                    run.name(),
-                    store::path(run.name())
-                )];
-                out.extend(assumed(root, run.name())?);
-                return Ok(out);
-            }
-            status(root)
+            store::settle(root, run.name(), log, event, |log| {
+                phases::still(root, run, log, phase, (&tree, &pages, &promise, &proofs))
+            })
         }
         Outcome::Held(reasons) => {
             let said = reasons.join("\n  ");
-            if phase == Phase::Complete {
-                specs::set(root, run.name(), State::Open)?;
-            }
-            store::add(root, run.name(), &mut log, Event::Held { phase, reasons })?;
+            let event = Event::Held { phase, reasons };
+            store::settle(root, run.name(), log, event, |_| Ok(()))?;
             Err(Error::Refused(format!("`{phase}` is held:\n  {said}")))
         }
     }
+}
+
+/// Opens the spec `name` again, unless another `ignibyte wf` completed its run meanwhile.
+fn reset(root: &Path, name: &str) -> Result<(), Error> {
+    let log = store::load(root, name)?;
+    store::within(root, name, &log, |log| {
+        if log.run().map(Run::standing) == Some(Standing::Completed) {
+            return Ok(());
+        }
+        specs::set(root, name, State::Open)
+    })
 }
 
 /// `ignibyte wf reopen <phase>`: back to plan or code, and the passes from
@@ -155,6 +190,26 @@ pub(crate) fn reopen(root: &Path, to: &str, because: &str) -> Result<Vec<String>
     store::add(root, run.name(), &mut log, event)?;
     specs::set(root, run.name(), State::Open)?;
     status(root)
+}
+
+/// `ignibyte wf review ask`: asks for a review of the open run as it is now.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when no run is open, and what [`review::ask`] returns.
+pub(crate) fn ask(root: &Path) -> Result<Vec<String>, Error> {
+    let (run, log, phase) = open(root)?;
+    review::ask(root, &run, &log, phase)
+}
+
+/// `ignibyte wf review accept` and `refuse`: keeps what somebody decided.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when no run is open, and what [`review::decide`] returns.
+pub(crate) fn decide(root: &Path, given: &Given<'_>) -> Result<Vec<String>, Error> {
+    let (run, log, phase) = open(root)?;
+    review::decide(root, &run, &log, phase, given)
 }
 
 /// `ignibyte wf note <text>`.
@@ -236,6 +291,7 @@ pub(crate) fn status(root: &Path) -> Result<Vec<String>, Error> {
     }
     out.extend(knowledge::standing(root)?);
     out.extend(owing(root));
+    out.extend(review::standing(root, &run, &log, phase));
     out.push(format!("`ignibyte wf pass` holds it to: {}", asks(phase)));
     Ok(out)
 }
@@ -344,7 +400,8 @@ const fn asks(phase: Phase) -> &'static str {
             "a change to `docs/` or `README.md`, or `--because <why>` when no reader needs one"
         }
         Phase::Complete => {
-            "every check of code once more; `ignibyte wf pass` itself sets the spec done"
+            "every check of code once more, and an accepted review where the spec asks for one \
+             or somebody did; `ignibyte wf pass` itself sets the spec done"
         }
     }
 }

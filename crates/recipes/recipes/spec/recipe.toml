@@ -45,6 +45,11 @@ help = "A file that measures the app, which the change means to change: `package
 value_name = "PATH"
 
 [[argument]]
+id = "review"
+form = "flag"
+help = "Somebody else is to look at the change and its pages before it completes: `ignibyte wf review ask` asks for that"
+
+[[argument]]
 id = "answer"
 form = "many"
 help = "What whoever asked for the change said of one of the spec's questions: `see=any signed-in user`. The spec's file has each question; the plan waits for them all"

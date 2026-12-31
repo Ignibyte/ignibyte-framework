@@ -9,7 +9,6 @@ use std::fs;
 use std::path::Path;
 
 use rustal_wf::Area;
-use rustal_wf::digest;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -77,6 +76,9 @@ struct Spec {
     /// The files that measure the app which it means to change.
     #[serde(default)]
     rulers: Vec<String>,
+    /// Whether somebody is to look at the change before it completes.
+    #[serde(default)]
+    review: bool,
     /// What it answers of who sees it, who changes it and the rest.
     #[serde(default)]
     answers: Answers,
@@ -144,6 +146,9 @@ enum Line<'of> {
         /// The files that measure the app which it changes.
         #[serde(skip_serializing_if = "<[String]>::is_empty")]
         rulers: &'of [String],
+        /// Whether somebody is to look at it. One that does not ask keeps the record it had.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        review: Option<bool>,
         /// What it answers.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         answers: Vec<Told<'of>>,
@@ -217,6 +222,8 @@ pub(crate) struct Arguments<'given> {
     pub(crate) out: Vec<String>,
     /// Each `--ruler`.
     pub(crate) rulers: Vec<String>,
+    /// `--review`.
+    pub(crate) review: bool,
     /// Each `--answer`, which whoever asked for the change gave.
     pub(crate) answers: Vec<String>,
     /// Each `--assume`, which nobody gave.
@@ -338,6 +345,9 @@ impl Spec {
         );
         // Written when empty too: a key put after the tables below is one of theirs.
         out.push_str(&entity::array("rulers", &self.rulers));
+        if self.review {
+            out.push_str("review = true\n");
+        }
         if self.is_asked() {
             out.push_str(&self.answers.text(has_rows));
         }
@@ -381,6 +391,7 @@ impl Spec {
             recipes: &self.recipes,
             out: &self.out,
             rulers: &self.rulers,
+            review: self.review.then_some(true),
             answers: self.answers.told(),
         }
     }
@@ -585,6 +596,15 @@ pub(crate) fn measures(root: &Path, name: &str, path: &str) -> Result<bool, Erro
     Ok(named(root, name)?.is_some_and(|spec| spec.rulers.iter().any(|one| one == path)))
 }
 
+/// Whether the spec `name` asks that somebody looks at the change before it completes.
+///
+/// # Errors
+///
+/// [`Error::Specs`] when a spec is refused.
+pub(crate) fn is_reviewed(root: &Path, name: &str) -> Result<bool, Error> {
+    Ok(named(root, name)?.is_some_and(|spec| spec.review))
+}
+
 /// The questions the spec `name` leaves open, a line each.
 ///
 /// # Errors
@@ -687,10 +707,10 @@ pub(crate) fn promise(root: &Path, name: &str) -> Result<Promise, Error> {
         return Err(refused("its record is not what its hash was taken of"));
     };
     let mut proofs: Vec<String> = Vec::new();
-    for proof in lines
+    let held = lines
         .iter()
-        .filter_map(|line| line.get("held_by")?.as_str())
-    {
+        .filter_map(|line| line.get("held_by")?.as_str());
+    for proof in held {
         if !proofs.iter().any(|one| one == proof) {
             proofs.push(proof.to_owned());
         }
@@ -710,7 +730,7 @@ fn json(line: &Line<'_>) -> Result<String, Error> {
 /// `text`, a record with no hash, with the hash of it at the end of its
 /// first line.
 fn sealed(text: &str) -> String {
-    let hash = digest(text);
+    let hash = rustal_wf::digest(text);
     let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
     let first = first.strip_suffix('}').unwrap_or(first);
     format!("{first},{HASHED}{hash}\"}}\n{rest}")
@@ -740,6 +760,7 @@ pub(crate) fn make(root: &Path, given: Arguments<'_>, mode: Mode) -> Result<Vec<
         recipes: given.recipes,
         out: given.out,
         rulers: given.rulers,
+        review: given.review,
         answers,
         requirements: Vec::new(),
         decisions: Vec::new(),

@@ -25,6 +25,7 @@ path = "tests/pins/main.rs"
 [dependencies]
 clap = { workspace = true }
 jiff = { workspace = true, features = ["serde"] }
+rustal_wf = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

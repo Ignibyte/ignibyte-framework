@@ -1,4 +1,4 @@
-//! What Kani proves of [`standpoint`], for a record of any length.
+//! What Kani proves of [`standpoint`](super::standpoint), for a record of any length.
 //!
 //! A record is read one instant at a time, by [`Regard::before`]. Each law starts from
 //! what any part of a record may have told, not from its end, takes any one instant
@@ -15,7 +15,6 @@ use super::Own;
 use super::Question;
 use super::Regard;
 use super::Standpoint;
-use super::standpoint;
 
 /// A passage that came back.
 #[derive(Clone, Copy, PartialEq, Eq, kani::Arbitrary)]
@@ -248,7 +247,7 @@ fn a_record_is_read_to_its_oldest_instant() {
         }
         at += 1;
     }
-    let stands = standpoint(
+    let stands = super::standpoint(
         &record,
         asked.draft,
         asked.form,

@@ -5,9 +5,13 @@ use std::fs;
 use std::path::Path;
 
 use rustal_wf::Area;
+use rustal_wf::Counting;
 use rustal_wf::GAPS;
+use rustal_wf::Log;
+use rustal_wf::Observation;
 use rustal_wf::Phase;
 use rustal_wf::Run;
+use rustal_wf::Tried;
 
 use crate::audit;
 use crate::check;
@@ -25,12 +29,19 @@ use crate::scenarios;
 use crate::specs;
 use crate::specs::State;
 use crate::trace;
+use crate::wiki;
 use crate::workflow::git;
 use crate::workflow::pack;
 use crate::workflow::replay;
+use crate::workflow::review;
+use crate::workflow::seen;
 
-/// The app's generated page of `docs/`, which tells nobody why.
-const WIKI: &str = "docs/wiki.md";
+/// The app's generated files of `docs/`, which tell nobody why.
+const GENERATED: [&str; 3] = [
+    "docs/wiki.md",
+    "docs/wiki/revision.jsonl",
+    "docs/wiki/rules.md",
+];
 
 /// How a phase went.
 #[derive(Debug)]
@@ -41,6 +52,8 @@ pub(crate) enum Outcome {
         tree: String,
         /// The hash of what the change promises.
         promise: String,
+        /// The digest of the pages they ran beside.
+        pages: String,
         /// What held.
         proofs: Vec<String>,
     },
@@ -48,7 +61,7 @@ pub(crate) enum Outcome {
     Held(Vec<String>),
 }
 
-/// Runs the checks of `phase`, which `run` is at, on the app at `root`.
+/// Runs the checks of `phase`, which `run`, whose record is `log`, is at, on the app at `root`.
 /// `because` says why no document changed.
 ///
 /// # Errors
@@ -58,16 +71,14 @@ pub(crate) enum Outcome {
 pub(crate) fn judge(
     root: &Path,
     run: &Run,
+    log: &Log,
     phase: Phase,
     because: Option<&str>,
 ) -> Result<Outcome, Error> {
-    let before = git::tree(root)?;
+    let listing = git::listing(root)?;
+    let before = listing.digest(Counting::Now);
     if phase > Phase::Code && run.tree() != Some(before.as_str()) {
-        return Ok(Outcome::Held(vec![
-            "the app is not as code passed on it; `ignibyte wf reopen code --because <why>`, or \
-             put it back"
-                .to_owned(),
-        ]));
+        return Ok(Outcome::Held(another(root, phase)));
     }
     let mut reasons = Vec::new();
     let mut pages = Verdict::default();
@@ -76,14 +87,42 @@ pub(crate) fn judge(
         reasons.extend(owing(&pages));
         // The phases after code take minutes, and none can pass so.
         if phase > Phase::Code && !reasons.is_empty() {
+            let lines = pages.owed.iter().flat_map(Owed::lines);
+            for line in lines {
+                println!("{line}");
+            }
             return Ok(Outcome::Held(reasons));
         }
     }
+    if phase == Phase::Code {
+        for line in wiki::told(root)? {
+            println!("{line}");
+        }
+    } else if phase > Phase::Test
+        && let Err(error) = wiki::held_here(root)
+    {
+        strayed(root);
+        return Ok(Outcome::Held(vec![error.to_string()]));
+    }
+    let looked = if phase == Phase::Complete {
+        let looked =
+            review::tested(root, run, log).and_then(|()| review::proof(root, run, log, &listing));
+        match looked {
+            Ok(proof) => proof,
+            // Told before the checks, which take minutes.
+            Err(error) => return Ok(Outcome::Held(vec![error.to_string()])),
+        }
+    } else {
+        None
+    };
     let mut proofs = match phase {
         Phase::Plan => {
             let mut proofs = plan(root, run, &mut reasons)?;
             if specs::state(root, run.name())? == Some(State::Open) {
                 proofs.extend(rested(root, phase, &mut reasons)?);
+            }
+            if specs::is_reviewed(root, run.name())? {
+                proofs.push(review::ASKS.to_owned());
             }
             proofs
         }
@@ -93,10 +132,11 @@ pub(crate) fn judge(
             proofs.extend(rested(root, phase, &mut reasons)?);
             proofs
         }
-        Phase::Test => test(root, run, &mut reasons)?,
+        Phase::Test => test(root, run, log, &mut reasons)?,
         Phase::Document => document(root, run, because, &mut reasons)?,
         Phase::Complete => {
             let mut proofs = complete(root, run, &mut reasons)?;
+            proofs.extend(looked);
             proofs.extend(rested(root, phase, &mut reasons)?);
             proofs
         }
@@ -127,9 +167,55 @@ pub(crate) fn judge(
     }
     Ok(Outcome::Passed {
         tree: before,
+        pages: listing.pages(),
         promise,
         proofs,
     })
+}
+
+/// Holds what a pass of `phase` is of, as [`judge`] answered it, to the app as it is when
+/// the pass is written: minutes went by. The checks of a page and of a review were of the
+/// pages as they were, so from document on the pages are the same too, and the tests and
+/// the review that it stands on are there.
+///
+/// # Errors
+///
+/// [`Error::Refused`] saying what is another now, or gone.
+pub(crate) fn still(
+    root: &Path,
+    run: &Run,
+    log: &Log,
+    phase: Phase,
+    (tree, pages, promise, proofs): (&str, &str, &str, &[String]),
+) -> Result<(), Error> {
+    let listing = git::listing(root)?;
+    let is_same = listing.digest(Counting::Now) == tree
+        && specs::promise(root, run.name())?.hash == promise
+        && (phase < Phase::Document || listing.pages() == pages);
+    if !is_same {
+        return Err(Error::Refused(
+            "the app, its spec or its pages changed while the checks ran; pass it again".to_owned(),
+        ));
+    }
+    if phase == Phase::Test {
+        let lines: Vec<&str> = proofs
+            .iter()
+            .filter_map(|proof| proof.strip_prefix(seen::SEEN))
+            .collect();
+        review::tested_on(root, run, log, &lines)?;
+    } else if phase > Phase::Test {
+        review::tested(root, run, log)?;
+    }
+    if phase == Phase::Complete
+        && let Some(proof) = review::proof(root, run, log, &listing)?
+        && !proofs.contains(&proof)
+    {
+        return Err(Error::Refused(
+            "another review was asked for or decided while the checks ran; pass it again"
+                .to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Holds the plan at `phase` to what it rests on. What each decision rests on is said by
@@ -138,6 +224,39 @@ fn rested(root: &Path, phase: Phase, reasons: &mut Vec<String>) -> Result<Vec<St
     let verdict = knowledge::judge(root, phase)?;
     reasons.extend(verdict.reasons);
     Ok(verdict.proofs)
+}
+
+/// Why `phase` is held on a tree that code did not pass on.
+fn another(root: &Path, phase: Phase) -> Vec<String> {
+    let mut reasons = vec![
+        "the app is not as code passed on it; `ignibyte wf reopen code --because <why>`, or put \
+         it back"
+            .to_owned(),
+    ];
+    // A scenario taken out of the product leaves its example behind in a guide.
+    if phase > Phase::Test {
+        reasons.extend(strayed(root));
+    }
+    reasons
+}
+
+/// What a record may keep of each example in a guide of a scenario that the product has not.
+/// Its name, which a draft may have made up, is said here and kept nowhere. They stand
+/// beside a hold, so when they cannot be read that is said too, and the hold is kept.
+fn strayed(root: &Path) -> Vec<String> {
+    let strays = match wiki::strays_here(root) {
+        Ok(strays) => strays,
+        Err(error) => {
+            println!("the examples in the guides were not looked at: {error}");
+            return Vec::new();
+        }
+    };
+    let mut out = Vec::new();
+    for (kept, said) in strays {
+        println!("{said}");
+        out.push(kept);
+    }
+    out
 }
 
 /// What `pages` owe, as a reason of its own; none when they owe nothing.
@@ -252,26 +371,53 @@ fn code(root: &Path, reasons: &mut Vec<String>) -> Vec<String> {
 }
 
 /// Test: the scenarios, each of which the model tells, and the audit of the
-/// app's pages. They prove each
-/// requirement the checks of code did not.
-fn test(root: &Path, run: &Run, reasons: &mut Vec<String>) -> Result<Vec<String>, Error> {
-    match scenarios::run(root, &[], None) {
-        Ok(lines) => {
-            for line in lines {
-                println!("{line}");
+/// app's pages. They prove each requirement the checks of code did not. What they saw is
+/// kept, held or not, and the pass names it.
+fn test(
+    root: &Path,
+    run: &Run,
+    log: &Log,
+    reasons: &mut Vec<String>,
+) -> Result<Vec<String>, Error> {
+    let mut tried = Vec::new();
+    for (name, ran) in [
+        ("scenarios", scenarios::observed(root, &[], None)),
+        ("audit", audit::observed(root)),
+    ] {
+        let failure = match ran {
+            Ok(ran) => {
+                for line in &ran.lines {
+                    println!("{line}");
+                }
+                tried.extend(ran.tried);
+                ran.failure
             }
-        }
-        Err(error) => reasons.push(format!("the scenarios are red: {error}")),
+            Err(error) => Some(error),
+        };
+        tried.push(Tried {
+            name: format!("check:{name}"),
+            held: failure.is_none(),
+            source: None,
+            steps: Vec::new(),
+        });
+        reasons.extend(failure.map(|error| format!("check:{name} is red: {error}")));
     }
-    match audit::run(root) {
-        Ok(lines) => {
-            for line in lines {
-                println!("{line}");
-            }
-        }
-        Err(error) => reasons.push(format!("the audit is red: {error}")),
-    }
-    Ok(specs::promise(root, run.name())?.proofs)
+    let promise = specs::promise(root, run.name())?;
+    let line = seen::add(
+        root,
+        log,
+        Observation {
+            run: run.name().to_owned(),
+            attempt: log.attempt(),
+            tree: run.tree().unwrap_or_default().to_owned(),
+            promise: run.promise().unwrap_or_default().to_owned(),
+            programs: seen::programs(root)?,
+            tried,
+        },
+    )?;
+    let mut proofs = promise.proofs;
+    proofs.push(format!("{}{line}", seen::SEEN));
+    Ok(proofs)
 }
 
 /// Document: something a reader reads changed, or the run says why not.
@@ -283,7 +429,9 @@ fn document(
 ) -> Result<Vec<String>, Error> {
     let written: Vec<String> = git::changed(root, run.base())?
         .into_iter()
-        .filter(|path| Area::of(path) == Area::Prose && path != WIKI && path != GAPS)
+        .filter(|path| {
+            Area::of(path) == Area::Prose && !GENERATED.contains(&path.as_str()) && path != GAPS
+        })
         .collect();
     if !written.is_empty() {
         return Ok(written);

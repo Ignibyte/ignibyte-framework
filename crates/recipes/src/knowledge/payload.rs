@@ -1,7 +1,6 @@
 //! What a client sends its hooks, as an entry of the log. The two clients name most
 //! things alike; `turn_id` is Codex's alone.
 
-use rustal_wf::digest;
 use serde_json::Value;
 
 use crate::knowledge::log::Act;
@@ -74,7 +73,7 @@ fn call(payload: &Value, told: &Value) -> Call {
         turn: word(payload, turn),
         id: word(told, "tool_use_id"),
         tool: word(told, "tool_name"),
-        input: digest(
+        input: rustal_wf::digest(
             &told
                 .get("tool_input")
                 .map(Value::to_string)
@@ -114,7 +113,7 @@ fn run(payload: &Value) -> String {
 fn names(text: &str) -> Vec<String> {
     text.split(|c: char| !matches!(c, '0'..='9' | 'a'..='f'))
         .filter(|run| run.len() == NAME)
-        .map(digest)
+        .map(rustal_wf::digest)
         .collect()
 }
 
@@ -206,7 +205,7 @@ fn output(response: Option<&Value>) -> Option<String> {
         }
         _ => return None,
     };
-    Some(digest(text))
+    Some(rustal_wf::digest(text))
 }
 
 /// What `payload` tells, to go after `log`; none for an event nothing is made of.

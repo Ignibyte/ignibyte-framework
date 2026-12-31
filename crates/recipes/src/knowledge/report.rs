@@ -8,8 +8,6 @@
 //! middle, and the challenge must be named in the answer to the first request after
 //! it.
 
-use rustal_wf::digest;
-
 use crate::knowledge::log::Act;
 use crate::knowledge::log::Agent;
 use crate::knowledge::log::Call;
@@ -148,7 +146,7 @@ pub(super) fn sitting(log: &[Entry], at: usize, who: &Who) -> String {
         Agent::Child(id, _) => id,
         Agent::Unclear => "",
     };
-    digest(&format!("{} {agent} {since}", who.session))
+    rustal_wf::digest(&format!("{} {agent} {since}", who.session))
 }
 
 /// How the call that begins at `at` stands.
@@ -226,7 +224,8 @@ enum Batched {
 /// Where a batch tells of `call`, whose id is `id`.
 fn batched(log: &[Entry], call: &Call, id: &str) -> Batched {
     let mut out = Batched::None;
-    for (at, entry) in log.iter().enumerate() {
+    let entries = log.iter().enumerate();
+    for (at, entry) in entries {
         let What::Batch { calls } = &entry.what else {
             continue;
         };
@@ -253,7 +252,8 @@ fn is_alone(log: &[Entry], from: usize, to: usize, who: &Who) -> bool {
         [one] => who.agent != Agent::Main && *one == who,
         _ => false,
     };
-    for (at, entry) in log.iter().enumerate().take(to.saturating_add(1)) {
+    let entries = log.iter().enumerate().take(to.saturating_add(1));
+    for (at, entry) in entries {
         match &entry.what {
             What::Started { who: Some(one) } if one.session == who.session => running.push(one),
             What::Stopped { who: Some(one) } if one.session == who.session => {
@@ -313,7 +313,8 @@ pub(super) fn look(log: &[Entry], at: usize) -> Look {
     };
     let mut answer: Option<Answer> = None;
     let mut waits = false;
-    for (nth, name) in names.iter().enumerate() {
+    let numbered = names.iter().enumerate();
+    for (nth, name) in numbered {
         let twice = names.iter().take(nth).any(|other| other == name);
         let Some((read, after)) = handed(log, name).filter(|_| !twice) else {
             return Look::Void;
@@ -424,7 +425,8 @@ fn is_between(log: &[Entry], session: &str, from: usize, to: usize) -> bool {
 /// `to`: it may have been given the page.
 fn is_shell_open(log: &[Entry], session: &str, to: usize) -> bool {
     let mut open: Vec<&Option<String>> = Vec::new();
-    for entry in log.iter().take(to) {
+    let entries = log.iter().take(to);
+    for entry in entries {
         match &entry.what {
             What::Before { call, act, .. } => {
                 let is_of = call.who.as_ref().is_none_or(|who| who.session == session);
@@ -459,7 +461,8 @@ fn requested(log: &[Entry], who: &Who, call: &Call, after: usize, at: usize) -> 
             .iter()
             .any(|place| from < *place && *place < at && asked(*place).is_some_and(is_own))
     };
-    for start in starts.iter().copied().filter(|start| *start > after) {
+    let later = starts.iter().copied().filter(|start| *start > after);
+    for start in later {
         let Some(request) = asked(start) else {
             continue;
         };
@@ -568,7 +571,8 @@ pub(super) fn receipts(log: &[Entry], at: usize) -> Vec<Receipt> {
         }
     }
     let mut out = Vec::new();
-    for (nth, name) in names.iter().enumerate() {
+    let numbered = names.iter().enumerate();
+    for (nth, name) in numbered {
         let is_again = names.iter().take(nth).any(|other| other == name);
         let one = match call.client {
             Client::Codex => delivered(log, name),

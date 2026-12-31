@@ -1,0 +1,4 @@
+name = "RunningTasks"
+about = "What runs by itself, and how to see it held."
+for = "operator"
+capabilities = ["send-digest", "finish-task"]

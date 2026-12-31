@@ -7,8 +7,9 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::process::Stdio;
 
+use rustal_wf::Area;
 use rustal_wf::Counting;
-use rustal_wf::digest;
+use rustal_wf::GAPS;
 
 use crate::error::Error;
 
@@ -342,7 +343,8 @@ pub(crate) fn sources(
     let objects: Vec<&str> = wanted.iter().map(|(_, object)| *object).collect();
     let texts = texts(root, &objects)?;
     fs::create_dir_all(to).map_err(Error::io(format!("create {}", to.display())))?;
-    for ((path, _), text) in wanted.iter().zip(texts) {
+    let files = wanted.iter().zip(texts);
+    for ((path, _), text) in files {
         let file = to.join(path);
         if let Some(parent) = file.parent() {
             fs::create_dir_all(parent)
@@ -453,14 +455,26 @@ impl Listing {
     /// The digest of the files `counting` counts, each with its mode and what
     /// it holds.
     pub(crate) fn digest(&self, counting: Counting) -> String {
+        self.digest_where(|path| counting.counts(path))
+    }
+
+    /// The digest of the pages a reader reads, which the app's tree leaves out: all of
+    /// `docs/`, and the Markdown at its top but [`GAPS`].
+    pub(crate) fn pages(&self) -> String {
+        self.digest_where(|path| Area::of(path) == Area::Prose && path != GAPS)
+    }
+
+    /// The digest of the files whose path `is_wanted`, each with its mode and what it
+    /// holds.
+    fn digest_where(&self, is_wanted: impl Fn(&str) -> bool) -> String {
         let mut lines: Vec<String> = self
             .files
             .iter()
-            .filter(|(path, _)| counting.counts(path))
+            .filter(|(path, _)| is_wanted(path))
             .map(|(path, held)| format!("{path}\0{held}\n"))
             .collect();
         lines.sort();
-        digest(&lines.concat())
+        rustal_wf::digest(&lines.concat())
     }
 }
 

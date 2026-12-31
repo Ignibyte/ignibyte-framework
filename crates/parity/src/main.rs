@@ -13,9 +13,18 @@
 //! `ignibyte-parity join` holds two engines' runs to each other, and writes a private report.
 //! It exits 0 when every case is matched, which is no pass, 1 when one is not, and 2 when
 //! something was refused: then there is no report.
+//!
+//! `ignibyte-parity workflow` makes an exchange of a run of one change, reads one and names
+//! where two differ. It exits 0 when it did or nothing differs, 1 when something does, and 2
+//! when a record or a seal was refused.
+//!
+//! `ignibyte-parity receipt` says what a gate's log and receipt are enough for. It exits 0 when
+//! all of it is known and the tree is the one that is here, 1 when it was read and something is
+//! stale or unrecorded, and 2 when it is refused.
 
 use std::collections::BTreeMap;
 use std::env;
+use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -37,8 +46,17 @@ use ignibyte_parity::manifest::Manifest;
 use ignibyte_parity::output;
 use ignibyte_parity::output::Reader;
 use ignibyte_parity::profile::Profile;
+use ignibyte_parity::receipt;
+use ignibyte_parity::receipt::Receipt;
+use ignibyte_parity::receipt::Scope;
+use ignibyte_parity::receipt::Standing;
+use ignibyte_parity::receipt::claims;
+use ignibyte_parity::receipt::claims::Claim;
 use ignibyte_parity::results::Results;
 use ignibyte_parity::trial;
+use ignibyte_parity::workflow;
+use ignibyte_parity::workflow::compare as runs;
+use ignibyte_parity::workflow::project;
 
 /// The exit code of a refusal.
 const REFUSED: u8 = 2;
@@ -57,6 +75,8 @@ fn main() -> ExitCode {
         Some(("compare", given)) => compare(given),
         Some(("results", given)) => results(given),
         Some(("join", given)) => join(given),
+        Some(("workflow", given)) => workflow(given),
+        Some(("receipt", given)) => receipt(given),
         Some(("trial", given)) => here().and_then(|root| trial::command::run(given, &root)),
         _ => Ok(ExitCode::from(REFUSED)),
     };
@@ -115,6 +135,8 @@ fn command() -> Command {
                 .arg(path("folder").required(true)),
         )
         .subcommand(join_command())
+        .subcommand(workflow_command())
+        .subcommand(receipt_command())
         .subcommand(trial::command::command())
 }
 
@@ -153,6 +175,208 @@ fn join_command() -> Command {
                 .required(true)
                 .help("The private file the report is written to"),
         )
+}
+
+/// The command line of `workflow`.
+fn workflow_command() -> Command {
+    let path = |name: &'static str| {
+        let one = Arg::new(name).value_parser(value_parser!(PathBuf));
+        one.required(true)
+    };
+    Command::new("workflow")
+        .about("Tells a run of one change so that two engines' may be compared")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("project")
+                .about("Writes the exchange of a run of our own engine's")
+                .arg(path("app").help("The application's folder"))
+                .arg(Arg::new("run").required(true).help("The run's name"))
+                .arg(
+                    Arg::new("revision")
+                        .long("revision")
+                        .help("The engine's own commit"),
+                )
+                .arg(
+                    path("out")
+                        .long("out")
+                        .help("The private file it is written to"),
+                ),
+        )
+        .subcommand(
+            Command::new("read")
+                .about("Holds an exchange to itself, and with --from to its native record")
+                .arg(path("exchange"))
+                .arg(
+                    path("from")
+                        .long("from")
+                        .required(false)
+                        .help("The application whose record it was made of"),
+                ),
+        )
+        .subcommand(
+            Command::new("compare")
+                .about("Names where two runs differ")
+                .arg(path("one"))
+                .arg(path("other")),
+        )
+}
+
+/// The command line of `receipt`.
+fn receipt_command() -> Command {
+    let path = |name: &'static str| Arg::new(name).value_parser(value_parser!(PathBuf));
+    Command::new("receipt")
+        .about("Says what a gate is enough for, and what each of its proofs leaves out")
+        .arg(
+            path("log")
+                .required_unless_present("claim")
+                .help("The log of `bin/gate.sh`"),
+        )
+        .arg(
+            path("receipt")
+                .long("receipt")
+                .requires("log")
+                .help("The receipt that the log names"),
+        )
+        .arg(
+            Arg::new("for")
+                .long("for")
+                .value_parser(["milestone"])
+                .requires("log")
+                .help("Refuses a gate that is not enough for it"),
+        )
+        .arg(
+            Arg::new("tool")
+                .long("tool")
+                .value_name("NAME=FILE")
+                .action(ArgAction::Append)
+                .value_parser(named)
+                .requires("log")
+                .help("Holds a program to the one that ran"),
+        )
+        .arg(
+            Arg::new("claim")
+                .long("claim")
+                .value_name("PROOF")
+                .help("Tells this proof alone, by its name"),
+        )
+}
+
+/// Runs `receipt`.
+fn receipt(given: &ArgMatches) -> Result<ExitCode, Error> {
+    let root = here()?;
+    let text = |path: &PathBuf| {
+        fs::read_to_string(path).map_err(|source| Error::Io {
+            doing: "read",
+            path: path.clone(),
+            source,
+        })
+    };
+    let alone = given.get_one::<String>("claim");
+    let Some(log) = given.get_one::<PathBuf>("log") else {
+        print!("{}", told_claims(&claims::all(&root)?, alone)?);
+        println!("proved: not known, for no gate's log was given");
+        return Ok(ExitCode::FAILURE);
+    };
+    let sealed = given.get_one::<PathBuf>("receipt").map(text).transpose()?;
+    let read = Receipt::read(&text(log)?, sealed.as_deref())?;
+    if given.contains_id("for") {
+        read.is_for(Scope::Full)?;
+    }
+    for (name, file) in pairs(given, "tool")? {
+        let bytes = fs::read(&file).map_err(|source| Error::Io {
+            doing: "read",
+            path: PathBuf::from(&file),
+            source,
+        })?;
+        read.is_tool(&name, &bytes)?;
+    }
+    let mut open = read.open();
+    // The sources that say what was proved are those of this tree, and of no other.
+    let told = match read.standing(&receipt::fingerprint(&root)?) {
+        Standing::Current => {
+            let claims = claims::all(&root)?;
+            claims::proved(&claims, &read.log)?;
+            told_claims(&claims, alone)?
+        }
+        Standing::Stale(now) => {
+            open.push(format!(
+                "stale: this checkout is {now}, so nothing here was gated by it"
+            ));
+            String::new()
+        }
+        Standing::Unrecorded => String::new(),
+    };
+    if told.is_empty() {
+        open.push("claims: not told, for the proofs here are not shown to be the log's".to_owned());
+    }
+    print!("{read}{told}");
+    for one in &open {
+        println!("open: {one}");
+    }
+    Ok(if open.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+/// `claims`, or the one named `alone`, as they are printed.
+fn told_claims(claims: &[Claim], alone: Option<&String>) -> Result<String, Error> {
+    let is_named = |claim: &&Claim| {
+        alone.is_none_or(|name| {
+            claim.proof == *name || claim.proof.split(' ').next_back() == Some(name.as_str())
+        })
+    };
+    let named: Vec<String> = claims
+        .iter()
+        .filter(is_named)
+        .map(ToString::to_string)
+        .collect();
+    match alone {
+        Some(name) if named.is_empty() => {
+            Err(Error::Refused(format!("no proof is named `{name}`")))
+        }
+        _ => Ok(format!("{}tests: {}\n", named.concat(), claims::LINKS)),
+    }
+}
+
+/// Runs `workflow`.
+fn workflow(given: &ArgMatches) -> Result<ExitCode, Error> {
+    match given.subcommand() {
+        Some(("project", given)) => {
+            let (root, out) = (here()?, path(given, "out"));
+            let word = |name: &str| given.get_one::<String>(name).map(String::as_str);
+            let app = path(given, "app");
+            let run = word("run").unwrap_or_default();
+            let exchange = project::project(&app, run, word("revision"))?;
+            output::write(&out, &exchange.text()?, Reader::Owner, &root)?;
+            print!("{exchange}");
+            Ok(ExitCode::SUCCESS)
+        }
+        Some(("read", given)) => {
+            let exchange = workflow::read(&path(given, "exchange"))?;
+            let provenance = if let Some(app) = given.get_one::<PathBuf>("from") {
+                project::again(&exchange, app)?;
+                "made again from its native record, and the same"
+            } else {
+                "not checked; it agrees with itself alone"
+            };
+            println!("{exchange}provenance: {provenance}");
+            Ok(ExitCode::SUCCESS)
+        }
+        Some(("compare", given)) => {
+            let one = workflow::read(&path(given, "one"))?;
+            let other = workflow::read(&path(given, "other"))?;
+            let compared = runs::compare(&one, &other);
+            print!("{compared}");
+            Ok(if compared.is_same() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+        _ => Ok(ExitCode::from(REFUSED)),
+    }
 }
 
 /// Runs `freeze`.

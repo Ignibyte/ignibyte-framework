@@ -1,0 +1,59 @@
+# The `guide` recipe (CONSTITUTION §20). `recipes/catalog.toml` documents
+# the fields.
+
+id = "guide"
+goal = "build"
+marks = []
+capability = "A guide for the app's users or for whoever runs it: a page whose regions tell capabilities of the product by the scenarios that passed, and whose other lines are the author's"
+command = "ignibyte make:guide <Name> --about <text> --for user|operator --capability <name>…"
+about = "Make a guide: its spec, and its page, whose regions `ignibyte wiki revise` writes from what the tests showed"
+golden = "crates/recipes/recipes/guide/golden"
+pin = "crates/recipes/tests/pins/guide.rs::the_revision_and_its_guides_match_their_golden"
+
+[[argument]]
+id = "name"
+help = "The guide, in Pascal case; its files are the snake case"
+value_name = "Name"
+
+[[argument]]
+id = "about"
+form = "option"
+help = "One line saying what it is for"
+value_name = "TEXT"
+
+[[argument]]
+id = "for"
+form = "option"
+help = "Who reads it: `user`, whoever uses the app, or `operator`, whoever runs it"
+value_name = "READER"
+
+[[argument]]
+id = "capability"
+form = "many"
+help = "A capability of the product it tells, by name"
+value_name = "NAME"
+
+[[output]]
+id = "spec"
+path = "guides/{{ file }}.guide.toml"
+kind = "seam"
+note = "the guide: `about`, `for`, and the `capabilities` it tells, in order"
+
+[[output]]
+id = "page"
+path = "docs/guides/{{ file }}.md"
+template = "page.md.tmpl"
+kind = "seam"
+note = "the page: a region for each capability, which `ignibyte wiki revise` writes, and your own words outside them"
+
+[[seam]]
+place = "docs/guides/<file>.md"
+edit = "every line outside the regions"
+
+[[detector]]
+path = "crates/recipes/src/wiki/hold.rs"
+rule = "a region that was edited, an example whose scenario is gone, a page that is behind the revision or was deleted is refused by `ignibyte wiki revise --check`, and holds a run from `document` on and its commit"
+
+[[detector]]
+path = "crates/gates/src/scaffold"
+rule = "a file in `guides/` that no recipe wrote is `unwritten`"

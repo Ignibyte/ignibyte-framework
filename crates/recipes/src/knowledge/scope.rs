@@ -293,7 +293,8 @@ impl<'run> Gatherer<'run> {
         };
         self.need(address.clone(), Need::Decided);
         self.touch_entity(&head, name)?;
-        for (index, guard) in entity.guards.iter().enumerate() {
+        let guards = entity.guards.iter().enumerate();
+        for (index, guard) in guards {
             if guard.field == field {
                 let nth = index.saturating_add(1);
                 self.need(Address::Guard(name.to_owned(), nth), Need::Decided);
@@ -326,7 +327,8 @@ impl<'run> Gatherer<'run> {
         let mut named = Vec::new();
         let mut others = Vec::new();
         for one in own {
-            for scenario in one.scenarios.iter().filter(|one| !one.is_primary()) {
+            let scenarios = one.scenarios.iter().filter(|one| !one.is_primary());
+            for scenario in scenarios {
                 let at = Address::Scenario(one.name.clone(), scenario.id.clone());
                 if telling.iter().any(|word| tells(scenario, word)) {
                     named.push(at);
@@ -478,7 +480,8 @@ impl<'run> Gatherer<'run> {
         let parts: Vec<Address> = fields.chain(guards).collect();
         for one in parts {
             let versions = self.sources.versions(&one)?;
-            if versions.now != versions.base {
+            // By its text: a line put above a field moves it, and changes nothing of it.
+            if versions.now.hash(&one) != versions.base.hash(&one) {
                 self.touch(&one)?;
             }
         }
@@ -510,7 +513,8 @@ impl<'run> Gatherer<'run> {
                 let Some(fields) = spec.get(key).and_then(toml::Value::as_table) else {
                     continue;
                 };
-                for field in fields.keys().filter(|one| entity.field(one).is_some()) {
+                let known = fields.keys().filter(|one| entity.field(one).is_some());
+                for field in known {
                     self.touch(&Address::Field(name.to_owned(), field.clone()))?;
                 }
             }

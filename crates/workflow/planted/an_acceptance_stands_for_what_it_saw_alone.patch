@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/inspected.rs
++++ b/crates/workflow/src/inspected.rs
+@@ -122,7 +122,7 @@
+ fn stands<T: PartialEq>(last: Option<&Last<T>>, now: &Sight<T>) -> Inspection {
+     match last {
+         None => Inspection::Unasked,
+-        Some(last) if last.sight != *now => Inspection::Stale,
++        Some(last) if last.sight.tree != now.tree || last.sight.promise != now.promise => Inspection::Stale,
+         Some(Last { decided: None, .. }) => Inspection::Waiting,
+         Some(Last {
+             decided: Some(false),

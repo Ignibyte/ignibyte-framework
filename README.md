@@ -355,6 +355,29 @@ read-only, as Codex's `workspace-write` does, runs `wiki record` and `wf pass` a
 the commit needs `.git`, where the guard also makes a copy of the index to judge what is staged,
 and deletes it.
 
+### A rule, the tests that show it, and a guide
+
+`ignibyte wiki revise` writes the wiki's revision, `docs/wiki/revision.jsonl` and `docs/wiki/rules.md`: each rule of the
+product with the lines that say it, and the tests that passed on the app as it is. The same commit gives the same
+bytes. A guide for the app's users, or for whoever runs it, is made from it:
+
+```bash
+ignibyte make:guide KeepNotes --about "How a person keeps notes." --for user --capability keep-notes
+ignibyte wiki revise
+ignibyte wiki revise --check
+```
+
+The parts between `begin ignibyte guide` and `end ignibyte guide` are the revision's, with each example as its scenario
+does it, and every other line is yours. An app that has a revision or a guide keeps it current. When a rule moved, an example's
+scenario is gone or somebody edited one of those parts, `ignibyte wf pass` holds Document and Complete, and
+`ignibyte check` and the wall refuse it. The record of a hold has the page and the line. An
+example's name is in it only when the product had that scenario as the run began; a name that a draft made up is printed and not kept.
+
+A spec made with `--review` waits for somebody else before it completes. `ignibyte wf review ask` prints the lines
+they accept or refuse it with. A decision is of the app, its promise and its pages as they were asked of, and whatever changes
+after it needs another. The program cannot tell who typed a decision, so none of them shows that somebody looked.
+The hook refuses an agent's own decision.
+
 `ignibyte wf wall` judges what was committed, from git alone. A commit that
 changes the app must carry a completed run that began from the tree before it
 and passed on the tree it has, with the spec it was planned with. A skipped
@@ -789,7 +812,9 @@ or was gone.
   removes one only when every fact shows that it is its own. `trial cases` runs the frozen
   product cases once on such copies and keeps what each did, `results` reads that, and `join`
   holds two engines' runs to each other (`RESULTS.md`). It runs no other engine, and a case it
-  calls `matched` still needs a reviewer to pass it. No app gets any of it.
+  calls `matched` still needs a reviewer to pass it. `workflow` writes a run of one change in a
+  format that another engine can write too (`WORKFLOW.md`), and `receipt` says what a gate's log
+  and receipt are enough for, and what each proof leaves out (`RECEIPT.md`). No app gets any of it.
 - `crates/project`: `ignibyte-project`, which engine made a project, by which exact release
   and tools, and on which lock. `CONTRACT.md` is the contract and `fixtures/contract-1` its
   cases, for a reader in any language. It reads a project, records one, or takes a changed

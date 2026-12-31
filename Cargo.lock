@@ -154,6 +154,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "jiff",
+ "rustal_wf",
  "serde",
  "serde_json",
  "sha2",

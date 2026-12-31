@@ -28,6 +28,8 @@ mod scope;
 mod source;
 mod toml_lines;
 
+pub(crate) use self::address::Address;
+pub(crate) use self::applied::idle;
 pub(crate) use self::command::Asked;
 pub(crate) use self::command::read;
 pub(crate) use self::decision::Because;
@@ -42,3 +44,6 @@ pub(crate) use self::judge::standing;
 pub(crate) use self::judge::waits;
 pub(crate) use self::plan::Plan;
 pub(crate) use self::replay::held;
+pub(crate) use self::source::Found;
+pub(crate) use self::source::Passage;
+pub(crate) use self::source::Tree;

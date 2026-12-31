@@ -185,7 +185,8 @@ comments and here-documents too. The guard reads a command's TEXT. Put commit me
 
 `bin/gate.sh --fast | --feature | --diff | --affected [<case>]…`. Each lane prints `=== <lane> ===`,
 a `gate-time:` and a `gate-result:` line, and the run ends with `gate-summary:`. A green run that writes
-a receipt prints `gate-seal:`, with its scope, fingerprint, HEAD and the receipt's SHA-256.
+a receipt prints `gate-seal:`, with its scope, fingerprint, HEAD and the receipt's SHA-256, and before it a `gate-tool:` line
+for each program that a lane ran, with its version and its bytes' SHA-256, or `unrecorded` (`bin/tools.sh`).
 
 - **`--diff`** is every lane below, 21, and enough for any delivery. The delivery after which nothing of a
   roadmap section is open needs it, and so does one that qualifies a release or is in no section.
@@ -842,6 +843,24 @@ directory, or on `--root <dir>`.
   go (`lost`) but by `was <page> "<heading>"` in the one that took its place. `wf pass` holds it from code on, and
   `--because` waives none of it; the wall and the guard ask `hold.rs` the same of git's trees. An app is held once a page
   has a marker or a completed run kept `check:wiki`, and cannot go back. `docs/wiki.md` is no such page.
+- `ignibyte wiki revise [--check]` writes the wiki's revision, `docs/wiki/revision.jsonl`, and `rules.md` beside it (`crates/recipes/src/wiki/`):
+  each rule with the lines that say it, and each scenario with the round of tests that passed on this very tree. `wf pass` of test keeps that round
+  in `runs/<run>.seen.jsonl`. The revision holds no time, so one commit gives the same bytes. Never change what its format writes: the wall
+  makes it again of old commits, so another way of telling it is another format beside it. An app that has a revision keeps it: Code tells
+  one that is behind, and Document, Complete, `ignibyte check` and the wall refuse it.
+- `ignibyte make:guide <Name> --about <text> --for user|operator --capability <name>…` writes a guide: its spec, `guides/<name>.guide.toml`, and its
+  page, `docs/guides/<name>.md`, both seams. `wiki revise` writes the regions of the page, between `begin ignibyte guide` and `end ignibyte guide`, from the
+  revision; the rest is the author's. An edited region is refused and never written over. **A hold keeps no word of a draft**: a
+  record names an example's scenario only when the run's base had it (`guide::Stray`), and any other by its page and line; the command says it, and so does
+  `wiki revise --check`. What cannot be read beside a hold is said, and the hold is recorded all the same.
+- `ignibyte wf review ask` asks for a look at the change once Document has passed, and `accept` or `refuse <request> --by --because [--scripted]` decides it
+  (`crates/recipes/src/workflow/review.rs`). A spec made with `--review` holds Complete until an acceptance stands. A decision is of one request, run,
+  attempt, tree, promise and pages, and on anything else it is `stale`; a reopening ends each request before it, though the bytes come back
+  (`rustal_wf::inspection`, which Kani proves). The lines are `runs/<run>.review.jsonl`. The guard refuses an agent's own `accept` or `refuse`. The program
+  cannot tell who typed, so a decision is `attested` or `scripted`, and never shows that somebody looked.
+- **Limits of a run**, seen and left: a section of `docs/` that a run writes of an entity it changes is `unread` at code unless its address was read, as absent,
+  at plan (`wf reopen plan` is the way out); and a decision whose bound is corrected against the same source passes under its old `revision`,
+  with no second `decided` line. Raise the `revision` always: nothing enforces it.
 - `ignibyte wf after` is both clients' hook once a call is over, as a session begins, and at the events that show whether a page of `wf read` came back: a model's request, a child's start and end, a cut context (`workflow/after.rs`). It tells the
   agent what is newly owed, as `additionalContext` with exit 0, for a block or exit 2 takes the place of the tool's output in
   Codex. What is owed it reads from the app, never from the call; what came back, from the call's report (`knowledge/hear.rs`). The guard judges a `git commit` by the tree of what is staged
@@ -1209,6 +1228,16 @@ It makes disposable copies of the trial at the frozen commit. `trial cases`, bel
 - The app, its commands and node have the copy's clock, and the browser and PostgreSQL the host's. A case that joins the two may fail by that alone: say so as a hypothesis, unless it was seen.
 - **A change of `cases.rs`, `reporter.cjs`, `watch.cjs` or `round.rs` needs a live control and a run again** (ticket 126's V-1 and V-2): no pin starts a browser. A run is of the program that made it, whose hash it names, and a
   later reader must say the same of it.
+
+### A run of one change, and what a gate is enough for
+
+- `ignibyte-parity workflow project <app> <run> --out <private file>` writes a run as `ignibyte.workflow/1`, `read [--from <app>]` holds one to itself or to
+  its native record, and `compare` names where two differ. `crates/parity/WORKFLOW.md` is the format, for a writer in any language. That an exchange agrees
+  with itself does not show where it came from: only `--from` does. No text a person wrote is in one, and `independence` is always `not established`.
+- `ignibyte-parity receipt <gate log> --receipt <file> [--for milestone] [--claim <proof>]` says what a gate is enough for: its tree, HEAD, lanes and tools, and each Kani
+  and Lean claim with what it assumes and leaves out (`RECEIPT.md`). A new proof needs its row in `claims.toml`. A log of two gates is refused, and a feature's begins with its
+  `delivery:` lines, which agree with its receipt. **Its limit:** the first seventeen lanes print the same in either gate, so a log
+  whose lanes were taken from another under the right header and seal cannot be told from a true one.
 
 ## Which engine a project is of (`crates/project`)
 

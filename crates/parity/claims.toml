@@ -1,0 +1,313 @@
+# What each proof of the `proofs` lane leaves out, and the named test that shows it. What a proof claims
+# and takes for given is read from the proof itself, never written here. `shown_by` is a file, or
+# `<file>::<test>`; an empty one says that no named test shows it. A proof with no row is refused.
+
+[[claim]]
+proof = "crates/workflow a_run_begins_once"
+leaves_out = "that the record on the disk is the one judged, or was not written anew whole"
+shown_by = ["crates/recipes/tests/pins/workflow.rs::a_run_begins_from_a_commit_and_one_at_a_time"]
+
+[[claim]]
+proof = "crates/workflow a_completed_run_passed_every_phase"
+leaves_out = "that what a phase ran was right, or ran at all: a proof the record names is a word to it"
+shown_by = [
+    "crates/recipes/tests/pins/wall.rs::a_commit_is_held_to_its_run",
+    "crates/recipes/tests/pins/workflow.rs::a_record_that_breaks_a_law_is_refused",
+]
+
+[[claim]]
+proof = "crates/workflow no_phase_is_skipped"
+leaves_out = "what each phase checks before it says that it passed"
+shown_by = ["crates/recipes/tests/pins/workflow.rs::a_record_that_breaks_a_law_is_refused"]
+
+[[claim]]
+proof = "crates/workflow nothing_follows_the_end"
+leaves_out = "that a completed record is still there in the next commit"
+shown_by = ["crates/recipes/tests/pins/wall.rs::a_record_in_git_only_grows"]
+
+[[claim]]
+proof = "crates/workflow a_phase_in_its_turn_passes"
+leaves_out = "that the checks of a phase can be met by an app"
+shown_by = ["bin/new-app.sh"]
+
+[[claim]]
+proof = "crates/workflow nothing_counted_is_written_after_code"
+leaves_out = "a write that no hook sees, such as one of a shell command"
+shown_by = [
+    "crates/recipes/tests/pins/guard.rs::a_write_waits_for_its_phase",
+    "crates/recipes/tests/pins/workflow.rs::a_plan_is_held_until_it_is_told_and_nothing_is_built",
+]
+
+[[claim]]
+proof = "crates/workflow no_phase_writes_a_record"
+leaves_out = "a write that no hook sees: the hash chain and git are what tell of one"
+shown_by = ["crates/recipes/tests/pins/workflow.rs::a_record_that_was_edited_is_refused"]
+
+[[claim]]
+proof = "crates/workflow the_app_is_written_at_code_alone"
+leaves_out = "which files of an app are its rulers, and a write that no hook sees"
+shown_by = [
+    "crates/recipes/tests/pins/guard.rs::a_write_waits_for_its_phase",
+    "crates/recipes/tests/pins/wall.rs::a_ruler_in_a_commit_is_one_its_spec_names",
+]
+
+[[claim]]
+proof = "crates/workflow a_promise_is_written_at_plan_alone"
+leaves_out = "whether the promise is a good one, and a write that no hook sees"
+shown_by = ["crates/recipes/tests/pins/guard.rs::a_write_waits_for_its_phase"]
+
+[[claim]]
+proof = "crates/workflow words_are_bound_once"
+leaves_out = "whether the words of a section are true of the file"
+shown_by = ["crates/recipes/tests/pins/explain.rs::nothing_but_new_words_is_an_update"]
+
+[[claim]]
+proof = "crates/workflow new_words_are_of_the_present"
+leaves_out = "whether the words of a section are true of the file"
+shown_by = ["crates/recipes/tests/pins/explain.rs::each_section_of_a_changed_file_is_owed_new_words"]
+
+[[claim]]
+proof = "crates/workflow a_record_tells_what_happened"
+leaves_out = "that the client's report of a page is honest: its hooks run as the agent's own user"
+shown_by = ["crates/recipes/tests/pins/knowledge.rs::a_plan_of_claude_code_waits_for_what_came_back_and_nothing_less"]
+
+[[claim]]
+proof = "crates/workflow a_decision_that_stands_followed_its_return"
+leaves_out = "that the agent understood what it read, or drafted nothing where no hook looks"
+shown_by = ["crates/recipes/tests/pins/knowledge.rs::a_read_and_a_draft_in_one_answer_is_late"]
+
+[[claim]]
+proof = "crates/workflow a_decision_that_stands_is_of_the_present"
+leaves_out = "whether the decision is the right one"
+shown_by = ["crates/recipes/tests/pins/knowledge.rs::a_change_asks_again_for_what_it_touches_alone"]
+
+[[claim]]
+proof = "crates/workflow an_older_reading_excuses_nothing"
+leaves_out = "that the client's report of a page is honest"
+shown_by = ["crates/recipes/tests/pins/knowledge.rs::a_version_another_agent_read_is_not_the_one_that_decided"]
+
+[[claim]]
+proof = "crates/workflow a_record_is_read_to_its_oldest_instant"
+leaves_out = "records longer than three instants, but by the step that the proof repeats"
+shown_by = ["crates/recipes/tests/pins/knowledge.rs::a_late_decision_is_mended_by_a_revision_and_said_to_be"]
+
+[[claim]]
+proof = "crates/workflow an_acceptance_stands_for_what_it_saw_alone"
+leaves_out = "that anybody looked, or is who the record says"
+shown_by = ["crates/recipes/tests/pins/review.rs::a_decision_stands_for_the_state_it_was_asked_of"]
+
+[[claim]]
+proof = "crates/workflow a_later_request_ends_an_earlier_one"
+leaves_out = "that the request was shown to anybody"
+shown_by = ["crates/recipes/tests/pins/review.rs::a_decision_stands_for_the_state_it_was_asked_of"]
+
+[[claim]]
+proof = "crates/workflow a_request_is_decided_once"
+leaves_out = "that whoever decided is who the record says"
+shown_by = ["crates/recipes/tests/pins/review.rs::a_decision_stands_for_the_state_it_was_asked_of"]
+
+[[claim]]
+proof = "crates/proofs a_row_is_its_owners_alone"
+leaves_out = "that each handler asks it, and that each query names the owner"
+shown_by = [
+    "tests/browser/functional/notes.spec.ts",
+    "trial/tests/product/keep-notes/another-users-note.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs an_id_let_through_fits_its_column"
+leaves_out = "that the column is a signed one, and that each route asks it"
+shown_by = ["tests/browser/functional/notes.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_row_is_named_by_the_digits_after_its_mark"
+leaves_out = "longer names and ids, and that the row is one the user may choose"
+shown_by = [
+    "tests/browser/functional/search.spec.ts",
+    "trial/tests/product/lend-books/find-a-book.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs a_text_without_a_mark_names_no_id"
+leaves_out = "longer texts, and the search by name that follows"
+shown_by = ["tests/browser/functional/search.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs an_edit_is_written_to_the_row_it_read"
+leaves_out = "that the row is locked between the look and the write"
+shown_by = [
+    "tests/browser/functional/notes.spec.ts",
+    "trial/tests/product/keep-notes/changed-underneath.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs a_search_loses_its_nuls_alone"
+leaves_out = "longer searches, and what the database finds"
+shown_by = ["tests/browser/functional/notes.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_form_sent_again_is_answered_with_its_own_row"
+leaves_out = "that two forms sent at once wait for each other, and the day a key is kept"
+shown_by = ["tests/browser/functional/resent.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_role_may_do_what_is_named_alone"
+leaves_out = "that each route stands behind it, and more roles than it names"
+shown_by = [
+    "tests/browser/functional/roles.spec.ts",
+    "trial/tests/product/post-announcement/a-reader-posts.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs a_field_is_seen_by_who_is_named"
+leaves_out = "that nothing else of an answer tells the field"
+shown_by = ["tests/browser/functional/fields.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_block_stands_where_its_patterns_say"
+leaves_out = "longer routes, and who may see the block"
+shown_by = ["tests/browser/functional/blocks.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_part_is_read_when_it_is_asked_for"
+leaves_out = "that the browser asks, and longer names"
+shown_by = ["tests/browser/functional/blocks.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_region_is_sent_to_who_asked_for_it"
+leaves_out = "that the browser puts it in its place, and longer names"
+shown_by = ["tests/browser/functional/visit.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs one_version_is_spoken"
+leaves_out = "longer versions, and that the script served speaks it"
+shown_by = ["tests/browser/functional/visit.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_month_is_named_by_its_number"
+leaves_out = "that the database groups by the same month"
+shown_by = ["tests/browser/functional/dashboard.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_row_is_counted_in_its_own_month"
+leaves_out = "that the database groups by the same month, and the zone of a moment"
+shown_by = ["tests/browser/functional/dashboard.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_range_covers_its_months"
+leaves_out = "what the chart then shows of them"
+shown_by = [
+    "tests/browser/functional/dashboard.spec.ts",
+    "trial/tests/product/see-dashboard/this-year.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs a_panel_alone_is_one_of_the_page"
+leaves_out = "that the panel is read by itself"
+shown_by = ["tests/browser/functional/dashboard.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_character_is_read_back_from_its_xml"
+leaves_out = "the document around the text, and its schema"
+shown_by = ["tests/browser/functional/feeds.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs the_parts_asked_for_again_are_those_changed"
+leaves_out = "that each write moves its version, and that the stream stays open"
+shown_by = ["tests/browser/functional/live.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_stale_form_names_the_fields_that_changed"
+leaves_out = "that a mark tells two values apart, and forms of more fields"
+shown_by = [
+    "tests/browser/functional/notes.spec.ts",
+    "tests/browser/functional/single.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs the_last_who_may_manage_members_stays_on"
+leaves_out = "that the users are locked while they are counted, and more than four of them"
+shown_by = [
+    "tests/browser/functional/members.spec.ts",
+    "trial/tests/product/turn-off-member/turned-off.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs the_last_who_may_manage_members_keeps_a_role_that_may"
+leaves_out = "that the users are locked while they are counted, and more than four of them"
+shown_by = [
+    "tests/browser/functional/members.spec.ts",
+    "trial/tests/product/change-member-role/made-an-admin.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs the_moment_a_run_is_for_is_due"
+leaves_out = "that the scheduler is running, and that a job is queued once for a moment"
+shown_by = [
+    "tests/browser/functional/schedule.spec.ts",
+    "trial/tests/product/remind-due-tasks/once-a-day.spec.ts",
+]
+
+[[claim]]
+proof = "crates/proofs every_moment_is_looked_at_in_its_turn"
+leaves_out = "which moments a zone has"
+shown_by = ["trial/tests/product/tell-overdue/once-when-the-hour-comes-twice.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs the_last_moment_is_the_nearest_before"
+leaves_out = "which moments a zone has, and that the job is then queued"
+shown_by = ["trial/tests/product/tell-overdue/a-night-with-no-half-past-one.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs the_first_moment_is_the_nearest_after"
+leaves_out = "which moments a zone has"
+shown_by = []
+
+[[claim]]
+proof = "crates/proofs a_time_is_its_hour_and_its_minute"
+leaves_out = "longer texts, and what the column takes"
+shown_by = ["tests/browser/functional/times.spec.ts"]
+
+[[claim]]
+proof = "crates/proofs a_time_is_never_said_as_another"
+leaves_out = "longer texts, and what the page shows around it"
+shown_by = ["tests/browser/functional/times.spec.ts"]
+
+[[claim]]
+proof = "lean a_completed_run_passed_every_phase"
+leaves_out = "the Rust, but for what lean/table.txt tells of it, and what a phase checks"
+shown_by = [
+    "crates/workflow/tests/pins/table.rs::the_laws_are_their_lean_model",
+    "crates/recipes/tests/pins/wall.rs::a_commit_is_held_to_its_run",
+]
+
+[[claim]]
+proof = "lean nothing_follows_a_completed_run"
+leaves_out = "the Rust, but for what lean/table.txt tells of it"
+shown_by = ["crates/workflow/tests/pins/table.rs::the_laws_are_their_lean_model"]
+
+[[claim]]
+proof = "lean no_request_changes_a_row_of_another"
+leaves_out = "that the SQL of a crud is this model's: Kani proves its two decisions alone"
+shown_by = [
+    "tests/browser/functional/notes.spec.ts",
+    "trial/tests/product/keep-notes/another-users-note.spec.ts",
+]
+
+[[claim]]
+proof = "lean no_answer_tells_of_a_row_of_another"
+leaves_out = "that the SQL of a crud is this model's, and how long an answer takes"
+shown_by = [
+    "tests/browser/functional/notes.spec.ts",
+    "trial/tests/product/keep-notes/another-users-note.spec.ts",
+]
+
+[[claim]]
+proof = "lean of_two_edits_one_is_written"
+leaves_out = "that the database locks the row between the two"
+shown_by = ["trial/tests/product/keep-notes/changed-underneath.spec.ts"]
+
+[[claim]]
+proof = "lean a_table_stays_keyed"
+leaves_out = "that the database never gives an id twice"
+shown_by = []

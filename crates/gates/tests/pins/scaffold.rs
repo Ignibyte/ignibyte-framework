@@ -15,6 +15,9 @@ const HAND: &str = "src/services/hand.rs";
 /// A note in the product model's folder, which no recipe writes.
 const NOTE: &str = "product/notes.md";
 
+/// A guide's spec no command wrote.
+const GUIDE: &str = "guides/hand.guide.md";
+
 /// A seam of the `Note` entity, which the plant marks as generated.
 const MARKED: &str = "entities/note.entity.toml";
 
@@ -26,8 +29,9 @@ const PAGE: &str = "resources/views/pages/hand.html";
 const LAYOUT: &str = "resources/views/layouts/app.html";
 
 /// What the detector must print for the plants, in path order.
-const EXPECTED: [&str; 7] = [
+const EXPECTED: [&str; 8] = [
     "marked entities/note.entity.toml",
+    "unwritten guides/hand.guide.md",
     "unwritten product/notes.md",
     "regionless resources/views/layouts/app.html",
     "regionless resources/views/layouts/app.html",
@@ -65,6 +69,8 @@ fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), Stri
     fs::write(root.join(HAND), "").map_err(|error| fault(HAND, error))?;
     fs::create_dir_all(root.join("product")).map_err(|error| fault(NOTE, error))?;
     fs::write(root.join(NOTE), "").map_err(|error| fault(NOTE, error))?;
+    fs::create_dir_all(root.join("guides")).map_err(|error| fault(GUIDE, error))?;
+    fs::write(root.join(GUIDE), "").map_err(|error| fault(GUIDE, error))?;
     // A hidden file is not judged.
     fs::write(root.join("src/services/.gitkeep"), "").map_err(|error| fault(".gitkeep", error))?;
     let seam = fs::read_to_string(root.join(MARKED)).map_err(|error| fault(MARKED, error))?;
@@ -82,7 +88,7 @@ fn an_app_only_recipes_wrote_passes_and_each_plant_is_named() -> Result<(), Stri
         return Ok(());
     }
     Err(format!(
-        "with a hand-written service and page, a note in the model, a marked seam and a layout whose regions are not whole planted, the scaffold detector must \
+        "with a hand-written service and page, a note in the model, a guide, a marked seam and a layout whose regions are not whole planted, the scaffold detector must \
          print {EXPECTED:?}; it printed {planted:?}"
     ))
 }

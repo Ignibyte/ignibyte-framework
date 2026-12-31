@@ -5,7 +5,6 @@
 use std::fs;
 use std::path::Path;
 
-use rustal_wf::digest;
 use serde_json::Value;
 
 use crate::error::Error;
@@ -86,7 +85,7 @@ pub(super) fn deliver(
     }
     let file = log::page(root, &printed.reading)?;
     let text = fs::read_to_string(&file).map_err(Error::io("read the page that was printed"))?;
-    if digest(&text) != printed.page {
+    if rustal_wf::digest(&text) != printed.page {
         return Err(refused(
             "the page that is kept is not the one that was printed",
         ));
@@ -110,7 +109,7 @@ pub(super) fn deliver(
         framed,
         Delivery {
             reading: printed.reading.clone(),
-            challenge: digest(&challenge),
+            challenge: rustal_wf::digest(&challenge),
         },
     ))
 }

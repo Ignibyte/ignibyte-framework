@@ -11,7 +11,6 @@ use rustal_wf::Instant;
 use rustal_wf::Phase;
 use rustal_wf::Run;
 use rustal_wf::Standpoint;
-use rustal_wf::standpoint;
 
 use crate::error::Error;
 use crate::knowledge::address::Address;
@@ -31,6 +30,7 @@ use crate::knowledge::scope::Need;
 use crate::knowledge::scope::Scope;
 use crate::knowledge::scope::Sources;
 use crate::knowledge::source::Found;
+use crate::specs;
 use crate::workflow::git;
 use crate::workflow::replay;
 
@@ -134,6 +134,23 @@ fn reading(addresses: &[&Address]) -> String {
     format!("`ignibyte wf read {}`", words.join(" "))
 }
 
+/// How a reason is mended whose own words name no command: one of what `spec` decides, or of
+/// the cases that show it. `again` is what comes first once the plan passed.
+fn mending(reason: &str, spec: &str, again: &str) -> String {
+    let fault = reason.split(' ').next().unwrap_or_default();
+    let what = match fault {
+        "contradicts" | "unheld" => {
+            format!("mend `{spec}`, with a higher `revision` of each decision that changes")
+        }
+        "misapplied" | "unapplied" => format!(
+            "mend the scenario's `cases` in its capability, or the decision in `{spec}` with a \
+             higher `revision`"
+        ),
+        _ => return String::new(),
+    };
+    format!("; {what}, then `ignibyte wf pass`{again}")
+}
+
 /// What each source of a scope says, now and at the base.
 type Hashes = BTreeMap<Address, (String, String)>;
 
@@ -177,7 +194,7 @@ pub(crate) fn waits(root: &Path, making: Option<&[String]>) -> Result<Option<Str
                 .to_owned(),
         ));
     }
-    let mut gatherer = Gatherer::new(&sources, false)?;
+    let mut gatherer = Gatherer::new(&sources, /* decides_heads */ false)?;
     for address in open::asked(events) {
         gatherer.touch(&address)?;
     }
@@ -298,6 +315,10 @@ pub(crate) fn judge(root: &Path, phase: Phase) -> Result<Verdict, Error> {
     judging.scenarios(&mut out)?;
     let applied = applied::agrees(root, phase, &sources, &plan)?;
     out.reasons.extend(applied.reasons);
+    let spec = specs::path(open.run.name());
+    for reason in &mut out.reasons {
+        reason.push_str(&mending(reason, &spec, judging.again()));
+    }
     if phase == Phase::Plan && !out.reasons.is_empty() && !hear::is_heard(root)? {
         out.reasons.push(
             "no hook was heard from: `PreToolUse` and `PostToolUse` of `.claude/settings.json` or \
@@ -331,7 +352,7 @@ pub(crate) fn standing(root: &Path) -> Result<Vec<String>, Error> {
         return Ok(verdict.says.into_iter().chain(verdict.reasons).collect());
     }
     let sources = Sources::of(root, open.run.base())?;
-    let mut gatherer = Gatherer::new(&sources, false)?;
+    let mut gatherer = Gatherer::new(&sources, /* decides_heads */ false)?;
     for address in open::asked(open.events()) {
         gatherer.touch(&address)?;
     }
@@ -403,13 +424,18 @@ impl Judging<'_> {
             .any(|one| one.because.settles() && one.sources().contains(address))
     }
 
-    /// Holds each source of the scope to having come back, and to being decided.
-    fn required(&self, out: &mut Verdict) {
-        let again = if self.phase == Phase::Plan {
+    /// What comes before a plan is mended; nothing while the run is at its plan.
+    fn again(&self) -> &'static str {
+        if self.phase == Phase::Plan {
             ""
         } else {
             ", once `ignibyte wf reopen plan --because <why>` opened the plan"
-        };
+        }
+    }
+
+    /// Holds each source of the scope to having come back, and to being decided.
+    fn required(&self, out: &mut Verdict) {
+        let again = self.again();
         for (address, need) in &self.scope.required {
             let Some((now, base)) = self.hashes.get(address) else {
                 continue;
@@ -512,7 +538,8 @@ impl Judging<'_> {
                         "contradicts {place}: the app has no {passage} to keep"
                     ));
                 }
-                let stands = standpoint(&self.instants, &name, &form, &passage, &cited.hash);
+                let stands =
+                    rustal_wf::standpoint(&self.instants, &name, &form, &passage, &cited.hash);
                 let mend = format!(
                     "{read}, name the page as it says, then correct the decision and raise its \
                      `revision`"
@@ -565,16 +592,19 @@ impl Judging<'_> {
             for one in holding {
                 for cited in self.cited(one)? {
                     let passage = cited.address.to_string();
-                    let (fault, why) =
-                        match standpoint(&self.instants, &name, &form, &passage, &cited.hash) {
-                            Standpoint::Late => ("late", "it was drafted before"),
-                            Standpoint::Outside => {
-                                ("outside", "no call of one agent wrote it, for")
-                            }
-                            Standpoint::Stands | Standpoint::Unreturned | Standpoint::Stale => {
-                                continue;
-                            }
-                        };
+                    let (fault, why) = match rustal_wf::standpoint(
+                        &self.instants,
+                        &name,
+                        &form,
+                        &passage,
+                        &cited.hash,
+                    ) {
+                        Standpoint::Late => ("late", "it was drafted before"),
+                        Standpoint::Outside => ("outside", "no call of one agent wrote it, for"),
+                        Standpoint::Stands | Standpoint::Unreturned | Standpoint::Stale => {
+                            continue;
+                        }
+                    };
                     said.push(format!(
                         "{fault} {name}: {why} {passage}, which `{}` rests on; write it again, to \
                          say what the passage settled",
@@ -630,14 +660,15 @@ impl Judging<'_> {
             let passage = cited.address.to_string();
             let is_after_made =
                 decision.because == Because::Absent && self.was_made_first(&passage, &cited.hash);
-            let said = match standpoint(&self.instants, &name, first, &passage, &cited.hash) {
-                Standpoint::Stands if is_after_made => "first decided late",
-                Standpoint::Stands => continue,
-                Standpoint::Late => "first decided late",
-                Standpoint::Unreturned => "first decided with no return",
-                Standpoint::Stale => "first decided on another version",
-                Standpoint::Outside => "first written by no call of one agent",
-            };
+            let said =
+                match rustal_wf::standpoint(&self.instants, &name, first, &passage, &cited.hash) {
+                    Standpoint::Stands if is_after_made => "first decided late",
+                    Standpoint::Stands => continue,
+                    Standpoint::Late => "first decided late",
+                    Standpoint::Unreturned => "first decided with no return",
+                    Standpoint::Stale => "first decided on another version",
+                    Standpoint::Outside => "first written by no call of one agent",
+                };
             worst.get_or_insert(said);
         }
         let how = worst.unwrap_or("decided again");

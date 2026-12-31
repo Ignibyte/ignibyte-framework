@@ -1109,7 +1109,11 @@ fn a_decision_is_held_for_each_fault_and_mended_in_its_run() -> Result<(), Strin
     let (app, mut client) = planned(
         "states",
         &[(ADDED, RIGHT), (SPEC, &wrong)],
-        &["contradicts deposit-floor", "25.50"],
+        &[
+            "contradicts deposit-floor",
+            "25.50",
+            "with a higher `revision` of each decision that changes, then `ignibyte wf pass`",
+        ],
     )?;
     client.edit(SPEC, "min = \"25.00\"", "min = \"25.50\"")?;
     client.edit(
@@ -1317,6 +1321,32 @@ fn a_change_asks_again_for_what_it_touches_alone() -> Result<(), String> {
     )?;
     client.bash("ignibyte regenerate")?;
     judged(&app, &[]).map(|_| ())
+}
+
+#[test]
+fn a_field_that_a_line_above_moved_is_not_touched() -> Result<(), String> {
+    let files = spec(&[FLOOR, WHO]);
+    let (app, _) = planned("moved", &[(ADDED, RIGHT), (SPEC, &files)], &[])?;
+    let status = || support::done(&app, &["wf", "status"]).map(|run| run.stdout);
+    let field = "[fields]\nshelf = { type = \"string\", optional = true }\n";
+    support::edit(&app, ENTITY, "[fields]\n", field)?;
+    let said = status()?;
+    if let Some(line) = said
+        .lines()
+        .find(|line| line.contains("entity:Locker/state"))
+    {
+        return Err(format!("only its place is another: {line}"));
+    }
+    // One whose own text changed is touched, wherever it stands.
+    support::edit(&app, ENTITY, "max = 20", "max = 30")?;
+    let said = status()?;
+    if said.contains("unread entity:Locker/number") {
+        Ok(())
+    } else {
+        Err(format!(
+            "its text is another, and that is asked for: {said}"
+        ))
+    }
 }
 
 #[test]

@@ -4,12 +4,14 @@
 //! scenarios` runs them on the built app and a database of their own.
 
 pub(crate) mod clock;
+mod seen;
 
 use std::fs;
 use std::io::ErrorKind;
 use std::net::TcpListener;
 use std::path::Path;
 
+use rustal_wf::Tried;
 use serde::Serialize;
 
 use crate::catalog;
@@ -287,6 +289,11 @@ struct Chosen<'model> {
 }
 
 impl Chosen<'_> {
+    /// Its name, as a requirement and a pass have it.
+    fn name(&self) -> String {
+        format!("{}{}/{}", product::SCENARIO, self.capability, self.id)
+    }
+
     /// Its spec, which is what Playwright is given to run it alone.
     fn file(&self) -> String {
         path(self.capability, self.id)
@@ -311,12 +318,44 @@ pub(crate) fn run(
     names: &[String],
     repeat: Option<&str>,
 ) -> Result<Vec<String>, Error> {
+    observed(root, names, repeat)?.told()
+}
+
+/// What a run of an app's tests came to: each thing it tried, held or not.
+#[derive(Debug)]
+pub(crate) struct Ran {
+    /// What it says when it is green.
+    pub(crate) lines: Vec<String>,
+    /// Each thing that was tried.
+    pub(crate) tried: Vec<Tried>,
+    /// Why it is red; none when it is green.
+    pub(crate) failure: Option<Error>,
+}
+
+impl Ran {
+    /// Its lines.
+    ///
+    /// # Errors
+    ///
+    /// Its failure.
+    pub(crate) fn told(self) -> Result<Vec<String>, Error> {
+        self.failure.map_or(Ok(self.lines), Err)
+    }
+}
+
+/// [`run`], with what each scenario showed. One that fails is no error here: it is told.
+///
+/// # Errors
+///
+/// What [`run`] returns before a scenario is run.
+pub(crate) fn observed(root: &Path, names: &[String], repeat: Option<&str>) -> Result<Ran, Error> {
     let model = product::model(root)?;
     let chosen = chosen(&model, names)?;
     let times = repeats(repeat)?;
     let count = chosen.len().saturating_mul(times);
     let (clocked, others): (Vec<Chosen<'_>>, Vec<Chosen<'_>>) =
         chosen.into_iter().partition(|one| one.has_clock);
+    let mut shown = seen::Shown::default();
     let ready = ready(root)?;
     // Built before anything runs, so that one that does not build is told at once.
     let program = if clocked.is_empty() {
@@ -338,34 +377,62 @@ pub(crate) fn run(
             arguments.extend(["--repeat-each", times_text.as_str()]);
         }
         arguments.extend(files.iter().map(String::as_str));
-        if let Err(error) = play(root, &arguments, &ready.environment()) {
-            if clocked.is_empty() {
-                return Err(error);
-            }
+        if let Err(error) = play(root, &arguments, &ready.environment(), &mut shown) {
             failed.push(("the scenarios with no clock".to_owned(), error));
         }
     }
     if let Some(program) = program {
         for one in &clocked {
             for nth in 1..=times {
-                if let Err(error) = clock::round(root, &program, one, nth) {
+                if let Err(error) = clock::round(root, &program, one, nth, &mut shown) {
                     let name = format!("{}/{}, time {nth} of {times}", one.capability, one.id);
                     failed.push((name, error));
                 }
             }
         }
     }
+    let mut tried = Vec::new();
+    let every = others.iter().chain(&clocked);
+    for one in every {
+        tried.push(shown.of(root, one, times)?);
+    }
+    // What ran is counted by its report, and not by the runner's word alone.
+    if let Some(one) = tried.iter().find(|one| !one.held)
+        && failed.is_empty()
+    {
+        let why = Error::Refused(
+            "it is not reported to have run each time it was asked for, and passed".to_owned(),
+        );
+        failed.push((one.name.clone(), why));
+    }
     if failed.is_empty() {
-        return Ok(vec![format!("ignibyte scenarios: {count} passed")]);
+        return Ok(Ran {
+            lines: vec![format!("ignibyte scenarios: {count} passed")],
+            tried,
+            failure: None,
+        });
+    }
+    if clocked.is_empty()
+        && let Some((_, error)) = failed.pop()
+    {
+        return Ok(Ran {
+            lines: Vec::new(),
+            tried,
+            failure: Some(error),
+        });
     }
     let lines: Vec<String> = failed
         .iter()
         .map(|(name, error)| format!("{name}: {error}"))
         .collect();
-    Err(Error::Refused(format!(
-        "the scenarios failed, each as its run says above:\n  {}",
-        lines.join("\n  ")
-    )))
+    Ok(Ran {
+        lines: Vec::new(),
+        tried,
+        failure: Some(Error::Refused(format!(
+            "the scenarios failed, each as its run says above:\n  {}",
+            lines.join("\n  ")
+        ))),
+    })
 }
 
 /// The spec of the scenario `id` of `capability`.
@@ -383,10 +450,27 @@ fn filter(name: &str) -> String {
     }
 }
 
-/// Runs Playwright on the specs in the app at `root`, with `arguments` after its own.
-fn play(root: &Path, arguments: &[&str], environment: &[(&str, &str)]) -> Result<(), Error> {
+/// Runs Playwright on the specs in the app at `root`, with `arguments` after its own, and
+/// adds what its report says to `shown`.
+fn play(
+    root: &Path,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+    shown: &mut seen::Shown,
+) -> Result<(), Error> {
     let own = ["--no-install", "playwright", "test", "--config", FOLDER];
-    tool::run(root, "npx", &[&own, arguments].concat(), environment)
+    let report = seen::Report::new(root)?;
+    let mut environment = environment.to_vec();
+    environment.push((seen::FILE, report.path()));
+    let ran = tool::run(
+        root,
+        "npx",
+        &[&own, seen::REPORTERS.as_slice(), arguments].concat(),
+        &environment,
+    );
+    // The runner's own failure is the one to tell.
+    let told = report.told(shown);
+    ran.and(told)
 }
 
 /// The scenarios `names` ask for of `model`, each once, in the model's order. No name is

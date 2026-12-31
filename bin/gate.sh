@@ -100,6 +100,13 @@ if [ "$mode" = --diff ] || [ "$mode" = --feature ]; then
     echo "gate: revoked the old receipt"
 fi
 
+# The programs this tree builds, as each lane left them (bin/tools.sh).
+tools=""
+if [ "$mode" = --diff ] || [ "$mode" = --feature ]; then
+    tools=$(mktemp "$git_dir/ignibyte-gate-tools.XXXXXX") || exit 2
+    trap 'rm -f -- "$tools"; [ "$state" = none ] || rm -f -- "$state"' EXIT
+fi
+
 failed=""
 passed=0
 ran=()
@@ -114,6 +121,7 @@ lane() {
         echo "gate-result: $name passed"
         passed=$((passed + 1))
         ran+=("$name")
+        [ -z "$tools" ] || /bin/bash bin/tools.sh note "$name" >> "$tools"
     else
         echo "gate-time: $name $((SECONDS - began))s"
         echo "gate-result: $name failed"
@@ -384,6 +392,10 @@ else
 fi
 
 [ "$mode" != --feature ] || lane affected lane_affected
+
+# What the lanes ran with, for whoever reads this log later. It judges nothing: a
+# program it cannot find is told as that.
+[ -z "$tools" ] || /bin/bash bin/tools.sh tell "$tools" ${ran[@]+"${ran[@]}"} || echo "gate: bin/tools.sh failed, so this log does not say what the lanes ran with"
 
 if [ "$mode" = --fast ]; then
     skip receipt "(--fast)"

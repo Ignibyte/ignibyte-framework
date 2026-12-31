@@ -7,7 +7,6 @@ use std::path::Path;
 use rustal_wf::Event;
 use rustal_wf::Log;
 use rustal_wf::Standpoint;
-use rustal_wf::standpoint;
 
 use crate::error::Error;
 use crate::knowledge::address::Address;
@@ -73,7 +72,9 @@ pub(crate) fn held(
             }
             let id = drafts::decision(&decision.id);
             let form = decision.revision.to_string();
-            if standpoint(&instants, id.as_str(), &form, &name, hash) != Standpoint::Stands {
+            if rustal_wf::standpoint(&instants, id.as_str(), &form, &name, hash)
+                != Standpoint::Stands
+            {
                 return Err(Error::Refused(format!(
                     "`{place}` did not follow {name}, by the run's own record"
                 )));

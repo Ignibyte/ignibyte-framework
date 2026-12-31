@@ -80,6 +80,9 @@ const GIVEN: [&str; 8] = [
 /// The letters of both.
 const LETTERS: (&str, &str) = ("eqsvS", "CFmt");
 
+/// The words of a decision on a review, each one of these, in a row.
+const DECIDING: [&[&str]; 3] = [&["wf"], &["review"], &["accept", "refuse"]];
+
 /// The most commands within commands that are read.
 const DEEPEST: usize = 8;
 
@@ -155,6 +158,29 @@ fn option(word: &str) -> (bool, bool) {
         }
     }
     (true, false)
+}
+
+/// Whether `command` decides on a review, `ignibyte wf review accept` or `refuse`, by
+/// itself or in a shell that it starts.
+pub(crate) fn decides(command: &str) -> bool {
+    deciding(command, 0)
+}
+
+/// [`decides`], of a command which is `depth` commands deep.
+fn deciding(command: &str, depth: usize) -> bool {
+    depth <= DEEPEST
+        && simple(command).iter().any(|words| {
+            let mut runs = words.windows(DECIDING.len());
+            let is_one = runs.any(|run| {
+                let mut pairs = run.iter().zip(DECIDING);
+                pairs.all(|(word, wanted)| wanted.contains(&word.as_str()))
+            });
+            let is_shell = words.iter().any(|word| SHELLS.contains(&base(word)));
+            let mut inner = words.iter().filter(|word| {
+                (is_shell && word.contains(' ')) || word.contains("$(") || word.contains('`')
+            });
+            is_one || inner.any(|word| deciding(word, depth.saturating_add(1)))
+        })
 }
 
 /// Each call of git in `command`, those within its quotes and its

@@ -1,0 +1,11 @@
+--- a/crates/workflow/src/inspected.rs
++++ b/crates/workflow/src/inspected.rs
+@@ -102,7 +102,7 @@
+         Step::Asked { request, sight } => Some(Last {
+             request,
+             sight,
+-            decided: None,
++            decided: last.and_then(|last| last.decided),
+         }),
+         Step::Decided {
+             request,

@@ -30,9 +30,36 @@ const LATE: &str = "\n[[scenario]]\nid = \"late\"\nkind = \"edge\"\nstarts = \"a
 /// folder of the clock it was given, and builds the clock's program by copying itself. As
 /// Playwright, it empties the folder its output goes to and leaves its spec's name there,
 /// fails when `PIN_FAILS` is among its arguments, and with `PIN_WAITS` among them waits to
-/// be interrupted, and takes a moment to end.
+/// be interrupted, and takes a moment to end. It then reports each spec it was given, as
+/// often as it was asked for it, or what `report.json` of the app says instead. As in
+/// Playwright's own report, a test is at the place of the helper that calls `test`, and its
+/// spec is the file around it.
 const STANDS: &str = r#"#!/bin/sh
 name=${0##*/}
+report() {
+    [ -n "$PLAYWRIGHT_JSON_OUTPUT_FILE" ] || return 0
+    [ ! -f report.json ] || { cp report.json "$PLAYWRIGHT_JSON_OUTPUT_FILE"; return; }
+    status=$1 times=1 before='' specs=''
+    shift
+    for one; do
+        case "$before $one" in
+            --repeat-each*) times=$one ;;
+            --config*) ;;
+            *" tests/product/"*) specs="$specs $one" ;;
+        esac
+        before=$one
+    done
+    ran="{\"results\":[{\"status\":\"$status\"}]}" tests=''
+    while [ "$times" -gt 0 ]; do tests="$tests${tests:+,}$ran"; times=$((times - 1)); done
+    find ${specs:-tests/product} -name '*.spec.ts' | {
+        all=''
+        while read -r spec; do
+            name=${spec#tests/product/}
+            all="$all${all:+,}{\"file\":\"$name\",\"specs\":[{\"title\":\"${name%.spec.ts}\",\"file\":\"scenario.ts\",\"tests\":[$tests]}]}"
+        done
+        echo "{\"suites\":[$all]}"
+    } | sed 's#//*#/#g' > "$PLAYWRIGHT_JSON_OUTPUT_FILE"
+}
 echo "$name $* | ${SCENARIO_CLOCK%/*}" >> calls.log
 case "$*" in
     *--target-dir*) cp "$0" target/debug/ignibyte-clock; exit ;;
@@ -48,8 +75,9 @@ case "$*" in
         trap 'sleep 0.5; echo "stopped" >> calls.log; exit 130' INT
         echo "waiting" >> calls.log
         while :; do sleep 0.1; done ;;
-    *"$PIN_FAILS"*) echo "the browser says why"; exit 1 ;;
+    *"$PIN_FAILS"*) echo "the browser says why"; report failed "$@"; exit 1 ;;
 esac
+report passed "$@"
 "#;
 
 /// How long a run has to come to where it waits.
@@ -171,7 +199,7 @@ fn started(app: &Path, arguments: &[&str], fails: &str) -> Result<(Run, Vec<Stri
 /// What Playwright is started with for the `nth` round of [`LATE`].
 fn round(nth: usize) -> String {
     format!(
-        "play --output target/clock/results/finish-task/late/{nth} \
+        "play --reporter=list,json --output target/clock/results/finish-task/late/{nth} \
          tests/product/finish-task/late.spec.ts | target/clock/socket"
     )
 }
@@ -188,18 +216,26 @@ fn each_scenario_with_a_clock_runs_in_a_round_of_its_own() -> Result<(), String>
     let cases: [(&[&str], Vec<String>, usize); 5] = [
         (
             &[],
-            vec![build.clone(), format!("play {LIST} {DIGEST} | "), round(1)],
+            vec![
+                build.clone(),
+                format!("play --reporter=list,json {LIST} {DIGEST} | "),
+                round(1),
+            ],
             3,
         ),
         (
             &["send-digest"],
-            vec!["play tests/product/send-digest/ | ".to_owned()],
+            vec!["play --reporter=list,json tests/product/send-digest/ | ".to_owned()],
             1,
         ),
         (&["finish-task/late"], vec![build.clone(), round(1)], 1),
         (
             &["finish-task"],
-            vec![build.clone(), format!("play {LIST} | "), round(1)],
+            vec![
+                build.clone(),
+                format!("play --reporter=list,json {LIST} | "),
+                round(1),
+            ],
             2,
         ),
         (
@@ -212,7 +248,7 @@ fn each_scenario_with_a_clock_runs_in_a_round_of_its_own() -> Result<(), String>
             ],
             vec![
                 build.clone(),
-                format!("play --repeat-each 2 {DIGEST} | "),
+                format!("play --reporter=list,json --repeat-each 2 {DIGEST} | "),
                 round(1),
                 round(2),
             ],
@@ -272,13 +308,20 @@ fn a_model_with_no_clock_starts_what_it_always_did() -> Result<(), String> {
     let app = support::scratch("clock-none", &product::golden())?;
     stand(&app)?;
     let cases: [(&[&str], String); 4] = [
-        (&[], "play | ".to_owned()),
-        (&["--repeat", "3"], "play --repeat-each 3 | ".to_owned()),
+        (&[], "play --reporter=list,json | ".to_owned()),
+        (
+            &["--repeat", "3"],
+            "play --reporter=list,json --repeat-each 3 | ".to_owned(),
+        ),
         (
             &["send-digest", "finish-task"],
-            "play tests/product/send-digest/ tests/product/finish-task/ | ".to_owned(),
+            "play --reporter=list,json tests/product/send-digest/ tests/product/finish-task/ | "
+                .to_owned(),
         ),
-        (&["finish-task/from-the-list"], format!("play {LIST} | ")),
+        (
+            &["finish-task/from-the-list"],
+            format!("play --reporter=list,json {LIST} | "),
+        ),
     ];
     for (arguments, wanted) in cases {
         let (run, calls) = started(&app, arguments, "nothing")?;
@@ -287,6 +330,56 @@ fn a_model_with_no_clock_starts_what_it_always_did() -> Result<(), String> {
                 "a model with no clock must start {wanted} alone, and leave no `target/clock`: \
                  {calls:#?} {}",
                 run.stderr
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// What the runner reports of one spec that was asked for twice, though it ends well, and
+/// whether each run of it is told and passed.
+const REPORTS: [(&str, bool); 6] = [
+    (
+        r#"[{"results":[{"status":"passed"}]},{"results":[{"status":"passed"}]}]"#,
+        true,
+    ),
+    // Tried again, and its last word is that it passed.
+    (
+        r#"[{"results":[{"status":"failed"},{"status":"passed"}]},{"results":[{"status":"passed"}]}]"#,
+        true,
+    ),
+    (r#"[{"results":[{"status":"passed"}]}]"#, false),
+    (
+        r#"[{"results":[{"status":"passed"}]},{"results":[]}]"#,
+        false,
+    ),
+    (
+        r#"[{"results":[{"status":"passed"}]},{"results":[{"status":"skipped"}]}]"#,
+        false,
+    ),
+    ("[]", false),
+];
+
+#[test]
+fn a_run_that_is_not_told_whole_did_not_pass() -> Result<(), String> {
+    let app = support::scratch("clock-told", &product::golden())?;
+    stand(&app)?;
+    let asked = ["finish-task/from-the-list", "--repeat", "2"];
+    for (tests, is_whole) in REPORTS {
+        let report = format!(
+            r#"{{"suites":[{{"file":"finish-task/from-the-list.spec.ts","specs":[{{"title":"finish-task/from-the-list","file":"scenario.ts","tests":{tests}}}]}}]}}"#
+        );
+        fs::write(app.join("report.json"), report).map_err(|error| error.to_string())?;
+        let (run, _) = started(&app, &asked, "nothing")?;
+        let is_told = if is_whole {
+            run.code == Some(0) && run.stdout.contains("2 passed")
+        } else {
+            run.code == Some(1) && run.stderr.contains("is not reported to have run each time")
+        };
+        if !is_told {
+            return Err(format!(
+                "{tests}: {:?} {}{}",
+                run.code, run.stdout, run.stderr
             ));
         }
     }

@@ -8,7 +8,6 @@ use std::time::Instant;
 
 use rustal_wf::Draft;
 use rustal_wf::Event;
-use rustal_wf::digest;
 use serde_json::Value;
 
 use crate::error::Error;
@@ -272,7 +271,8 @@ fn see(root: &Path, log: &mut Log, open: &mut Open, at: usize) -> Result<bool, E
 /// The calls of `log` that ran as the entry at `at` came.
 fn running(log: &[Entry], at: usize) -> Vec<(usize, &Call, &Act)> {
     let mut out: Vec<(usize, &Call, &Act)> = Vec::new();
-    for (place, entry) in log.iter().enumerate().take(at) {
+    let entries = log.iter().enumerate().take(at);
+    for (place, entry) in entries {
         match &entry.what {
             What::Before { call, act, .. } => out.push((place, call, act)),
             What::After { call, .. } => out.retain(|(_, one, _)| one.id != call.id),
@@ -396,7 +396,8 @@ fn returned(root: &Path, log: &mut Log, open: &mut Open) -> Result<(), Error> {
         })
         .collect();
     let mut came = Vec::new();
-    for (at, entry) in log.entries.iter().enumerate() {
+    let entries = log.entries.iter().enumerate();
+    for (at, entry) in entries {
         let What::Before {
             act: Act::Took,
             names,
@@ -440,7 +441,7 @@ fn returned(root: &Path, log: &mut Log, open: &mut Open) -> Result<(), Error> {
         let event = Event::Returned {
             reading: one.printed.reading.clone(),
             sitting,
-            calls: one.calls.iter().map(|id| digest(id)).collect(),
+            calls: one.calls.iter().map(|id| rustal_wf::digest(id)).collect(),
             passages: one.printed.passages,
         };
         open.add(root, event)?;

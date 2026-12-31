@@ -27,6 +27,12 @@ pub enum Broken {
     OtherPromise(Phase),
     /// The run goes back to a phase that is not an earlier one that writes.
     NoWayBack(Phase),
+    /// A review's request is not named for its place and for what it is of.
+    OtherRequest,
+    /// A decision is of no request that is open.
+    Undecidable,
+    /// A decision does not say who made it, or why.
+    Unsaid,
     /// A line is not what the engine wrote there.
     Line(usize),
 }
@@ -51,6 +57,14 @@ impl fmt::Display for Broken {
                 f,
                 "a run goes back to `plan` or `code`, from a later phase, and not to `{phase}`"
             ),
+            Self::OtherRequest => f.write_str(
+                "a request for a review is not named for its place and for what it is of",
+            ),
+            Self::Undecidable => f.write_str(
+                "a decision is of the last request alone, and once: this one is of another, or a \
+                 second",
+            ),
+            Self::Unsaid => f.write_str("a decision says who made it and why, each in words"),
             Self::Line(line) => write!(
                 f,
                 "line {line} is not what the engine wrote there: it was edited, moved, or the \

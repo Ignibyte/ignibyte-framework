@@ -1,0 +1,20 @@
+rust: run rank-notes
+1 attempt 1: begun
+4 attempt 1: passed plan, voided by 13
+5 attempt 1: held code
+6 attempt 1: passed code, voided by 9
+7 attempt 1: passed test, voided by 9
+8 attempt 1: passed document, voided by 9
+9 attempt 2: reopened code
+10 attempt 2: passed code, voided by 13
+11 attempt 2: passed test, voided by 13
+12 attempt 2: passed document, voided by 13
+13 attempt 3: reopened plan
+14 attempt 3: passed plan
+15 attempt 3: passed code
+16 attempt 3: passed test
+17 attempt 3: passed document
+18 attempt 3: passed complete
+completed: 5 phases stand by the engine's own checks
+inspection: accepted, by a script: nobody is shown to have looked; independence: not established
+provenance: not checked; it agrees with itself alone
