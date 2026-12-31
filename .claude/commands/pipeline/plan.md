@@ -21,7 +21,22 @@ Create one task per step below. Resolve each before you stop.
    same edit, and write `docs/planning/tickets/open/TICKET-NNN-<slug>.md`
    from `_templates/ticket.md`.
 3. **Size it.** One shippable slice. Split a larger request into tickets that
-   run in order.
+   run in order. Adjacent tickets that make one usable outcome may be one
+   delivery (§3), when `docs/planning/parity/DELIVERIES.md` has them in one
+   row. `docs/planning/pipeline/_templates/feature.md` has what such a pair
+   adds. Then:
+   - the pair has the first ticket's name, `tickets:` in its front matter and
+     a row for each in `## Members`, in order;
+   - every requirement of every member is in the spec, with its ticket
+     (`126/REQ-001`) and its own checks;
+   - a dependency outside the group is closed. One inside it stands earlier,
+     and `Stands on` names the check that establishes it;
+   - a check that is seen in the delivery's own gate says so, and who carries
+     a check out is in its `Actor`;
+   - a comparison that may stay open because another party owes it is a row
+     of `## Open comparisons`, with its owner. Every other check is required;
+   - split now where a proof needs an earlier version that has shipped, or
+     where the group would hold back usable work.
 4. **Write the spec pair** from `docs/planning/pipeline/_templates/` into
    `docs/planning/pipeline/active/`. Make a real `pipeline_id` with
    `python3 -c 'import uuid;print(uuid.uuid4())'`. Fill in:
@@ -52,6 +67,8 @@ Create one task per step below. Resolve each before you stop.
      acceptance criterion needs that distinct observation.
 5. **Check the pair.** Every EARS row has a check, and every check has a
    command and an expected result. A row with no check blocks Plan PASS.
+   Run `python3 -IB docs/planning/parity/check.py` from the repository's
+   root: it holds a feature to the board, and refuses by name.
 6. **Present the plan for review**: scope, recipes, EARS, files, proofs and
    the Verification Plan. Record confirmation by the operator or delegated
    manager. This authorizes the planned phases through Document. Do not

@@ -35,8 +35,9 @@ lane does not stop the run, and the run is green only when every lane passed.
 ## §3 — Phase gates (binding)
 
 The pipeline is `Plan → Code → Test → Document → /commit`.
-- One ticket is active at a time, with one spec and notes pair under
-  `docs/planning/pipeline/active/`.
+- One delivery is active at a time, with one spec and notes pair under
+  `docs/planning/pipeline/active/`. A delivery is one ticket, or a feature
+  of several (below).
 - A phase starts only when the spec's `status:` line names the previous
   phase `PASS`. The guard refuses a gated write before `Phase 1 — Plan PASS`.
 - **Plan** defines the smallest useful change, its recipes, EARS criteria,
@@ -47,8 +48,8 @@ The pipeline is `Plan → Code → Test → Document → /commit`.
   a detector's planted cases and browser specs. It runs them to green
   before Code PASS.
 - **Test** is the agent verifying what it built, by using it (§7). A failed
-  check sends the ticket back to Code.
-- **Document** brings the docs into line, closes the ticket and archives the
+  check sends the delivery back to Code.
+- **Document** brings the docs into line, closes each ticket and archives the
   pair.
 - Each phase plans its steps as tasks and resolves every one before it ends.
 
@@ -69,6 +70,29 @@ independent witness when the behavior being proved requires it.
 Stop for an unsafe or unauthorized action, an unresolved blocker, or a
 material change to scope or acceptance criteria. Record the specific
 decision needed. Existing authority to deliver still governs each push.
+
+### A feature of several tickets
+
+Adjacent tickets of the board that make one usable outcome may be one
+delivery: one plan, one gate, one review and one commit. The operator or
+delegated manager confirms the group with its plan.
+
+- The pair has the first ticket's name and lists every member in order.
+  Each member keeps its ID, its requirements, its checks and its own
+  verdict.
+- A dependency outside the group is closed first. One inside it stands
+  earlier, and is established by its own check before anything relies on
+  it. When a proof needs an earlier version that has shipped, the group
+  splits there.
+- A requirement passes only on its own checks. One run may serve several,
+  and is linked from each. A failed, missing, blocked or stale result stays
+  visible, and nothing that relies on it passes. Test does not pass, and no
+  ticket closes, over a required check that is missing or is no pass. A
+  comparison that the plan allows to stay open is named with its owner, and
+  is never told as a pass.
+- A group that cannot finish splits at its end. The members that leave go
+  back to the board with their attempts and gaps, and the rest is
+  delivered. Neither a split nor a repair loses evidence.
 
 ## §7 — Testing (binding)
 
@@ -92,6 +116,9 @@ decision needed. Existing authority to deliver still governs each push.
   cannot be separated or its state cannot be established, explain why and
   repeat that group. Never count missing evidence as a pass.
 - **Run the complete delivery gate once on the final gated content.**
+  A feature of several tickets has one gate, when all of it is ready. A
+  green gate passes no requirement by itself: each still needs its own
+  checks.
   A failed lane needs a fix and a new green gate. Changed gated content
   needs a matching green receipt. Keep all mandatory proofs, negative
   cases, isolation checks and lanes. An unchanged green delivery needs

@@ -57,6 +57,11 @@ its Proofs. Resolve them all before you stop.
    ticket turns on is shown red once on a planted case (§0).
 7. Record routine repairs and proceed. If the scope or expected behavior
    needs to change, get that decision and amend the spec before coding it.
+8. **For a feature of several tickets (§3)** work the members in order.
+   Before a member uses what an earlier one gives, run the check it stands
+   on, and add its row to `## Results`. If that later changes, add a `stale`
+   row and run the check again before you go on. No approval, commit or gate
+   is needed between members.
 
 ## Closeout
 - Write the Phase 2 entry in the notes: what was built, the proofs written

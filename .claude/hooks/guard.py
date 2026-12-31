@@ -13,6 +13,10 @@ The gated paths are every path but UNGATED, the same set bin/fingerprint.sh
 leaves out. The guard reads a command's text: a commit message goes in a
 file (`git commit -F <file>`), never inline.
 
+A delivery is one ticket, or a feature of several (§3). The guard holds the
+shape of a feature's pair: its members once, in order, begun by the ticket the
+pair is named for. Whether the board allows the group is judged in planning.
+
 Under §3 the confirmed plan permits work through Document. Intermediate
 phase transitions belong in the active pair. The delivery reviewer checks
 the evidence once before commit. The guard still checks the active spec,
@@ -61,17 +65,45 @@ def active_specs(base):
     return sorted(folder.glob("*.spec.md")) if folder.is_dir() else []
 
 
+def table(text, heading):
+    """The rows of the table under a heading, past its header, each a list of cells."""
+    match = re.search(rf"^## {heading}\s*$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
+    lines = match.group(1).splitlines() if match else []
+    rows = [line for line in lines if line.startswith("|")]
+    return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows[2:]]
+
+
 def recipes_filled(text):
     """A `## Recipes` table with one row past its header that is not a placeholder."""
-    match = re.search(r"^## Recipes\s*$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
-    if not match:
-        return False
-    rows = [line for line in match.group(1).splitlines() if line.startswith("|")]
-    for row in rows[2:]:
-        cells = [cell.strip() for cell in row.strip("|").split("|")]
-        if cells and cells[0] and not cells[0].startswith("<"):
-            return True
-    return False
+    return any(cells[0] and not cells[0].startswith("<") for cells in table(text, "Recipes"))
+
+
+def feature_fault(text):
+    """What is wrong with how a pair names the tickets of a feature. None for
+    one that names none: it is of one ticket."""
+    front = re.match(r"---\n(.*?)\n---\s*\n", text, re.DOTALL)
+    said = front.group(1).splitlines() if front else []
+    given = {key: [line.split(":", 1)[1].strip() for line in said if line.startswith(key + ":")]
+             for key in ("ticket", "tickets", "split")}
+    rows = [cells[0] for cells in table(text, "Members")]
+    if not given["tickets"] and not given["split"]:
+        return "`## Members` stands with no `tickets:` in the front matter" if rows else None
+    lists = {}
+    for key in ("tickets", "split"):
+        one = r"TICKET-\d+"
+        if len(given[key]) > 1 or any(not re.fullmatch(rf"\[{one}(, {one})*\]", value) for value in given[key]):
+            return f"`{key}:` is not one list like `[TICKET-901, TICKET-902]`"
+        lists[key] = re.findall(one, "".join(given[key]))
+    members, left = lists["tickets"], lists["split"]
+    if not members:
+        return "`split:` stands with no `tickets:`"
+    if given["ticket"] != members[:1]:
+        return "`tickets:` does not begin with the pair's own `ticket:`"
+    if len(set(members + left)) != len(members + left):
+        return "a ticket is named twice"
+    if rows != members + left:
+        return "`## Members` has not one row for each ticket, in the same order"
+    return None
 
 
 def pre_write(event, base):
@@ -96,6 +128,9 @@ def pre_write(event, base):
     text = specs[0].read_text()
     if not PASSED.search(text):
         refuse("§3", f"`{rel}` is gated, and {specs[0].name} is not past `Phase 1 — Plan PASS`.")
+    fault = feature_fault(text)
+    if fault:
+        refuse("§3", f"{specs[0].name}: {fault}.")
     if not recipes_filled(text):
         refuse("§20", f"{specs[0].name} has no filled `## Recipes` row.")
 

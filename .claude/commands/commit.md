@@ -14,20 +14,22 @@ Create: "verify the receipt", "stage reviewed paths", "commit", "push",
    `fingerprint` line of `.git/ignibyte-gate-receipt`.
    - When they match, rerun nothing.
    - If they differ, identify the change before proceeding. Return changed
-     gated work to the same ticket for affected checks and the full gate.
+     gated work to the same delivery for affected checks and the full gate.
      A missing receipt requires the full gate. Never accept an unrelated
      change by including it in a new receipt.
 2. **Confirm completion.** `docs/planning/pipeline/active/` is empty and
-   the ticket is closed. Confirm the one delivery review covers the diff,
-   evidence and matching receipt. Retain the existing push authorization
-   boundary. Do not request a duplicate review or repeat passing tests.
+   every ticket of the delivery is closed. Confirm the one delivery review
+   covers the diff, evidence and matching receipt. Retain the existing push
+   authorization boundary. Do not request a duplicate review or repeat
+   passing tests.
 3. **Stage the reviewed paths.**
    - Stage paths by name, never `git add -A` blind.
    - Show `git diff --cached --stat` and the diff.
    - Reject secrets, `.env` files and generated churn.
 4. **Commit.**
-   - Write the message to a scratchpad file. It has a clear subject, the
-     ticket id, and the co-author trailer.
+   - Write the message to a scratchpad file. It has a clear subject, a line
+     `Delivers: TICKET-<n>` with every ticket of the delivery in order,
+     parted by `, `, and the co-author trailer. A feature is one commit.
    - Run `git commit -F <file>` from the repository root, as a call on its
      own.
 5. **Push.**
@@ -37,6 +39,9 @@ Create: "verify the receipt", "stage reviewed paths", "commit", "push",
    - Do nothing if no remote is configured, and say so: the operator
      creates the remote.
 6. **Commit and push the planning records.**
+   - Write the pushed commit's whole hash over `pending` in `delivered:` of
+     each closed ticket, and run `python3 -IB
+     docs/planning/parity/check.py --source --inputs`: it reads that commit.
    - Run `git -C docs/planning add <paths>`.
    - Run `git -C docs/planning commit -F <file>`.
    - Push with `git -C docs/planning push --porcelain <remote> HEAD:<branch>`

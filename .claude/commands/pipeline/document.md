@@ -22,18 +22,28 @@ handoff", "archive pipeline". Resolve them all.
    - not delivered, with the reason and the follow-up ticket the operator
      agreed to.
 
+   For a feature (§3) do so for each member under its own ID, and name each
+   open comparison with its owner. A ticket with a required check that is
+   missing or is no pass does not close: go back, or split it off as Test
+   says. The delivery review then covers the members that are left, and the
+   receipt matches the tree they leave.
+
    A silent drop blocks the archive.
 2. **Update the docs the change made wrong:** `docs/`, `README.md`,
    `CLAUDE.md`, `docs/planning/plan.md` (a decision, dated) and the
    handoff's "Reuse map" (a part now ported). These paths are ungated, so
    editing them leaves the receipt valid. An edit to a gated path needs a
    return to Code and affected checks followed by a fresh full gate.
-3. **Close the ticket.** Move it to `tickets/closed/`, set `status: done`
-   and `closed:`, and update `INDEX.md`.
+3. **Close each ticket.** Move it to `tickets/closed/`, set `status: done`,
+   `closed:`, `pipeline_spec:` (a feature's members name the one pair) and
+   `delivered: pending`, give it its own `Outcome`, and update `INDEX.md`:
+   its row leaves the open table and enters the closed one. A member that was
+   split off stays open.
 4. **Update `handoff.md`**: where things stand, in a few lines, and what is
    next.
 5. **Archive the pair.** Set the spec's `status: Phase 4 — Document PASS`, then
-   move both files from `pipeline/active/` to `pipeline/completed/`.
+   move both files from `pipeline/active/` to `pipeline/completed/`. Then run
+   `python3 -IB docs/planning/parity/check.py --source --inputs`.
 
 ## Closeout
 Resolve all tasks. Hand the reviewer the diff, requirement results, known

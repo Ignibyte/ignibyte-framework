@@ -54,23 +54,40 @@ Resolve every row and task.
    needs confirmation and a recorded spec change first.
 5. **Clean up owned resources** on success, failure and interruption.
    Verify identity before stopping an app by PID. Never use a name pattern.
-6. **Run the full gate once** after the rows pass and a fresh check of
-   dedicated targets, exclusive access, cleanup and available resources.
-   Proceed without a separate release when safe. If ownership is unclear,
-   stop. Run `bash bin/gate.sh --diff > <scratchpad>/gate.log 2>&1`
-   in the background (Bash's `run_in_background`). Read the verdict from the
-   log when it ends.
+6. **Give each member its results**, when the delivery is a feature (§3).
+   Add a row to `## Results` for each requirement and check, with the run it
+   rests on, who did it and its verdict. A valid observation from Code is
+   linked once and not made again. Never change or remove a row: a repair
+   adds one. An open comparison gets its row too, `not-run` or `blocked`,
+   with its owner.
+   Members that cannot finish are split off, from the end. Move them from
+   `tickets:` to `split:`, give each of their checks a row, say why in the
+   notes, link the notes from their tickets, and leave those open. When
+   gated work leaves with them, reopen Code: keep it as a patch in the run
+   folder, take it out of the tree, add a `stale` row to each result it
+   touches and run those checks again.
+7. **Run the full gate once**, for the whole delivery, after the rows pass
+   and a fresh check of dedicated targets, exclusive access, cleanup and
+   available resources. A check that the plan says is seen in this very gate
+   gets its row from it, afterwards. No other required row waits. Proceed
+   without a separate release when safe. If ownership is unclear, stop. Run
+   `bash bin/gate.sh --diff > <scratchpad>/gate.log 2>&1` in the background
+   (Bash's `run_in_background`). Read the verdict from the log when it ends.
    - For a red lane, reopen Code. Fix the cause, rerun the affected
      checks and verify the repaired lane. Run the complete gate again.
    - Confirm the green result and a receipt matching `bash bin/fingerprint.sh`.
      Do not repeat a green gate on unchanged content for review.
    - Never run two cargo commands at once, and never kill one.
-7. **Record pre-existing failures** as pre-existing. Fix them only when the
+   - For a feature, run `python3 -IB docs/planning/parity/check.py --tested`
+     once the last rows are in, before the status says Test PASS. It names a
+     required check that is missing or is no pass.
+8. **Record pre-existing failures** as pre-existing. Fix them only when the
    operator asks.
 
 ## Closeout
 - Write the Phase 3 entry in the notes: each check with its command, output
   and verdict, what was started and stopped, and the gate's summary line.
-- Set `status: Phase 3 — Test PASS; ready for Phase 4 — Document`.
+- Set `status: Phase 3 — Test PASS; ready for Phase 4 — Document`, only when
+  every required check of every member is a pass and the gate is green.
 - Resolve all tasks.
 - Continue to `/pipeline:document` without an intermediate approval.

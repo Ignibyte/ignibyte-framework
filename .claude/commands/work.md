@@ -36,8 +36,12 @@ bash bin/upstream.sh   # the Laravel Rust pin against upstream's newest tag
   authorized resume, read the pair and last evidence, check for drift and
   continue the recorded phase. Keep confirmed decisions. Do not create a
   second pair or restart Plan. If the assignment is unclear, ask first (§3).
-- A new ticket starts only from a clean tree whose last delivery is
-  committed and pushed.
+- A new delivery starts only from a clean tree whose last one is committed
+  and pushed.
+- The approved features are the rows of `docs/planning/parity/DELIVERIES.md`.
+  When the ticket asked for begins one, hand its whole row to Plan, which
+  settles the group or a split (§3). A ticket in no such row is a delivery
+  of its own.
 - When `bin/upstream.sh` says `BEHIND`, tell the operator the pin and the
   newer tag, and propose a pin-move ticket (`plan.md`: follow Laravel Rust's
   releases closely). It does not block the ticket asked for.

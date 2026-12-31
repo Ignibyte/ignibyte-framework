@@ -117,6 +117,21 @@ Visual baselines render on this server, and nowhere else.
 | `/commit` | one reviewed commit, a push to the upstream, then the planning repository's commit |
 | `/seek` | an adversarial audit, which writes nothing |
 
+### One ticket, or a feature of several
+
+A delivery is one ticket, or adjacent tickets that make one usable outcome (§3): one pair, one full
+gate, one review and one commit. The rows of `docs/planning/parity/DELIVERIES.md` are the groups that
+are approved. Each member keeps its ID, its requirements, its checks and its own verdict, and a green
+gate passes none of them by itself.
+
+- `docs/planning/pipeline/_templates/feature.md` has what such a pair adds: `tickets:`, `## Members`,
+  `## Open comparisons`, and `## Results` in the notes, where rows are only added.
+- `python3 -IB docs/planning/parity/check.py`, run from this folder, holds a feature to the board. With
+  `--tested` it asks for every required result, before the status says Test PASS. Its planted cases are
+  `planted.py` beside it: run them after a change of either. The gate cannot see that folder.
+- A commit's message has a line `Delivers: TICKET-<n>, …`. Each closed ticket says `delivered: pending`
+  until the push, and then that commit's whole hash.
+
 ### How much verification to run
 
 Follow Constitution §§3 and 7. The operator or delegated manager confirms
@@ -136,7 +151,7 @@ independent actors specified by the behavior, or a full green gate.
 
 | Hook | Enforces |
 |---|---|
-| PreToolUse Write/Edit | A gated write needs one active spec at Plan PASS or later, with a filled `## Recipes` row (§3, §20). |
+| PreToolUse Write/Edit | A gated write needs one active spec at Plan PASS or later, with a filled `## Recipes` row (§3, §20). A feature's spec, one with `tickets:`, lists each ticket once, begins with the pair's own, and has them in `## Members` in that order. |
 | PreToolUse Bash | A `git commit` needs a gate receipt that matches the tree. A `git push` needs HEAD's gated content to match the receipt, no active spec, and exactly `git push --porcelain [-u] <remote> HEAD:<branch>`, never forced (§0, §15). Lotline is pushed with `git -C /srv/stacks/lotline-ignibyte push --porcelain origin HEAD:main`, because `.claude/hooks/pushes.json` names it: its address, its branch, and a clean tree. |
 
 - **Gated paths:** everything outside `docs/`, `README.md` and `CLAUDE.md`.

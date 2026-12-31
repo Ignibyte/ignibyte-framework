@@ -59,6 +59,59 @@ expect 2 pre-write "$(write "$scratch/src/main.rs")" "gated write with a placeho
 printf -- '---\nstatus: Phase 1 — Plan PASS; ready for Phase 2 — Code\n---\n%s\n| none | — | — | no app-facing capability |\n' "$recipes" > "$spec"
 expect 0 pre-write "$(write "$scratch/src/main.rs")" "gated write after Plan PASS"
 expect 0 pre-write "$(write "src/main.rs")" "relative gated write after Plan PASS"
+cp "$spec" "$scratch/docs/planning/pipeline/active/U.spec.md"
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "gated write with two active specs"
+rm "$scratch/docs/planning/pipeline/active/U.spec.md"
+
+# A feature of several tickets (§3): the pair lists its members once and in
+# order. What they are to the board is the planning checker's.
+# feature <front matter> <ticket of a Members row>…: the spec, past Plan.
+feature() {
+    printf -- '---\nstatus: Phase 1 — Plan PASS; ready for Phase 2 — Code\n%s\n---\n%s\n| none | — | — | none |\n\n## Members\n\n| Ticket | What it adds | Stands on |\n|---|---|---|\n' "$1" "$recipes" > "$spec"
+    shift
+    for member in "$@"; do printf '| %s | a part | none |\n' "$member" >> "$spec"; done
+}
+both='ticket: TICKET-901
+tickets: [TICKET-901, TICKET-902]'
+feature "$both" TICKET-901 TICKET-902
+expect 0 pre-write "$(write "$scratch/src/main.rs")" "gated write for a feature of two tickets"
+feature "$both" TICKET-901
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature with a member that has no row"
+feature "$both" TICKET-902 TICKET-901
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature whose rows are in another order"
+feature "$both" TICKET-901 TICKET-902 TICKET-903
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature with a row that is no member's"
+feature 'ticket: TICKET-901
+tickets: [TICKET-901, TICKET-901]' TICKET-901 TICKET-901
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature with a member twice"
+feature 'ticket: TICKET-902
+tickets: [TICKET-901, TICKET-902]' TICKET-901 TICKET-902
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature not begun by its own ticket"
+feature 'ticket: TICKET-901
+tickets: TICKET-901 and TICKET-902' TICKET-901 TICKET-902
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature whose list cannot be read"
+feature 'ticket: TICKET-901
+tickets: [TICKET-901]
+tickets: [TICKET-901, TICKET-902]' TICKET-901
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a feature with two lists"
+feature 'ticket: TICKET-901
+ tickets: [TICKET-901, TICKET-902]' TICKET-901 TICKET-902
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "members under a list that is not in its place"
+feature 'ticket: TICKET-901
+split: [TICKET-902]' TICKET-901 TICKET-902
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a split with no list of who is left"
+feature 'ticket: TICKET-901
+tickets: [TICKET-901]
+split: [TICKET-901]' TICKET-901 TICKET-901
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a member that is left and gone"
+feature 'ticket: TICKET-901
+tickets: [TICKET-901]
+split: [TICKET-902]' TICKET-901
+expect 2 pre-write "$(write "$scratch/src/main.rs")" "a split that drops the row of who left"
+feature 'ticket: TICKET-901
+tickets: [TICKET-901]
+split: [TICKET-902]' TICKET-901 TICKET-902
+expect 0 pre-write "$(write "$scratch/src/main.rs")" "gated write after a split that leaves one ticket"
 
 # The commit and push walls (§0, §15).
 expect 0 pre-bash "$(bash_cmd 'echo hi; ls | wc -l')" "a command that does not commit"
