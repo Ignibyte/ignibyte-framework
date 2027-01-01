@@ -39,6 +39,31 @@ fn is_secret(below: &Path) -> bool {
     name == ".env" || (name.starts_with(".env.") && name != ".env.example")
 }
 
+/// The project's own files at `root`, each with what it holds: its mode, and its bytes by their
+/// SHA-256. What tools keep there is left out, a secret's bytes are not read, and no link is
+/// followed.
+///
+/// # Errors
+///
+/// `unreadable`.
+pub fn own_files(root: &Path) -> Result<BTreeMap<String, String>, Refusal> {
+    let mut tree = Tree(BTreeMap::new());
+    tree.walk(root, Path::new(""), Links::Told)?;
+    let all = tree.0.into_iter();
+    Ok(all
+        .map(|(path, one)| (path.display().to_string(), one.holds))
+        .collect())
+}
+
+/// What becomes of a link that leads out of the project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Links {
+    /// It is refused, where tools write too.
+    Held,
+    /// It is told as any other entry.
+    Told,
+}
+
 impl Tree {
     /// The entries of the project at `root`. No link is followed.
     ///
@@ -48,24 +73,28 @@ impl Tree {
     /// write or read what is not held, and `unreadable`.
     pub(crate) fn of(root: &Path) -> Result<Self, Refusal> {
         let mut tree = Self(BTreeMap::new());
-        tree.walk(root, Path::new(""))?;
+        tree.walk(root, Path::new(""), Links::Held)?;
         Ok(tree)
     }
 
     /// Adds what is in the folder `below` of `root`.
-    fn walk(&mut self, root: &Path, below: &Path) -> Result<(), Refusal> {
+    fn walk(&mut self, root: &Path, below: &Path, links: Links) -> Result<(), Refusal> {
         let folder = root.join(below);
         for entry in fs::read_dir(&folder).map_err(Refusal::io("read", &folder))? {
             let entry = entry.map_err(Refusal::io("read", &folder))?;
             let below = below.join(entry.file_name());
             if LEFT.iter().any(|left| below == Path::new(left)) {
-                owned(root, &entry)?;
+                if links == Links::Held {
+                    owned(root, &entry)?;
+                }
                 continue;
             }
             let path = entry.path();
             let its = fs::symlink_metadata(&path).map_err(Refusal::io("look at", &path))?;
             let holds = if its.is_symlink() {
-                inside(root, &path)?;
+                if links == Links::Held {
+                    inside(root, &path)?;
+                }
                 let to = fs::read_link(&path).map_err(Refusal::io("read", &path))?;
                 format!("link {}", to.display())
             } else if its.is_dir() {
@@ -85,7 +114,7 @@ impl Tree {
             };
             self.0.insert(below.clone(), one);
             if its.is_dir() {
-                self.walk(root, &below)?;
+                self.walk(root, &below, links)?;
             }
         }
         Ok(())

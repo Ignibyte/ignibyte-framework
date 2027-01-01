@@ -1,24 +1,32 @@
 //! The journeys that `platform` goes through, a table each.
 
+use crate::platform::Comes::Answers;
 use crate::platform::Comes::Done;
 use crate::platform::Comes::Ends;
+use crate::platform::Comes::Kept;
 use crate::platform::Comes::Refused;
 use crate::platform::Comes::Same;
 use crate::platform::Comes::Silent;
 use crate::platform::Step;
 
 /// Every journey, by the name of its example.
-pub(crate) const JOURNEYS: [(&str, &[Step]); 5] = [
+pub(crate) const JOURNEYS: [(&str, &[Step]); 7] = [
     ("install", INSTALL),
     ("configure", CONFIGURE),
     ("new", NEW),
     ("work", WORK),
     ("refused", REFUSED),
+    ("flavors", FLAVORS),
+    ("lost", LOST),
 ];
 
 /// The first installation of each journey but the first.
 const INSTALLED: &str = r#"for one in one two; do "$S" install --home "$W/home" --provider $one/provider.json --tool ignibyte=$one/ignibyte --tool ignibyte-gates=$one/ignibyte-gates; done
 "$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter"#;
+
+/// The same, with a project of each engine, as an older command made them.
+const READY: &str = r#"for one in one two; do "$S" install --home "$W/home" --provider $one/provider.json --tool ignibyte=$one/ignibyte --tool ignibyte-gates=$one/ignibyte-gates; done
+"$S" install --home "$W/home" --provider clay/provider.json --lock clay/lock --adapter clay/adapter; project rust shop one; project clay pots"#;
 
 /// Installing the first release of the Rust engine.
 const ONE: &str = r#""$S" install --home "$W/home" --provider one/provider.json --tool ignibyte=one/ignibyte --tool ignibyte-gates=one/ignibyte-gates"#;
@@ -420,16 +428,16 @@ const NEW: &[Step] = &[
         "",
         "work",
         r#""$I" new shop --engine rust --starter ../theirs --offline"#,
-        Done,
-        "",
+        Refused("unqualified"),
+        "project rust shop one",
     ),
     (
         "A project of the other engine",
         "",
         "work",
         r#""$I" new pots --engine clay"#,
-        Done,
-        "",
+        Refused("unqualified"),
+        "project clay pots",
     ),
     (
         "Over a project that is there",
@@ -460,7 +468,7 @@ const NEW: &[Step] = &[
         "",
         "work",
         r#""$I" new liar --engine clay"#,
-        Ends(1, "unrecorded-after"),
+        Refused("unqualified"),
         "",
     ),
     (
@@ -468,7 +476,7 @@ const NEW: &[Step] = &[
         "",
         "work",
         r#""$I" new bare --engine clay"#,
-        Ends(1, "failed"),
+        Refused("unqualified"),
         "",
     ),
     (
@@ -476,7 +484,7 @@ const NEW: &[Step] = &[
         "",
         "work",
         r#""$I" new astray --engine clay"#,
-        Ends(1, "failed"),
+        Refused("unqualified"),
         "",
     ),
     (
@@ -484,7 +492,7 @@ const NEW: &[Step] = &[
         "",
         "work",
         r#""$I" new mute --engine clay"#,
-        Ends(1, "failed"),
+        Refused("unqualified"),
         "",
     ),
     (
@@ -552,8 +560,8 @@ const WORK: &[Step] = &[
         INSTALLED,
         "work",
         r#""$I" new shop --engine rust --starter ../theirs --offline && "$I" new pots --engine clay"#,
-        Done,
-        "",
+        Refused("unqualified"),
+        "project rust shop one; project clay pots",
     ),
     (
         "The Rust app, looked at from a folder below",
@@ -648,7 +656,7 @@ const WORK: &[Step] = &[
         "",
         "work/pots",
         r#""$I" build --json | sed 's/"id":"[^"]*"/"id":"1"/'"#,
-        Same,
+        Kept,
         "",
     ),
     (
@@ -657,7 +665,7 @@ const WORK: &[Step] = &[
         "work/pots",
         r#""$I" build --json"#,
         Ends(1, "did not answer of the project"),
-        "rm other-id",
+        "rm other-id; settle",
     ),
     (
         "An answer of another file than the record",
@@ -665,7 +673,7 @@ const WORK: &[Step] = &[
         "work/pots",
         r#""$I" build --json"#,
         Ends(1, "did not answer of the project"),
-        "rm other-file",
+        "rm other-file; settle",
     ),
     (
         "A gate of the other engine, which fails",
@@ -673,7 +681,7 @@ const WORK: &[Step] = &[
         "work/pots",
         r#""$I" check"#,
         Ends(1, "the pots broke"),
-        "",
+        "settle",
     ),
     (
         "A word of a release there, which this command cannot hand on",
@@ -696,7 +704,7 @@ const WORK: &[Step] = &[
         "",
         "work",
         r#""$I" configure --engine rust --release "$TWO""#,
-        Done,
+        Refused("unqualified"),
         "",
     ),
     (
@@ -704,7 +712,7 @@ const WORK: &[Step] = &[
         "",
         "work",
         r#""$I" new later --engine rust --starter ../theirs --offline"#,
-        Done,
+        Refused("unqualified"),
         "",
     ),
     (
@@ -772,8 +780,8 @@ const REFUSED: &[Step] = &[
         INSTALLED,
         "work",
         r#""$I" new shop --engine rust --starter ../theirs --offline && "$I" new pots --engine clay"#,
-        Done,
-        "",
+        Refused("unqualified"),
+        "project rust shop one; project clay pots",
     ),
     (
         "Marks of two engines, by a word of the release",
@@ -941,6 +949,632 @@ const REFUSED: &[Step] = &[
         "home/releases",
         r#""$I" new shop --engine clay"#,
         Refused("unsafe-path"),
+        "",
+    ),
+];
+
+/// What can be chosen for a new project, and each way to one that was never seen to work.
+const FLAVORS: &[Step] = &[
+    (
+        "What help says of a flavor",
+        INSTALLED,
+        "",
+        r#""$I" --help | head -9"#,
+        Same,
+        "",
+    ),
+    (
+        "What can be chosen, with nothing qualified",
+        "",
+        "",
+        r#""$I" flavors"#,
+        Same,
+        "",
+    ),
+    (
+        "The same, for a program",
+        "",
+        "",
+        r#""$I" flavors --json"#,
+        Same,
+        "",
+    ),
+    (
+        "By the word that help has",
+        "",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "",
+    ),
+    (
+        "By the older word",
+        "",
+        "work",
+        r#""$I" new shop --engine rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "",
+    ),
+    (
+        "By both",
+        "",
+        "work",
+        r#""$I" new shop --flavor rust --engine rust"#,
+        Refused("usage"),
+        "",
+    ),
+    (
+        "By a release that is named",
+        "",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline --release "$TWO""#,
+        Refused("unqualified"),
+        "",
+    ),
+    (
+        "By a choice",
+        "",
+        "",
+        r#""$I" configure --flavor rust --release "$TWO""#,
+        Refused("unqualified"),
+        "",
+    ),
+    ("The choice stays", "", "", r#""$I" configure"#, Same, ""),
+    (
+        "By a choice that was written by hand",
+        r#"cp -p home/platform.json kept; sed -i "s/$ONE/$TWO/" home/platform.json"#,
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "cp -p kept home/platform.json",
+    ),
+    (
+        "By a raw request",
+        "",
+        "work",
+        r#"printf '{"schema":"ignibyte.request/1","id":"raw-1","operation":"create","engine":"rust","release":"%s","into":"%s","name":"shop","starter":"%s","offline":true}' "$ONE" "$W/work" "$W/theirs" | "$I" adapter --prefix "$W/home/releases""#,
+        Answers("provider-missing"),
+        "",
+    ),
+    (
+        "Nothing of it was kept",
+        "",
+        "",
+        r#""$I" reconcile"#,
+        Same,
+        "",
+    ),
+    (
+        "Another engine, whose adapter answers that all is done",
+        "",
+        "work",
+        r#""$I" new pots --flavor clay"#,
+        Refused("unqualified"),
+        "",
+    ),
+    (
+        "A flavor that is not here",
+        "",
+        "work",
+        r#""$I" new shop --flavor php"#,
+        Refused("provider-missing"),
+        "",
+    ),
+    (
+        "Programs that are scripts cannot be qualified",
+        "",
+        "work",
+        r#""$I" qualify try --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "",
+    ),
+    (
+        "An engine with no native procedure cannot",
+        "",
+        "work",
+        r#""$I" qualify try --flavor clay"#,
+        Refused("unqualified"),
+        "",
+    ),
+    (
+        "A qualification by its name alone",
+        "qualified empty",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One that is no object",
+        "qualified list",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One with a field that is not known",
+        "qualified field",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of a later version",
+        "qualified schema",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One that says it is support",
+        "qualified scope",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of five operations",
+        "qualified operation",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One with an answer that is no digest",
+        "qualified digest",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of another release",
+        "qualified release",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of another document",
+        "qualified document",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of another program",
+        "qualified program",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of another build of this command",
+        "qualified command",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "One of another machine",
+        "qualified host",
+        "work",
+        r#""$I" new shop --flavor rust --starter ../theirs --offline"#,
+        Refused("unqualified"),
+        "rm -r home/qualified",
+    ),
+    (
+        "What doctor says",
+        "",
+        "",
+        r#""$I" doctor --flavor rust"#,
+        Ends(0, "qualified"),
+        "",
+    ),
+];
+
+/// What becomes of a request whose answer was lost, or is none that there can be.
+const LOST: &[Step] = &[
+    (
+        "A first request",
+        READY,
+        "work/pots",
+        r#""$I" build --id a1 --asked-by reed"#,
+        Kept,
+        "",
+    ),
+    (
+        "The same again, for someone else",
+        "",
+        "work/pots",
+        r#""$I" build --id a1 --asked-by loam"#,
+        Same,
+        "",
+    ),
+    (
+        "Its id for something else",
+        "",
+        "work/pots",
+        r#""$I" check --id a1"#,
+        Refused("id-taken"),
+        "",
+    ),
+    (
+        "Its id in a copy of the project",
+        "cp -rp work/pots work/copy",
+        "work/copy",
+        r#""$I" build --id a1"#,
+        Refused("id-taken"),
+        "rm -r work/copy",
+    ),
+    (
+        "Its id, with another project in the folder",
+        "cp -p work/pots/.ignibyte/project.json kept; sed -i s/0f9c2f7e/1f9c2f7e/ work/pots/.ignibyte/project.json",
+        "work/pots",
+        r#""$I" build --id a1"#,
+        Refused("id-taken"),
+        "cp -p kept work/pots/.ignibyte/project.json",
+    ),
+    (
+        "An id that is none",
+        "",
+        "work/pots",
+        r#""$I" build --id """#,
+        Refused("usage"),
+        "",
+    ),
+    (
+        "No answer, once its work was done",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+END"#,
+        "work/pots",
+        r#""$I" build --id b1; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Half an answer",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"; printf '{"schema":"ignibyte.response/1","id"'
+END"#,
+        "work/pots",
+        r#""$I" build --id b2; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "An answer with no programs",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":null,"effect":"written","project":'"$(its "$root")"',"result":{},"diagnostics":[]}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b3; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "One with a field that is not known",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":null,"effect":"written","started":[],"project":'"$(its "$root")"',"result":{},"diagnostics":[],"sure":true}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b4; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Done, and with an error",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":{"word":"failed","says":"the wheel broke"},"effect":"written","started":[],"project":'"$(its "$root")"',"result":{},"diagnostics":[]}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b5; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Not done, and with none",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":false,"error":null,"effect":"written","started":[],"project":'"$(its "$root")"',"result":{},"diagnostics":[]}'; exit 1
+END"#,
+        "work/pots",
+        r#""$I" build --id b6; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Done, and it ends otherwise",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":null,"effect":"written","started":[],"project":'"$(its "$root")"',"result":{},"diagnostics":[]}'; exit 1
+END"#,
+        "work/pots",
+        r#""$I" build --id b7; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Done, and a signal ended its program",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":null,"effect":"written","started":[{"name":"wheel","path":"/wheel","sha256":null,"arguments":[],"exit":null,"said":{"bytes":0,"tail":""}}],"project":'"$(its "$root")"',"result":{},"diagnostics":[]}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b8; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Done, and its shell tells of a signal",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":null,"effect":"written","started":[{"name":"wheel","path":"/wheel","sha256":null,"arguments":[],"exit":137,"said":{"bytes":0,"tail":""}}],"project":'"$(its "$root")"',"result":{},"diagnostics":[]}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b9; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "The answer to another request",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"; field() { printf other; }; answer true null written "$(its "$root")" '{}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b10; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "The answer of another project",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"; answer true null written "$(its /elsewhere)" '{}'
+END"#,
+        "work/pots",
+        r#""$I" build --id b11; echo "then $?"; "$I" build"#,
+        Ends(2, "unsettled"),
+        "rm say; settle",
+    ),
+    (
+        "Done, and not by what a program is told either",
+        r#"cat > say <<'END'
+echo effect >> "$root/effects"
+echo '{"schema":"ignibyte.response/1","id":"'"$(field id)"'","operation":"build","ok":true,"error":null,"effect":"written","started":[{"name":"wheel","path":"/wheel","sha256":null,"arguments":[],"exit":null,"said":{"bytes":0,"tail":""}}],"project":'"$(its "$root")"',"result":{},"diagnostics":[]}'
+END"#,
+        "work/pots",
+        r#""$I" build --id c1 --json"#,
+        Ends(1, "\"outcome\": \"uncertain\""),
+        "rm say",
+    ),
+    ("What is open", "", "", r#""$I" reconcile"#, Same, ""),
+    (
+        "The same words again",
+        "",
+        "work/pots",
+        r#""$I" build"#,
+        Refused("unsettled"),
+        "",
+    ),
+    (
+        "Its id again",
+        "",
+        "work/pots",
+        r#""$I" build --id c1"#,
+        Refused("unsettled"),
+        "",
+    ),
+    (
+        "What only reads",
+        "",
+        "work/pots",
+        r#""$I" doctor"#,
+        Ends(1, "operations: 1 of which nobody knows"),
+        "",
+    ),
+    (
+        "Another project meanwhile",
+        "",
+        "work/shop",
+        r#""$I" scaffold make:page Reports"#,
+        Done,
+        "rm -r work/shop/pages",
+    ),
+    (
+        "The project in another folder",
+        "mv work/pots work/moved",
+        "work/moved",
+        r#""$I" build"#,
+        Refused("unsettled"),
+        "",
+    ),
+    (
+        "And when the old folder cannot be read",
+        "mkdir work/pots; chmod 000 work/pots",
+        "work/moved",
+        r#""$I" build"#,
+        Refused("unsettled"),
+        "chmod 755 work/pots; rmdir work/pots; mv work/moved work/pots",
+    ),
+    (
+        "A copy of it is another project by its folder",
+        "cp -rp work/pots work/copy",
+        "work/copy",
+        r#""$I" build"#,
+        Kept,
+        "rm -r work/copy",
+    ),
+    (
+        "Looked at",
+        "",
+        "",
+        r#""$I" reconcile c1"#,
+        Refused("unsettled"),
+        "",
+    ),
+    (
+        "Settled for no reason",
+        "",
+        "",
+        r#""$I" reconcile c1 --as done --because "  ""#,
+        Refused("usage"),
+        "",
+    ),
+    (
+        "With no reason at all",
+        "",
+        "",
+        r#""$I" reconcile c1 --as done"#,
+        Refused("usage"),
+        "",
+    ),
+    (
+        "It is still open, and can be settled",
+        "",
+        "",
+        r#""$I" reconcile c1 --as not-done --because "the effects were undone""#,
+        Done,
+        "",
+    ),
+    (
+        "Settled otherwise",
+        "",
+        "",
+        r#""$I" reconcile c1 --as done --because "no, they are there""#,
+        Refused("usage"),
+        "",
+    ),
+    (
+        "Its id is spent",
+        "",
+        "work/pots",
+        r#""$I" build --id c1"#,
+        Refused("not-done"),
+        "",
+    ),
+    (
+        "An id there is none of",
+        "",
+        "",
+        r#""$I" reconcile none"#,
+        Refused("usage"),
+        "",
+    ),
+    (
+        "A retry has an id of its own",
+        "",
+        "work/pots",
+        r#""$I" build --id c2"#,
+        Kept,
+        "",
+    ),
+    (
+        "A settlement by its name alone",
+        "key=$(printf c2 | sha256sum | cut -c1-64); cd home/operations; mv $key.settled.json ../../kept; : > $key.settled.json",
+        "work/pots",
+        r#""$I" build"#,
+        Refused("malformed"),
+        "key=$(printf c2 | sha256sum | cut -c1-64); cd home/operations; mv -f ../../kept $key.settled.json",
+    ),
+    (
+        "One that denies the answer",
+        r#"key=$(printf c2 | sha256sum | cut -c1-64); cd home/operations; cp -p $key.settled.json ../../kept; chmod 600 $key.settled.json; sed -i "s/\"done\"/\"not-done\"/" $key.settled.json"#,
+        "work/pots",
+        r#""$I" build"#,
+        Refused("malformed"),
+        "key=$(printf c2 | sha256sum | cut -c1-64); cd home/operations; mv -f ../../kept $key.settled.json",
+    ),
+    (
+        "One by a person who gave no reason",
+        r#"key=$(printf c1 | sha256sum | cut -c1-64); cd home/operations; cp -p $key.settled.json ../../kept; chmod 600 $key.settled.json; sed -i "s/the effects were undone/ /" $key.settled.json"#,
+        "work/pots",
+        r#""$I" build"#,
+        Refused("malformed"),
+        "key=$(printf c1 | sha256sum | cut -c1-64); cd home/operations; mv -f ../../kept $key.settled.json",
+    ),
+    (
+        "What began is gone",
+        "key=$(printf c2 | sha256sum | cut -c1-64); cd home/operations; mv $key.begun.json ../../kept",
+        "work/pots",
+        r#""$I" build"#,
+        Refused("malformed"),
+        "key=$(printf c2 | sha256sum | cut -c1-64); cd home/operations; mv ../../kept $key.begun.json",
+    ),
+    (
+        "Taken, and never started",
+        r#"key=$(printf d1 | sha256sum | cut -c1-64); cd home/operations; sed 's/"id": "c2"/"id": "d1"/' "$(printf c2 | sha256sum | cut -c1-64).begun.json" > $key.begun.json; echo '{"schema":"ignibyte.operation/1","by":1,"at":1}' > $key.taken.json"#,
+        "work/pots",
+        r#""$I" build"#,
+        Refused("malformed"),
+        "key=$(printf d1 | sha256sum | cut -c1-64); cd home/operations; true",
+    ),
+    (
+        "It is no proof that nothing ran",
+        "",
+        "",
+        r#""$I" reconcile d1"#,
+        Refused("malformed"),
+        "rm home/operations/$(printf d1 | sha256sum | cut -c1-64).*",
+    ),
+    (
+        "Someone's file in the folder",
+        "echo theirs > home/operations/notes",
+        "work/pots",
+        r#""$I" build"#,
+        Refused("exists"),
+        "rm home/operations/notes",
+    ),
+    (
+        "Begun, and nothing was started",
+        r#"cd home/operations; sed 's/"id": "c2"/"id": "d2"/' "$(printf c2 | sha256sum | cut -c1-64).begun.json" > "$(printf d2 | sha256sum | cut -c1-64).begun.json""#,
+        "",
+        r#""$I" reconcile d2"#,
+        Done,
+        "",
+    ),
+    (
+        "A raw request",
+        "",
+        "work/shop",
+        r#"printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Reports"]}' raw-2 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases""#,
+        Done,
+        "",
+    ),
+    (
+        "The same again, raw",
+        "",
+        "work/shop",
+        r#"printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Reports"]}' raw-2 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases""#,
+        Same,
+        "",
+    ),
+    (
+        "Its id for another, raw",
+        "",
+        "work/shop",
+        r#"printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Others"]}' raw-2 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases""#,
+        Answers("usage"),
+        "",
+    ),
+    (
+        "A handoff that this command did not make",
+        "",
+        "work/shop",
+        r#"printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Reports"]}' raw-3 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases" --begun "$(printf raw-2 | sha256sum | cut -c1-64)" --parent $$"#,
+        Refused("usage"),
         "",
     ),
 ];

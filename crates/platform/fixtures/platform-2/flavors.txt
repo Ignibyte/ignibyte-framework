@@ -1,0 +1,221 @@
+## What help says of a flavor
+
+$ "$I" --help | head -9
+exit 0
+Ignibyte Framework: makes a project of the application flavor you name, and works on it by the release it is recorded with.
+
+An application flavor is what a project is built on, such as `rust`: its recipes, its build and its checks. `flavors` lists those that can be chosen here and now, `--flavor` chooses one, and `--engine` is the older spelling of that option. Nothing is installed for a flavor by choosing it.
+
+A word that is not below is the project's own release's, as `make:entity`.
+
+Usage: ignibyte <COMMAND>
+
+Commands:
+
+## What can be chosen, with nothing qualified
+
+$ "$I" flavors
+exit 0
+no application flavor can be chosen: none that is installed is qualified here as it is now. `ignibyte doctor` says why, and `ignibyte qualify <new folder> --flavor rust --starter <checkout>` sees whether one works
+
+## The same, for a program
+
+$ "$I" flavors --json
+exit 0
+{
+  "flavors": [],
+  "schema": "ignibyte.flavors/1"
+}
+
+## By the word that help has
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## By the older word
+
+work$ "$I" new shop --engine rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## By both
+
+work$ "$I" new shop --flavor rust --engine rust
+exit 2
+ignibyte: usage: the argument '--flavor <FLAVOR>' cannot be used multiple times
+
+Usage: ignibyte new [OPTIONS] --flavor <FLAVOR> <folder>
+
+For more information, try '--help'.
+
+## By a release that is named
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline --release "$TWO"
+exit 2
+ignibyte: unqualified: the release 2222222222222222222222222222222222222222 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## By a choice
+
+$ "$I" configure --flavor rust --release "$TWO"
+exit 2
+ignibyte: unqualified: the release 2222222222222222222222222222222222222222 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## The choice stays
+
+$ "$I" configure
+exit 0
+browser: agent, until one is chosen
+cccccccccccccccccccccccccccccccccccccccc is chosen for new `clay` projects, and makes one only while it is qualified here
+1111111111111111111111111111111111111111 is chosen for new `rust` projects, and makes one only while it is qualified here
+
+## By a choice that was written by hand
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 2222222222222222222222222222222222222222 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## By a raw request
+
+work$ printf '{"schema":"ignibyte.request/1","id":"raw-1","operation":"create","engine":"rust","release":"%s","into":"%s","name":"shop","starter":"%s","offline":true}' "$ONE" "$W/work" "$W/theirs" | "$I" adapter --prefix "$W/home/releases"
+exit 2
+{
+  "schema": "ignibyte.response/1",
+  "id": "raw-1",
+  "operation": "create",
+  "ok": false,
+  "error": {
+    "word": "provider-missing",
+    "says": "the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works"
+  },
+  "effect": "none",
+  "started": [],
+  "project": null,
+  "result": null,
+  "diagnostics": []
+}
+
+## Nothing of it was kept
+
+$ "$I" reconcile
+exit 0
+nothing is open
+
+## Another engine, whose adapter answers that all is done
+
+work$ "$I" new pots --flavor clay
+exit 2
+ignibyte: unqualified: the release cccccccccccccccccccccccccccccccccccccccc of `clay` makes no new project here: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## A flavor that is not here
+
+work$ "$I" new shop --flavor php
+exit 2
+ignibyte: provider-missing: no release of `php` is installed; there is `clay`, `rust`, and none is used in its place
+
+## Programs that are scripts cannot be qualified
+
+work$ "$I" qualify try --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release's `ignibyte` is no native program of this machine
+
+## An engine with no native procedure cannot
+
+work$ "$I" qualify try --flavor clay
+exit 2
+ignibyte: unqualified: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none
+
+## A qualification by its name alone
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: what was seen of it cannot be read: malformed: qualified/rust/1111111111111111111111111111111111111111.json is no JSON object; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One that is no object
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: what was seen of it cannot be read: malformed: qualified/rust/1111111111111111111111111111111111111111.json is no JSON object; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One with a field that is not known
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: what was seen of it cannot be read: malformed: qualified/rust/1111111111111111111111111111111111111111.json: unknown field `sure`, expected one of `schema`, `scope`, `engine`, `release`, `document`, `programs`, `command`, `host`, `tools`, `selection`, `operations`, `probe`, `began`, `ended`, `seal` at line 1 column 1637; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of a later version
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: what was seen of it is `ignibyte.qualification/2`, and this command knows `ignibyte.qualification/1`; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One that says it is support
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: it is said to be good for `support`, and this command honors `local-development` alone; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of five operations
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: not all of its work was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One with an answer that is no digest
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: not all of its work was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of another release
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: the release is another than the one that was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of another document
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: the release's document is another than the one that was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of another program
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: a program of the release is another than the one that was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of another build of this command
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: this command is another than the one that was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One of another machine
+
+work$ "$I" new shop --flavor rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: the machine or its system is another than the one that was seen; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## What doctor says
+
+$ "$I" doctor --flavor rust
+exit 0
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; chosen for new projects; not qualified, so it makes none: it was never seen to work on this machine
+ok    release rust 2222222222222222222222222222222222222222: whole; not qualified, so it makes none: it was never seen to work on this machine
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; chosen for new projects; not qualified, so it makes none: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none
+ok    project: this folder is in none
+ok    tool rustc: rustc 26.0, /work/tools/rustc
+ok    tool cargo: cargo 1.99.1, /work/tools/cargo
+ok    tool node: node 26.0, /work/tools/node
+ok    tool npm: npm 26.0, /work/tools/npm
+ok    tool git: git 26.0, /work/tools/git
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: git --version
+

@@ -2,7 +2,7 @@
 //!
 //! Each module takes in a recipe's template as it is, so what is proved is
 //! what every app is given: an app's own copy is held to the template by its
-//! `generated` check. Nothing here is built but by `bin/proofs.sh`.
+//! `generated` check. `ledger` alone is of our own command, `crates/platform`. Nothing here is built but by `bin/proofs.sh`.
 
 #[cfg(kani)]
 pub mod blocks;
@@ -14,6 +14,8 @@ pub mod crud;
 pub mod dashboards;
 #[cfg(kani)]
 pub mod feeds;
+#[cfg(kani)]
+pub mod ledger;
 #[cfg(kani)]
 pub mod live;
 #[cfg(kani)]

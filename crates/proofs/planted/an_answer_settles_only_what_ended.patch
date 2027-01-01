@@ -1,0 +1,11 @@
+--- a/crates/platform/src/ledger/core.rs
++++ b/crates/platform/src/ledger/core.rs
+@@ -108,7 +108,7 @@
+     match (ended.said, ended.programs) {
+         (Some(Said::Done), Programs::Unnamed | Programs::Ended) => Outcome::Done,
+         (Some(Said::Untouched), Programs::Unnamed | Programs::Ended) => Outcome::NotDone,
+-        (Some(Said::Failed), Programs::Ended) => Outcome::Failed,
++        (Some(Said::Failed), _) => Outcome::Failed,
+         (None | Some(_), _) => Outcome::Uncertain,
+     }
+ }

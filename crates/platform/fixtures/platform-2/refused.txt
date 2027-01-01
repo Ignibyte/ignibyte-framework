@@ -1,0 +1,151 @@
+## The two projects
+
+work$ "$I" new shop --engine rust --starter ../theirs --offline && "$I" new pots --engine clay
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## Marks of two engines, by a word of the release
+
+work/shop$ "$I" make:page Reports
+exit 2
+ignibyte: ambiguous: /work/work/shop has the marks of `clay` and the marks of `rust` and `.ignibyte/kit.json`, which no mark explains; find out what made it, and move what is another's away yourself
+
+## The same, by a client's hook
+
+work/shop$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook guard --prefix "$IGNIBYTE_RELEASES"
+exit 2
+ignibyte: ambiguous: /work/work/shop has the marks of `clay` and the marks of `rust` and `.ignibyte/kit.json`, which no mark explains; find out what made it, and move what is another's away yourself
+
+## The same, by an older hook
+
+work/shop$ "$I" wf guard
+exit 2
+ignibyte: ambiguous: /work/work/shop has the marks of `clay` and the marks of `rust` and `.ignibyte/kit.json`, which no mark explains; find out what made it, and move what is another's away yourself
+
+## The same, once a call is over
+
+work/shop$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook after --prefix "$IGNIBYTE_RELEASES"
+exit 0
+
+## The same, by an older hook, once it is over
+
+work/shop$ "$I" wf after
+exit 0
+
+## The recorded release is gone, and another is there
+
+work/shop$ "$I" build --offline
+exit 2
+ignibyte: provider-missing: /work/work/shop is of `ignibyte-framework` at 1111111111111111111111111111111111111111, which was not given; install that release, for no other is used in its place
+
+## The same, by a client's hook
+
+work/shop$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook guard --prefix "$IGNIBYTE_RELEASES"
+exit 2
+ignibyte: provider-missing: /work/work/shop is of `ignibyte-framework` at 1111111111111111111111111111111111111111, which was not given; install that release, for no other is used in its place
+
+## The release's gate is another's
+
+work/shop$ "$I" build --offline
+exit 2
+ignibyte: tool-differs: /work/home/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte-gates is <sha256>, and the release's is <sha256>; no program of the release was started, so find out what put it there
+
+## The record is cut short
+
+work/shop$ "$I" make:page Reports
+exit 2
+ignibyte: malformed: .ignibyte/project.json: EOF while parsing a string at line 4 column 16; restore it from the project's history, and do not mend it by hand
+
+## The command's own bytes changed
+
+work/shop$ "$I" build --offline
+exit 2
+ignibyte: adapter-differs: /work/home/bin/ignibyte is <sha256>, and <sha256> was installed; restore it
+
+## The project's lock changed
+
+work/shop$ "$I" build --offline
+exit 2
+ignibyte: lock-differs: `Cargo.lock` is <sha256>, and <sha256> is recorded, with the same packages of the engine's; look at what changed, then `ignibyte relock --was <sha256>`
+
+## What is to be done of it
+
+work/shop$ "$I" doctor
+exit 1
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; chosen for new projects; not qualified, so it makes none: it was never seen to work on this machine
+ok    release rust 2222222222222222222222222222222222222222: whole; not qualified, so it makes none: it was never seen to work on this machine
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; chosen for new projects; not qualified, so it makes none: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none
+ok    project: /work/work/shop of `rust`, recorded with 1111111111111111111111111111111111111111
+fault lock: `Cargo.lock` is not as it is recorded, with the same packages of the engine's; look at what changed, then: ignibyte relock --was <sha256>
+ok    hooks claude-code: ask by the record
+ok    hooks codex: there are none
+ok    tool rustc: rustc 26.0, /work/tools/rustc
+ok    tool cargo: cargo 1.99.1, /work/tools/cargo
+ok    tool node: node 26.0, /work/tools/node
+ok    tool npm: npm 26.0, /work/tools/npm
+ok    tool git: git 26.0, /work/tools/git
+started: rustc --version
+started: cargo --version
+started: node --version
+started: npm --version
+started: git --version
+
+## A hook meanwhile, for the lock must be mended
+
+work/shop$ eval "$("$I" env)"; "$IGNIBYTE_PAIR" hook guard --prefix "$IGNIBYTE_RELEASES"
+exit 2
+one: no run is open
+started: one ignibyte wf guard
+
+## Recorded by what was not reviewed
+
+work/shop$ "$I" relock --was "$(printf 0 | sha256sum | cut -c1-64)"
+exit 2
+ignibyte: changed: `.ignibyte/project.json` is <sha256>, and <sha256> was reviewed; read it again, and review what changed
+
+## Recorded, once it is reviewed
+
+work/shop/src$ "$I" relock --was "$(sha256sum < ../.ignibyte/project.json | cut -c1-64)"
+exit 0
+the lock <sha256> is recorded; commit `.ignibyte/project.json` with it
+
+## And again
+
+work/shop$ "$I" relock --was "$(sha256sum < .ignibyte/project.json | cut -c1-64)"
+exit 0
+the lock is the recorded one; nothing was written
+
+## The other engine's adapter is gone, and Rust is not used
+
+work/pots$ "$I" build
+exit 2
+ignibyte: adapter-missing: the release cccccccccccccccccccccccccccccccccccccccc of `clay` has lost its adapter, so its projects are known and nothing here can work on them; ask the engine's owner for it, for no other engine is used
+
+## Another adapter is in its place
+
+work/pots$ "$I" build
+exit 2
+ignibyte: adapter-differs: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter is <sha256>, and <sha256> was installed; restore it, for it is not started
+
+## Its release's lock is another
+
+work/pots$ "$I" build
+exit 2
+ignibyte: ambiguous: /work/work/pots has `.ignibyte/kit.json`, which no mark explains; find out what made it, and move what is another's away yourself. /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc is there and not trusted: provider-differs: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/files/clay.lock.json is not the one that was installed; restore it
+
+## The Rust app meanwhile, with the other engine's folder gone
+
+work/shop$ "$I" flow status
+exit 0
+no run is open
+started: one ignibyte wf status
+
+## In the installation itself
+
+home/releases$ "$I" new shop --engine clay
+exit 2
+ignibyte: unsafe-path: /work/home/releases is in the installation itself; make the project somewhere else
+

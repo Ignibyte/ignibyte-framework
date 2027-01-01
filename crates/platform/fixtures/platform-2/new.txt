@@ -1,0 +1,129 @@
+## No engine is said
+
+work$ "$I" new shop
+exit 2
+ignibyte: usage: the following required arguments were not provided:
+  --flavor <FLAVOR>
+
+Usage: ignibyte new --flavor <FLAVOR> <folder>
+
+For more information, try '--help'.
+
+## An engine that is not here
+
+work$ "$I" new shop --engine reed
+exit 2
+ignibyte: provider-missing: no release of `reed` is installed; there is `clay`, `rust`, and none is used in its place
+
+## A Rust app
+
+work$ "$I" new shop --engine rust --starter ../theirs --offline
+exit 2
+ignibyte: unqualified: the release 1111111111111111111111111111111111111111 of `rust` makes no new project here: it was never seen to work on this machine; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## A project of the other engine
+
+work$ "$I" new pots --engine clay
+exit 2
+ignibyte: unqualified: the release cccccccccccccccccccccccccccccccccccccccc of `clay` makes no new project here: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## Over a project that is there
+
+work$ "$I" new shop --engine clay
+exit 2
+ignibyte: exists: /work/work/shop is there, and is not written over; choose another name
+
+## Inside a project of the other engine
+
+work/pots$ "$I" new shop --engine rust --starter ../../theirs --offline
+exit 2
+ignibyte: ambiguous: /work/work/pots is in the project /work/work/pots; make the new one beside it
+
+## The same the other way
+
+work/shop/src$ "$I" new pots --engine clay
+exit 2
+ignibyte: ambiguous: /work/work/shop/src is in the project /work/work/shop; make the new one beside it
+
+## An adapter that says it is done, and wrote no record
+
+work$ "$I" new liar --engine clay
+exit 2
+ignibyte: unqualified: the release cccccccccccccccccccccccccccccccccccccccc of `clay` makes no new project here: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One that says it is done, and not of what
+
+work$ "$I" new bare --engine clay
+exit 2
+ignibyte: unqualified: the release cccccccccccccccccccccccccccccccccccccccc of `clay` makes no new project here: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One that tells of another project
+
+work$ "$I" new astray --engine clay
+exit 2
+ignibyte: unqualified: the release cccccccccccccccccccccccccccccccccccccccc of `clay` makes no new project here: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## One that gives no answer
+
+work$ "$I" new mute --engine clay
+exit 2
+ignibyte: unqualified: the release cccccccccccccccccccccccccccccccccccccccc of `clay` makes no new project here: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none; that it is installed or chosen is not enough, and `ignibyte qualify` sees whether it works
+
+## A release by its document alone
+
+$ "$I" install --provider loam/provider.json
+exit 0
+the command is /work/home/bin/ignibyte
+`loam` cccccccccccccccccccccccccccccccccccccccc is installed
+it has no adapter: projects of `loam` are known, and none can be made or worked on
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+
+## What is said of it
+
+work$ "$I" doctor --engine loam
+exit 1
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; chosen for new projects; not qualified, so it makes none: it was never seen to work on this machine
+ok    release rust 2222222222222222222222222222222222222222: whole; not qualified, so it makes none: it was never seen to work on this machine
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; chosen for new projects; not qualified, so it makes none: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none
+ok    release loam cccccccccccccccccccccccccccccccccccccccc: its document alone: its projects are known, and with no adapter it cannot make or work on one; its owner has to give it
+ok    project: this folder is in none
+fault engine loam: adapter-missing: the release cccccccccccccccccccccccccccccccccccccccc of `loam` has no adapter, so its projects are known and nothing here can work on them; ask the engine's owner for it, for no other engine is used
+
+## It makes no project
+
+work$ "$I" new bed --engine loam
+exit 2
+ignibyte: adapter-missing: the release cccccccccccccccccccccccccccccccccccccccc of `loam` has no adapter, so its projects are known and nothing here can work on them; ask the engine's owner for it, for no other engine is used
+
+## And is no choice
+
+work$ "$I" configure --engine loam --release "$CLAY"
+exit 2
+ignibyte: adapter-missing: the release cccccccccccccccccccccccccccccccccccccccc of `loam` has no adapter, so its projects are known and nothing here can work on them; ask the engine's owner for it, for no other engine is used
+
+## Its folder of files is a link to another's
+
+$ "$I" install --provider loam/provider.json
+exit 2
+ignibyte: unsafe-path: /work/home/engines/loam/cccccccccccccccccccccccccccccccccccccccc/files is a link, and links are not followed; look at whose it is, for it is left
+
+## The same, asked for a project
+
+work$ "$I" new bed --engine loam
+exit 2
+ignibyte: provider-missing: /work/home/engines/loam/cccccccccccccccccccccccccccccccccccccccc is there and not trusted: unsafe-path: /work/home/engines/loam/cccccccccccccccccccccccccccccccccccccccc/files is a link, and links are not followed; look at whose it is, for it is left
+
+## With an adapter it can
+
+$ "$I" install --provider loam/provider.json --adapter clay/adapter
+exit 0
+the command is /work/home/bin/ignibyte
+`loam` cccccccccccccccccccccccccccccccccccccccc is installed
+it makes no new project: this command has no native procedure to see `loam` at work, so it is not qualified; the `loam` projects that are there are worked on by it
+`ignibyte` in PATH is /work/decoys/ignibyte, and is left as it is
+`eval "$('/work/home/bin/ignibyte' env)"` makes it the one of a shell, and of a client started there
+

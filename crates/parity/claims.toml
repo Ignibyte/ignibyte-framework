@@ -217,6 +217,31 @@ leaves_out = "the document around the text, and its schema"
 shown_by = ["tests/browser/functional/feeds.spec.ts"]
 
 [[claim]]
+proof = "crates/proofs a_request_begins_once_and_alone"
+leaves_out = "that each file is read as it was written, and that the folder is held"
+shown_by = ["crates/platform/fixtures/platform-2/lost.txt"]
+
+[[claim]]
+proof = "crates/proofs an_answer_settles_only_what_ended"
+leaves_out = "that an answer is true, and how it is read"
+shown_by = ["crates/platform/fixtures/platform-2/lost.txt"]
+
+[[claim]]
+proof = "crates/proofs a_look_settles_nothing_that_was_started"
+leaves_out = "that the mark of a start is on the disk before the start"
+shown_by = ["crates/platform/fixtures/platform-2/lost.txt"]
+
+[[claim]]
+proof = "crates/proofs a_handoff_is_taken_once"
+leaves_out = "that the folder is held while a request is taken"
+shown_by = ["crates/platform/fixtures/platform-2/lost.txt"]
+
+[[claim]]
+proof = "crates/proofs nothing_is_settled_before_its_caller_ends"
+leaves_out = "that the file is held before it has a name"
+shown_by = ["crates/platform/fixtures/platform-2/lost.txt"]
+
+[[claim]]
 proof = "crates/proofs the_parts_asked_for_again_are_those_changed"
 leaves_out = "that each write moves its version, and that the stream stays open"
 shown_by = ["tests/browser/functional/live.spec.ts"]

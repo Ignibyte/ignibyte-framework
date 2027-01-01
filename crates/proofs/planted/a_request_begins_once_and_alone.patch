@@ -1,0 +1,11 @@
+--- a/crates/platform/src/ledger/core.rs
++++ b/crates/platform/src/ledger/core.rs
+@@ -47,7 +47,7 @@
+     match (kept, beside) {
+         (Kept::Nothing, Beside::Nothing) => Next::Begin,
+         (Kept::Nothing, Beside::Running) => Next::Busy,
+-        (Kept::Nothing, Beside::Open) => Next::Unsettled,
++        (Kept::Nothing, Beside::Open) => Next::Begin,
+         _ if !is_same => Next::Taken,
+         (Kept::Closed, _) => Next::Repeat,
+         (Kept::Running, _) => Next::Busy,

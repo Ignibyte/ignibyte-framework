@@ -18,6 +18,14 @@ pub enum Word {
     BrowserMissing,
     /// The adapter ended without an answer, or with one that is none.
     Failed,
+    /// The id was another request's.
+    IdTaken,
+    /// A person settled that it was not done, or nothing was ever started.
+    NotDone,
+    /// The release was not seen to work here as it is now, so it makes no new project.
+    Unqualified,
+    /// Nobody knows what came of a request in the same project.
+    Unsettled,
 }
 
 impl Word {
@@ -29,6 +37,10 @@ impl Word {
             Self::AdapterDiffers => "adapter-differs",
             Self::BrowserMissing => "browser-missing",
             Self::Failed => "failed",
+            Self::IdTaken => "id-taken",
+            Self::NotDone => "not-done",
+            Self::Unqualified => "unqualified",
+            Self::Unsettled => "unsettled",
         }
     }
 }
@@ -45,6 +57,9 @@ pub struct Fault {
 /// The exit code of a refusal: nothing was written, and no program of a release was started.
 const REFUSED: u8 = 2;
 
+/// The exit code of what failed once something was begun.
+const FAILED: u8 = 1;
+
 impl Fault {
     /// A refusal by a word of the command's own.
     #[must_use]
@@ -60,6 +75,20 @@ impl Fault {
             exit,
             source: None,
         }
+    }
+
+    /// The same, of what was begun by then: whatever refused it, something may have been written.
+    #[must_use]
+    pub(crate) fn begun(mut self) -> Self {
+        self.exit = FAILED;
+        self
+    }
+
+    /// The same, and what else to do.
+    #[must_use]
+    pub(crate) fn and(mut self, says: &str) -> Self {
+        self.says = format!("{}; {says}", self.says);
+        self
     }
 
     /// Its word.

@@ -1,0 +1,512 @@
+## A first request
+
+work/pots$ "$I" build --id a1 --asked-by reed
+exit 0
+started: clay adapter build
+
+## The same again, for someone else
+
+work/pots$ "$I" build --id a1 --asked-by loam
+exit 0
+
+## Its id for something else
+
+work/pots$ "$I" check --id a1
+exit 2
+ignibyte: id-taken: the id `a1` is of another request, of another project or of another release, and stays so; give this one an id of its own
+
+## Its id in a copy of the project
+
+work/copy$ "$I" build --id a1
+exit 2
+ignibyte: id-taken: the id `a1` is of another request, of another project or of another release, and stays so; give this one an id of its own
+
+## Its id, with another project in the folder
+
+work/pots$ "$I" build --id a1
+exit 2
+ignibyte: id-taken: the id `a1` is of another request, of another project or of another release, and stays so; give this one an id of its own
+
+## An id that is none
+
+work/pots$ "$I" build --id ""
+exit 2
+ignibyte: usage: `--id` has 1 to 128 bytes and no control character
+
+## No answer, once its work was done
+
+work/pots$ "$I" build --id b1; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: it is no JSON object; look at what it may have written; `ignibyte reconcile` has it as `b1`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b1`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Half an answer
+
+work/pots$ "$I" build --id b2; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: EOF while parsing an object at line 1 column 36; look at what it may have written; `ignibyte reconcile` has it as `b2`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b2`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## An answer with no programs
+
+work/pots$ "$I" build --id b3; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: missing field `started` at line 1 column 486; look at what it may have written; `ignibyte reconcile` has it as `b3`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b3`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## One with a field that is not known
+
+work/pots$ "$I" build --id b4; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: unknown field `sure`, expected one of `schema`, `id`, `operation`, `started`, `ok`, `error`, `effect`, `project`, `result`, `diagnostics` at line 1 column 505; look at what it may have written; `ignibyte reconcile` has it as `b4`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b4`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Done, and with an error
+
+work/pots$ "$I" build --id b5; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: its `ok` and its `error` deny each other; look at what it may have written; `ignibyte reconcile` has it as `b5`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b5`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Not done, and with none
+
+work/pots$ "$I" build --id b6; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: its `ok` and its `error` deny each other; look at what it may have written; `ignibyte reconcile` has it as `b6`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b6`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Done, and it ends otherwise
+
+work/pots$ "$I" build --id b7; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: it ended with exit status: 1, and its answer says otherwise; look at what it may have written; `ignibyte reconcile` has it as `b7`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b7`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Done, and a signal ended its program
+
+work/pots$ "$I" build --id b8; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: the answer says that it was done, and a program that it started did not end by itself; `ignibyte reconcile` has it as `b8`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b8`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Done, and its shell tells of a signal
+
+work/pots$ "$I" build --id b9; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: the answer says that it was done, and a program that it started did not end by itself; `ignibyte reconcile` has it as `b9`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b9`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## The answer to another request
+
+work/pots$ "$I" build --id b10; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: /work/home/engines/clay/cccccccccccccccccccccccccccccccccccccccc/adapter gave no answer: what it said is of another request; look at what it may have written; `ignibyte reconcile` has it as `b10`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b10`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## The answer of another project
+
+work/pots$ "$I" build --id b11; echo "then $?"; "$I" build
+exit 2
+then 1
+ignibyte: failed: the adapter of `clay` did not answer of the project at /work/work/pots as it is recorded; look at what it wrote; `ignibyte reconcile` has it as `b11`, and nothing more is started there until it is settled
+ignibyte: unsettled: `build` of /work/work/pots began as `b11`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+started: clay adapter build
+
+## Done, and not by what a program is told either
+
+work/pots$ "$I" build --id c1 --json
+exit 1
+{
+  "asked_by": null,
+  "at": <time>,
+  "because": null,
+  "by": null,
+  "engine": "clay",
+  "id": "c1",
+  "operation": "build",
+  "outcome": "uncertain",
+  "project": "<id>",
+  "release": "cccccccccccccccccccccccccccccccccccccccc",
+  "root": "/work/work/pots",
+  "runs": false,
+  "schema": "ignibyte.operation/1",
+  "started": true
+}
+ignibyte: failed: the answer says that it was done, and a program that it started did not end by itself; `ignibyte reconcile` has it as `c1`, and nothing more is started there until it is settled
+started: clay adapter build
+
+## What is open
+
+$ "$I" reconcile
+exit 0
+c1: `build` of /work/work/pots, by cccccccccccccccccccccccccccccccccccccccc of `clay`, <time> s ago
+  it ended, and no answer that settles it was kept
+
+## The same words again
+
+work/pots$ "$I" build
+exit 2
+ignibyte: unsettled: `build` of /work/work/pots began as `c1`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+
+## Its id again
+
+work/pots$ "$I" build --id c1
+exit 2
+ignibyte: unsettled: `build` of /work/work/pots began as `c1`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+
+## What only reads
+
+work/pots$ "$I" doctor
+exit 1
+ok    command: /work/home/bin/ignibyte
+ok    PATH: /work/decoys/ignibyte is another, and is left as it is; `env` puts this one first in a shell
+ok    browser: agent, until one is chosen
+ok    release rust 1111111111111111111111111111111111111111: whole; chosen for new projects; not qualified, so it makes none: it was never seen to work on this machine
+ok    release rust 2222222222222222222222222222222222222222: whole; not qualified, so it makes none: it was never seen to work on this machine
+ok    release clay cccccccccccccccccccccccccccccccccccccccc: whole; chosen for new projects; not qualified, so it makes none: this command has no native procedure to see `clay` at work, and what an adapter says of itself is none
+fault operations: 1 of which nobody knows what came; `reconcile` tells them
+ok    project: /work/work/pots of `clay`, recorded with cccccccccccccccccccccccccccccccccccccccc
+ok    lock: the recorded one
+ok    tool wheel: 9.1, /wheel
+started: clay adapter discover
+
+## Another project meanwhile
+
+work/shop$ "$I" scaffold make:page Reports
+exit 0
+changed pages
+changed pages/reports.page.toml
+rustc 26.0
+cargo 1.99.1
+one wrote pages/reports.page.toml in /work/work/shop
+started: rustc --version
+started: cargo --version
+started: one ignibyte make:page Reports
+
+## The project in another folder
+
+work/moved$ "$I" build
+exit 2
+ignibyte: unsettled: `build` of /work/work/pots began as `c1`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+
+## And when the old folder cannot be read
+
+work/moved$ "$I" build
+exit 2
+ignibyte: unsettled: `build` of /work/work/pots began as `c1`, and nobody knows what came of it; nothing more is started there until `ignibyte reconcile` has settled it
+
+## A copy of it is another project by its folder
+
+work/copy$ "$I" build
+exit 0
+started: clay adapter build
+
+## Looked at
+
+$ "$I" reconcile c1
+exit 2
+c1: `build` of /work/work/pots, by cccccccccccccccccccccccccccccccccccccccc of `clay`, <time> s ago
+  it ended, and no answer that settles it was kept
+  changed effects
+  a database, a cache and any other place outside the project's own files are not looked at
+ignibyte: unsettled: look at what it may have done, then say `--as done` or `--as not-done`, with `--because`
+
+## Settled for no reason
+
+$ "$I" reconcile c1 --as done --because "  "
+exit 2
+ignibyte: usage: `--because` says how you know, in a word or more
+
+## With no reason at all
+
+$ "$I" reconcile c1 --as done
+exit 2
+ignibyte: usage: the following required arguments were not provided:
+  --because <WHY>
+
+Usage: ignibyte reconcile --as <OUTCOME> --because <WHY> <id>
+
+For more information, try '--help'.
+
+## It is still open, and can be settled
+
+$ "$I" reconcile c1 --as not-done --because "the effects were undone"
+exit 0
+`c1` of /work/work/pots is settled as not-done, by a person, because the effects were undone
+
+## Settled otherwise
+
+$ "$I" reconcile c1 --as done --because "no, they are there"
+exit 2
+ignibyte: usage: `c1` was settled as not-done, and that is for good
+
+## Its id is spent
+
+work/pots$ "$I" build --id c1
+exit 2
+ignibyte: not-done: `c1` of /work/work/pots was settled as not-done by a person, because the effects were undone; ask again with an id of its own
+
+## An id there is none of
+
+$ "$I" reconcile none
+exit 2
+ignibyte: usage: no request was ever `none`
+
+## A retry has an id of its own
+
+work/pots$ "$I" build --id c2
+exit 0
+started: clay adapter build
+
+## A settlement by its name alone
+
+work/pots$ "$I" build
+exit 2
+ignibyte: malformed: /work/home/operations/<sha256>.settled.json is not as this command writes it: it is no JSON object; nothing that may write is started until it is restored
+
+## One that denies the answer
+
+work/pots$ "$I" build
+exit 2
+ignibyte: malformed: /work/home/operations/<sha256>.settled.json is not as this command writes it: its settlement is none that there can be; nothing that may write is started until it is restored
+
+## One by a person who gave no reason
+
+work/pots$ "$I" build
+exit 2
+ignibyte: malformed: /work/home/operations/<sha256>.settled.json is not as this command writes it: its settlement is none that there can be; nothing that may write is started until it is restored
+
+## What began is gone
+
+work/pots$ "$I" build
+exit 2
+ignibyte: malformed: /work/home/operations/<sha256>.begun.json is not as this command writes it: it is gone, and the rest is there; nothing that may write is started until it is restored
+
+## Taken, and never started
+
+work/pots$ "$I" build
+exit 2
+ignibyte: malformed: /work/home/operations/<sha256>.taken.json is not as this command writes it: it was taken and never started; nothing that may write is started until it is restored
+
+## It is no proof that nothing ran
+
+$ "$I" reconcile d1
+exit 2
+ignibyte: malformed: /work/home/operations/<sha256>.taken.json is not as this command writes it: it was taken and never started; nothing that may write is started until it is restored
+
+## Someone's file in the folder
+
+work/pots$ "$I" build
+exit 2
+ignibyte: exists: /work/home/operations/notes is no file of this command's, and the folder is its own; move it away
+
+## Begun, and nothing was started
+
+$ "$I" reconcile d2
+exit 0
+`d2` of /work/work/pots is settled as not-done, for nothing was ever started
+
+## A raw request
+
+work/shop$ printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Reports"]}' raw-2 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases"
+exit 0
+{
+  "schema": "ignibyte.response/1",
+  "id": "raw-2",
+  "operation": "scaffold",
+  "ok": true,
+  "error": null,
+  "effect": "written",
+  "started": [
+    {
+      "name": "rustc",
+      "path": "/work/tools/rustc",
+      "sha256": null,
+      "arguments": [
+        "--version"
+      ],
+      "exit": 0,
+      "said": {
+        "bytes": 11,
+        "tail": "rustc 26.0\n"
+      }
+    },
+    {
+      "name": "cargo",
+      "path": "/work/tools/cargo",
+      "sha256": null,
+      "arguments": [
+        "--version"
+      ],
+      "exit": 0,
+      "said": {
+        "bytes": 13,
+        "tail": "cargo 1.99.1\n"
+      }
+    },
+    {
+      "name": "ignibyte",
+      "path": "/work/home/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+      "sha256": "<sha256>",
+      "arguments": [
+        "make:page",
+        "Reports"
+      ],
+      "exit": 0,
+      "said": {
+        "bytes": 103,
+        "tail": "one wrote pages/reports.page.toml in /work/work/shop\n"
+      }
+    }
+  ],
+  "project": {
+    "root": "/work/work/shop",
+    "id": "<id>",
+    "engine": "rust",
+    "revision": "1111111111111111111111111111111111111111",
+    "document": "<sha256>",
+    "file": "<sha256>"
+  },
+  "result": {
+    "changed": [
+      "pages",
+      "pages/reports.page.toml"
+    ],
+    "lock": {
+      "path": "Cargo.lock",
+      "sha256": "<sha256>",
+      "state": "recorded"
+    },
+    "writes": null
+  },
+  "diagnostics": []
+}
+rustc 26.0
+cargo 1.99.1
+one wrote pages/reports.page.toml in /work/work/shop
+started: rustc --version
+started: cargo --version
+started: one ignibyte make:page Reports
+
+## The same again, raw
+
+work/shop$ printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Reports"]}' raw-2 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases"
+exit 0
+{
+  "schema": "ignibyte.response/1",
+  "id": "raw-2",
+  "operation": "scaffold",
+  "ok": true,
+  "error": null,
+  "effect": "written",
+  "started": [
+    {
+      "name": "rustc",
+      "path": "/work/tools/rustc",
+      "sha256": null,
+      "arguments": [
+        "--version"
+      ],
+      "exit": 0,
+      "said": {
+        "bytes": 11,
+        "tail": "rustc 26.0\n"
+      }
+    },
+    {
+      "name": "cargo",
+      "path": "/work/tools/cargo",
+      "sha256": null,
+      "arguments": [
+        "--version"
+      ],
+      "exit": 0,
+      "said": {
+        "bytes": 13,
+        "tail": "cargo 1.99.1\n"
+      }
+    },
+    {
+      "name": "ignibyte",
+      "path": "/work/home/releases/rust/1111111111111111111111111111111111111111/bin/ignibyte",
+      "sha256": "<sha256>",
+      "arguments": [
+        "make:page",
+        "Reports"
+      ],
+      "exit": 0,
+      "said": {
+        "bytes": 103,
+        "tail": "one wrote pages/reports.page.toml in /work/work/shop\n"
+      }
+    }
+  ],
+  "project": {
+    "root": "/work/work/shop",
+    "id": "<id>",
+    "engine": "rust",
+    "revision": "1111111111111111111111111111111111111111",
+    "document": "<sha256>",
+    "file": "<sha256>"
+  },
+  "result": {
+    "changed": [
+      "pages",
+      "pages/reports.page.toml"
+    ],
+    "lock": {
+      "path": "Cargo.lock",
+      "sha256": "<sha256>",
+      "state": "recorded"
+    },
+    "writes": null
+  },
+  "diagnostics": []
+}
+
+## Its id for another, raw
+
+work/shop$ printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Others"]}' raw-2 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases"
+exit 2
+{
+  "schema": "ignibyte.response/1",
+  "id": "raw-2",
+  "operation": "scaffold",
+  "ok": false,
+  "error": {
+    "word": "usage",
+    "says": "the id `raw-2` is of another request, of another project or of another release, and stays so; give this one an id of its own"
+  },
+  "effect": "none",
+  "started": [],
+  "project": null,
+  "result": null,
+  "diagnostics": []
+}
+
+## A handoff that this command did not make
+
+work/shop$ printf '{"schema":"ignibyte.request/1","id":"%s","operation":"scaffold","engine":"rust","project":"%s","arguments":["make:page","Reports"]}' raw-3 "$W/work/shop" | "$I" adapter --prefix "$W/home/releases" --begun "$(printf raw-2 | sha256sum | cut -c1-64)" --parent $$
+exit 2
+ignibyte: usage: `--begun` and `--parent` are this command's own, for a request that it began and hands on once; leave them out
+

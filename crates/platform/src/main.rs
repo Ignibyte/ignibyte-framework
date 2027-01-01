@@ -11,26 +11,36 @@ use std::process::ExitCode;
 
 use clap::Arg;
 use clap::ArgAction;
+use clap::ArgGroup;
 use clap::ArgMatches;
 use clap::Command;
 use clap::value_parser;
-use ignibyte_adapter::serve;
 use ignibyte_platform::Browser;
+use ignibyte_platform::Caller;
 use ignibyte_platform::Choice;
 use ignibyte_platform::Fault;
 use ignibyte_platform::Finding;
 use ignibyte_platform::Given;
+use ignibyte_platform::Handed;
 use ignibyte_platform::Home;
 use ignibyte_platform::New;
 use ignibyte_platform::Task;
 use ignibyte_platform::Told;
+use ignibyte_platform::Trial;
+use ignibyte_platform::Verdict;
+use ignibyte_platform::carry;
 use ignibyte_platform::configure;
 use ignibyte_platform::doctor;
+use ignibyte_platform::flavors;
 use ignibyte_platform::hook;
 use ignibyte_platform::install;
 use ignibyte_platform::make;
 use ignibyte_platform::pass;
+use ignibyte_platform::pending;
+use ignibyte_platform::qualify;
+use ignibyte_platform::reconcile;
 use ignibyte_platform::relock;
+use ignibyte_platform::serve;
 use ignibyte_platform::shell;
 use ignibyte_platform::work;
 use ignibyte_project::Refusal;
@@ -53,7 +63,10 @@ fn main() -> ExitCode {
     };
     match matches.subcommand() {
         // These two are asked by a program, and find their releases by what it says.
-        Some(("adapter", given)) => serve(&path(given, "prefix").unwrap_or_default()),
+        Some(("adapter", given)) => {
+            let prefix = path(given, "prefix").unwrap_or_default();
+            serve(&prefix, handed(given))
+        }
         Some(("hook", given)) => {
             let event = text(given, "event").unwrap_or_default();
             let refusal = match Home::of(&path(given, "prefix").unwrap_or_default()) {
@@ -87,6 +100,39 @@ fn asked(word: &str, given: &ArgMatches) -> Result<ExitCode, Fault> {
             let was = text(given, "was").unwrap_or_default();
             Ok(print(relock(&home, was)?.as_bytes()))
         }
+        "flavors" => Ok(answered(&flavors(&home)?, given.get_flag("json"))),
+        "qualify" => {
+            let trial = Trial {
+                folder: path(given, "folder").unwrap_or_default(),
+                engine: text(given, "engine").unwrap_or_default().to_owned(),
+                release: text(given, "release").map(str::to_owned),
+                starter: path(given, "starter"),
+                is_offline: given.get_flag("offline"),
+            };
+            let say = |step: &str| eprintln!("qualify: {step}");
+            Ok(print(qualify(&home, &trial, &say)?.as_bytes()))
+        }
+        "reconcile" => {
+            let said = text(given, "as").zip(text(given, "because"));
+            let verdict = said.map(|(how, because)| Verdict {
+                is_done: how == "done",
+                because: because.to_owned(),
+            });
+            let told = match text(given, "id") {
+                Some(id) => reconcile(&home, id, verdict.as_ref())?,
+                None => pending(&home)?,
+            };
+            Ok(answered(&told, given.get_flag("json")))
+        }
+        // Asked by this command alone.
+        "carry" => {
+            let words = given.get_many::<OsString>("arguments");
+            let arguments: Vec<OsString> = words.into_iter().flatten().cloned().collect();
+            let given = handed(given).ok_or_else(|| {
+                Refusal::new(Word::Usage, "`carry` is asked by this command alone")
+            })?;
+            Err(carry(&home, given, &arguments))
+        }
         "new" => {
             let new = New {
                 folder: path(given, "folder").unwrap_or_default(),
@@ -94,6 +140,7 @@ fn asked(word: &str, given: &ArgMatches) -> Result<ExitCode, Fault> {
                 release: text(given, "release").map(str::to_owned),
                 starter: path(given, "starter"),
                 is_offline: given.get_flag("offline"),
+                caller: caller(given),
             };
             Ok(answered(&make(&home, &new)?, given.get_flag("json")))
         }
@@ -106,7 +153,7 @@ fn asked(word: &str, given: &ArgMatches) -> Result<ExitCode, Fault> {
             let mut arguments = vec![OsString::from(word)];
             let rest = given.get_many::<OsString>("").into_iter().flatten();
             arguments.extend(rest.cloned());
-            pass(&home, &arguments).map_or(Ok(ExitCode::SUCCESS), Err)
+            pass(&home, &arguments).map(ExitCode::from)
         }
     }
 }
@@ -185,6 +232,22 @@ fn text<'given>(given: &'given ArgMatches, name: &str) -> Option<&'given str> {
     given.get_one::<String>(name).map(String::as_str)
 }
 
+/// Who asks, and by what id.
+fn caller(given: &ArgMatches) -> Caller {
+    Caller {
+        id: text(given, "id").map(str::to_owned),
+        asked_by: text(given, "asked-by").map(str::to_owned),
+    }
+}
+
+/// The request that this command handed to this process of it, if it did.
+fn handed(given: &ArgMatches) -> Option<Handed<'_>> {
+    Some(Handed {
+        key: text(given, "begun")?,
+        parent: *given.get_one::<u32>("parent")?,
+    })
+}
+
 /// What `install` was given.
 fn installing(given: &ArgMatches) -> Given {
     let tools = given.get_many::<(String, PathBuf)>("tool");
@@ -226,6 +289,7 @@ fn task(word: &str, given: &ArgMatches) -> Task {
         arguments: has_words.then(|| words.into_iter().flatten().cloned().collect()),
         is_preview: flag("preview"),
         is_offline: flag("offline"),
+        caller: caller(given),
     }
 }
 
@@ -271,18 +335,14 @@ fn words(help: &'static str) -> Arg {
 
 /// The command line.
 fn command() -> Command {
-    let json = || flag("json", "Print the answer as it came, for a program");
-    let meant = || {
-        word(
-            "engine",
-            "ENGINE",
-            "The engine you mean; another is refused",
-        )
-    };
     Command::new("ignibyte")
         .about(
-            "Makes a project by the engine you name, and works on it by the one it is recorded \
-             with. A word that is not below is the project's own release's, as `make:entity`.",
+            "Ignibyte Framework: makes a project of the application flavor you name, and works on \
+             it by the release it is recorded with.\n\nAn application flavor is what a project is \
+             built on, such as `rust`: its recipes, its build and its checks. `flavors` lists \
+             those that can be chosen here and now, `--flavor` chooses one, and `--engine` is the \
+             older spelling of that option. Nothing is installed for a flavor by choosing it.\n\n\
+             A word that is not below is the project's own release's, as `make:entity`.",
         )
         .version(env!("CARGO_PKG_VERSION"))
         .subcommand_required(true)
@@ -298,12 +358,8 @@ fn command() -> Command {
                     "Which browser an agent's work is shown in",
                 ))
                 .arg(
-                    word(
-                        "engine",
-                        "ENGINE",
-                        "Whose release is chosen for new projects",
-                    )
-                    .requires("release"),
+                    flavor("Whose release is chosen for new projects, once it is qualified")
+                        .requires("release"),
                 )
                 .arg(word("release", "COMMIT", "That release").requires("engine")),
         )
@@ -313,6 +369,7 @@ fn command() -> Command {
                 .arg(meant())
                 .arg(json()),
         )
+        .subcommands(policy())
         .subcommands(portable())
         .subcommand(
             Command::new("relock")
@@ -335,8 +392,103 @@ fn command() -> Command {
             Command::new("adapter")
                 .about("Answers one request of `crates/adapter/PROTOCOL.md`")
                 .hide(true)
-                .arg(file("prefix", "The folder of the releases").required(true)),
+                .arg(file("prefix", "The folder of the releases").required(true))
+                .args(hands())
+                .group(
+                    ArgGroup::new("handed")
+                        .args(["begun", "parent"])
+                        .multiple(true)
+                        .requires_all(["begun", "parent"]),
+                ),
         )
+        .subcommand(
+            Command::new("carry")
+                .about("Runs a word of the release's for this command, which waits for it")
+                .hide(true)
+                .args(hands().map(|one| one.required(true)))
+                .arg(
+                    words("The word and what it is given")
+                        .last(true)
+                        .trailing_var_arg(false)
+                        .value_parser(value_parser!(OsString)),
+                ),
+        )
+}
+
+/// How this command hands a request that it began to a process of its own.
+fn hands() -> [Arg; 2] {
+    [
+        word("begun", "SHA256", "This command's own").hide(true),
+        word("parent", "PID", "This command's own")
+            .hide(true)
+            .value_parser(value_parser!(u32)),
+    ]
+}
+
+/// The application flavor, by both of its spellings.
+fn flavor(help: &'static str) -> Arg {
+    Arg::new("engine")
+        .long("flavor")
+        .visible_alias("engine")
+        .value_name("FLAVOR")
+        .help(help)
+}
+
+/// Who asks for what may write.
+fn callers() -> [Arg; 2] {
+    [
+        word(
+            "id",
+            "ID",
+            "Your own id for this request. Asked again by it, it is not done again",
+        ),
+        word(
+            "asked-by",
+            "NAME",
+            "Who asks, kept beside the request; nothing is chosen by it",
+        ),
+    ]
+}
+
+/// The words for which flavors can be chosen, and for what nobody knows the outcome of.
+fn policy() -> [Command; 3] {
+    [
+        Command::new("flavors")
+            .about("Lists the application flavors that a new project can be made of here and now")
+            .arg(json()),
+        Command::new("qualify")
+            .about(
+                "Sees whether an installed release does all its work on this machine, in a new \
+                 project and a database of its own, and qualifies it for local development here",
+            )
+            .arg(
+                Arg::new("folder")
+                    .required(true)
+                    .value_parser(value_parser!(PathBuf))
+                    .help("A new folder for it, which stays"),
+            )
+            .arg(flavor("The application flavor").required(true))
+            .arg(word(
+                "release",
+                "COMMIT",
+                "Another release than the chosen one",
+            ))
+            .arg(file(
+                "starter",
+                "A checkout of the starter, in place of the download",
+            ))
+            .arg(flag("offline", OFFLINE)),
+        Command::new("reconcile")
+            .about("Lists what nobody knows the outcome of, or settles one of them")
+            .arg(Arg::new("id").help("Its id; without one, all are listed"))
+            .arg(
+                word("as", "OUTCOME", "What came of it, as you saw it")
+                    .value_parser(["done", "not-done"])
+                    .requires_all(["id", "because"]),
+            )
+            .arg(word("because", "WHY", "How you know").requires("as"))
+            .arg(json()),
+    ]
 }
 
 /// Whether the answer is printed as it came.
@@ -346,16 +498,16 @@ fn json() -> Arg {
 
 /// The engine that is meant.
 fn meant() -> Arg {
-    word(
-        "engine",
-        "ENGINE",
-        "The engine you mean; another is refused",
-    )
+    flavor("The flavor you mean; another is refused")
 }
+
+/// What `--offline` does, and what it does not.
+const OFFLINE: &str =
+    "cargo and npm ask no network. What they start, the app and a browser are not kept from it";
 
 /// The words that every engine answers.
 fn portable() -> [Command; 5] {
-    let offline = || flag("offline", "Use no network");
+    let offline = || flag("offline", OFFLINE);
     [
         Command::new("new")
             .about("Makes a project, recorded with its release")
@@ -365,7 +517,10 @@ fn portable() -> [Command; 5] {
                     .value_parser(value_parser!(PathBuf))
                     .help("Its folder, which is not there yet"),
             )
-            .arg(word("engine", "ENGINE", "Its engine, which is always said").required(true))
+            .arg(
+                flavor("Its application flavor, which is always said: one that `flavors` lists")
+                    .required(true),
+            )
             .arg(word(
                 "release",
                 "COMMIT",
@@ -376,15 +531,18 @@ fn portable() -> [Command; 5] {
                 "A checkout of the starter, in place of the download",
             ))
             .arg(offline())
+            .args(callers())
             .arg(json()),
         Command::new("build")
             .about("Builds this project")
             .arg(meant())
             .arg(offline())
+            .args(callers())
             .arg(json()),
         Command::new("check")
             .about("Runs this project's own gate")
             .arg(meant())
+            .args(callers())
             .arg(json()),
         Command::new("scaffold")
             .about("Runs a recipe of this project's release")
@@ -393,6 +551,7 @@ fn portable() -> [Command; 5] {
                 "preview",
                 "Write nothing, and say what would be written",
             ))
+            .args(callers())
             .arg(json())
             .arg(words(
                 "The recipe and what it is given, as `make:page Reports`",
@@ -400,6 +559,7 @@ fn portable() -> [Command; 5] {
         Command::new("flow")
             .about("Works a change as a run, by this project's release")
             .arg(meant())
+            .args(callers())
             .arg(json())
             .arg(words("As `start <name>`, `status` or `pass`")),
     ]

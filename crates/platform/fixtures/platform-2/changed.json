@@ -1,0 +1,172 @@
+[
+  {
+    "journey": "install",
+    "step": "A new installation, with a link",
+    "why": "An installation says of a release whether it may make a new project: one that is chosen only while it is qualified, another once it is and is chosen then, and one of another engine not at all."
+  },
+  {
+    "journey": "install",
+    "step": "The same again",
+    "why": "An installation says of a release whether it may make a new project: one that is chosen only while it is qualified, another once it is and is chosen then, and one of another engine not at all."
+  },
+  {
+    "journey": "install",
+    "step": "A second release, by the command that stands there",
+    "why": "An installation says of a release whether it may make a new project: one that is chosen only while it is qualified, another once it is and is chosen then, and one of another engine not at all."
+  },
+  {
+    "journey": "install",
+    "step": "What a killed call left is taken up",
+    "why": "An installation says of a release whether it may make a new project: one that is chosen only while it is qualified, another once it is and is chosen then, and one of another engine not at all."
+  },
+  {
+    "journey": "install",
+    "step": "The same again, of the other engine",
+    "why": "An installation says of a release whether it may make a new project: one that is chosen only while it is qualified, another once it is and is chosen then, and one of another engine not at all."
+  },
+  {
+    "journey": "configure",
+    "step": "Before any choice",
+    "why": "`configure` says what is chosen, for a choice alone makes no project."
+  },
+  {
+    "journey": "configure",
+    "step": "The browser of the person",
+    "why": "`configure` says what is chosen, for a choice alone makes no project."
+  },
+  {
+    "journey": "configure",
+    "step": "The same again",
+    "why": "`configure` says what is chosen, for a choice alone makes no project."
+  },
+  {
+    "journey": "configure",
+    "step": "Another process, from another folder",
+    "why": "`configure` says what is chosen, for a choice alone makes no project."
+  },
+  {
+    "journey": "configure",
+    "step": "The system's, which is not opened",
+    "why": "`configure` says what is chosen, for a choice alone makes no project."
+  },
+  {
+    "journey": "configure",
+    "step": "The agent's",
+    "why": "`configure` says what is chosen, for a choice alone makes no project."
+  },
+  {
+    "journey": "configure",
+    "step": "A release with no engine",
+    "why": "Help has the word `--flavor`; `--engine` is another spelling of it."
+  },
+  {
+    "journey": "new",
+    "step": "No engine is said",
+    "why": "Help has the word `--flavor`; `--engine` is another spelling of it."
+  },
+  {
+    "journey": "new",
+    "step": "A Rust app",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "new",
+    "step": "A project of the other engine",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "new",
+    "step": "An adapter that says it is done, and wrote no record",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "new",
+    "step": "One that says it is done, and not of what",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "new",
+    "step": "One that tells of another project",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "new",
+    "step": "One that gives no answer",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "new",
+    "step": "What is said of it",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  },
+  {
+    "journey": "new",
+    "step": "With an adapter it can",
+    "why": "An installation says of a release whether it may make a new project: one that is chosen only while it is qualified, another once it is and is chosen then, and one of another engine not at all."
+  },
+  {
+    "journey": "work",
+    "step": "The two projects",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "work",
+    "step": "The Rust app, looked at from a folder below",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  },
+  {
+    "journey": "work",
+    "step": "The other project, with none of Rust's tools in PATH",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  },
+  {
+    "journey": "work",
+    "step": "Neither, and whose tools is not said",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  },
+  {
+    "journey": "work",
+    "step": "The same, with the engine said",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  },
+  {
+    "journey": "work",
+    "step": "A tool that ends well and says nothing",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  },
+  {
+    "journey": "work",
+    "step": "An answer with another id than the record's",
+    "why": "What nobody knows the outcome of is kept, and the refusal names it."
+  },
+  {
+    "journey": "work",
+    "step": "An answer of another file than the record",
+    "why": "What nobody knows the outcome of is kept, and the refusal names it."
+  },
+  {
+    "journey": "work",
+    "step": "A gate of the other engine, which fails",
+    "why": "What nobody knows the outcome of is kept, and the refusal names it."
+  },
+  {
+    "journey": "work",
+    "step": "The other is chosen for new projects",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "work",
+    "step": "A new app is made by it",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "refused",
+    "step": "The two projects",
+    "why": "A new project, and a choice for new ones, needs a release that was seen to work on this machine."
+  },
+  {
+    "journey": "refused",
+    "step": "What is to be done of it",
+    "why": "`doctor` says of each release whether it may make a new project, and why not."
+  }
+]

@@ -520,12 +520,22 @@ fn said(home: &Home, known: &Known, link: Option<&Path>) -> Result<Vec<String>, 
             "it has no adapter: projects of `{}` are known, and none can be made or worked on",
             its.engine
         )
+    } else if its.engine != ENGINE {
+        format!(
+            "it makes no new project: this command has no native procedure to see `{engine}` at \
+             work, so it is not qualified; the `{engine}` projects that are there are worked on by it",
+            engine = its.engine
+        )
     } else if chosen == its.revision {
-        format!("new `{}` projects are made by it", its.engine)
+        format!(
+            "it is chosen for new `{}` projects, and makes one only while it is qualified on this \
+             machine, which `ignibyte qualify` sees to",
+            its.engine
+        )
     } else {
         format!(
-            "new `{engine}` projects are still made by {chosen}; `configure --engine {engine} \
-             --release {}` changes that",
+            "{chosen} stays chosen for new `{engine}` projects; once `ignibyte qualify` has seen \
+             this one work on this machine, `configure --flavor {engine} --release {}` chooses it",
             its.revision,
             engine = its.engine
         )

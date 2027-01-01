@@ -1,6 +1,7 @@
 //! Whether each thing the command stands on is sound, and what to do when one is not.
 
 use std::fs;
+use std::path::Path;
 
 use ignibyte_pair::here;
 use ignibyte_project::Reading;
@@ -16,6 +17,8 @@ use crate::choices::Browser;
 use crate::engines::Engines;
 use crate::fault::Fault;
 use crate::home::Home;
+use crate::ledger;
+use crate::ledger::Ledger;
 use crate::said::field;
 use crate::said::list;
 use crate::setup;
@@ -89,7 +92,7 @@ fn installation(engines: &Engines, all: &mut Vec<Finding>) {
 }
 
 /// Every release, and what is in the place of one.
-fn releases(engines: &Engines, all: &mut Vec<Finding>) {
+fn releases(engines: &Engines, at: &Path, all: &mut Vec<Finding>) {
     let known = engines.known();
     for its in known.iter().map(|one| &one.provider) {
         let is_chosen = engines.choices.release_of(&its.engine) == Some(&its.revision);
@@ -97,14 +100,24 @@ fn releases(engines: &Engines, all: &mut Vec<Finding>) {
             "its document alone: its projects are known, and with no adapter it cannot make or \
              work on one; its owner has to give it"
         } else if is_chosen {
-            "whole; new projects are made by it"
+            "whole; chosen for new projects"
         } else {
             "whole"
+        };
+        let sound = engines.sound(&its.engine, &its.revision);
+        // Why it makes no new project. Those that are there are worked on all the same.
+        let says = if sound.is_ok() && engines.choices.may_make(&its.engine, &its.revision) {
+            match engines.seen(&its.engine, &its.revision, at, None) {
+                Ok(_) => format!("{says}; qualified for local development on this machine"),
+                Err(why) => format!("{says}; not qualified, so it makes none: {why}"),
+            }
+        } else {
+            says.to_owned()
         };
         all.push(Finding::of(
             format!("release {} {}", its.engine, its.revision),
             says,
-            engines.sound(&its.engine, &its.revision),
+            sound,
         ));
     }
     for (path, why) in &engines.unsound {
@@ -124,6 +137,21 @@ fn releases(engines: &Engines, all: &mut Vec<Finding>) {
                 ),
             ));
         }
+    }
+}
+
+/// What began here and nobody knows the outcome of.
+fn operations(home: &Home, all: &mut Vec<Finding>) {
+    match Ledger::of(home).view().and_then(|view| view.open()) {
+        Ok(open) if open.is_empty() => {}
+        Ok(open) => all.push(Finding::fault(
+            "operations",
+            &format!(
+                "{} of which nobody knows what came; `reconcile` tells them",
+                open.len()
+            ),
+        )),
+        Err(refusal) => all.push(Finding::fault("operations", &refusal)),
     }
 }
 
@@ -178,7 +206,7 @@ fn project(engines: &Engines, reading: &Reading, all: &mut Vec<Finding>) {
         ),
         Err(refusal) => Finding::fault("lock", &refusal),
     });
-    let answer = match work::asked(engines, reading, "discover", wanted()) {
+    let answer = match work::discovered(engines, reading, wanted()) {
         Ok(answer) => answer,
         Err(fault) => {
             all.push(Finding::fault(
@@ -216,10 +244,12 @@ fn project(engines: &Engines, reading: &Reading, all: &mut Vec<Finding>) {
 /// What reading the installation's file refuses, for then nothing can be said of the rest.
 pub fn doctor(home: &Home, engine: Option<&str>) -> Result<Vec<Finding>, Fault> {
     let engines = Engines::of(home)?;
+    let at = here()?;
     let mut all = Vec::new();
     installation(&engines, &mut all);
-    releases(&engines, &mut all);
-    match engines.project(&here()?, engine, /* is_locked */ false) {
+    releases(&engines, &at, &mut all);
+    operations(home, &mut all);
+    match engines.project(&at, engine, /* is_locked */ false) {
         Ok(reading) => project(&engines, &reading, &mut all),
         Err(refusal) if refusal.word() == Its::NoProject => {
             all.push(Finding::sound("project", "this folder is in none"));
@@ -230,7 +260,7 @@ pub fn doctor(home: &Home, engine: Option<&str>) -> Result<Vec<Finding>, Fault> 
                 },
                 None => all.push(Finding::sound(
                     "tools",
-                    "not looked at: say whose, with `--engine`",
+                    "not looked at: say whose, with `--flavor`",
                 )),
             }
         }
@@ -250,5 +280,6 @@ fn alone(engines: &Engines, engine: &str) -> Result<Answer, Fault> {
     let adapter = engines.adapter(engine, release)?;
     let mut fields = wanted();
     fields.insert("engine".to_owned(), engine.into());
-    ask::ask(&adapter, "discover", fields)
+    let request = ask::request(&ledger::id(None)?, "discover", fields);
+    ask::ask(&adapter, &request, None).map_err(|silent| *silent.fault)
 }

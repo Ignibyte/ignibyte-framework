@@ -1,0 +1,13 @@
+--- a/crates/platform/src/ledger/core.rs
++++ b/crates/platform/src/ledger/core.rs
+@@ -149,8 +149,8 @@
+ #[must_use]
+ pub(crate) const fn look(runs: bool, started: bool) -> Look {
+     match (runs, started) {
+-        (true, _) => Look::Busy,
+-        (false, false) => Look::NotDone,
++        (true, true) => Look::Busy,
++        (_, false) => Look::NotDone,
+         (false, true) => Look::Ask,
+     }
+ }

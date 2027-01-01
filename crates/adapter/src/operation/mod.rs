@@ -40,6 +40,26 @@ pub fn answer(prefix: &Path, bytes: &[u8]) -> Response {
     report.answer(told, done)
 }
 
+/// The answer to the request `bytes` that is refused for `why` before anything was looked at.
+#[must_use]
+pub fn refused(bytes: &[u8], why: impl Into<Fault>) -> Response {
+    Report::new().answer(request::told(bytes), Err(why.into()))
+}
+
+/// Whether the operation `operation` may write when it is given `arguments`, or asked for a
+/// preview when it `is_preview`.
+#[must_use]
+pub fn writes(operation: &str, arguments: &[String], is_preview: bool) -> bool {
+    match operation {
+        "discover" => false,
+        "scaffold" => !is_preview,
+        "workflow" => !arguments
+            .first()
+            .is_some_and(|word| workflow::is_read(word)),
+        _ => true,
+    }
+}
+
 /// The field `name`, which the request was held to have.
 fn needed<'given, T: ?Sized>(field: Option<&'given T>, name: &str) -> Result<&'given T, Fault> {
     field.ok_or_else(|| usage(format!("`{name}` is needed")))

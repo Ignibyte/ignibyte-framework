@@ -1,0 +1,10 @@
+--- a/crates/platform/src/ledger/core.rs
++++ b/crates/platform/src/ledger/core.rs
+@@ -151,6 +151,6 @@
+     match (runs, started) {
+         (true, _) => Look::Busy,
+         (false, false) => Look::NotDone,
+-        (false, true) => Look::Ask,
++        (false, true) => Look::NotDone,
+     }
+ }

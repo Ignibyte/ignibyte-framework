@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::fault::Fault;
 use crate::fault::Word;
+use crate::operation;
 
 /// The schema of a request.
 const SCHEMA: &str = "ignibyte.request/1";
@@ -115,6 +116,53 @@ pub(crate) struct Request {
     pub(crate) help: Option<Vec<String>>,
     /// Whether the tools that the engine needs are asked for.
     pub(crate) prerequisites: Option<bool>,
+}
+
+/// What a request asks for, as far as it is told from the request alone.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Question {
+    /// The caller's own name for it.
+    pub id: String,
+    /// The operation, which is one of the six.
+    pub operation: String,
+    /// Whether it may write.
+    pub may_write: bool,
+    /// The engine the caller means.
+    pub engine: Option<String>,
+    /// A folder of the project.
+    pub project: Option<PathBuf>,
+    /// The folder a new app's folder is made in.
+    pub into: Option<PathBuf>,
+    /// The new app's name.
+    pub name: Option<String>,
+    /// The release, by its whole commit.
+    pub release: Option<String>,
+    /// The checkout of the starter.
+    pub starter: Option<PathBuf>,
+}
+
+impl Question {
+    /// Reads the request `bytes`. Nothing is looked at, and nothing is started.
+    ///
+    /// # Errors
+    ///
+    /// What is wrong in the request itself, `unknown-operation` among it.
+    pub fn of(bytes: &[u8]) -> Result<Self, Fault> {
+        let (its, _) = Request::read(bytes)?;
+        let arguments = its.arguments.as_deref().unwrap_or_default();
+        let is_preview = its.preview.unwrap_or_default();
+        Ok(Self {
+            may_write: operation::writes(&its.operation, arguments, is_preview),
+            id: its.id,
+            operation: its.operation,
+            engine: its.engine,
+            project: its.project,
+            into: its.into,
+            name: its.name,
+            release: its.release,
+            starter: its.starter,
+        })
+    }
 }
 
 /// The one field that is read before any other.

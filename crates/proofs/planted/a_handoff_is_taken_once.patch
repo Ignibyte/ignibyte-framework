@@ -1,0 +1,11 @@
+--- a/crates/platform/src/ledger/core.rs
++++ b/crates/platform/src/ledger/core.rs
+@@ -131,7 +131,7 @@
+ /// nobody took it before. It is kept as taken before anything is done, so it is done once.
+ #[must_use]
+ pub(crate) const fn takes(is_same: bool, runs: bool, stage: Stage) -> bool {
+-    is_same && runs && matches!(stage, Stage::Started)
++    is_same && runs && matches!(stage, Stage::Started | Stage::Taken)
+ }
+ 
+ /// What a look settles of a request with no answer.

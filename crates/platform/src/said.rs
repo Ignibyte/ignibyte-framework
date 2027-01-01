@@ -3,9 +3,14 @@
 use std::fmt::Write;
 
 use serde_json::Value;
+use serde_json::json;
 
 use crate::ask::Answer;
 use crate::fault::Fault;
+use crate::fault::Word;
+use crate::ledger::BY_ANSWER;
+use crate::ledger::Entry;
+use crate::ledger::core::Outcome;
 
 /// What came of a request: its answer as it came, a summary, and why it was not done.
 #[derive(Debug)]
@@ -58,7 +63,76 @@ fn diagnostic(its: &Value) -> String {
     line
 }
 
+/// What is kept of a request, as it is told to a program.
+pub(crate) fn kept(entry: &Entry) -> Value {
+    let settled = entry.settled.as_ref();
+    // A new project got its id later than its request began.
+    let made = settled.and_then(|one| one.project.as_ref());
+    let made = made.or_else(|| entry.answered.as_ref()?.project.as_ref());
+    json!({
+        "schema": "ignibyte.operation/1",
+        "id": entry.begun.id,
+        "operation": entry.begun.operation,
+        "root": entry.begun.root,
+        "project": entry.begun.project.as_ref().or(made),
+        "engine": entry.begun.engine,
+        "release": entry.begun.release,
+        "asked_by": entry.begun.asked_by,
+        "at": entry.begun.at,
+        "runs": entry.runs,
+        "started": entry.is_started,
+        "outcome": entry.outcome().as_str(),
+        "by": settled.map(|one| &one.by),
+        "because": settled.and_then(|one| one.because.as_ref()),
+    })
+}
+
 impl Told {
+    /// What came of the request `entry` when it was asked before. Nothing is started for it.
+    pub(crate) fn again(entry: &Entry) -> Self {
+        let by_answer = entry.settled.as_ref().is_none_or(|one| one.by == BY_ANSWER);
+        let answered = entry.answered.as_ref().filter(|_| by_answer);
+        if let Some(answer) = answered.and_then(|one| Answer::kept(&one.text).ok()) {
+            return Self::of(answer);
+        }
+        let text = format!("{:#}", kept(entry));
+        if let Some(one) = answered {
+            return Self {
+                text,
+                summary: String::new(),
+                fault: one.word.as_deref().map(|word| {
+                    Fault::told(word, one.says.as_deref().unwrap_or_default(), one.exit)
+                }),
+            };
+        }
+        let outcome = entry.outcome();
+        let its = format!(
+            "`{}` of {} was settled as {}",
+            entry.begun.id.escape_debug(),
+            entry.begun.root.display(),
+            outcome.as_str()
+        );
+        let says = match entry
+            .settled
+            .as_ref()
+            .and_then(|one| one.because.as_deref())
+        {
+            Some(because) => format!("{its} by a person, because {because}"),
+            None => format!("{its}, for nothing was ever started"),
+        };
+        let fault = (outcome != Outcome::Done).then(|| {
+            Fault::new(
+                Word::NotDone,
+                format!("{says}; ask again with an id of its own"),
+            )
+        });
+        Self {
+            text,
+            summary: if fault.is_none() { says } else { String::new() },
+            fault,
+        }
+    }
+
     /// What `answer` comes to.
     pub(crate) fn of(answer: Answer) -> Self {
         let its = &answer.result;

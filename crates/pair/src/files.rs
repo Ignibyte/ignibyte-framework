@@ -165,6 +165,24 @@ pub(crate) fn is_at(file: &File, path: &Path) -> Result<bool, Refusal> {
 ///
 /// `exists` when anything has the name, and `unreadable`.
 pub fn write(path: &Path, bytes: &[u8], mode: u32) -> Result<(), Refusal> {
+    nameless(path, bytes, mode).and_then(|file| name(&file, path))
+}
+
+/// Writes the new file `path` as [`write()`] does, and gives it back locked for this opening of it
+/// alone. It is locked before it has a name, so nobody ever finds it there and free.
+///
+/// # Errors
+///
+/// What [`write()`] refuses.
+pub fn locked(path: &Path, bytes: &[u8], mode: u32) -> Result<File, Refusal> {
+    let file = nameless(path, bytes, mode)?;
+    file.lock().map_err(Refusal::io("lock", path))?;
+    name(&file, path)?;
+    Ok(file)
+}
+
+/// A file with `bytes` and `mode` beside where `path` will be, on the disk and with no name.
+fn nameless(path: &Path, bytes: &[u8], mode: u32) -> Result<File, Refusal> {
     let above = path.parent().unwrap_or(Path::new("/"));
     let flags = OFlags::TMPFILE | OFlags::RDWR | OFlags::CLOEXEC;
     let mut file = rustix::fs::open(above, flags, Mode::RUSR | Mode::WUSR)
@@ -175,6 +193,11 @@ pub fn write(path: &Path, bytes: &[u8], mode: u32) -> Result<(), Refusal> {
         .and_then(|()| file.set_permissions(fs::Permissions::from_mode(mode)))
         .and_then(|()| file.sync_all());
     written.map_err(Refusal::io("write", path))?;
+    Ok(file)
+}
+
+/// Gives `file` the name `path`, which nothing has.
+fn name(file: &File, path: &Path) -> Result<(), Refusal> {
     let nameless = format!("/proc/self/fd/{}", file.as_raw_fd());
     match linkat(CWD, nameless, CWD, path, AtFlags::SYMLINK_FOLLOW) {
         Err(Errno::EXIST) => Err(taken(path)),

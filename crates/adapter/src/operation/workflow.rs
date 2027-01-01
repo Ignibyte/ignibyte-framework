@@ -44,6 +44,11 @@ const COMMANDS: [(&str, bool); 7] = [
 /// The commands that write nothing.
 const READS: [&str; 2] = ["status", "wall"];
 
+/// Whether the command `word` of a run writes nothing.
+pub(super) fn is_read(word: &str) -> bool {
+    READS.contains(&word)
+}
+
 /// `workflow`.
 pub(super) fn run(prefix: &Path, request: &Request, report: &mut Report) -> Result<(), Fault> {
     let project = needed(request.project.as_deref(), "project")?;
@@ -67,7 +72,7 @@ pub(super) fn run(prefix: &Path, request: &Request, report: &mut Report) -> Resu
             "`--root` is not taken here: the folder is the project's",
         ));
     }
-    let is_read = READS.contains(&word);
+    let is_read = is_read(word);
     let its_use = if is_read { Use::Reads } else { Use::Writes };
     let site = Site::open(prefix, project, request.engine.as_deref(), its_use, report)?;
     let before = Tree::of(site.root())?;

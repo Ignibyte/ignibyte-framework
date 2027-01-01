@@ -661,7 +661,7 @@ fn what_a_proof_leaves_out_is_read_where_the_proof_is() -> Result<(), String> {
     }
     let ours = root.join("crates/parity");
     fs::create_dir_all(&ours).map_err(|error| error.to_string())?;
-    for name in ["workflow", "proofs", "recipes"] {
+    for name in ["platform", "workflow", "proofs", "recipes"] {
         linked(
             &top().join("crates").join(name),
             &root.join("crates").join(name),

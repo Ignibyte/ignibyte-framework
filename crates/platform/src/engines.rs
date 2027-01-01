@@ -58,6 +58,8 @@ pub(crate) struct Adapter {
     pub(crate) words: Vec<&'static str>,
     /// The folder it finds its releases in.
     pub(crate) prefix: PathBuf,
+    /// Whether it is this command itself.
+    pub(crate) is_own: bool,
 }
 
 /// Every engine of an installation.
@@ -159,6 +161,7 @@ impl Foreign {
             program,
             words: vec!["--prefix"],
             prefix: self.folder.join(FILES),
+            is_own: false,
         })
     }
 }
@@ -207,6 +210,41 @@ impl Engines {
         self.others
             .iter()
             .find(|one| one.its.engine == engine && one.its.release == release)
+    }
+
+    /// The release that makes new projects of `engine`: the one `named`, or else the chosen one.
+    ///
+    /// # Errors
+    ///
+    /// `provider-missing` when neither is there.
+    pub(crate) fn release<'its>(
+        &'its self,
+        engine: &str,
+        named: Option<&'its str>,
+    ) -> Result<&'its str, Refusal> {
+        named
+            .or_else(|| self.choices.release_of(engine))
+            .ok_or_else(|| {
+                let known: Vec<&str> = self.choices.engines().collect();
+                Refusal::new(
+                    Its::ProviderMissing,
+                    format!(
+                        "no release of `{}` is installed; there is `{}`, and none is used in its \
+                         place",
+                        engine.escape_debug(),
+                        known.join("`, `")
+                    ),
+                )
+            })
+    }
+
+    /// The SHA-256 of the document of the release `release` of `engine`, or none.
+    pub(crate) fn document(&self, engine: &str, release: &str) -> String {
+        let known = self.known();
+        let its = known
+            .into_iter()
+            .find(|one| one.provider.engine == engine && one.provider.revision == release);
+        its.map(|one| one.sha256).unwrap_or_default()
     }
 
     /// The refusal of a release that is not here, or is and is not trusted.
@@ -301,6 +339,7 @@ impl Engines {
                 program: self.home.command(),
                 words: vec!["adapter", "--prefix"],
                 prefix: self.home.releases(),
+                is_own: true,
             });
         }
         self.foreign(engine, release)

@@ -46,6 +46,30 @@ const TOOLS: [&str; 5] = ["rustc", "cargo", "node", "npm", "git"];
 /// Where cargo puts what it builds, and what it keeps meanwhile.
 const TARGET: [&str; 2] = ["CARGO_TARGET_DIR", "CARGO_BUILD_BUILD_DIR"];
 
+/// The first program `name` in the folders `path`.
+fn first(path: &[PathBuf], name: &str) -> Option<PathBuf> {
+    let mut all = path.iter().map(|folder| folder.join(name));
+    all.find(|path| {
+        path.metadata()
+            .is_ok_and(|its| its.is_file() && its.permissions().mode() & 0o111 != 0)
+    })
+}
+
+/// The folders of `PATH` that are whole paths: another would be a folder of the project.
+fn folders() -> Vec<PathBuf> {
+    env::var_os("PATH")
+        .iter()
+        .flat_map(env::split_paths)
+        .filter(|folder| folder.is_absolute())
+        .collect()
+}
+
+/// The program `name` that an operation would start, by `PATH` as it is now.
+#[must_use]
+pub fn find(name: &str) -> Option<PathBuf> {
+    first(&folders(), name)
+}
+
 /// The environment of the programs of one request.
 #[derive(Debug)]
 pub(crate) struct Surroundings {
@@ -60,11 +84,7 @@ impl Surroundings {
     /// `is_offline`. cargo builds in the project's own `target/`, whatever a file of cargo's
     /// settings says.
     pub(crate) fn of(is_offline: bool, root: &Path) -> Self {
-        let path: Vec<PathBuf> = env::var_os("PATH")
-            .iter()
-            .flat_map(env::split_paths)
-            .filter(|folder| folder.is_absolute())
-            .collect();
+        let path = folders();
         let mut variables: Vec<(OsString, OsString)> = HANDED
             .iter()
             .filter_map(|name| Some(((*name).into(), env::var_os(name)?)))
@@ -87,11 +107,7 @@ impl Surroundings {
 
     /// The first program `name` in `PATH`.
     fn find(&self, name: &str) -> Option<PathBuf> {
-        let mut all = self.path.iter().map(|folder| folder.join(name));
-        all.find(|path| {
-            path.metadata()
-                .is_ok_and(|its| its.is_file() && its.permissions().mode() & 0o111 != 0)
-        })
+        first(&self.path, name)
     }
 
     /// The program `name`, once it has answered with its version in `folder`.

@@ -1,9 +1,12 @@
 //! Each word and each refusal of the command, on two engines whose programs are scripts that write
 //! down that they were started. A journey is the steps of one installation, in order, and what each
-//! said is held to `fixtures/platform-1`. A refusal starts nothing of a release and leaves every
+//! said is held to `fixtures/platform-2`. `fixtures/platform-1` is what was said before a release had
+//! to be qualified, and `changed.json` names each step that says something else since, and why. No
+//! journey qualifies a release, for their programs are scripts. A refusal starts nothing of a release and leaves every
 //! entry as it was. None of this shows a real engine at work.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::env;
 use std::fmt::Display;
 use std::fs;
@@ -14,10 +17,14 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
 
+use ignibyte_project::Asked;
+use ignibyte_project::Known;
 use ignibyte_project::Release;
 use ignibyte_project::host;
 use ignibyte_project::provider;
+use ignibyte_project::record;
 use ignibyte_project::sha256;
+use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
 
@@ -75,7 +82,7 @@ echo "$(basename "$0") $*" >> '@log'
 mkdir -p public/build; echo css > public/build/app.css
 "#;
 
-/// The adapter of the engine `clay`. It makes a project named `liar` without a record, tells of
+/// The adapter of the engine `clay`, which does what the file `say` has in place of a build. It makes a project named `liar` without a record, tells of
 /// no project for `bare`, answers of another for `astray`, with
 /// `other-id` or `other-file` beside the work tells a false one, and says no word of JSON for `mute`.
 const ADAPTER: &str = r#"#!/bin/sh
@@ -109,7 +116,7 @@ case "$operation" in
     discover)
         project=null; [ -n "$root" ] && project=$(its "$root")
         answer true null none "$project" '{"prerequisites":[{"name":"wheel","path":"/wheel","version":"9.1","fault":null}]}' ;;
-    build) answer true null written "$(its "$root")" '{"binaries":[]}' ;;
+    build) [ -e '@top/say' ] && { . '@top/say'; exit; }; answer true null written "$(its "$root")" '{"binaries":[]}' ;;
     *) answer false '{"word":"failed","says":"the pots broke"}' written "$(its "$root")" null; exit 1 ;;
 esac
 "#;
@@ -124,6 +131,12 @@ pub(crate) enum Comes {
     Done,
     /// It is done, and no entry changed.
     Same,
+    /// It is done, and no entry changed but for the four new files by which the installation keeps
+    /// one request, and the folders that they stand in.
+    Kept,
+    /// A raw request is refused by this word of the protocol's, and no program at all was started
+    /// and no entry changed.
+    Answers(&'static str),
     /// It ends with 0 and says nothing, and nothing was started and no entry changed.
     Silent,
     /// It is refused by this word, and nothing was started and no entry changed.
@@ -182,7 +195,8 @@ fn listing(folder: &Path, into: &mut Listing) -> Result<(), String> {
         if !path.ends_with("started") {
             into.insert(path.clone(), format!("{facts:?} {}", link.display()));
         }
-        if its.is_dir() {
+        // One that was planted so that nobody reads it has nothing to tell.
+        if its.is_dir() && its.mode() & 0o400 != 0 {
             listing(&path, into)?;
         }
     }
@@ -200,9 +214,12 @@ fn plain(text: &str) -> String {
         }
         let is_id = word.len() == 36 && word.matches('-').count() == 4;
         let is_digest = word.len() == 64 && !word.contains('-');
-        plain.push_str(match (is_id, is_digest) {
-            (true, _) => "<id>",
-            (_, true) => "<sha256>",
+        // One that this command drew: `ignibyte-` and 32 digits.
+        let is_drawn = word.len() == 34 && word.starts_with("e-");
+        plain.push_str(match (is_id, is_digest, is_drawn) {
+            (true, ..) => "<id>",
+            (_, true, _) => "<sha256>",
+            (.., true) => "e-<drawn>",
             _ => &word,
         });
         word.clear();
@@ -210,6 +227,62 @@ fn plain(text: &str) -> String {
     }
     plain.pop();
     plain
+}
+
+/// `text` with no time in it, of the lines by which a request is told.
+fn timeless(text: &str) -> String {
+    let line = |line: &str| {
+        if let Some((before, _)) = line.split_once("\"at\": ") {
+            return format!("{before}\"at\": <time>,");
+        }
+        match line
+            .strip_suffix(" s ago")
+            .and_then(|its| its.rsplit_once(", "))
+        {
+            Some((before, _)) => format!("{before}, <time> s ago"),
+            None => line.to_owned(),
+        }
+    };
+    text.split('\n').map(line).collect::<Vec<_>>().join("\n")
+}
+
+/// Each step of an example in its order, with what it shows. A title that comes again has its
+/// number after it (`Again #2`), so that no step stands for another.
+fn steps(text: &str) -> Vec<(String, &str)> {
+    let mut times: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut all = Vec::new();
+    for one in text.split("## ") {
+        let Some((title, said)) = one.split_once('\n') else {
+            continue;
+        };
+        let time = times.entry(title).or_default();
+        *time += 1;
+        let name = match *time {
+            1 => title.to_owned(),
+            time => format!("{title} #{time}"),
+        };
+        all.push((name, said));
+    }
+    all
+}
+
+/// The steps of `now` that say something else than the same ones of `old`.
+///
+/// # Errors
+///
+/// When the two have not the same steps in the same order.
+fn differing(old: &str, now: &str) -> Result<BTreeSet<String>, String> {
+    let (old, now) = (steps(old), steps(now));
+    if !old
+        .iter()
+        .map(|one| &one.0)
+        .eq(now.iter().map(|one| &one.0))
+    {
+        return Err("it has other steps than it had".to_owned());
+    }
+    let pairs = old.into_iter().zip(now);
+    let others = pairs.filter(|(old, now)| old.1 != now.1);
+    Ok(others.map(|(old, _)| old.0).collect())
 }
 
 /// The folder of a journey: the command as it was built in `setup`, two releases of the Rust
@@ -390,15 +463,170 @@ impl Work {
         ))
     }
 
-    /// Plants or puts back by a shell.
+    /// Makes the project `name` of `engine`, recorded as one that was there before: with no call of
+    /// `new`, which makes none by a release that was not qualified.
+    fn project(&self, engine: &str, name: &str, release: &str) -> Result<(), String> {
+        let root = self.at("work").join(name);
+        if engine == "clay" {
+            put(
+                &root.join(".ignibyte/kit.json"),
+                "{\n  \"schema\": \"clay.kit/1\"\n}\n",
+            )?;
+            let its = fs::read_to_string(self.at("clay-record.json")).map_err(said)?;
+            return put(&root.join(".ignibyte/project.json"), &its);
+        }
+        let made = self.at(release).join("ignibyte");
+        self.plant(&format!("cd work && '{}' new {name}", made.display()))?;
+        let known = Known::open(&self.at(release).join("provider.json")).map_err(said)?;
+        let asked = Asked {
+            start: &root,
+            known: &[],
+            engines: &[],
+            root: None,
+            tools: &[],
+            target: &host(),
+        };
+        record(&asked, &known).map(drop).map_err(said)
+    }
+
+    /// Settles each request that is open as not done.
+    fn settle(&self) -> Result<(), String> {
+        let (_, open, _) = self.shell("", "\"$I\" reconcile --json")?;
+        let open: Value = serde_json::from_str(&open).map_err(said)?;
+        let all = open.get("open").and_then(Value::as_array);
+        for id in all
+            .into_iter()
+            .flatten()
+            .filter_map(|one| one.get("id")?.as_str())
+        {
+            self.plant(&format!(
+                "\"$I\" reconcile '{id}' --as not-done --because 'it was planted' > settled"
+            ))?;
+        }
+        Ok(())
+    }
+
+    /// Plants a qualification that is as this command writes one, as far as the machine, and has one
+    /// thing that is not: `what`.
+    fn qualified(&self, what: &str) -> Result<(), String> {
+        let text = fs::read_to_string(self.at("one/provider.json")).map_err(said)?;
+        let digest = |name: &str| {
+            let bytes = fs::read(self.at("one").join(name)).map_err(said)?;
+            Ok::<_, String>(json!({ "name": name, "sha256": sha256(&bytes) }))
+        };
+        let choices = fs::read_to_string(self.at("home/platform.json")).map_err(said)?;
+        let choices: Value = serde_json::from_str(&choices).map_err(said)?;
+        let zero = sha256(b"0");
+        let operations = [
+            "discover", "create", "scaffold", "build", "check", "workflow",
+        ];
+        let seen = operations.map(|one| json!({ "operation": one, "answer": zero, "saw": "it" }));
+        let mut its = json!({
+            "schema": "ignibyte.qualification/1", "scope": "local-development", "engine": "rust",
+            "release": "1".repeat(40), "document": sha256(text.as_bytes()),
+            "programs": PROGRAMS.iter().map(|one| digest(one)).collect::<Result<Vec<_>, _>>()?,
+            "command": choices.get("program"),
+            "host": { "target": host(), "system": "planted", "machine": zero },
+            "tools": [], "selection": { "files": {}, "above": [] }, "operations": seen,
+            "probe": { "id": "planted", "word": "planted", "program": zero, "lock": zero },
+            "began": 1, "ended": 2, "seal": zero,
+        });
+        let other = match what {
+            "empty" | "host" => None,
+            "list" => {
+                let values = its.as_object().map(|all| all.values().cloned().collect());
+                its = Value::Array(values.unwrap_or_default());
+                None
+            }
+            "field" => {
+                if let Some(all) = its.as_object_mut() {
+                    all.insert("sure".to_owned(), json!(true));
+                }
+                None
+            }
+            "schema" => Some(("/schema", json!("ignibyte.qualification/2"))),
+            "scope" => Some(("/scope", json!("support"))),
+            "operation" => Some(("/operations/5/operation", json!("check"))),
+            "digest" => Some(("/operations/3/answer", json!("green"))),
+            "release" => Some(("/release", json!("2".repeat(40)))),
+            "document" => Some(("/document", json!(zero))),
+            "program" => Some(("/programs/0/sha256", json!(zero))),
+            "command" => Some(("/command", json!(zero))),
+            _ => return Err(format!("nothing is planted as `{what}`")),
+        };
+        if let Some((at, value)) = other {
+            *its.pointer_mut(at)
+                .ok_or_else(|| format!("there is no `{at}`"))? = value;
+        }
+        let text = if what == "empty" {
+            String::new()
+        } else {
+            its.to_string()
+        };
+        let below = format!("home/qualified/rust/{}.json", "1".repeat(40));
+        put(&self.at(&below), &text)
+    }
+
+    /// Plants or puts back: by a shell, but for a word of this pin's own, parted by `; ` at the end.
     fn plant(&self, line: &str) -> Result<(), String> {
         if line == "lengthen" {
             return self.lengthen();
+        }
+        if let Some(what) = line.strip_prefix("qualified ") {
+            return self.qualified(what);
+        }
+        let (rest, last) = line.rsplit_once("; ").unwrap_or(("", line));
+        let words: Vec<&str> = last.split(' ').collect();
+        match words.as_slice() {
+            ["settle"] => {
+                self.plant(rest)?;
+                return self.settle();
+            }
+            ["project", engine, name, release @ ..] => {
+                self.plant(rest)?;
+                return self.project(engine, name, release.first().copied().unwrap_or_default());
+            }
+            _ => {}
         }
         match self.shell("", line)? {
             (Some(0), ..) => Ok(()),
             (exit, _, error) => Err(format!("`{line}` ended with {exit:?}: {error}")),
         }
+    }
+
+    /// Whether `now` is what `was`, but for the files of one request that is over: each of them is
+    /// new, and none beside them, and only the folders that got them have other times.
+    fn is_kept(&self, was: &Listing, now: &Listing) -> bool {
+        let folder = self.at("home/operations");
+        let may_change = [self.at("home"), folder.clone()];
+        let is_left = |(path, facts): (&PathBuf, &String)| {
+            may_change.contains(path) || now.get(path) == Some(facts)
+        };
+        let new: Vec<&PathBuf> = now
+            .keys()
+            .filter(|path| !was.contains_key(*path) && **path != folder)
+            .collect();
+        let names: BTreeSet<(&str, &str)> = new
+            .iter()
+            .filter(|path| path.parent() == Some(&folder))
+            .filter_map(|path| path.file_name()?.to_str()?.split_once('.'))
+            .collect();
+        let keys: BTreeSet<&str> = names.iter().map(|(key, _)| *key).collect();
+        let kinds: Vec<&str> = names.iter().map(|(_, kind)| *kind).collect();
+        let due = [
+            "answered.json",
+            "begun.json",
+            "settled.json",
+            "started.json",
+        ];
+        // The folder of the installation has another time only when it got the other one.
+        let is_new = !was.contains_key(&folder);
+        let home = self.at("home");
+        was.iter().all(is_left)
+            && (is_new || was.get(&home) == now.get(&home))
+            && new.len() == due.len()
+            && keys.len() == 1
+            && kinds == due
     }
 
     /// Does one step, and tells it as the example has it.
@@ -419,6 +647,11 @@ impl Work {
         let is_due = match comes {
             Comes::Done => exit == Some(0),
             Comes::Same => exit == Some(0) && is_same,
+            Comes::Kept => exit == Some(0) && self.is_kept(&was, &now),
+            Comes::Answers(word) => {
+                let word = format!("\"word\": \"{word}\"");
+                exit == Some(2) && is_same && started.is_empty() && output.contains(&word)
+            }
             Comes::Silent => {
                 exit == Some(0) && is_same && output.is_empty() && error.is_empty() && is_quiet
             }
@@ -442,9 +675,8 @@ impl Work {
                 told.chars().take(4000).collect::<String>()
             ));
         }
-        Ok(plain(
-            &told.replace(&self.top.display().to_string(), "/work"),
-        ))
+        let told = told.replace(&self.top.display().to_string(), "/work");
+        Ok(timeless(&plain(&told)))
     }
 }
 
@@ -456,7 +688,7 @@ fn gone(name: &str, steps: &[Step]) -> Result<(), String> {
         all.push_str(&work.step(step)?);
     }
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/platform-1")
+        .join("fixtures/platform-2")
         .join(format!("{name}.txt"));
     if env::var("IGNIBYTE_GOLDEN").is_ok_and(|how| how == "write") {
         return put(&path, &all);
@@ -513,4 +745,103 @@ fn a_project_is_worked_on_by_its_own_release() -> Result<(), String> {
 #[test]
 fn what_is_missing_or_changed_is_refused() -> Result<(), String> {
     journey("refused")
+}
+
+#[test]
+fn nothing_is_made_by_a_release_that_was_not_seen_to_work() -> Result<(), String> {
+    journey("flavors")
+}
+
+#[test]
+fn what_nobody_knows_the_outcome_of_is_not_done_again() -> Result<(), String> {
+    journey("lost")
+}
+
+/// A step that says something else than it did, and why.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Changed {
+    journey: String,
+    step: String,
+    why: String,
+}
+
+#[test]
+fn only_the_listed_steps_say_something_else_than_before() -> Result<(), String> {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+    let read = |below: &str| fs::read_to_string(fixtures.join(below)).map_err(said);
+    let listed: Vec<Changed> =
+        serde_json::from_str(&read("platform-2/changed.json")?).map_err(said)?;
+    let mut wrong = Vec::new();
+    let mut differs = BTreeSet::new();
+    for name in ["install", "configure", "new", "work", "refused"] {
+        let (old, now) = (
+            read(&format!("platform-1/{name}.txt"))?,
+            read(&format!("platform-2/{name}.txt"))?,
+        );
+        match differing(&old, &now) {
+            Ok(steps) => differs.extend(steps.into_iter().map(|step| (name.to_owned(), step))),
+            Err(why) => wrong.push(format!("`{name}`: {why}")),
+        }
+    }
+    let due: BTreeSet<(String, String)> = listed
+        .iter()
+        .map(|one| (one.journey.clone(), one.step.clone()))
+        .collect();
+    wrong.extend(
+        differs
+            .difference(&due)
+            .map(|one| format!("{one:?} differs and is not listed")),
+    );
+    wrong.extend(
+        due.difference(&differs)
+            .map(|one| format!("{one:?} is listed and does not differ")),
+    );
+    wrong.extend(
+        listed
+            .iter()
+            .filter(|one| one.why.trim().is_empty())
+            .map(|one| format!("`{}` says no reason", one.step)),
+    );
+    if wrong.is_empty() && due.len() == listed.len() {
+        return Ok(());
+    }
+    Err(format!(
+        "fixtures/platform-2/changed.json lists what is said otherwise than in platform-1:\n{}",
+        wrong.join("\n")
+    ))
+}
+
+/// Two steps of `refused` have one title. What differs in either is told as that one's.
+#[test]
+fn a_step_whose_title_comes_twice_is_compared_twice() -> Result<(), String> {
+    const TITLE: &str = "The same, by a client's hook";
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/platform-1/refused.txt");
+    let old = fs::read_to_string(path).map_err(said)?;
+    let mark = format!("## {TITLE}\n");
+    let parts: Vec<&str> = old.split(&mark).collect();
+    let [before, first, second] = parts.as_slice() else {
+        return Err(format!("`{TITLE}` is there {} times", parts.len() - 1));
+    };
+    let cases = [
+        (
+            TITLE.to_owned(),
+            format!("{before}{mark}!{first}{mark}{second}"),
+        ),
+        (
+            format!("{TITLE} #2"),
+            format!("{before}{mark}{first}{mark}!{second}"),
+        ),
+    ];
+    for (due, now) in cases {
+        let found = differing(&old, &now)?;
+        if found != BTreeSet::from([due.clone()]) {
+            return Err(format!("a change of `{due}` is told as of {found:?}"));
+        }
+    }
+    let fewer = format!("{before}{mark}{second}");
+    match differing(&old, &fewer) {
+        Err(_) => Ok(()),
+        Ok(found) => Err(format!("a step that is gone is told as {found:?}")),
+    }
 }
