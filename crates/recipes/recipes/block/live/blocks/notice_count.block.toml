@@ -1,0 +1,8 @@
+name = "NoticeCount"
+about = "How many notices there are, as they come."
+region = "aside"
+weight = 0
+pages = ["/account"]
+except = []
+access = "user"
+live = ["Notice"]

@@ -306,6 +306,7 @@ pub async fn blank(_user: &User) -> laravel::Result<Form> {
 /// # Errors
 ///
 /// The form's error when it was sent before with other text, or its row is gone.
+/// A 403 when `user` may write no more.
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Vehicle> {
     let form = sent::form("vehicles", user.id, input._once, [("name", Form::posted(&input.name)?)])?;
@@ -313,6 +314,8 @@ pub async fn store(user: &User, input: Create) -> laravel::Result<Vehicle> {
     // The key and the row are written together or not at all. The key is first, so a form
     // that was sent already is found before a counter gives a number.
     let made = db::transaction(async |_| {
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(WRITE, user).await?;
         let send = sent::begin(&form).await?;
         let row = create!(Vehicle { ..input }).await?;
         sent::done(send, row.id).await?;
@@ -363,35 +366,46 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 ///
 /// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
-    let row = find(user, id).await?;
-    let seen = input.seen.take();
-    let given = [("name", Form::posted(&input.name)?)];
-    if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
-    }
-    let read = Vehicle::query().filter(Vehicle::id.eq(row.id) & Vehicle::updated_at.eq(row.updated_at));
-    let written = update!(read { ..input }).await?;
-    let row = find(user, id).await?;
+    db::transaction(async |_| {
+        let row = locked(user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        let user = &roles::still(WRITE, user).await?;
+        let seen = input.seen.take();
+        let given = [("name", Form::posted(&input.name)?)];
+        if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
+            return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
+        }
+        let read = Vehicle::query().filter(Vehicle::id.eq(row.id) & Vehicle::updated_at.eq(row.updated_at));
+        let written = update!(read { ..input }).await?;
+        let row = find(user, id).await?;
 
-    Ok(if written == 0 {
-        Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given))
-    } else {
-        Saved::Written(Box::new(row))
+        Ok(if written == 0 {
+            Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given))
+        } else {
+            Saved::Written(Box::new(row))
+        })
     })
+    .await
 }
 
 /// Deletes the row `id`.
 ///
 /// # Errors
 ///
-/// The page's error when other rows refer to it, and it is kept.
+/// The page's error when other rows refer to it, and it is kept. A 403 when `user` may delete no more.
 pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
-    match find(user, id).await?.delete().await {
-        Err(error) if database::referred(&error) => {
-            invalid!(id => "Other rows refer to this vehicle, so it was not deleted.");
+    db::transaction(async |_| {
+        let row = locked(user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(DELETE, user).await?;
+        match row.delete().await {
+            Err(error) if database::referred(&error) => {
+                invalid!(id => "Other rows refer to this vehicle, so it was not deleted.");
+            }
+            done => done,
         }
-        done => done?,
-    };
+    })
+    .await?;
 
     // Its files go once the row has gone.
     files::delete_all(&format!("vehicles/{id}")).await
@@ -417,12 +431,7 @@ fn form(row: &Vehicle) -> laravel::Result<Form> {
     Form::of(FIELDS, row, version, Choices::new())
 }
 
-/// The folder of the files the row `id` keeps in its `field`.
-fn folder(id: u64, field: &str) -> String {
-    format!("vehicles/{id}/{field}")
-}
-
-/// The row `id`, locked until the transaction ends, for its files are written.
+/// The row `id`, locked until the transaction ends.
 ///
 /// # Errors
 ///
@@ -433,11 +442,16 @@ async fn locked(_user: &User, id: u64) -> laravel::Result<Vehicle> {
     }
     let row = Vehicle::query()
         .filter(Vehicle::id.eq(id))
-        .lock_for_update()
+        .lock_for_no_key_update()
         .first()
         .await?;
 
     row.ok_or_else(|| laravel::abort(404))
+}
+
+/// The folder of the files the row `id` keeps in its `field`.
+fn folder(id: u64, field: &str) -> String {
+    format!("vehicles/{id}/{field}")
 }
 
 /// What adds a file to `photos`: the file, whose kind is read from its bytes.
@@ -483,6 +497,8 @@ pub async fn add_photos(
     let file = files::store(&input.photos, &folder).await?;
     let done = db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(PHOTOS_WRITE, &user).await?;
         if files::count(&row.photos) >= 12 {
             invalid!(photos => "It holds 12 files already: remove one first.");
         }
@@ -513,6 +529,8 @@ pub async fn remove_photos(
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(PHOTOS_WRITE, &user).await?;
         if !files::holds(&row.photos, &name) {
             return Err(laravel::abort(404));
         }
@@ -570,6 +588,8 @@ pub async fn add_manual(
     let file = files::store(&input.manual, &folder).await?;
     let done = db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(WRITE, &user).await?;
         if files::count(&row.manual) >= 1 {
             invalid!(manual => "It holds a file already: remove it first.");
         }
@@ -600,6 +620,8 @@ pub async fn remove_manual(
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(WRITE, &user).await?;
         if !files::holds(&row.manual, &name) {
             return Err(laravel::abort(404));
         }

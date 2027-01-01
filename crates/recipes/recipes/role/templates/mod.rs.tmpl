@@ -80,6 +80,34 @@ pub fn sees(private: &[(&str, &[Role])], user: &User, name: &str) -> bool {
     core::sees(private, Role::of(user), name)
 }
 
+/// `user` as their row is now, locked as it is until the transaction ends: neither
+/// their role nor their password changes before what follows is written.
+///
+/// # Errors
+///
+/// A 403 when they are gone, or when their password is another than as the request
+/// began, as it is once they were turned off; and when the database cannot be read.
+pub async fn now(user: &User) -> laravel::Result<User> {
+    let row = User::query().filter(User::id.eq(user.id)).shared_lock().first().await?;
+
+    row.filter(|row| row.password == user.password)
+        .ok_or_else(|| laravel::abort(403))
+}
+
+/// [`now`], of a `user` who may still do what is for the roles `named`. A write asks it
+/// in its own transaction, once it holds the row it is for: [`only`] asked as the
+/// request began, and the role may have been taken since.
+///
+/// # Errors
+///
+/// What [`now`] returns, and a 403 when their role is none of `named` any more.
+pub async fn still(named: &[Role], user: &User) -> laravel::Result<User> {
+    let now = now(user).await?;
+    laravel::abort_unless(may(named, &now), 403)?;
+
+    Ok(now)
+}
+
 /// Answers 403 to whoever may not do what is for the roles `named`, before
 /// the request's body is read. It stands behind `Authenticate`.
 #[middleware]

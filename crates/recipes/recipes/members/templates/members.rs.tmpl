@@ -10,12 +10,13 @@
 {% endfor %}
 
 use crate::models::{{ models }};
-use crate::members::{core, invitation};
+use crate::members::core::{self, Verdict};
+use crate::members::invitation;
 use crate::page::fields::{self, Detail, Field, Kind{% if list.counted %}, Unit{% endif %} };
 use crate::page::list::{List, Shape};
 use crate::page::messages::Message;
 use crate::page::{Drawn, Page, page};
-use crate::roles::Role;
+use crate::roles::{self, Role};
 
 /// The page's path.
 pub const PATH: &str = "{{ path }}";
@@ -39,7 +40,6 @@ mod field {
 /// What the form posts: who is added. They choose their own password, by the
 /// link they are mailed.
 #[laravel::input]
-#[validate(authenticated)]
 pub struct Joining {
     #[validate(required, max_length(255), regex(r"\A[^\x00]*\z"))]
     pub name: String,
@@ -50,10 +50,28 @@ pub struct Joining {
     pub role: Role,
 }
 
-/// What a member's page posts to change their role.
+/// Where the request keeps the id of who posts the form, which no log shows.
+const ASKING: &str = "ignibyte:members:asking";
+
+impl ValidatesRequest for Joining {
+    /// A signed-in user may post it, whom [`add`] asks for again.
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        let user = request.user::<User>().await?;
+        if let Some(user) = &user {
+            context::add_hidden(ASKING, user.id);
+        }
+
+        Ok(user.is_some())
+    }
+}
+
+/// What a member's page posts to change their role: the one they are given, and the
+/// one its form opened with.
 #[laravel::input]
 #[validate(authenticated)]
 pub struct Changing {
+    pub version: Option<String>,
+    pub seen: Option<String>,
     #[validate(required)]
     pub role: Role,
 }
@@ -90,16 +108,27 @@ pub fn blank() -> fields::Form {
 }
 
 /// Makes the user `joining` describes, with a password no one knows, and mails
-/// them the link that sets their own.
+/// them the link that sets their own. Whoever posted the form is asked for again as it
+/// is written. With no one who did, no one is added: a program adds a user by
+/// `user:create`.
 ///
 /// # Errors
 ///
-/// The form's error when the email has an account, and any other when the user
-/// cannot be written or the mail cannot be queued.
+/// The form's error when the email has an account, a 403 when no one posted it or who did
+/// may open the page no more, and any other when the user cannot be written or the mail cannot
+/// be queued.
 pub async fn add(joining: Joining) -> laravel::Result<User> {
+    let asking: Option<u64> = context::get_hidden(ASKING);
+    // The mail is queued with what the request keeps, and needs none of it.
+    context::forget_hidden(ASKING);
+    let Some(asking) = asking else {
+        return Err(laravel::abort(403));
+    };
     // In a transaction, a statement whose reply is lost is not sent again: it would
     // find the user it had just made, and say that the email is taken.
     let made = db::transaction(async |_| {
+        let people = locked(&[asking]).await?;
+        laravel::abort_unless(holders(&people).contains(&asking), 403)?;
         create!(User {
             name: joining.name,
             email: joining.email,
@@ -135,6 +164,8 @@ struct Member {
     /// Their page's path, which their buttons post under.
     address: String,
     is_off: bool,
+    /// Why what was asked was not done, when they were so already.
+    refused: Option<String>,
 }
 
 /// What a member's page is given.
@@ -166,101 +197,222 @@ async fn found(id: u64) -> laravel::Result<User> {
 /// The page of the member `id`.
 pub async fn member(Params(id): Params<u64>) -> laravel::Result<Drawn> {
     let user = found(id).await?;
-    let address = format!("{PATH}/{}", user.id);
-    let role = fields::Form::blank(ROLE, fields::Choices::new()).given([("role", user.role.clone())]);
-    let member = Member {
-        name: user.name.clone(),
-        address: address.clone(),
-        is_off: user.deactivated_at.is_some(),
-    };
 
-    Ok(page(MemberPage {
-        row: Detail::of(SHOWN, &user)?,
-        member,
+    Ok(page(drawn(&user, role_form(&user)?, None)?))
+}
+
+/// What the page of `user` is given, with `role`, the form of their role, and why what
+/// was asked was `refused`.
+fn drawn(user: &User, role: fields::Form, refused: Option<String>) -> laravel::Result<MemberPage> {
+    let address = format!("{PATH}/{}", user.id);
+
+    Ok(MemberPage {
+        row: Detail::of(SHOWN, user)?,
+        member: Member {
+            name: user.name.clone(),
+            address: address.clone(),
+            is_off: user.deactivated_at.is_some(),
+            refused,
+        },
         role,
         role_action: format!("{address}/role"),
-    }))
+    })
+}
+
+/// The form that changes the role of `user`, opened with the one they have. Its version
+/// is that role, so that nothing else of theirs makes it out of date.
+fn role_form(user: &User) -> laravel::Result<fields::Form> {
+    fields::Form::of(ROLE, user, version(user), fields::Choices::new())
+}
+
+/// What the form of `user`'s role posts back of the one it opened with.
+fn version(user: &User) -> String {
+    format!("role:{}", user.role.as_deref().unwrap_or_default())
+}
+
+/// What became of a change of a member.
+enum Changed {
+    /// It was written, and this is the member now.
+    Done(User),
+    /// They were not as the page had them. This is the member now, and nothing was
+    /// written.
+    Stale(User),
+}
+
+/// The page of `user` as they are now, for a press on one that was out of date: a 409.
+fn stale(user: &User, role: fields::Form, refused: Option<String>) -> laravel::Result<Response> {
+    Ok(page(drawn(user, role, refused)?)
+        .with_status(StatusCode::CONFLICT)
+        .into_response())
 }
 
 /// Turns the member `id` off: a password no one knows, which ends each of their
 /// sessions at its next request and any link they were sent. Refused when no
-/// other active member who may open the page would stay on; those are locked
-/// first, so of two who turn each other off at once, one is refused.
-pub async fn off(Params(id): Params<u64>) -> laravel::Result<Redirect> {
-    let address = format!("{PATH}/{id}");
-    let name = db::transaction(async |_| {
-        let target = found(id).await?;
-        let holders = holders().await?;
-        if !core::may_turn_off(target.id, &holders) {
-            invalid!(member => "They are the last who may open this page, so they stay on.");
+/// other active member who may open the page would stay on; when they are off
+/// already, nothing is written.
+pub async fn off(user: Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
+    let changed = db::transaction(async |_| {
+        let (mut target, verdict) = decided(&user, id, false, |target| target.deactivated_at.is_none()).await?;
+        match verdict {
+            Verdict::Refused => return Err(laravel::abort(403)),
+            Verdict::Stale => return Ok(Changed::Stale(target)),
+            Verdict::Last => {
+                invalid!(member => "They are the last who may open this page, so they stay on.");
+            }
+            Verdict::Written => {}
         }
-        let (mut target, unknown) = (target, str::random(UNKNOWN));
+        let unknown = str::random(UNKNOWN);
         update!(target {
             deactivated_at: Some(laravel::now().timestamp()),
             password: unknown.as_str(),
         })
         .await?;
 
-        Ok(target.name)
+        Ok(Changed::Done(target))
     })
     .await?;
-    let said = format!("{name} is turned off.");
 
-    Ok(Message::done(&said).after(Redirect::to(address)))
+    match changed {
+        Changed::Done(target) => Ok(done(&format!("{} is turned off.", target.name), id)),
+        Changed::Stale(target) => {
+            let said = format!("{} was turned off already, so nothing was changed.", target.name);
+            stale(&target, role_form(&target)?, Some(said))
+        }
+    }
 }
 
-/// Gives the member `id` the role `changing` names. Refused at the field when
-/// the role may not open the page and no other active member who may would
-/// stay; those are locked first, as [`off`] locks them.
-pub async fn role(Params(id): Params<u64>, Valid(changing): Valid<Changing>) -> laravel::Result<Redirect> {
-    let address = format!("{PATH}/{id}");
-    let name = db::transaction(async |_| {
-        let target = found(id).await?;
-        let holders = holders().await?;
+/// Gives the member `id` the role `changing` names, when they have the one its form
+/// opened with. Refused at the field when the role may not open the page and no other
+/// active member who may would stay.
+pub async fn role(
+    user: Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(changing): Valid<Changing>,
+) -> laravel::Result<Response> {
+    let changed = db::transaction(async |_| {
         let keeps = HOLDERS.contains(&changing.role);
-        if !core::may_change_role(target.id, &holders, keeps) {
-            invalid!(role => "They are the last who may open this page, so their role stays.");
+        let opened = changing.version.as_deref();
+        let (mut target, verdict) = decided(&user, id, keeps, |target| opened == Some(&version(target))).await?;
+        match verdict {
+            Verdict::Refused => return Err(laravel::abort(403)),
+            Verdict::Stale => return Ok(Changed::Stale(target)),
+            Verdict::Last => {
+                invalid!(role => "They are the last who may open this page, so their role stays.");
+            }
+            Verdict::Written => {}
         }
-        let mut target = target;
         update!(target {
             role: changing.role.name(),
         })
         .await?;
 
-        Ok(target.name)
+        Ok(Changed::Done(target))
     })
     .await?;
-    let said = format!("{name} now has the role {}.", changing.role.label());
 
-    Ok(Message::done(&said).after(Redirect::to(address)))
-}
-
-/// The ids of the active members who may open the page, locked until the
-/// transaction ends.
-async fn holders() -> laravel::Result<Vec<u64>> {
-    let names: Vec<&str> = HOLDERS.iter().map(|role| role.name()).collect();
-    let holders = User::query()
-        .filter(User::deactivated_at.is_null() & User::role.is_in(names))
-        .lock_for_update()
-        .get()
-        .await?;
-
-    Ok(holders.iter().map(|holder| holder.id).collect())
+    match changed {
+        Changed::Done(target) => {
+            let said = format!("{} now has the role {}.", target.name, changing.role.label());
+            Ok(done(&said, id))
+        }
+        Changed::Stale(target) => {
+            let given = [("role", fields::Form::posted(&changing.role.name())?)];
+            let form = role_form(&target)?.stale(changing.seen.as_deref()).having(&given);
+            stale(&target, form, None)
+        }
+    }
 }
 
 /// Turns the member `id` on again, and mails them a new invitation: the
-/// password they had is gone.
-pub async fn on(Params(id): Params<u64>) -> laravel::Result<Redirect> {
-    let (mut user, unknown) = (found(id).await?, str::random(UNKNOWN));
-    update!(user {
-        deactivated_at: None::<Timestamp>,
-        password: unknown.as_str(),
+/// password they had is gone. When they are on already, nothing is written and
+/// nothing is mailed.
+pub async fn on(user: Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
+    let changed = db::transaction(async |_| {
+        let (mut target, verdict) = decided(&user, id, true, |target| target.deactivated_at.is_some()).await?;
+        match verdict {
+            Verdict::Refused => return Err(laravel::abort(403)),
+            Verdict::Stale => return Ok(Changed::Stale(target)),
+            // One more who may open the page leaves no one without.
+            Verdict::Last | Verdict::Written => {}
+        }
+        let unknown = str::random(UNKNOWN);
+        update!(target {
+            deactivated_at: None::<Timestamp>,
+            password: unknown.as_str(),
+        })
+        .await?;
+
+        Ok(Changed::Done(target))
     })
     .await?;
-    invitation::send(&user).await?;
-    let said = format!("{} is turned on, and invited again.", user.name);
 
-    Ok(Message::done(&said).after(Redirect::to(format!("{PATH}/{}", user.id))))
+    match changed {
+        Changed::Done(target) => {
+            invitation::send(&target).await?;
+            Ok(done(&format!("{} is turned on, and invited again.", target.name), id))
+        }
+        Changed::Stale(target) => {
+            let said = format!("{} was turned on already, so nothing was changed.", target.name);
+            stale(&target, role_form(&target)?, Some(said))
+        }
+    }
+}
+
+/// Back to the page of the member `id`, which says `said`.
+fn done(said: &str, id: u64) -> Response {
+    Message::done(said)
+        .after(Redirect::to(format!("{PATH}/{id}")))
+        .into_response()
+}
+
+/// The member `id` and what becomes of a change that `asking` asks for, by what is so
+/// once everyone it hangs on is locked: `is_as_shown` says of the member whether they
+/// are as the page had them, and `keeps` is whether they may open the page after it.
+/// A 404 when there is no such member, to who may still ask.
+async fn decided(
+    asking: &User,
+    id: u64,
+    keeps: bool,
+    is_as_shown: impl FnOnce(&User) -> bool,
+) -> laravel::Result<(User, Verdict)> {
+    // The database's ids are signed, so one past half of a `u64` is no row's.
+    if i64::try_from(id).is_err() {
+        return Err(laravel::abort(404));
+    }
+    let people = locked(&[asking.id, id]).await?;
+    let holders = holders(&people);
+    let Some(target) = people.into_iter().find(|person| person.id == id) else {
+        let status = if holders.contains(&asking.id) { 404 } else { 403 };
+        return Err(laravel::abort(status));
+    };
+    let verdict = core::verdict(asking.id, id, &holders, is_as_shown(&target), keeps);
+
+    Ok((target, verdict))
+}
+
+/// The users `ids` and each active member who may open the page, as they are once they
+/// are locked, until the transaction ends. One statement locks them all, by their ids
+/// and as strongly as a write will: so two changes at once wait for each other in one
+/// order, and neither has to raise a lock the other shares.
+async fn locked(ids: &[u64]) -> laravel::Result<Vec<User>> {
+    let names: Vec<&str> = HOLDERS.iter().map(|role| role.name()).collect();
+
+    User::query()
+        .filter(User::id.is_in(ids.to_vec()) | (User::deactivated_at.is_null() & User::role.is_in(names)))
+        .order_by(User::id.asc())
+        .lock_for_no_key_update()
+        .get()
+        .await
+}
+
+/// The ids of those of `people` who are on and may open the page. It is asked of the
+/// rows as they were locked, for one may have changed while another was waited for.
+fn holders(people: &[User]) -> Vec<u64> {
+    people
+        .iter()
+        .filter(|person| person.deactivated_at.is_none() && roles::may(HOLDERS, person))
+        .map(|person| person.id)
+        .collect()
 }
 
 /// Whether `error` says that a user has the email.

@@ -374,12 +374,7 @@ fn form(row: &Receipt) -> laravel::Result<Form> {
     Form::of(FIELDS, row, version, Choices::new())
 }
 
-/// The folder of the files the row `id` keeps in its `field`.
-fn folder(id: u64, field: &str) -> String {
-    format!("receipts/{id}/{field}")
-}
-
-/// `user`'s row `id`, locked until the transaction ends, for its files are written.
+/// `user`'s row `id`, locked until the transaction ends.
 ///
 /// # Errors
 ///
@@ -391,11 +386,16 @@ async fn locked(user: &User, id: u64) -> laravel::Result<Receipt> {
     let row = Receipt::query()
         .filter(Receipt::id.eq(id))
         .filter(Receipt::owner_id.eq(user.id))
-        .lock_for_update()
+        .lock_for_no_key_update()
         .first()
         .await?;
 
     row.ok_or_else(|| laravel::abort(404))
+}
+
+/// The folder of the files the row `id` keeps in its `field`.
+fn folder(id: u64, field: &str) -> String {
+    format!("receipts/{id}/{field}")
 }
 
 /// What adds a file to `scan`: the file, whose kind is read from its bytes.

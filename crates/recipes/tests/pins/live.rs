@@ -1,12 +1,12 @@
-//! A live block and a live panel: their golden, the stream and the triggers they
+//! Two live blocks and a live panel: their golden, the stream and the triggers they
 //! bring, and what is refused of what a live part reads.
 
 use std::path::PathBuf;
 
 use crate::support;
 
-/// The golden: the dashboard's, with a live block and a dashboard with a live
-/// panel.
+/// The golden: the dashboard's, with a live block for a role, one for whoever is
+/// signed in, and a dashboard with a live panel.
 fn golden() -> PathBuf {
     support::folder("recipes/block/live")
 }
@@ -29,6 +29,24 @@ const BLOCK: &[&str] = &[
     "2026_12_22_100000",
 ];
 
+/// A block for whoever is signed in, which asks for no role.
+const ANYONE_SIGNED_IN: &[&str] = &[
+    "make:block",
+    "NoticeCount",
+    "--about",
+    "How many notices there are, as they come.",
+    "--region",
+    "aside",
+    "--on",
+    "/account",
+    "--access",
+    "user",
+    "--live",
+    "Notice",
+    "--at",
+    "2026_12_22_100100",
+];
+
 /// A dashboard with a live panel.
 const WATCH: &[&str] = &[
     "make:dashboard",
@@ -40,9 +58,10 @@ const WATCH: &[&str] = &[
 ];
 
 #[test]
-fn the_live_block_and_panel_match_their_golden() -> Result<(), String> {
+fn the_live_blocks_and_panel_match_their_golden() -> Result<(), String> {
     let app = support::scratch("live-golden", &support::folder("recipes/dashboard/golden"))?;
     support::done(&app, BLOCK)?;
+    support::done(&app, ANYONE_SIGNED_IN)?;
     support::done(&app, WATCH)?;
     support::done(&app, &["regenerate", "--check"])?;
     support::hold(&golden(), &app)

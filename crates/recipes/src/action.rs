@@ -1570,6 +1570,34 @@ fn composed(
     Ok((spec, made))
 }
 
+/// The half of each action of the app, as the recipe writes it with `off`, the column of a
+/// member who was turned off, or with none.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when a template cannot be rendered, and what reading the app's specs
+/// returns.
+pub(crate) fn halves(root: &Path, off: Option<&'static str>) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("action")?;
+    let specs = entity::specs(root)?;
+    let listed = listed(&specs);
+    let mut out = Vec::new();
+    for (at, action) in &all(root)? {
+        let view = View {
+            off,
+            ..action.view(at, &listed, action.opened(root)?.as_ref())
+        };
+        let names = [("file", view.file.as_str())];
+        out.push(outputs::rendered(
+            &recipe,
+            recipe.output("half")?,
+            &names,
+            &view,
+        )?);
+    }
+    Ok(out)
+}
+
 /// Everything the recipe writes for `actions`, but the first one's migration.
 fn plan(root: &Path, actions: &[(String, Action)]) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("action")?;

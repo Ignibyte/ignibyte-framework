@@ -7,6 +7,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 mod core;
+pub mod notice_count;
 pub mod open_incidents;
 mod parts;
 
@@ -19,7 +20,7 @@ use crate::models::User;
 use crate::roles::{self, Role};
 
 /// The blocks Tessera asks for by themselves, each by its region and its name.
-const PARTS: &[&str] = &["aside/open_incidents"];
+const PARTS: &[&str] = &["aside/notice_count", "aside/open_incidents"];
 
 /// What the address of a page has for a block to be read with it, which is the
 /// way to one with no script.
@@ -94,6 +95,13 @@ impl At {
     #[must_use]
     pub fn live(&self, user: Option<&User>) -> Vec<live::Part> {
         let mut out = Vec::new();
+        if core::stands(&["/account"], &[], &self.route) && user.is_some() {
+            out.push(live::Part {
+                target: "aside/notice_count".to_owned(),
+                topics: vec!["Notice".to_owned()],
+                sees: |user| user.is_some(),
+            });
+        }
         if core::stands(&["/insight"], &[], &self.route)
             && let Some(user) = user
             && roles::may(&[Role::Admin], user)
@@ -154,6 +162,17 @@ impl At {
 /// and when the answer `is_parts`, what is not asked for is not read.
 pub async fn read(at: &At, user: Option<&User>, is_parts: bool) -> Map<String, Value> {
     let mut out = Map::new();
+    if core::stands(&["/account"], &[], &at.route)
+        && let Some(user) = user
+    {
+        match at.due("notice_count", "aside/notice_count", false, is_parts) {
+            parts::Due::Read => put_part(&mut out, at, "notice_count", notice_count::read(user, at).await),
+            parts::Due::Hold => {
+                out.insert("notice_count".to_owned(), at.part("notice_count", "held", &Value::Null));
+            }
+            parts::Due::Leave => {}
+        }
+    }
     if core::stands(&["/insight"], &[], &at.route)
         && let Some(user) = user
         && roles::may(&[Role::Admin], user)

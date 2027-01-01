@@ -1,6 +1,7 @@
-//! The `members` recipe: its golden, whom its page is for, and what follows a
-//! change of the app's roles.
+//! The `members` recipe: its golden, whom its page is for, what follows a change of
+//! the app's roles, and what the first such page changes of the app that was there.
 
+use std::fs;
 use std::path::PathBuf;
 
 use crate::support;
@@ -115,4 +116,72 @@ fn a_new_role_may_be_given_at_once() -> Result<(), String> {
             "the form offers other roles than the app has:\n{roles}"
         ))
     }
+}
+
+/// The page, in an app that has later migrations.
+const LATER: &[&str] = &[
+    "make:members",
+    "Staff",
+    "--access",
+    "admin",
+    "--at",
+    "2026_12_18_100000",
+];
+
+/// What the action's golden has that offers the staff: a crud's form and an action's.
+const OFFERING: [&str; 2] = ["src/crud/asset.rs", "src/actions/half/hand_over.rs"];
+
+/// What a list of the staff asks once a member may be turned off.
+const ACTIVE: &str = "deactivated_at.is_null()";
+
+#[test]
+fn the_first_members_page_changes_whom_the_forms_that_were_there_offer() -> Result<(), String> {
+    let app = support::scratch(
+        "members-following",
+        &support::folder("recipes/action/golden"),
+    )?;
+    support::done(&app, &["regenerate"])?;
+    let handlers = "src/http/handlers/assets.rs";
+    let mine = "\n// A line of the app's own.\n";
+    let read = |path: &str| fs::read_to_string(app.join(path)).map_err(|e| format!("{path}: {e}"));
+    fs::write(app.join(handlers), read(handlers)? + mine)
+        .map_err(|e| format!("{handlers}: {e}"))?;
+    for path in OFFERING {
+        if read(path)?.contains(ACTIVE) {
+            return Err(format!(
+                "{path} asks who is active in an app with no members page"
+            ));
+        }
+    }
+    let mut dry = LATER.to_vec();
+    dry.push("--dry-run");
+    let said = support::done(&app, &dry)?.stdout;
+    support::done(&app, LATER)?;
+    support::done(&app, &["regenerate", "--check"])?;
+    for path in OFFERING {
+        if !said.contains(path) {
+            return Err(format!("the dry run does not name {path}:\n{said}"));
+        }
+        if !read(path)?.contains(ACTIVE) {
+            return Err(format!("{path} still offers a member who was turned off"));
+        }
+    }
+    if read(handlers)?.ends_with(mine) {
+        Ok(())
+    } else {
+        Err(format!("{handlers}, a seam, was written over"))
+    }
+}
+
+#[test]
+fn the_first_members_page_writes_over_no_file_that_was_changed() -> Result<(), String> {
+    for path in OFFERING {
+        let app = support::scratch("members-drift", &support::folder("recipes/action/golden"))?;
+        support::done(&app, &["regenerate"])?;
+        let held = fs::read_to_string(app.join(path)).map_err(|e| format!("{path}: {e}"))?;
+        fs::write(app.join(path), held + "\n// Changed by hand.\n")
+            .map_err(|e| format!("{path}: {e}"))?;
+        support::refused(&app, LATER, &[path, "so nothing was written"])?;
+    }
+    Ok(())
 }

@@ -300,9 +300,9 @@ pub async fn blank(user: &User) -> laravel::Result<Form> {
 /// The form's error when it was sent before with other text, or its row is gone.
 /// The form's error when a reference is not one of `user`'s choices.
 /// The form's error when another row has what must be unique.
+/// A 403 when `user` may write no more.
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Asset> {
-    chosen(user, None, input.keeper_id).await?;
     let form = sent::form(
         "assets",
         user.id,
@@ -316,6 +316,9 @@ pub async fn store(user: &User, input: Create) -> laravel::Result<Asset> {
     // The key and the row are written together or not at all. The key is first, so a form
     // that was sent already is found before a counter gives a number.
     let made = db::transaction(async |_| {
+        // Asked again here: the role may have been taken since the request began.
+        let user = &roles::still(WRITE, user).await?;
+        chosen(user, None, input.keeper_id).await?;
         let send = sent::begin(&form).await?;
         let row = create!(Asset { ..input }).await?;
         sent::done(send, row.id).await?;
@@ -367,41 +370,52 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 ///
 /// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Saved> {
-    let row = find(user, id).await?;
-    let seen = input.seen.take();
-    let given = [
-        ("name", Form::posted(&input.name)?),
-        ("keeper_id", Form::posted(&input.keeper_id)?),
-    ];
-    if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
-        return Ok(Saved::Stale(
-            form(user, &row).await?.stale(seen.as_deref()).having(&given),
-        ));
-    }
-    chosen(user, Some(&row), input.keeper_id).await?;
-    let read = Asset::query().filter(Asset::id.eq(row.id) & Asset::updated_at.eq(row.updated_at));
-    let written = taken(update!(read { ..input }).await)?;
-    let row = find(user, id).await?;
+    db::transaction(async |_| {
+        let row = locked(user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        let user = &roles::still(WRITE, user).await?;
+        let seen = input.seen.take();
+        let given = [
+            ("name", Form::posted(&input.name)?),
+            ("keeper_id", Form::posted(&input.keeper_id)?),
+        ];
+        if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
+            return Ok(Saved::Stale(
+                form(user, &row).await?.stale(seen.as_deref()).having(&given),
+            ));
+        }
+        chosen(user, Some(&row), input.keeper_id).await?;
+        let read = Asset::query().filter(Asset::id.eq(row.id) & Asset::updated_at.eq(row.updated_at));
+        let written = taken(update!(read { ..input }).await)?;
+        let row = find(user, id).await?;
 
-    Ok(if written == 0 {
-        Saved::Stale(form(user, &row).await?.stale(seen.as_deref()).having(&given))
-    } else {
-        Saved::Written(Box::new(row))
+        Ok(if written == 0 {
+            Saved::Stale(form(user, &row).await?.stale(seen.as_deref()).having(&given))
+        } else {
+            Saved::Written(Box::new(row))
+        })
     })
+    .await
 }
 
 /// Deletes the row `id`.
 ///
 /// # Errors
 ///
-/// The page's error when other rows refer to it, and it is kept.
+/// The page's error when other rows refer to it, and it is kept. A 403 when `user` may delete no more.
 pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
-    match find(user, id).await?.delete().await {
-        Err(error) if database::referred(&error) => {
-            invalid!(id => "Other rows refer to this asset, so it was not deleted.");
+    db::transaction(async |_| {
+        let row = locked(user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(DELETE, user).await?;
+        match row.delete().await {
+            Err(error) if database::referred(&error) => {
+                invalid!(id => "Other rows refer to this asset, so it was not deleted.");
+            }
+            done => done,
         }
-        done => done,
-    }
+    })
+    .await
 }
 
 /// Answers 404 for a row that is not there, before what was
@@ -518,4 +532,22 @@ async fn chosen(_user: &User, kept: Option<&Asset>, keeper_id: Option<u64>) -> l
     }
 
     Ok(())
+}
+
+/// The row `id`, locked until the transaction ends.
+///
+/// # Errors
+///
+/// A 404 when there is no such row.
+async fn locked(_user: &User, id: u64) -> laravel::Result<Asset> {
+    if !core::held(id) {
+        return Err(laravel::abort(404));
+    }
+    let row = Asset::query()
+        .filter(Asset::id.eq(id))
+        .lock_for_no_key_update()
+        .first()
+        .await?;
+
+    row.ok_or_else(|| laravel::abort(404))
 }

@@ -685,6 +685,7 @@ pub(crate) fn make(
     let mut plan = joined(root, spec, all, &library::shelf(root)?)?;
     if first {
         plan.extend(members::migration(root, arguments.at, &mut None)?);
+        plan.extend(members::following(root, all)?);
     }
     engine::apply(root, &icons::with(root, plan)?, mode)
 }

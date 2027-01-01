@@ -1,5 +1,5 @@
-//! What Kani proves of who may be turned off, and whose role may change, from a
-//! members page.
+//! What Kani proves of who may change a member, who may be turned off, and whose
+//! role may change, from a members page.
 
 #[path = "../../recipes/recipes/members/templates/core.rs"]
 mod core;
@@ -46,5 +46,35 @@ fn the_last_who_may_manage_members_keeps_a_role_that_may() {
     assert!(
         core::may_change_role(target, holders, keeps) == allowed,
         "a role was taken from the last who may open the page, or a change refused that left one"
+    );
+}
+
+/// A change of a member is written only when the one who asks may still open the page,
+/// the member is as they saw them, and someone who may open it stays; and always then.
+/// One who may not is refused before they are told that anything changed, and one who
+/// saw it out of date before they are told of the last. It is proved of any up to four
+/// who may open the page, and of any two members.
+#[kani::proof]
+#[kani::unwind(6)]
+fn a_member_is_changed_by_one_who_may_as_they_saw_them() {
+    let ids: [u64; HOLDERS] = kani::any();
+    let count: usize = kani::any();
+    kani::assume(count <= HOLDERS);
+    let Some(holders) = ids.get(..count) else {
+        return;
+    };
+    let (asking, target): (u64, u64) = (kani::any(), kani::any());
+    let (is_as_shown, keeps): (bool, bool) = (kani::any(), kani::any());
+    let may = holders.iter().any(|holder| *holder == asking);
+    let stays = keeps || holders.iter().any(|holder| *holder != target);
+    let due = match (may, is_as_shown, stays) {
+        (false, _, _) => core::Verdict::Refused,
+        (true, false, _) => core::Verdict::Stale,
+        (true, true, false) => core::Verdict::Last,
+        (true, true, true) => core::Verdict::Written,
+    };
+    assert!(
+        core::verdict(asking, target, holders, is_as_shown, keeps) == due,
+        "a member was changed by one who may not, or over what they had not seen, or the last was let go"
     );
 }

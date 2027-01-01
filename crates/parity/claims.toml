@@ -241,6 +241,14 @@ shown_by = [
 ]
 
 [[claim]]
+proof = "crates/proofs a_member_is_changed_by_one_who_may_as_they_saw_them"
+leaves_out = "that the users are locked while they are counted, that the page tells what its reader saw, and more than four who may open it"
+shown_by = [
+    "tests/browser/functional/members.spec.ts",
+    "tests/browser/functional/overlap.spec.ts",
+]
+
+[[claim]]
 proof = "crates/proofs the_moment_a_run_is_for_is_due"
 leaves_out = "that the scheduler is running, and that a job is queued once for a moment"
 shown_by = [

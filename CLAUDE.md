@@ -19,7 +19,7 @@ its template in `resources/views/`, and its fields, with `Shared`'s, are the
 names that template may read. The middleware `draw` draws it whole, or the
 regions Tessera asks for: `tessera.rs` holds the protocol, `core.rs` decides
 which regions are sent, and Kani proves it. `errors.rs` draws an error's page,
-and answers a write whose session is gone with 419. The requests of one session run one at a time: `one_at_a_time`
+and answers a write whose session is gone with 419. HEAD is answered as GET is, without the body, for the guests' home too. The requests of one session run one at a time: `one_at_a_time`
 (`src/http/middleware/one_session.rs`, first in the web group) takes the cache lock
 `session:<id>` before the session is read and lets it go when it is written, in a task of its own that a
 browser gone away does not cut short, as Laravel's
@@ -288,7 +288,7 @@ directory, or on `--root <dir>`.
   writes `entities/<name>.entity.toml` and, from it, the model in
   `src/models/`, the create migration and the snapshot in `entities/.schema/`.
 - `ignibyte make:shell` writes the app shell: how a page is drawn, sign-in and
-  sign-out, `user:create`, the layout with its regions, the library, and the home,
+  sign-out, `user:create` (an email that another adds first is told as one that was there), the layout with its regions, the library, and the home,
   account and error pages. Every file is generated, or the look's are the app's
   (below). It refuses while `package.json` lacks a package the stylesheet needs.
 - A page is composed (`crates/recipes/src/compose.rs`). Its spec is a seam: its
@@ -337,6 +337,12 @@ directory, or on `--root <dir>`.
   `/<table>` and its form at `/<table>/edit`, and nothing else; `src/crud/<name>.rs` gives
   `current()`, the row, read once a request (`#[laravel::once]`) however often code asks.
   `regenerate` refuses `single` changed on a table that is there.
+- A crud's write of a shared row that is held to roles asks again, in its own transaction, whether its writer has one (`roles::still`): a new row, an edit, a file and the
+  single row's edit where `write` (or a file's own) names roles, a deletion where `delete` does. Where the entity has a field for some roles, a new row and an edit ask again which of those the writer
+  sees, as they are then. An edit, a deletion and a file lock the row first, then the user; a new row has no row to lock yet, and locks the user alone. A right that was lost first is 403 and
+  nothing is written; a write that came first stands, and the change of its writer waits for it
+  (`tests/browser/functional/overlap.spec.ts`). **Limits:** a write open to every signed-in user of an entity with no such field, a deletion open to them all, and an owner's write of their own row are not
+  asked again, so one that began before its writer was turned off is still written. **An action's form that is older than its row still writes over it** (ticket 144).
 - A field of an entity with an `[access]` may have `read`, the roles that see it
   (`--field "cost:decimal:10,2:optional:read(admin)"`); one without is seen by whoever
   reads the row, and nothing is generated for it. `role::core::sees` decides, and Kani
@@ -450,7 +456,13 @@ directory, or on `--root <dir>`.
   link. Its form changes their role (`PUT …/role`), read again at their next request. The
   last active user who may open the page stays on, and keeps a role that may: the users of
   its roles are locked, and `may_turn_off` and `may_change_role` in `src/members/core.rs`
-  decide, which Kani proves (`crates/proofs/src/members.rs`). The first members page writes the column's migration
+  decide, which Kani proves (`crates/proofs/src/members.rs`). Who asks is asked again once those users are locked, for an
+  invitation too: one who may not any more is 403, and that is told before a 409. The role form posts a marker of the role it
+  opened with, and is 409 when the member's role is another now. Off and on post none and ask what is so now: off of one who is off, or on of one who is on, is
+  409. A page is not refused for being old: when the role, or off or on, is as it takes it to be, it is written, whatever else of the member changed. A 409 shows what is there, and writes and mails nothing. The first members page
+  also writes the cruds and the actions' halves that offer the staff, for they then offer active members alone, and refuses an app in which one of
+  them was edited by hand (`members::following`). **A member given another role before they open their invitation is left with
+  a dead link**, until they are turned off and on (ticket 144). The first members page writes the column's migration
   (`--at`, or `regenerate`'s for an older app). The sign-in form shows what a redirect
   flashed as `status`.
 - `ignibyte make:dashboard <Name> --panel "<name> <show> of <Entity> [by …] [during …] [as …]

@@ -833,6 +833,53 @@ pub(crate) fn current(root: &Path, entities: &[Listed<'_>]) -> Result<Cruds, Err
     Ok(out)
 }
 
+/// What the templates of the cruds of `with` are given: `all` are the app's entities,
+/// `acted` the tables whose rows an action is offered on, and `off` the column of a member
+/// who was turned off, in an app whose members may be.
+fn drawn(
+    with: &[Listed<'_>],
+    all: &[Listed<'_>],
+    acted: &[String],
+    off: Option<&'static str>,
+) -> Vec<Crud> {
+    with.iter()
+        .filter_map(|(path, spec)| crud(path, spec, all))
+        .map(|crud| Crud {
+            offers: acted
+                .contains(&crud.table)
+                .then(|| format!("on_{}", crud.table)),
+            off: off.filter(|_| crud.chosen.iter().any(|reference| reference.members)),
+            ..crud
+        })
+        .collect()
+}
+
+/// The file of each crud of the app whose form offers the staff, as the recipe writes it
+/// with `off`, the column of a member who was turned off, or with none.
+///
+/// # Errors
+///
+/// [`Error::Recipe`] when a template cannot be rendered, and what reading the app's specs
+/// returns.
+pub(crate) fn offering(
+    root: &Path,
+    entities: &[Listed<'_>],
+    off: Option<&'static str>,
+) -> Result<Vec<Planned>, Error> {
+    let recipe = catalog::recipe("crud")?;
+    let acted = action::tables(root, entities)?;
+    let cruds = drawn(&with(root, entities)?, entities, &acted, off);
+    // A module's names no member of the staff.
+    cruds
+        .iter()
+        .filter(|crud| crud.chosen.iter().any(|reference| reference.members))
+        .map(|crud| {
+            let names = [("file", crud.file.as_str())];
+            outputs::rendered(&recipe, recipe.output(MARK)?, &names, crud)
+        })
+        .collect()
+}
+
 /// The path of the file that says the `spec` at `path` has a crud.
 fn mark(recipe: &Recipe, path: &str, spec: &Spec) -> Result<String, Error> {
     let file = render::path(
@@ -1178,17 +1225,7 @@ fn half(
 ) -> Result<Cruds, Error> {
     let acted = action::tables(root, all)?;
     let off = page::has_members(root)?.then_some(members::OFF);
-    let cruds: Vec<Crud> = with
-        .iter()
-        .filter_map(|(path, spec)| crud(path, spec, all))
-        .map(|crud| Crud {
-            offers: acted
-                .contains(&crud.table)
-                .then(|| format!("on_{}", crud.table)),
-            off: off.filter(|_| crud.chosen.iter().any(|reference| reference.members)),
-            ..crud
-        })
-        .collect();
+    let cruds = drawn(with, all, &acted, off);
     let mut out = Vec::new();
     let mut composed = Cruds::default();
     // rustfmt sorts a run of `mod` lines, so they are written in its order.

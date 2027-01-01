@@ -7,9 +7,11 @@ use std::path::Path;
 
 use serde::Serialize;
 
+use crate::action;
 use crate::catalog::{self, Recipe};
 use crate::compose::{self, Library, Target};
-use crate::engine::{self, Planned};
+use crate::crud::{self, Listed};
+use crate::engine::{self, Mode, Planned};
 use crate::entity;
 use crate::entity::Spec;
 use crate::error::Error;
@@ -17,7 +19,7 @@ use crate::frame::Framed;
 use crate::list::List;
 use crate::list::View;
 use crate::outputs;
-use crate::page::Page;
+use crate::page::{self, Page};
 use crate::render;
 use crate::role::Access;
 use crate::rules;
@@ -107,12 +109,15 @@ pub(crate) fn view<'page>(list: &List, page: &'page Page) -> Option<Members<'pag
     let half = list.half(&users, &[], &Access::User)?;
     let mut list = list.view_of(page, &users, half)?.naming_roles();
     list.add_uses(&[
+        "use laravel::auth::Authenticated;",
+        "use laravel::context;",
         "use laravel::db::{self, DatabaseError};",
+        "use laravel::http::{IntoResponse, Request, Response, StatusCode};",
         "use laravel::model::{create, update};",
         "use laravel::prelude::{Params, Redirect, Valid};",
         "use laravel::str;",
         "use laravel::time::Timestamp;",
-        "use laravel::validation::invalid;",
+        "use laravel::validation::{ValidatesRequest, invalid};",
         "use serde::Serialize;",
     ]);
     Some(Members { list })
@@ -170,6 +175,38 @@ pub(crate) fn migration(
     planned.path = render::path(&recipe, &output.path, &[("version", &version)])?;
     *newest = Some(version);
     Ok(vec![planned])
+}
+
+/// What the app's first members page changes of what was there: each crud and each action
+/// that offers the staff, who are its active members from then on; nothing once the app
+/// has such a page. `all` are the app's entities.
+///
+/// # Errors
+///
+/// [`Error::Refused`], naming each, when one of them is not as its recipe last wrote it;
+/// and what [`crud::offering`] and [`action::halves`] return.
+pub(crate) fn following(root: &Path, all: &[Listed<'_>]) -> Result<Vec<Planned>, Error> {
+    if page::has_members(root)? {
+        return Ok(Vec::new());
+    }
+    let offering = |off: Option<&'static str>| -> Result<Vec<Planned>, Error> {
+        let mut out = crud::offering(root, all, off)?;
+        out.extend(action::halves(root, off)?);
+        Ok(out)
+    };
+    let pairs = offering(None)?.into_iter().zip(offering(Some(OFF))?);
+    let (held, due): (Vec<Planned>, Vec<Planned>) =
+        pairs.filter(|(held, due)| held.text != due.text).unzip();
+    match engine::apply(root, &held, Mode::Check) {
+        Ok(_) => Ok(due),
+        Err(Error::Drift(lines)) => Err(Error::Refused(format!(
+            "the first members page changes whom these offer, and they are not as their recipe \
+             last wrote them, so nothing was written:\n  {}\n    move what was changed by hand \
+             elsewhere, run `ignibyte regenerate`, then this again",
+            lines.join("\n  ")
+        ))),
+        Err(error) => Err(error),
+    }
 }
 
 /// What `regenerate --check` says of the migration a members page lacks.

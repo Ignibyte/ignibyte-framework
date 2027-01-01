@@ -4,7 +4,7 @@ What may be done to a member of the app from the members page: turn them off,
 which asks first, or turn them on again, which mails them a new invitation; and
 why it was refused.
 
-@prop member: data -- The member: `name`, `address` (their page's path) and `is_off`.
+@prop member: data -- The member: `name`, `address` (their page's path), `is_off`, and `refused`, why what was asked was not done, if it was not.
 -#}
 {% from "components.ui.button" import button %}
 {% from "components.ui.confirm" import confirm %}
@@ -20,6 +20,9 @@ why it was refused.
 {{ confirm("Turn off", "Turn " ~ member.name ~ " off?", "They are signed out at once, and cannot sign in until they are turned on again.", member.address ~ "/off", "turn-off", method="put") }}
 {%- endif %}
 </div>
+{%- if member.refused|default("") %}
+<p data-error-summary role="alert" tabindex="-1" autofocus class="basis-full text-sm sm:text-end text-error">{{ member.refused }}</p>
+{%- endif %}
 {%- for name, messages in errors|items if name == "member" %}
 <p data-error-summary role="alert" tabindex="-1" autofocus class="basis-full text-sm sm:text-end text-error">{{ messages|first }}</p>
 {%- endfor %}

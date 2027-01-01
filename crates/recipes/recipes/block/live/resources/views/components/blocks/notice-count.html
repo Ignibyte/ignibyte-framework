@@ -1,0 +1,14 @@
+{#
+How many notices there are, as they come.
+
+This file is the app's: `ignibyte make:block` wrote it once.
+
+@prop shown: data -- What `src/blocks/notice_count.rs` read: its `Shown`.
+-#}
+{% from "components.ui.card" import card %}
+{% from "components.ui.text" import text %}
+{% macro notice_count(shown) -%}
+{% call card(compact=true) %}
+{{ text(shown.says) }}
+{% endcall %}
+{%- endmacro %}

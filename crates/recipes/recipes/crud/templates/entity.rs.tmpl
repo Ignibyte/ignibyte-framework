@@ -5,6 +5,31 @@
 {% set scoped = chosen|selectattr("owner")|list %}
 {# Whether its form reads the user's choices, of a reference it offers whole or one it searches. #}
 {% set asks = chosen or finds %}
+{# Whether who writes a row is asked for again as it is written, by role. #}
+{% set rechecked = writes or kept %}
+{# Whether what they may do there is asked of their row as it is then. #}
+{% set answers = kept or chosen or finds %}
+{# Who writes, as they are once their row is locked; `named` when what follows asks more of them. #}
+{% macro writer(named) %}
+        // Asked again here: the role may have been taken since the request began.
+        {% if named %}let user = &{% endif %}{% if writes %}roles::still(WRITE, user){% else %}roles::now(user){% endif %}.await?;
+{% endmacro %}
+{# What a new row is given, once its writer is known. #}
+{% macro given() %}
+{% if rechecked %}
+{{ writer(answers) }}{% endif %}
+{% for field in kept %}
+    if !roles::sees(PRIVATE, user, "{{ field }}") {
+        input.{{ field }} = None;
+    }
+{% endfor %}
+{% if chosen %}
+    chosen(user{% if off %}, None{% endif %}{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
+{% endif %}
+{% for reference in finds %}
+    let {{ reference.column }} = {{ reference.relation }}_named(user, {% if reference.optional %}input.{{ reference.column }}.as_deref(){% else %}&input.{{ reference.column }}{% endif %}).await?;
+{% endfor %}
+{% endmacro %}
 //! The generated half of the `{{ name }}` crud: what its forms post, what its
 //! pages show, and its queries. {% if shared %}The rows are no one's own: the
 //! routes in `src/crud/mod.rs` let in who may read, write and delete them.
@@ -324,25 +349,21 @@ pub async fn blank({% if not chosen and not list.private %}_{% endif %}user: &{%
 {% if uniques %}
 /// The form's error when another row has what must be unique.
 {% endif %}
-/// When the row cannot be written.
-pub async fn store({% if shared and not asks and not kept and not creates %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
-{% for field in kept %}
-    if !roles::sees(PRIVATE, user, "{{ field }}") {
-        input.{{ field }} = None;
-    }
-{% endfor %}
-{% if chosen %}
-    chosen(user{% if off %}, None{% endif %}{% for reference in chosen %}, input.{{ reference.column }}{% endfor %}).await?;
+{% if rechecked %}
+/// A 403 when `user` may write no more.
 {% endif %}
-{% for reference in finds %}
-    let {{ reference.column }} = {{ reference.relation }}_named(user, {% if reference.optional %}input.{{ reference.column }}.as_deref(){% else %}&input.{{ reference.column }}{% endif %}).await?;
-{% endfor %}
+/// When the row cannot be written.
+pub async fn store({% if shared and not answers and not creates and not rechecked %}_{% endif %}user: &{% if module %}Owner{% else %}User{% endif %}, {% if kept %}mut {% endif %}input: Create) -> laravel::Result<{{ name }}> {
+{% if not rechecked %}
+{{ given() }}{% endif %}
 {% if creates %}
     let form = sent::form("{{ table }}", user.id, input._once, [{% for field in fields if field.posted %}("{{ field.name }}", Form::posted(&input.{{ field.name }})?), {% endfor %}])?;
     sent::forget().await?;
     // The key and the row are written together or not at all. The key is first, so a form
     // that was sent already is found before a counter gives a number.
     let made = db::transaction(async |_| {
+{% if rechecked %}
+{{ given() }}{% endif %}
         let send = sent::begin(&form).await?;
         let row = create!({{ name }} { {% for reference in finds %}{{ reference.column }}, {% endfor %}{% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await?;
         sent::done(send, row.id).await?;
@@ -380,6 +401,8 @@ async fn again({% if shared %}_{% endif %}user: &{% if module %}Owner{% else %}U
     // In a transaction, so that the row is never written twice: outside one, Laravel sends a
     // statement again when the connection drops, and its reply may be all that was lost.
     {% if uniques %}let made = {% endif %}db::transaction(async |_| {
+{% if rechecked %}
+{{ given() }}{% endif %}
         create!({{ name }} { {% for reference in finds %}{{ reference.column }}, {% endfor %}{% if shared %}{% elif module %}{{ owner }}: user.id, {% else %}{{ relation }}: user, {% endif %}..input }).await
     })
     .await{% if uniques %};
@@ -415,7 +438,12 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 ///
 /// What [`find`] returns, and what [`store`] does.
 pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64, mut input: Edit) -> laravel::Result<Saved> {
+{% if rechecked %}
+    db::transaction(async |_| {
+        let row = locked(user, id).await?;
+{{ writer(true) }}{% else %}
     let row = find(user, id).await?;
+{% endif %}
     let seen = input.seen.take();
     let given = [{% for field in fields if field.posted %}("{{ field.name }}", Form::posted(&input.{{ field.name }})?), {% endfor %}];
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
@@ -444,6 +472,10 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
     } else {
         Saved::Written(Box::new(row))
     })
+{% if rechecked %}
+    })
+    .await
+{% endif %}
 }
 
 /// Deletes {% if shared %}the{% else %}`user`'s{% endif %} row `id`.
@@ -451,10 +483,19 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
 /// # Errors
 ///
 /// The page's error when other rows refer to it{% if undeleted %} or the spec's `[[guard]]` keeps
-/// it{% endif %}, and it is kept.
+/// it{% endif %}, and it is kept.{% if deletes %} A 403 when `user` may delete no more.{% endif %}
+
 pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64) -> laravel::Result<()> {
+{% if deletes %}
+    db::transaction(async |_| {
+        let row = locked(user, id).await?;
+        // Asked again here: the role may have been taken since the request began.
+        roles::still(DELETE, user).await?;
+{% endif %}
 {% if undeleted %}
+{% if not deletes %}
     let row = find(user, id).await?;
+{% endif %}
     // The guard is in the statement, so a row it came to keep a moment ago is kept.
     let free = {{ name }}::query().filter({{ name }}::id.eq(row.id){% for guard in undeleted %} & {{ guard.without }}{% endfor %});
     let deleted = match free.delete().await {
@@ -467,21 +508,31 @@ pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u6
         undeleted(&find(user, id).await?)?;
         invalid!(id => "This {{ lower }} changed as it was deleted, so it was kept. Try again.");
     }
+{% if deletes %}
+
+        Ok(())
+    })
+    .await{% if holding %}?;{% endif %}
+
+{% endif %}
 {% if holding %}
 
     // Its files go once the row has gone.
     files::delete_all(&format!("{{ table }}/{id}")).await
-{% else %}
+{% elif not deletes %}
 
     Ok(())
 {% endif %}
 {% else %}
-    match find(user, id).await?.delete().await {
+    match {% if deletes %}row{% else %}find(user, id).await?{% endif %}.delete().await {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this {{ lower }}, so it was not deleted.");
         }
-        done => done{% if holding %}?{% endif %},
-    }{% if holding %};
+        done => done{% if holding and not deletes %}?{% endif %},
+    }{% if deletes %}
+
+    })
+    .await{% if holding %}?{% endif %}{% endif %}{% if holding %};
 
     // Its files go once the row has gone.
     files::delete_all(&format!("{{ table }}/{id}")).await{% endif %}
@@ -802,14 +853,9 @@ async fn {{ reference.relation }}_named({% if not reference.owner %}_{% endif %}
 }
 {% endfor %}
 {% endif %}
-{% if holding %}
+{% if holding or rechecked or deletes %}
 
-/// The folder of the files the row `id` keeps in its `field`.
-fn folder(id: u64, field: &str) -> String {
-    format!("{{ table }}/{id}/{field}")
-}
-
-/// {% if shared %}The{% else %}`user`'s{% endif %} row `id`, locked until the transaction ends, for its files are written.
+/// {% if shared %}The{% else %}`user`'s{% endif %} row `id`, locked until the transaction ends.
 ///
 /// # Errors
 ///
@@ -823,11 +869,18 @@ async fn locked({% if shared %}_{% endif %}user: &User, id: u64) -> laravel::Res
 {% if not shared %}
         .filter({{ name }}::{{ owner }}.eq(user.id))
 {% endif %}
-        .lock_for_update()
+        .lock_for_no_key_update()
         .first()
         .await?;
 
     row.ok_or_else(|| laravel::abort(404))
+}
+{% endif %}
+{% if holding %}
+
+/// The folder of the files the row `id` keeps in its `field`.
+fn folder(id: u64, field: &str) -> String {
+    format!("{{ table }}/{id}/{field}")
 }
 {% for field in holding %}
 
@@ -874,6 +927,10 @@ pub async fn add_{{ field.name }}(
     let file = files::store(&input.{{ field.name }}, &folder).await?;
     let done = db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+{% if field.write or writes %}
+        // Asked again here: the role may have been taken since the request began.
+        roles::still({% if field.write %}{{ field.name|upper }}_WRITE{% else %}WRITE{% endif %}, &user).await?;
+{% endif %}
         if files::count(&row.{{ field.name }}) >= {{ field.most }} {
             invalid!({{ field.name }} => "{% if field.most == 1 %}It holds a file already: remove it first.{% else %}It holds {{ field.most }} files already: remove one first.{% endif %}");
         }
@@ -904,6 +961,10 @@ pub async fn remove_{{ field.name }}(
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+{% if field.write or writes %}
+        // Asked again here: the role may have been taken since the request began.
+        roles::still({% if field.write %}{{ field.name|upper }}_WRITE{% else %}WRITE{% endif %}, &user).await?;
+{% endif %}
         if !files::holds(&row.{{ field.name }}, &name) {
             return Err(laravel::abort(404));
         }

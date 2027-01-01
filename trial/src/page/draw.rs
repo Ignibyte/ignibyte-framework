@@ -111,7 +111,7 @@ pub async fn draw(auth: Auth<User>, request: Request, next: Next) -> laravel::Re
     );
 
     let session = request.extension::<Session>().cloned();
-    let is_read = request.method() == Method::GET;
+    let is_read = matches!(*request.method(), Method::GET | Method::HEAD);
 
     // A guest who opens the home is sent to the page for guests, when one is.
     if let Some(guests) = layouts::GUESTS

@@ -118,11 +118,11 @@ impl At {
 {% for block in blocks %}
 {% if block.live %}
         if core::stands(&[{{ block.pages }}], &[{{ block.except }}], &self.route)
-{% if block.signed %}
-            && let Some(user) = user
-{% endif %}
 {% if block.roles %}
+            && let Some(user) = user
             && roles::may({{ block.roles }}, user)
+{% elif block.signed %}
+            && user.is_some()
 {% endif %}
         {
             out.push(live::Part {

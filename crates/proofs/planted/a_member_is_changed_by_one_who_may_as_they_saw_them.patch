@@ -1,0 +1,16 @@
+--- a/crates/recipes/recipes/members/templates/core.rs
++++ b/crates/recipes/recipes/members/templates/core.rs
+@@ -44,10 +44,10 @@
+     is_as_shown: bool,
+     keeps: bool,
+ ) -> Verdict {
+-    if !holders.contains(&asking) {
++    if !is_as_shown {
++        Verdict::Stale
++    } else if !holders.contains(&asking) {
+         Verdict::Refused
+-    } else if !is_as_shown {
+-        Verdict::Stale
+     } else if !may_change_role(target, holders, keeps) {
+         Verdict::Last
+     } else {

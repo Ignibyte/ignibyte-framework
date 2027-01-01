@@ -564,7 +564,9 @@ form invites one with a name, an email and a role. The person is mailed a link, 
 for a day, where they choose their own password; the link works once, and a new
 invitation ends the one before. Each member has a page, `/staff/{id}`, that turns them
 off, which signs them out of every session at once, or on again with a new invitation, and
-changes their role. The last who may open the page stays on, with a role that may. Whoever may open the page may give any role, so
+changes their role. A role form is refused, with what is there now, when the member's role is
+another than the form opened with; turning off one who is off, or on one who is on, changes
+nothing and says so. The last who may open the page stays on, with a role that may. Whoever may open the page may give any role, so
 it is for named roles alone.
 
 A field may name a member of the staff, such as the salesperson of a sale:

@@ -2,8 +2,10 @@
  * The page `make:members` wrote: an admin invites a person, who chooses a
  * password by the link they are mailed, once, and has the role chosen; a
  * member is turned off, signed out at once, and turned on by a new link, and
- * given another role; what is refused is refused at its field; and nothing of
- * a user but the columns reaches the browser.
+ * given another role; what is refused is refused at its field; a page that is
+ * out of date changes nothing; the question before a member is turned off is
+ * answered by the keyboard, with a script and without; and nothing of a user but
+ * the columns reaches the browser.
  */
 
 import {
@@ -16,6 +18,7 @@ import {
   submitSignIn,
   type User,
 } from '../account';
+import type { Locator } from '@playwright/test';
 import { expect, expectAnswer, gotoExpecting, test, type Page } from '../guard';
 
 /** The form that adds someone. */
@@ -49,6 +52,17 @@ async function openMember(page: Page, user: User): Promise<void> {
 async function turnOff(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Turn off' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+}
+
+/** Moves the focus on by Tab until `to` has it. */
+async function tabTo(page: Page, to: Locator): Promise<void> {
+  for (let step = 0; step < 5; step += 1) {
+    if (await to.evaluate((element) => element === document.activeElement)) {
+      return;
+    }
+    await page.keyboard.press('Tab');
+  }
+  await expect(to).toBeFocused();
 }
 
 /** What a link that cannot be used says. */
@@ -168,6 +182,73 @@ test('a role changed on the page of a member is what they may do at their next r
   await expect(theirs.getByRole('heading', { name: 'Staff' })).toBeVisible();
   await theirs.context().close();
 });
+
+test('a page of a member that is out of date changes nothing, and shows them as they are', async ({ page, browser }) => {
+  const [ed, other] = [createUser('Ed', 'editor'), await (await browser.newContext()).newPage()];
+  await signIn(other, createUser('Ada', 'admin'));
+  await openMember(page, ed);
+  await openMember(other, ed);
+  const { pathname } = new URL(page.url());
+
+  // Another admin gives a role after this page was opened.
+  await other.getByRole('combobox', { name: 'Role' }).selectOption({ label: 'Admin' });
+  await other.getByRole('button', { name: 'Change the role' }).click();
+  await expect(other.locator('[data-field="role"]')).toHaveText('Admin');
+  expectAnswer(`${pathname}/role`, 409);
+  await page.getByRole('button', { name: 'Change the role' }).click();
+  await expect(page.locator('[data-slot="stale"]')).toContainText('Changed: Role.');
+  await expect(page.getByRole('combobox', { name: 'Role' })).toHaveValue('admin');
+  await expect(page.locator('[data-field="role"]')).toHaveText('Admin');
+
+  // Another turns them off, and then on, while this page still offers the first.
+  await turnOff(other);
+  await expect(other.getByRole('button', { name: 'Turn on and invite again' })).toBeVisible();
+  expectAnswer(`${pathname}/off`, 409);
+  await turnOff(page);
+  await expect(page.getByRole('alert').filter({ hasText: 'Ed was turned off already, so nothing was changed.' })).toBeVisible();
+  await other.getByRole('button', { name: 'Turn on and invite again' }).click();
+  await expect(other.getByRole('button', { name: 'Turn off' })).toBeVisible();
+  const link = linkMailedTo(ed.email);
+  expectAnswer(`${pathname}/on`, 409);
+  await page.getByRole('button', { name: 'Turn on and invite again' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Ed was turned on already, so nothing was changed.' })).toBeVisible();
+  // The link they were mailed is good still: the older press wrote nothing.
+  await other.goto(link);
+  await expect(other.getByRole('heading', { name: 'Set your password' })).toBeVisible();
+  await other.context().close();
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the keyboard answers whether to turn a member off, ${javaScriptEnabled ? 'with' : 'without'} a script`, async ({ browser }) => {
+    const ed = createUser('Ed', 'editor');
+    const page = await (await browser.newContext({ javaScriptEnabled })).newPage();
+    await signIn(page, createUser('Ada', 'admin'));
+    await openMember(page, ed);
+    const off = page.locator('[data-field="deactivated_at"]');
+    const ask = page.locator('[data-slot="member-actions"]').getByRole('button', { name: 'Turn off' }).first();
+    const question = page.getByRole('alertdialog');
+    for (const answer of ['Escape', 'Cancel'] as const) {
+      await ask.focus();
+      await page.keyboard.press('Enter');
+      await expect(question).toBeVisible();
+      if (answer === 'Cancel') {
+        await tabTo(page, question.getByRole('button', { name: 'Cancel' }));
+      }
+      await page.keyboard.press(answer === 'Cancel' ? 'Enter' : 'Escape');
+      await expect(question).toBeHidden();
+      await expect(ask).toBeFocused();
+      await page.reload();
+      await expect(off).toHaveText('—');
+    }
+    await ask.focus();
+    await page.keyboard.press('Enter');
+    await tabTo(page, question.getByRole('button', { name: 'Turn off' }));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Turn on and invite again' })).toBeVisible();
+    await expect(off).not.toHaveText('—');
+    await page.context().close();
+  });
+}
 
 test('an email with an account is refused at its field, however it is written', async ({ page }) => {
   const grace = createUser('Grace');
