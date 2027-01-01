@@ -21,6 +21,9 @@ const FOLDER: &str = "database/migrations";
 /// The migration an older inbox lacks, after its version.
 const BODY: &str = "_add_body_to_inbox_items_table.rs";
 
+/// The migration a less old inbox lacks, after its version.
+const KEY: &str = "_add_key_to_inbox_items_table.rs";
+
 /// The migration an older schedule lacks, after its version.
 const QUEUED: &str = "_add_queued_id_to_job_runs_table.rs";
 
@@ -28,7 +31,7 @@ const QUEUED: &str = "_add_queued_id_to_job_runs_table.rs";
 const ALTER: &str = "_alter_incidents_table.rs";
 
 /// The newest migration of every base here.
-const NEWEST: &str = "2026_12_21_100100";
+const NEWEST: &str = "2026_12_21_100102";
 
 /// The versions the replay's migrations are given, in their order.
 const DATES: [&str; 3] = [
@@ -207,9 +210,11 @@ fn control(name: &str) -> Result<(PathBuf, PathBuf), String> {
 
 #[test]
 fn a_run_starts_beside_regenerated_migrations_and_its_plan_passes() -> Result<(), String> {
-    let cases: [(&str, &[&str], Change); 4] = [
+    let cases: [(&str, &[&str], Change); 6] = [
         ("upgrade-one", &[BODY], NOTHING),
+        ("upgrade-key", &[KEY], NOTHING),
         ("upgrade-job", &[QUEUED], NOTHING),
+        ("upgrade-inbox", &[BODY, KEY, QUEUED], NOTHING),
         ("upgrade-pair", &[BODY, QUEUED], NOTHING),
         ("upgrade-alter", &[ALTER, BODY, QUEUED], AHEAD),
     ];
@@ -232,7 +237,7 @@ fn a_run_starts_beside_regenerated_migrations_and_its_plan_passes() -> Result<()
 fn a_regenerated_migration_may_have_any_later_version() -> Result<(), String> {
     let base = older("upgrade-dated", &[BODY, QUEUED], NOTHING)?;
     let cases = [
-        ("minute", ["2026_12_21_100101", "2026_12_21_100201"]),
+        ("minute", ["2026_12_21_100103", "2026_12_21_100203"]),
         ("day", ["2026_12_21_110000", "2026_12_22_110000"]),
         ("far", ["2026_12_21_110000", "2099_01_01_000000"]),
         ("later", ["2099_01_01_000000", "2099_01_01_000001"]),

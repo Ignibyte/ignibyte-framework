@@ -541,8 +541,8 @@ pub(crate) fn make(
     let first: &[&str] = match kind {
         // What `runs.rs` reads: an app whose schedule is older lacks the second.
         "job" if all.iter().any(|(_, part)| part.schedule.is_some()) => &RUNS,
-        // The column of a notice's body comes a second after the inbox's table.
-        "notification" if keeps && !kept => &["inbox-migration", "inbox-body-migration"],
+        // Each column that came later is a second after the one before it.
+        "notification" if keeps && !kept => &inbox::MIGRATIONS,
         _ => &[],
     };
     plan.extend(unmigrated(root, &recipe, first, given.at)?);

@@ -68,6 +68,15 @@ pub fn save(current: &str, read: Option<&str>) -> Save {
     }
 }
 
+/// When a row that was last written at `read` is written again at `now`, both in
+/// microseconds: `now`, or the microsecond after `read` when the clock is not past it, as
+/// when it stands still or went back. So no two writes of a row have one version, but at
+/// the last moment there is.
+#[must_use]
+pub const fn after(now: i64, read: i64) -> i64 {
+    if now > read { now } else { read.saturating_add(1) }
+}
+
 /// What tells the `text` of a create form from another's: the FNV-1a hash of its `key`
 /// and of it, in 64 bits, as 16 digits. It holds none of the text, and is no secret.
 #[must_use]

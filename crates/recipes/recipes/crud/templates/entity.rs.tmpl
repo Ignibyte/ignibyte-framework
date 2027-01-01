@@ -9,6 +9,8 @@
 {% set rechecked = writes or kept %}
 {# Whether what they may do there is asked of their row as it is then. #}
 {% set answers = kept or chosen or finds %}
+{# That the row is still the writer's, which the statement asks: it may have been given away since it was read. #}
+{% set theirs = "" if shared else " & " ~ name ~ "::" ~ owner ~ ".eq(user.id)" %}
 {# Who writes, as they are once their row is locked; `named` when what follows asks more of them. #}
 {% macro writer(named) %}
         // Asked again here: the role may have been taken since the request began.
@@ -431,8 +433,8 @@ pub async fn edit(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 }
 
 /// Writes an edit to {% if shared %}the{% else %}`user`'s{% endif %} row `id`, unless the row changed after the
-/// form read it. The update names the version it read, so of two edits
-/// that arrive together the database writes one.
+/// form read it. The update names the version it read{% if not shared %} and the row's owner{% endif %}, and writes a later
+/// one whatever the clock says, so of two edits of one version the database writes one.
 ///
 /// # Errors
 ///
@@ -463,8 +465,9 @@ pub async fn save(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64,
 {% if unedited %}
     unedited(&row)?;
 {% endif %}
-    let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at){% for guard in unedited %} & {{ guard.without }}{% endfor %});
-    let written = {% if uniques %}taken({% endif %}update!(read { {% for reference in finds %}{{ reference.column }}, {% endfor %}..input }).await{% if uniques %}){% endif %}?;
+    let read = {{ name }}::query().filter({{ name }}::id.eq(row.id) & {{ name }}::updated_at.eq(row.updated_at){{ theirs }}{% for guard in unedited %} & {{ guard.without }}{% endfor %});
+    let updated_at = database::after(row.updated_at)?;
+    let written = {% if uniques %}taken({% endif %}update!(read { {% for reference in finds %}{{ reference.column }}, {% endfor %}updated_at: updated_at, ..input }).await{% if uniques %}){% endif %}?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
@@ -497,7 +500,7 @@ pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u6
     let row = find(user, id).await?;
 {% endif %}
     // The guard is in the statement, so a row it came to keep a moment ago is kept.
-    let free = {{ name }}::query().filter({{ name }}::id.eq(row.id){% for guard in undeleted %} & {{ guard.without }}{% endfor %});
+    let free = {{ name }}::query().filter({{ name }}::id.eq(row.id){{ theirs }}{% for guard in undeleted %} & {{ guard.without }}{% endfor %});
     let deleted = match free.delete().await {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this {{ lower }}, so it was not deleted.");
@@ -520,6 +523,28 @@ pub async fn delete(user: &{% if module %}Owner{% else %}User{% endif %}, id: u6
     // Its files go once the row has gone.
     files::delete_all(&format!("{{ table }}/{id}")).await
 {% elif not deletes %}
+
+    Ok(())
+{% endif %}
+{% elif not shared %}
+    let row = find(user, id).await?;
+    // Its owner is in the statement, so a row that was given away a moment ago is kept.
+    let theirs = {{ name }}::query().filter({{ name }}::id.eq(row.id){{ theirs }});
+    let deleted = match theirs.delete().await {
+        Err(error) if database::referred(&error) => {
+            invalid!(id => "Other rows refer to this {{ lower }}, so it was not deleted.");
+        }
+        done => done?,
+    };
+    if deleted == 0 {
+        find(user, id).await?;
+        invalid!(id => "This {{ lower }} changed as it was deleted, so it was kept. Try again.");
+    }
+{% if holding %}
+
+    // Its files go once the row has gone.
+    files::delete_all(&format!("{{ table }}/{id}")).await
+{% else %}
 
     Ok(())
 {% endif %}

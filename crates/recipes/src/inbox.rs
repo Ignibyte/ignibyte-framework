@@ -26,48 +26,70 @@ const PATH: &str = "/inbox";
 /// The outputs of the recipe that are the inbox's, by the start of their id.
 pub(crate) const OUTPUTS: &str = "inbox";
 
-/// The recipe's migration that adds `inbox_items.body`.
-const BODY: &str = "inbox-body-migration";
+/// The recipe's migrations that add a column to `inbox_items`, in their order, each with
+/// its column.
+const LATER: [(&str, &str); 2] = [
+    ("inbox-body-migration", "body"),
+    ("inbox-key-migration", "key"),
+];
 
-/// Whether the app at `root` keeps notices and lacks the migration of
-/// `inbox_items.body`.
+/// The recipe's migrations that the first notification kept in the app is written with.
+pub(crate) const MIGRATIONS: [&str; 3] = [
+    "inbox-migration",
+    "inbox-body-migration",
+    "inbox-key-migration",
+];
+
+/// The migrations of [`LATER`] that the app at `root` lacks, when it keeps notices.
 ///
 /// # Errors
 ///
 /// What [`part::kept`] returns, and [`Error::Io`] when its migrations cannot
 /// be listed.
-fn lacks(root: &Path, recipe: &Recipe) -> Result<bool, Error> {
-    Ok(part::kept(root)? && part::lacks(root, recipe, BODY)?)
+fn lacked(root: &Path, recipe: &Recipe) -> Result<Vec<(&'static str, &'static str)>, Error> {
+    let mut out = Vec::new();
+    if part::kept(root)? {
+        for (id, column) in LATER {
+            if part::lacks(root, recipe, id)? {
+                out.push((id, column));
+            }
+        }
+    }
+    Ok(out)
 }
 
-/// The migration of `inbox_items.body`, when the app keeps notices and lacks
-/// it: its version is `at`, or a second after `newest`, which it then is.
+/// The migration of each column `inbox_items` lacks, when the app keeps notices: the
+/// first at the version `at`, or a second after `newest`, and each of the others a second
+/// after the one before. `newest` is then the last one's.
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] when `at` is no later version, and what [`lacks`]
+/// [`Error::Refused`] when `at` is no later version, and what [`lacked`]
 /// returns.
-pub(crate) fn migration(
+pub(crate) fn migrations(
     root: &Path,
-    at: Option<&str>,
+    mut at: Option<&str>,
     newest: &mut Option<String>,
 ) -> Result<Vec<Planned>, Error> {
     let recipe = catalog::recipe("notification")?;
-    if !lacks(root, &recipe)? {
-        return Ok(Vec::new());
+    let mut out = Vec::new();
+    for (id, _) in lacked(root, &recipe)? {
+        out.push(part::later(root, &recipe, id, at.take(), newest)?);
     }
-    Ok(vec![part::later(root, &recipe, BODY, at, newest)?])
+    Ok(out)
 }
 
-/// What `regenerate --check` says of the migration an inbox lacks.
+/// What `regenerate --check` says of each migration an inbox lacks.
 ///
 /// # Errors
 ///
-/// What [`lacks`] returns.
+/// What [`lacked`] returns.
 pub(crate) fn missing(root: &Path) -> Result<Vec<String>, Error> {
-    Ok(lacks(root, &catalog::recipe("notification")?)?
-        .then(|| "missing the migration of `inbox_items.body` (recipe `notification`)".to_owned())
+    Ok(lacked(root, &catalog::recipe("notification")?)?
         .into_iter()
+        .map(|(_, column)| {
+            format!("missing the migration of `inbox_items.{column}` (recipe `notification`)")
+        })
         .collect())
 }
 

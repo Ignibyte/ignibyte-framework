@@ -113,6 +113,28 @@ fn an_edit_is_written_to_the_row_it_read() {
     );
 }
 
+/// A row that is written again has a later time than the one that was read, whatever the
+/// clock says, and the clock's own where that is later. Only a row at the last moment there
+/// is has no later one.
+#[kani::proof]
+fn a_row_written_again_has_a_later_time() {
+    let now: i64 = kani::any();
+    let read: i64 = kani::any();
+    let written = core::after(now, read);
+    assert!(
+        written > read || read == i64::MAX,
+        "two writes of a row had one version"
+    );
+    assert!(
+        now <= read || written == now,
+        "a write did not have the clock's time, and that was later"
+    );
+    assert!(
+        now > read || written == read.saturating_add(1),
+        "a write was put further off than the next moment"
+    );
+}
+
 /// A search holds no NUL, and every other character of it stays, in order. It
 /// is proved of searches up to two bytes of ASCII.
 #[kani::proof]

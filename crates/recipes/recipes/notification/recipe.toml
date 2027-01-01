@@ -136,6 +136,13 @@ kind = "once"
 note = "the column of what a notice says under its title, written by `regenerate` in an app that keeps notices and lacks it"
 
 [[output]]
+id = "inbox-key-migration"
+path = "database/migrations/{{ version }}_add_key_to_inbox_items_table.rs"
+template = "inbox-key.rs"
+kind = "once"
+note = "the key of the delivery a notice came by, unique, so that one tried again is kept once; written by `regenerate` in an app that keeps notices and lacks it"
+
+[[output]]
 id = "inbox-wire"
 path = "src/lib.rs"
 kind = "wire"

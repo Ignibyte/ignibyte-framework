@@ -469,8 +469,8 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
-/// form read it. The update names the version it read, so of two edits
-/// that arrive together the database writes one.
+/// form read it. The update names the version it read and the row's owner, and writes a later
+/// one whatever the clock says, so of two edits of one version the database writes one.
 ///
 /// # Errors
 ///
@@ -492,9 +492,18 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
         return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
     }
     unedited(&row)?;
-    let read = Task::query()
-        .filter(Task::id.eq(row.id) & Task::updated_at.eq(row.updated_at) & Task::status.ne(TaskStatus::Done));
-    let written = update!(read { ..input }).await?;
+    let read = Task::query().filter(
+        Task::id.eq(row.id)
+            & Task::updated_at.eq(row.updated_at)
+            & Task::owner_id.eq(user.id)
+            & Task::status.ne(TaskStatus::Done),
+    );
+    let updated_at = database::after(row.updated_at)?;
+    let written = update!(read {
+        updated_at: updated_at,
+        ..input
+    })
+    .await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
@@ -513,7 +522,8 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
 pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
     let row = find(user, id).await?;
     // The guard is in the statement, so a row it came to keep a moment ago is kept.
-    let free = Task::query().filter(Task::id.eq(row.id) & Task::status.ne(TaskStatus::Done));
+    let free =
+        Task::query().filter(Task::id.eq(row.id) & Task::owner_id.eq(user.id) & Task::status.ne(TaskStatus::Done));
     let deleted = match free.delete().await {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this task, so it was not deleted.");

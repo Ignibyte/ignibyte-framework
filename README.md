@@ -722,10 +722,15 @@ claim for each moment, and a trigger on `jobs` writes the job's id into its clai
 in, or leaves out a second one. The schedule asks once more after an error; a fault that lasts is
 an error in the log, and `jobs:run <job> --for <moment>` asks again when it is over. The trigger
 reads a mark that the schedule alone gives, so a job your own code dispatches, for the same
-moment too, is queued, and so is one sent again by `queue:retry`. Three limits:
+moment too, is queued, and so is one sent again by `queue:retry`. Four limits:
 
 - Only putting a job on the queue is held to once. A worker that dies runs its job again, so a job's body
   should bear a second run.
+- A notice for the inbox that is queued has a key, and the same delivery run again keeps one notice. That
+  does not cover a notice sent without the queue, one an older program queued, or a job of yours that
+  runs again and sends anew: those may be kept twice. An app from before gets the column
+  `inbox_items.key` by `ignibyte regenerate`. Apply the migrations before you start the new program and
+  its workers.
 - On Redis, SQS, another database or another table than `jobs`, the claim is written first and no
   trigger ties the two: a lost reply may leave a moment with no job, or with two.
 - An app with a schedule from before gets the column and the trigger by `ignibyte regenerate`, as

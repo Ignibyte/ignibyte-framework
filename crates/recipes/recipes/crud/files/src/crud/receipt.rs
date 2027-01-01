@@ -313,8 +313,8 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 }
 
 /// Writes an edit to `user`'s row `id`, unless the row changed after the
-/// form read it. The update names the version it read, so of two edits
-/// that arrive together the database writes one.
+/// form read it. The update names the version it read and the row's owner, and writes a later
+/// one whatever the clock says, so of two edits of one version the database writes one.
 ///
 /// # Errors
 ///
@@ -326,8 +326,14 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
     if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
         return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
     }
-    let read = Receipt::query().filter(Receipt::id.eq(row.id) & Receipt::updated_at.eq(row.updated_at));
-    let written = update!(read { ..input }).await?;
+    let read = Receipt::query()
+        .filter(Receipt::id.eq(row.id) & Receipt::updated_at.eq(row.updated_at) & Receipt::owner_id.eq(user.id));
+    let updated_at = database::after(row.updated_at)?;
+    let written = update!(read {
+        updated_at: updated_at,
+        ..input
+    })
+    .await?;
     let row = find(user, id).await?;
 
     Ok(if written == 0 {
@@ -343,12 +349,19 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
 ///
 /// The page's error when other rows refer to it, and it is kept.
 pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
-    match find(user, id).await?.delete().await {
+    let row = find(user, id).await?;
+    // Its owner is in the statement, so a row that was given away a moment ago is kept.
+    let theirs = Receipt::query().filter(Receipt::id.eq(row.id) & Receipt::owner_id.eq(user.id));
+    let deleted = match theirs.delete().await {
         Err(error) if database::referred(&error) => {
             invalid!(id => "Other rows refer to this receipt, so it was not deleted.");
         }
         done => done?,
     };
+    if deleted == 0 {
+        find(user, id).await?;
+        invalid!(id => "This receipt changed as it was deleted, so it was kept. Try again.");
+    }
 
     // Its files go once the row has gone.
     files::delete_all(&format!("receipts/{id}")).await

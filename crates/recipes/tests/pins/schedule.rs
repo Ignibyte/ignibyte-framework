@@ -388,28 +388,48 @@ fn an_inbox_that_comes_again_has_the_migrations_it_had() -> Result<(), String> {
 /// The migration of a notice's body in the golden, which an older inbox lacks.
 const BODY: &str = "database/migrations/2026_12_21_100101_add_body_to_inbox_items_table.rs";
 
+/// The migration of a notice's key in the golden, which a less old one lacks.
+const KEY: &str = "database/migrations/2026_12_21_100102_add_key_to_inbox_items_table.rs";
+
 #[test]
-fn an_inbox_without_the_column_of_a_body_is_given_it() -> Result<(), String> {
-    let app = support::scratch("schedule-body", &golden())?;
-    std::fs::remove_file(app.join(BODY))
-        .map_err(|error| format!("cannot delete {BODY}: {error}"))?;
-    support::refused(
-        &app,
-        &["regenerate", "--check"],
-        &["missing the migration of `inbox_items.body` (recipe `notification`)"],
-    )?;
-    let run = support::done(&app, &["regenerate"])?;
-    let written = run
-        .stdout
-        .lines()
-        .any(|line| line.contains("_add_body_to_inbox_items_table.rs (once)"));
-    if !written {
-        return Err(format!(
-            "`ignibyte regenerate` did not write the body's migration; it says: {}",
-            run.stdout
-        ));
+fn an_inbox_without_a_column_that_came_later_is_given_it() -> Result<(), String> {
+    let cases: [(&str, &[(&str, &str)]); 2] = [
+        ("schedule-key", &[(KEY, "key")]),
+        ("schedule-body", &[(BODY, "body"), (KEY, "key")]),
+    ];
+    for (name, lacking) in cases {
+        let app = support::scratch(name, &golden())?;
+        let paths: Vec<&str> = lacking.iter().map(|(path, _)| *path).collect();
+        delete(&app, &paths)?;
+        let said: Vec<String> = lacking
+            .iter()
+            .map(|(_, column)| {
+                format!("missing the migration of `inbox_items.{column}` (recipe `notification`)")
+            })
+            .collect();
+        let said: Vec<&str> = said.iter().map(String::as_str).collect();
+        support::refused(&app, &["regenerate", "--check"], &said)?;
+        let run = support::done(&app, &["regenerate"])?;
+        let written: Vec<&str> = run
+            .stdout
+            .lines()
+            .filter(|line| line.ends_with("_to_inbox_items_table.rs (once)"))
+            .collect();
+        let is_in_order = written.len() == lacking.len()
+            && written
+                .iter()
+                .zip(lacking)
+                .all(|(line, (_, column))| line.contains(&format!("_add_{column}_to_")));
+        if !is_in_order {
+            return Err(format!(
+                "`ignibyte regenerate` must write the migration of each column of {lacking:?}, in \
+                 that order; it says: {}",
+                run.stdout
+            ));
+        }
+        support::done(&app, &["regenerate", "--check"])?;
     }
-    support::done(&app, &["regenerate", "--check"]).map(|_| ())
+    Ok(())
 }
 
 /// The golden's migration of the job a claim was queued as, which an app whose

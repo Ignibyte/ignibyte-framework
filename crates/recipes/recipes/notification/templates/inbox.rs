@@ -9,8 +9,9 @@ use laravel::db;
 use laravel::model::{create, model, update};
 use laravel::notification::{self, Receives};
 use laravel::prelude::*;
+use laravel::str::{self, Uuid};
 use laravel::time::Timestamp;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 
 use crate::models::User;
 use crate::page::{Drawn, Page, page};
@@ -32,6 +33,9 @@ pub struct InboxItem {
     pub link: Option<String>,
     /// When it was first opened; none while it is not read.
     pub read_at: Option<Timestamp>,
+    /// What tells the delivery it came by from any other; none when it was sent with no
+    /// queue, or before there were keys.
+    pub key: Option<Uuid>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -46,6 +50,16 @@ pub struct Notice {
     pub body: Option<String>,
     /// The path it leads to, as `/tasks/12`; the inbox when none.
     pub link: Option<String>,
+    /// The key of its delivery. It is made as the delivery is put on the queue, so each
+    /// user's is another and each try of one is the same. A job queued before there were
+    /// keys has none.
+    #[serde(default, serialize_with = "keyed")]
+    key: Option<Uuid>,
+}
+
+/// Writes the key of a delivery: its own, or a new one when it has none yet.
+fn keyed<S: Serializer>(key: &Option<Uuid>, serializer: S) -> Result<S::Ok, S::Error> {
+    key.unwrap_or_else(str::uuid).serialize(serializer)
 }
 
 impl Notice {
@@ -56,6 +70,7 @@ impl Notice {
             title: title.into(),
             body: None,
             link: None,
+            key: None,
         }
     }
 
@@ -88,13 +103,18 @@ impl Inbox {
     async fn send(user: u64, notice: Notice) -> laravel::Result<()> {
         // In a transaction, a statement whose reply is lost is not sent again.
         db::transaction(async |_| {
-            create!(InboxItem {
+            let item = create!(InboxItem {
                 user_id: user,
                 title: notice.title,
                 body: notice.body,
                 link: notice.link,
-            })
-            .await
+                key: notice.key,
+            });
+            match notice.key {
+                // A worker may have died once it was kept: the next one finds it there.
+                Some(key) => InboxItem::first_or_create(InboxItem::key.eq(key), item).await,
+                None => item.await,
+            }
         })
         .await?;
 

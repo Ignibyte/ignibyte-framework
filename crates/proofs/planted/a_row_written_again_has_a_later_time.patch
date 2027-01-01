@@ -1,0 +1,11 @@
+--- a/crates/recipes/recipes/crud/templates/core.rs
++++ b/crates/recipes/recipes/crud/templates/core.rs
+@@ -74,7 +74,7 @@ pub fn save(current: &str, read: Option<&str>) -> Save {
+ /// the last moment there is.
+ #[must_use]
+ pub const fn after(now: i64, read: i64) -> i64 {
+-    if now > read {
++    if now >= read {
+         now
+     } else {
+         read.saturating_add(1)

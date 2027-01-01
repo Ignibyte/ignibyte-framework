@@ -141,6 +141,11 @@ shown_by = [
 ]
 
 [[claim]]
+proof = "crates/proofs a_row_written_again_has_a_later_time"
+leaves_out = "a write of the row that is not a crud's edit, which has the clock's time, and that the database keeps a microsecond"
+shown_by = []
+
+[[claim]]
 proof = "crates/proofs a_search_loses_its_nuls_alone"
 leaves_out = "longer searches, and what the database finds"
 shown_by = ["tests/browser/functional/notes.spec.ts"]

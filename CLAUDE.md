@@ -697,7 +697,8 @@ directory, or on `--root <dir>`.
   moments; `last` and `first` of `when.rs` choose among them, which Kani proves. Laravel's scheduler
   knows UTC alone, and `schedule:list` looks strictly after the present minute: so each such job has a
   task whose cron line, worked out as the process starts, is its one next minute after this one, and
-  the task `jobs:due-in-zones`, every minute, queues those due in this one. A job named as a file
+  the task `jobs:due-in-zones`, every minute, queues those due in this one or in the one before, so a scheduler kept a minute late still asks, and the claim keeps it to once. That
+  line names no year and is worked out by the host's clock: it is for the list alone. What queues asks `was_due`, by the app's clock. A job named as a file
   a schedule needs (`Runs`, `When`, `Schedule`) is refused in an app with a schedule. The seam of a job on a schedule has `pub moment:
   Timestamp`, the moment it runs for, which its body judges by. `src/jobs/schedule.rs`,
   generated, is the scheduler's task for each, and `jobs:run <job> [--for <moment>]`, which
@@ -725,8 +726,10 @@ directory, or on `--root <dir>`.
 - A notification's `via` is `mail`, `app` or `mail,app` (`--via`). `app` keeps a notice,
   `Notice::new(title).saying(body).leading_to(path)`, in the inbox, which the first such notification
   writes: `src/inbox/mod.rs` (the channel `app`, the model `InboxItem`, the routes),
-  `pages/inbox/index.page.toml` (a seam), its two migrations (the table, and a second later the column
-  `body`, which `regenerate` writes in an older app), and the nav's link. `/inbox` lists
+  `pages/inbox/index.page.toml` (a seam), its three migrations (the table, then the columns
+  `body` and `key`, a second apart, the last two of which `regenerate` writes in an older app), and the nav's link. A queued delivery
+  gets a key as it is put on the queue, unique in the table, so the same delivery run again keeps one notice. That is all it holds: one sent with no queue,
+  or queued by an older program, has no key, and a job of the app's that runs again makes new deliveries, each with its own key, so a person may be told twice (142/V-7, ticket 144). `/inbox` lists
   a user's own, the newest first, with `ui/inbox-list.html`, each body's lines under its title; a post to `/inbox/{id}` reads
   one and goes where it leads, a path of the app, as a full visit (`Tessera-Full-Visit`), for it may be a file, and another user's is 404. Code queues a
   notification (`notification::to(&user).queue(…)`): each channel's delivery is then a job of
@@ -1000,6 +1003,8 @@ documents the fields, and `build.rs` embeds them.
   is the field's error. The surface marks the route `choices`, which the audit does not open, and the
   audit types `#<id>` of the row it made. A list's filter, a dashboard, an action and a reference to
   `User` still offer every row. The trial's loan searches its book.
+- A generated edit writes an `updated_at` later than the one it read, whatever the clock says (`core::after`, which Kani proves), so of two edits of one version one is 409 even when the
+  clock stands still. An owned row's edit and deletion name the owner in the statement: a row given away meanwhile is 404 and stays as it is. An action's or an app's own write still takes the clock's time (ticket 144).
 - An edit is put to `/<table>/{id}/edit`, the form's own address, so a stale
   answer (409) and any later error stay on the form. The form posts `seen`, a mark of
   each value it opened with (`src/page/marks.rs`, pure, which Kani proves), so the 409
@@ -1089,6 +1094,8 @@ documents the fields, and `build.rs` embeds them.
   planted break.
 - A row that generated code adds stands in `db::transaction`: outside one, Laravel Rust sends a statement again when the connection
   drops, and the row may be there twice. A seeder needs none, for `db:seed` runs in one. A new template that adds a row does the same.
+- What is told to another store, such as Redis, is told by `db::after_commit`, never inside the transaction: a write made there at once stays when the transaction is rolled back (142/V-11).
+  The `database` cache is in the transaction, and goes with it. What must arrive is a queued job, for a callback is lost when the process dies. No detector holds this yet: ticket 144 owes it.
 - A migration is written once. Never edit one that exists: change the spec.
 - `regenerate` refuses a change that makes a column hold less (a shorter
   `max`, fewer digits, an enum value gone, `text` to `string`): a row may

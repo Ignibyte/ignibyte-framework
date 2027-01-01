@@ -8,6 +8,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 
+import { createUser, signIn } from '../account';
 import { expect, test } from '../guard';
 import { binary, environment, repository, trial } from '../trial';
 
@@ -105,4 +106,41 @@ test('the insert of a scheduled job sent twice queues it once, and any other job
   // Nor is a job of the app's that only speaks of the mark.
   insert(JSON.stringify({ ...unmarked, note: { deduplication_id: 'ignibyte:job-run:1' } }));
   expect(counted(day(5))).toBe('1|3');
+});
+
+test('a notice whose job is run twice is kept once', async ({ page }) => {
+  const work = (...args: string[]) => {
+    const ran = spawnSync(binary, ['queue:work', '--stop-when-empty', ...args], {
+      cwd: trial,
+      env: { ...process.env, ...environment(), MAIL_MAILER: 'log', QUEUE_CONNECTION: 'database' },
+      encoding: 'utf8',
+    });
+    expect(ran.status, ran.stderr).toBe(0);
+  };
+  const user = createUser('Nora');
+  await signIn(page, user);
+  await page.goto('/tasks/create');
+  await page.getByLabel('Title').fill('Long due');
+  await page.getByLabel('Due').fill('2001-02-06');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  // What a delivery carries is encrypted, so its job is known by its channel. The queue is
+  // emptied first, and no other user has a task due by that day.
+  const notice = "payload::json->>'job' = 'app'";
+  work();
+  await asked(day(6), 'now');
+  // Another test's job may come due at any time and be taken first.
+  const notices = () => sql(`SELECT count(*) FROM jobs WHERE ${notice}`);
+  for (let tries = 0; tries < 10 && notices() === '0'; tries += 1) {
+    work('--max-jobs=1');
+  }
+  expect(notices()).toBe('1');
+
+  // As a worker leaves it that dies once the notice is kept, and before its job is deleted.
+  const payload = sql(`SELECT payload FROM jobs WHERE ${notice}`);
+  sql(`INSERT INTO jobs (${COLUMNS}) VALUES ('default', $p$${payload}$p$, 0, now(), now())`);
+  work();
+  const kept = `FROM inbox_items JOIN users ON users.id = user_id WHERE email = '${user.email}'`;
+  expect(sql(`SELECT count(*), count(key) ${kept}`)).toBe('1|1');
+  sql(`DELETE FROM tasks WHERE owner_id = (SELECT id FROM users WHERE email = '${user.email}')`);
 });

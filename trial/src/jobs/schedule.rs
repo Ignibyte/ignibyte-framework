@@ -34,23 +34,34 @@ const TELL_OVERDUE: zoned::TimeOfDay = zoned::TimeOfDay {
 
 #[schedule::tasks]
 fn jobs(schedule: &mut Schedule) {
-    // A job in a zone has a task due at its next moment after this minute, which
-    // `schedule:list` shows; `jobs:due-in-zones`, below, queues those due in this very
-    // minute. Both go by this one moment, so each is one's or the other's. It is
-    // never old: the scheduler starts a process for each minute.
+    // A job in a zone has a task whose line names its next moment after this minute, for
+    // `schedule:list` to show. That moment is by the host's time, as the app's clock is not
+    // there yet, and a line names no year: so where the app's clock was moved, the list is
+    // the host's still. The line alone queues nothing. That task and `jobs:due-in-zones`,
+    // below, which asks for those due in this very minute, each ask the app's clock as they
+    // run whether the job is due.
     let now = Timestamp::now();
     schedule
         .call(|| async { self::send_reminders(laravel::now().timestamp()).await.map(|_| ()) })
         .name("jobs:send_reminders")
         .cron("0 7 * * *");
     schedule
-        .call(|| async { self::tell_overdue(laravel::now().timestamp()).await.map(|_| ()) })
+        .call(|| async {
+            let now = laravel::now().timestamp();
+            if TELL_OVERDUE.was_due(now)? {
+                self::tell_overdue(now).await?;
+            }
+
+            Ok(())
+        })
         .name("jobs:tell_overdue")
         .cron(TELL_OVERDUE.cron(now));
     schedule
-        .call(move || async move {
+        .call(|| async {
+            let now = laravel::now().timestamp();
+            // One whose zone cannot be read is told by its own task, each minute.
             let mut failed = Vec::new();
-            if TELL_OVERDUE.is_due(now)
+            if TELL_OVERDUE.was_due(now).unwrap_or_default()
                 && let Err(error) = self::tell_overdue(now).await
             {
                 failed.push(format!("`tell_overdue`: {error}"));
@@ -63,7 +74,10 @@ fn jobs(schedule: &mut Schedule) {
         })
         .name("jobs:due-in-zones")
         .every_minute()
-        .when(move || async move { [TELL_OVERDUE].iter().any(|one| one.is_due(now)) });
+        .when(|| async {
+            let now = laravel::now().timestamp();
+            [TELL_OVERDUE].iter().any(|one| one.was_due(now).unwrap_or_default())
+        });
 }
 
 /// Queues `SendReminders` for the moment it was last due at `at`, unless it was

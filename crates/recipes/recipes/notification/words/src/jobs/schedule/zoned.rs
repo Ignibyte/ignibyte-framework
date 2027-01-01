@@ -49,17 +49,23 @@ impl TimeOfDay {
         Ok(Timestamp::from_second(last)?)
     }
 
-    /// Whether it is due in the minute `at` is in. Never, when its zone cannot be
-    /// read: the job's own task then says why.
-    #[must_use]
-    pub fn is_due(self, at: Timestamp) -> bool {
+    /// Whether it was due in the minute `at` is in, or in the one before: a scheduler
+    /// that was kept past the end of a minute has still to ask for it, and a moment that
+    /// is asked for twice is queued once.
+    ///
+    /// # Errors
+    ///
+    /// What [`Self::last`] returns.
+    pub fn was_due(self, at: Timestamp) -> laravel::Result<bool> {
         let minute = at.as_second().div_euclid(MINUTE);
-        self.last(at)
-            .is_ok_and(|due| due.as_second().div_euclid(MINUTE) == minute)
+        let due = self.last(at)?.as_second().div_euclid(MINUTE);
+
+        Ok(minute - due <= 1)
     }
 
     /// The cron line, in UTC, of the one minute it is next due after `at`, which is
-    /// what `schedule:list` shows; it looks past the present minute, so a line that
+    /// what `schedule:list` shows. It names no year, so it is for the list alone: what
+    /// queues the job asks [`Self::was_due`]. It looks past the present minute, so a line that
     /// named that one would be listed for next year. Every minute when its zone
     /// cannot be read, so that the job's task fails and says why.
     #[must_use]

@@ -231,7 +231,7 @@ pub(crate) fn regenerate(
         }
         plan.extend(members);
     }
-    let inbox = inbox::migration(root, left, &mut newest)?;
+    let inbox = inbox::migrations(root, left, &mut newest)?;
     if !inbox.is_empty() {
         left = None;
     }

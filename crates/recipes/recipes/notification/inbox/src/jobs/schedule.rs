@@ -34,13 +34,22 @@ const SWEEP_STOCK: Every = Every {
 
 #[schedule::tasks]
 fn jobs(schedule: &mut Schedule) {
-    // A job in a zone has a task due at its next moment after this minute, which
-    // `schedule:list` shows; `jobs:due-in-zones`, below, queues those due in this very
-    // minute. Both go by this one moment, so each is one's or the other's. It is
-    // never old: the scheduler starts a process for each minute.
+    // A job in a zone has a task whose line names its next moment after this minute, for
+    // `schedule:list` to show. That moment is by the host's time, as the app's clock is not
+    // there yet, and a line names no year: so where the app's clock was moved, the list is
+    // the host's still. The line alone queues nothing. That task and `jobs:due-in-zones`,
+    // below, which asks for those due in this very minute, each ask the app's clock as they
+    // run whether the job is due.
     let now = Timestamp::now();
     schedule
-        .call(|| async { self::count_sales(laravel::now().timestamp()).await.map(|_| ()) })
+        .call(|| async {
+            let now = laravel::now().timestamp();
+            if COUNT_SALES.was_due(now)? {
+                self::count_sales(now).await?;
+            }
+
+            Ok(())
+        })
         .name("jobs:count_sales")
         .cron(COUNT_SALES.cron(now));
     schedule
@@ -48,9 +57,11 @@ fn jobs(schedule: &mut Schedule) {
         .name("jobs:sweep_stock")
         .cron("30 8 * * 1");
     schedule
-        .call(move || async move {
+        .call(|| async {
+            let now = laravel::now().timestamp();
+            // One whose zone cannot be read is told by its own task, each minute.
             let mut failed = Vec::new();
-            if COUNT_SALES.is_due(now)
+            if COUNT_SALES.was_due(now).unwrap_or_default()
                 && let Err(error) = self::count_sales(now).await
             {
                 failed.push(format!("`count_sales`: {error}"));
@@ -63,7 +74,10 @@ fn jobs(schedule: &mut Schedule) {
         })
         .name("jobs:due-in-zones")
         .every_minute()
-        .when(move || async move { [COUNT_SALES].iter().any(|one| one.is_due(now)) });
+        .when(|| async {
+            let now = laravel::now().timestamp();
+            [COUNT_SALES].iter().any(|one| one.was_due(now).unwrap_or_default())
+        });
 }
 
 /// Queues `CountSales` for the moment it was last due at `at`, unless it was

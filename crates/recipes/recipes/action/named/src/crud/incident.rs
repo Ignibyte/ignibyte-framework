@@ -468,8 +468,8 @@ pub async fn edit(user: &User, id: u64) -> laravel::Result<Form> {
 }
 
 /// Writes an edit to the row `id`, unless the row changed after the
-/// form read it. The update names the version it read, so of two edits
-/// that arrive together the database writes one.
+/// form read it. The update names the version it read, and writes a later
+/// one whatever the clock says, so of two edits of one version the database writes one.
 ///
 /// # Errors
 ///
@@ -504,7 +504,12 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
         }
         chosen(user, Some(&row), input.notice_id, input.cause_id, input.reported_by_id).await?;
         let read = Incident::query().filter(Incident::id.eq(row.id) & Incident::updated_at.eq(row.updated_at));
-        let written = update!(read { ..input }).await?;
+        let updated_at = database::after(row.updated_at)?;
+        let written = update!(read {
+            updated_at: updated_at,
+            ..input
+        })
+        .await?;
         let row = find(user, id).await?;
 
         Ok(if written == 0 {

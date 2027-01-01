@@ -1,5 +1,5 @@
 /**
- * Two writes that overlap: a role that changes while a write is under way, and two that add one email. The write asks who writes again once it
+ * Two writes that overlap: a role that changes while a write is under way, a row that is given away, and two that add one email. The write asks who writes again once it
  * holds its row, so what is stored is what one order of the two would leave. Each write
  * is stopped where it waits for a row that a second connection holds.
  */
@@ -230,6 +230,36 @@ async function adding(email: string, during: () => Promise<void> = async () => u
     await within(over, 'the end of user:create');
   }
 }
+
+test('a write of a row that was given away while it waited is refused, and the row is as its new owner has it', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  const ben = createUser('Ben');
+  for (const how of ['Save note', 'Delete']) {
+    await page.goto('/notes/create');
+    await page.getByLabel('Title').fill('As it was');
+    await page.getByLabel('Body').fill('As it was');
+    await page.getByRole('button', { name: 'Create note' }).click();
+    await expect(page).toHaveURL(/\/notes\/\d+$/);
+    const note = new URL(page.url()).pathname;
+    const id = note.split('/').at(-1) ?? '';
+    const row = `SELECT owner_id, title FROM notes WHERE id = ${id}`;
+    const address = how === 'Delete' ? note : `${note}/edit`;
+    if (how !== 'Delete') {
+      await page.goto(address);
+      await page.getByLabel('Title').fill('Too late');
+    }
+
+    const answer = page.waitForResponse((one) => one.request().method() === 'POST');
+    await whileHeld(`UPDATE notes SET owner_id = ${idOf(ben.email)} WHERE id = ${id}`, async (letGo) => {
+      expectAnswer(address, 404);
+      await page.getByRole('button', { name: how }).click({ noWaitAfter: true });
+      await waiting(1);
+      await letGo();
+    });
+    expect((await answer).status(), how).toBe(404);
+    expect(sql(row), how).toBe(`${idOf(ben.email)}|As it was`);
+  }
+});
 
 test('a command that adds an email another adds first says what it says of any account', async () => {
   const email = `zoe-${randomBytes(6).toString('hex')}@example.com`;
