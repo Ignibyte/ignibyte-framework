@@ -435,11 +435,11 @@ pub async fn scan_file(
         return Err(laravel::abort(404));
     }
 
-    files::given(&folder(id, "scan"), &name, request.header("if-none-match"))
+    files::given(&folder(id, "scan"), &name, request.header("if-none-match")).await
 }
 
 /// Adds a file to the row `id`'s `scan`, and goes back to the row's page. The
-/// file is stored first, and deleted again when the row is not written.
+/// file is stored first, and deleted again when the row is known not to be written.
 ///
 /// # Errors
 ///
@@ -452,7 +452,9 @@ pub async fn add_scan(
 ) -> laravel::Result<Redirect> {
     let folder = folder(id, "scan");
     let file = files::store(&input.scan, &folder).await?;
-    let done = db::transaction(async |_| {
+    let mut written = None;
+    let done = db::transaction(async |transaction| {
+        written = Some(transaction.observe());
         let mut row = locked(&user, id).await?;
         if files::count(&row.scan) >= 1 {
             invalid!(scan => "It holds a file already: remove it first.");
@@ -464,7 +466,7 @@ pub async fn add_scan(
     })
     .await;
     if let Err(error) = done {
-        files::forget(&folder, &file).await;
+        files::forget(&folder, &file, written.as_ref()).await;
         return Err(error);
     }
 

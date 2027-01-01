@@ -151,6 +151,8 @@ test('an unchanged feed is 304 to its tag, and a changed one is not', async ({ p
   expect(again.status()).toBe(304);
   expect(again.headers().etag).toBe(tag);
   expect(await again.text()).toBe('');
+  const head = await page.request.head('/feeds/notices.xml', { headers: { 'If-None-Match': tag } });
+  expect([head.status(), head.headers().etag, head.headers()['content-length']]).toEqual([304, tag, undefined]);
   await posted(page, 'Feed changed');
   const changed = await page.request.get('/feeds/notices.xml', { headers: { 'If-None-Match': tag } });
   expect(changed.status()).toBe(200);

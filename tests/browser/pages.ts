@@ -434,6 +434,21 @@ export const KINDS: readonly Kind[] = [
     },
   },
   {
+    // Its guard keeps it as it is: its files are shown, and none is added or removed.
+    name: 'show-done', shows: 'tasks/show',
+    open: async (page) => {
+      await task(page);
+      await attach(page, 'plan.png', 'image/png', PICTURE);
+      await attach(page, 'notes.pdf', 'application/pdf', PAPER);
+      await page.getByRole('link', { name: 'Edit' }).click();
+      await page.getByLabel('Status').selectOption('done');
+      await page.getByRole('button', { name: 'Save task' }).click();
+      await expect(page.locator('[data-field="status"]')).toHaveText('Done');
+      await expect(page.locator('[data-field="attachments"] li')).toHaveCount(2);
+      await expect(page.locator('[data-field="attachments"] form')).toHaveCount(0);
+    },
+  },
+  {
     name: 'action', shows: 'actions/finish-task',
     open: async (page) => {
       await task(page);

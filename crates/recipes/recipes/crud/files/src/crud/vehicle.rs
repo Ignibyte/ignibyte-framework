@@ -25,7 +25,7 @@ use crate::crud::core::{self, Again, Save};
 use crate::crud::database;
 use crate::crud::files;
 use crate::crud::sent;
-use crate::models::{User, Vehicle};
+use crate::models::{User, Vehicle, VehicleState};
 use crate::page::fields::{Choices, Detail, Field, Form};
 use crate::page::list::{List, Shape};
 use crate::page::messages::Message;
@@ -55,6 +55,8 @@ pub struct Create {
     pub _once: Uuid,
     #[validate(required, max_length(80), not_regex(r"\x00"))]
     pub name: String,
+    #[validate(required)]
+    pub state: VehicleState,
 }
 
 /// What the edit form posts: the fields, and the version of the row the
@@ -68,10 +70,12 @@ pub struct Edit {
     pub seen: Option<String>,
     #[validate(required, max_length(80), not_regex(r"\x00"))]
     pub name: String,
+    #[validate(required)]
+    pub state: VehicleState,
 }
 
 /// The fields its pages show, in the spec's order. A form has each that is posted.
-pub(crate) const FIELDS: &[Field] = &[field::NAME, field::PHOTOS, field::MANUAL];
+pub(crate) const FIELDS: &[Field] = &[field::NAME, field::PHOTOS, field::MANUAL, field::STATE];
 
 /// Each field, as the spec says it.
 mod field {
@@ -107,11 +111,16 @@ mod field {
             },
         )
     };
+    pub(super) const STATE: Field = Field {
+        is_required: true,
+        default: "lot",
+        ..Field::new("state", "State", Kind::Choice(&[("lot", "Lot"), ("sold", "Sold")]))
+    };
 }
 
 /// What the list is made of.
 const SHAPE: Shape = Shape {
-    columns: &[field::NAME, field::PHOTOS, field::MANUAL],
+    columns: &[field::NAME, field::PHOTOS, field::MANUAL, field::STATE],
     filters: &[],
     sorts: &[],
     totals: &[],
@@ -177,6 +186,7 @@ struct Row {
     name: String,
     photos: serde_json::Value,
     manual: serde_json::Value,
+    state: VehicleState,
 }
 
 impl From<Vehicle> for Row {
@@ -186,6 +196,7 @@ impl From<Vehicle> for Row {
             name: row.name,
             photos: row.photos,
             manual: row.manual,
+            state: row.state,
         }
     }
 }
@@ -287,6 +298,8 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     // Who may not write the row is offered no file to add or remove.
     let detail = detail.changing(may(user).write);
     let detail = detail.changing_one("photos", roles::may(PHOTOS_WRITE, user));
+    // No file is added or removed while the spec's `[[guard]]` keeps the row as it is.
+    let detail = detail.changing(!matches!(row.state, VehicleState::Sold));
 
     Ok(detail)
 }
@@ -309,7 +322,15 @@ pub async fn blank(_user: &User) -> laravel::Result<Form> {
 /// A 403 when `user` may write no more.
 /// When the row cannot be written.
 pub async fn store(user: &User, input: Create) -> laravel::Result<Vehicle> {
-    let form = sent::form("vehicles", user.id, input._once, [("name", Form::posted(&input.name)?)])?;
+    let form = sent::form(
+        "vehicles",
+        user.id,
+        input._once,
+        [
+            ("name", Form::posted(&input.name)?),
+            ("state", Form::posted(&input.state)?),
+        ],
+    )?;
     sent::forget().await?;
     // The key and the row are written together or not at all. The key is first, so a form
     // that was sent already is found before a counter gives a number.
@@ -371,11 +392,17 @@ pub async fn save(user: &User, id: u64, mut input: Edit) -> laravel::Result<Save
         // Asked again here: the role may have been taken since the request began.
         let user = &roles::still(WRITE, user).await?;
         let seen = input.seen.take();
-        let given = [("name", Form::posted(&input.name)?)];
+        let given = [
+            ("name", Form::posted(&input.name)?),
+            ("state", Form::posted(&input.state)?),
+        ];
         if core::save(&database::version(row.updated_at), input.version.as_deref()) == Save::Stale {
             return Ok(Saved::Stale(form(&row)?.stale(seen.as_deref()).having(&given)));
         }
-        let read = Vehicle::query().filter(Vehicle::id.eq(row.id) & Vehicle::updated_at.eq(row.updated_at));
+        unedited(&row)?;
+        let read = Vehicle::query().filter(
+            Vehicle::id.eq(row.id) & Vehicle::updated_at.eq(row.updated_at) & Vehicle::state.ne(VehicleState::Sold),
+        );
         let updated_at = database::after(row.updated_at)?;
         let written = update!(read {
             updated_at: updated_at,
@@ -414,6 +441,15 @@ pub async fn delete(user: &User, id: u64) -> laravel::Result<()> {
 
     // Its files go once the row has gone.
     files::delete_all(&format!("vehicles/{id}")).await
+}
+
+/// Says why `row` may not be edited, when the spec's `[[guard]]` keeps it.
+fn unedited(row: &Vehicle) -> laravel::Result<()> {
+    if matches!(row.state, VehicleState::Sold) {
+        invalid!(state => "A vehicle that is sold is not changed.");
+    }
+
+    Ok(())
 }
 
 /// Answers 404 for a row that is not there, before what was
@@ -483,15 +519,15 @@ pub async fn photos_file(
         return Err(laravel::abort(404));
     }
 
-    files::given(&folder(id, "photos"), &name, request.header("if-none-match"))
+    files::given(&folder(id, "photos"), &name, request.header("if-none-match")).await
 }
 
 /// Adds a file to the row `id`'s `photos`, and goes back to the row's page. The
-/// file is stored first, and deleted again when the row is not written.
+/// file is stored first, and deleted again when the row is known not to be written.
 ///
 /// # Errors
 ///
-/// The form's error when the field holds 12 already; a 404 when there is no such
+/// The form's error when the field holds 12 already or the spec's `[[guard]]` keeps the row; a 404 when there is no such
 /// row; and when the disk or the database cannot be written.
 pub async fn add_photos(
     user: Authenticated<User>,
@@ -500,10 +536,15 @@ pub async fn add_photos(
 ) -> laravel::Result<Redirect> {
     let folder = folder(id, "photos");
     let file = files::store(&input.photos, &folder).await?;
-    let done = db::transaction(async |_| {
+    let mut written = None;
+    let done = db::transaction(async |transaction| {
+        written = Some(transaction.observe());
         let mut row = locked(&user, id).await?;
         // Asked again here: the role may have been taken since the request began.
         roles::still(PHOTOS_WRITE, &user).await?;
+        if matches!(row.state, VehicleState::Sold) {
+            invalid!(photos => "A vehicle that is sold is not changed.");
+        }
         if files::count(&row.photos) >= 12 {
             invalid!(photos => "It holds 12 files already: remove one first.");
         }
@@ -514,7 +555,7 @@ pub async fn add_photos(
     })
     .await;
     if let Err(error) = done {
-        files::forget(&folder, &file).await;
+        files::forget(&folder, &file, written.as_ref()).await;
         return Err(error);
     }
 
@@ -526,7 +567,7 @@ pub async fn add_photos(
 ///
 /// # Errors
 ///
-/// A 404 when there is no such row or it keeps
+/// The page's error when the spec's `[[guard]]` keeps the row; a 404 when there is no such row or it keeps
 /// no such file; and when the disk or the database cannot be written.
 pub async fn remove_photos(
     user: Authenticated<User>,
@@ -536,6 +577,9 @@ pub async fn remove_photos(
         let mut row = locked(&user, id).await?;
         // Asked again here: the role may have been taken since the request began.
         roles::still(PHOTOS_WRITE, &user).await?;
+        if matches!(row.state, VehicleState::Sold) {
+            invalid!(photos => "A vehicle that is sold is not changed.");
+        }
         if !files::holds(&row.photos, &name) {
             return Err(laravel::abort(404));
         }
@@ -574,15 +618,15 @@ pub async fn manual_file(
         return Err(laravel::abort(404));
     }
 
-    files::given(&folder(id, "manual"), &name, request.header("if-none-match"))
+    files::given(&folder(id, "manual"), &name, request.header("if-none-match")).await
 }
 
 /// Adds a file to the row `id`'s `manual`, and goes back to the row's page. The
-/// file is stored first, and deleted again when the row is not written.
+/// file is stored first, and deleted again when the row is known not to be written.
 ///
 /// # Errors
 ///
-/// The form's error when the field holds 1 already; a 404 when there is no such
+/// The form's error when the field holds 1 already or the spec's `[[guard]]` keeps the row; a 404 when there is no such
 /// row; and when the disk or the database cannot be written.
 pub async fn add_manual(
     user: Authenticated<User>,
@@ -591,10 +635,15 @@ pub async fn add_manual(
 ) -> laravel::Result<Redirect> {
     let folder = folder(id, "manual");
     let file = files::store(&input.manual, &folder).await?;
-    let done = db::transaction(async |_| {
+    let mut written = None;
+    let done = db::transaction(async |transaction| {
+        written = Some(transaction.observe());
         let mut row = locked(&user, id).await?;
         // Asked again here: the role may have been taken since the request began.
         roles::still(WRITE, &user).await?;
+        if matches!(row.state, VehicleState::Sold) {
+            invalid!(manual => "A vehicle that is sold is not changed.");
+        }
         if files::count(&row.manual) >= 1 {
             invalid!(manual => "It holds a file already: remove it first.");
         }
@@ -605,7 +654,7 @@ pub async fn add_manual(
     })
     .await;
     if let Err(error) = done {
-        files::forget(&folder, &file).await;
+        files::forget(&folder, &file, written.as_ref()).await;
         return Err(error);
     }
 
@@ -617,7 +666,7 @@ pub async fn add_manual(
 ///
 /// # Errors
 ///
-/// A 404 when there is no such row or it keeps
+/// The page's error when the spec's `[[guard]]` keeps the row; a 404 when there is no such row or it keeps
 /// no such file; and when the disk or the database cannot be written.
 pub async fn remove_manual(
     user: Authenticated<User>,
@@ -627,6 +676,9 @@ pub async fn remove_manual(
         let mut row = locked(&user, id).await?;
         // Asked again here: the role may have been taken since the request began.
         roles::still(WRITE, &user).await?;
+        if matches!(row.state, VehicleState::Sold) {
+            invalid!(manual => "A vehicle that is sold is not changed.");
+        }
         if !files::holds(&row.manual, &name) {
             return Err(laravel::abort(404));
         }

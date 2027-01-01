@@ -1,6 +1,7 @@
 //! A field of files: its golden, a vehicle's photos and its manual on a shared
 //! entity and a receipt's scan on an owned one, and what is refused of one.
 
+use std::fs;
 use std::path::PathBuf;
 
 use crate::support;
@@ -21,6 +22,8 @@ const VEHICLE: &[&str] = &[
     "photos:files:jpg,png,webp:largest(8mb):most(12):write(admin)",
     "--field",
     "manual:file:pdf:largest(20mb)",
+    "--field",
+    "state:enum:lot,sold=lot",
     "--read",
     "user",
     "--write",
@@ -32,6 +35,15 @@ const VEHICLE: &[&str] = &[
     "--at",
     "2026_12_18_110000",
 ];
+
+/// A vehicle that is sold is kept as it is, its files too.
+const GUARD: &str = r#"
+[[guard]]
+on = ["edit"]
+field = "state"
+is = ["sold"]
+says = "A vehicle that is sold is not changed."
+"#;
 
 /// A receipt a user keeps, with its scan.
 const RECEIPT: &[&str] = &[
@@ -55,6 +67,10 @@ const RECEIPT: &[&str] = &[
 fn a_crud_that_keeps_files_matches_its_golden() -> Result<(), String> {
     let app = support::scratch("file-golden", &support::folder("recipes/role/golden"))?;
     support::done(&app, VEHICLE)?;
+    let path = app.join("entities/vehicle.entity.toml");
+    let spec = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+    fs::write(&path, format!("{spec}{GUARD}")).map_err(|error| error.to_string())?;
+    support::done(&app, &["regenerate"])?;
     support::done(&app, RECEIPT)?;
     support::done(&app, &["make:crud", "Vehicle"])?;
     support::done(&app, &["make:crud", "Receipt"])?;
@@ -142,7 +158,7 @@ fn a_field_of_files_the_recipes_cannot_keep_is_refused() -> Result<(), String> {
 #[test]
 fn a_field_of_files_is_in_no_index_or_list() -> Result<(), String> {
     let spec = "entities/vehicle.entity.toml";
-    let last = "manual = { type = \"file\", kinds = [\"pdf\"], largest = \"20mb\" }";
+    let last = "state = { type = \"enum\", values = [\"lot\", \"sold\"], default = \"lot\" }";
     let cases: [(&str, &str); 2] = [
         (
             "\n\n[[index]]\nfields = [\"manual\"]\nunique = false",

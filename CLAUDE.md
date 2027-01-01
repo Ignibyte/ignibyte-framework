@@ -602,8 +602,12 @@ directory, or on `--root <dir>`.
   in an entity with an `[access]`) narrows who of the row's writers adds and removes one: its
   routes are held to `<FIELD>_WRITE`, and its page offers no control to anyone else. A file is stored under
   `<table>/<id>/<field>/` on the default disk before the row is locked, and deleted again
-  when the write fails; it is given back with its kind, its name as its `ETag`, 304 and
-  ranges; it goes with its row. `src/crud/files.rs` holds what every crud with files does.
+  only when the write is known to have failed: after a commit whose answer was lost it stays, for the row may name it, and a warning in the log
+  names it. **So a file that no row's list names may stay in its row's folder.** It has no address. A process that is killed between the file and the list leaves one
+  too, and logs nothing. Deleting the row normally removes its whole folder, such a file with it; no command looks for one before that. A file is given back with its kind, its name as its `ETag`,
+  304 and ranges; the tag may be weak, one of a list or `*`, and a file the disk has lost is 404 whatever tag asks. A 304 states no length, by a body of no
+  known size: with an empty text axum would say zero to HEAD alone. A file on a list goes with its row. A `[[guard]]` on `edit` keeps the row's files too: none is added or
+  removed, and the page offers neither. `src/crud/files.rs` holds what every crud with files does.
   The shell's `src/config/filesystems.rs` adds the disk `scenarios`
   (`storage/app/scenarios`): the scenarios, the audit and the browser suite store files
   there, and empty it with their database. A row's own page and an action's show the files,
@@ -643,7 +647,11 @@ directory, or on `--root <dir>`.
   page's roles; a job (`export_<name>`) reads the panels as the page does (`Asked::over`,
   `Panels::rows`), writes the CSV (`csv.rs`, pure: each cell quoted, and one that begins `=`,
   `+`, `-`, `@` begun with `'`), keeps it on the default disk and tells the user in the inbox,
-  which it needs. `/exports/{id}` gives the file to who asked for it alone, until `keep` days
+  which it needs. The row is written first, in a transaction of its own; then a second one locks it, writes the file and keeps the notice. So a job that
+  fails, is killed or meets a pruning leaves a row that a later pruning finds its file by, or neither, and the address is 404 until the file is whole. **That holds for the job and the
+  pruning alone.** A user who is deleted takes their exports' rows by the table's cascade, which goes past the pruning, and the files stay with no row (ticket 151). A pruning locks each row as it deletes it, goes on past a file it cannot delete and then ends with an error. It deletes a folder
+  only when that is `exports/<the row's user>/<a UUID>/` with nothing else in it, and else the one file. **A job run again after a lost answer makes a second export
+  and a second notice** (ticket 144). `/exports/{id}` gives the file to who asked for it alone, until `keep` days
   (7 unless said, 1 to 365) are gone, else 404; `exports:prune [--at]`, and a daily task at
   03:15, delete what is out of date. A capability tells its button by the dashboard's page and
   its file as `route:GET /exports/{id}`. A module has none.

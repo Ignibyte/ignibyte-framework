@@ -214,6 +214,7 @@ pub async fn {{ file }}_file(
         &name,
         request.header("if-none-match"),
     )
+    .await
 }
 {% endfor %}
 {% endif %}

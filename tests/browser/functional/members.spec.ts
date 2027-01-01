@@ -18,8 +18,7 @@ import {
   submitSignIn,
   type User,
 } from '../account';
-import type { Locator } from '@playwright/test';
-import { expect, expectAnswer, gotoExpecting, test, type Page } from '../guard';
+import { expect, expectAnswer, gotoExpecting, test, type Locator, type Page } from '../guard';
 
 /** The form that adds someone. */
 const form = (page: Page) => page.locator('[data-slot="form-view"]');

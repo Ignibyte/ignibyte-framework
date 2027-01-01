@@ -6,7 +6,7 @@
  * whoever may read the row, and gone with the row.
  */
 
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 import { createUser, signIn, signOut } from '../account';
@@ -91,14 +91,36 @@ test('a file is added, shown and given back with its kind, its tag and ranges', 
   expect(tag).toMatch(/^"[^"]+"$/);
   expect((await whole.body()).equals(PNG)).toBe(true);
 
-  const same = await page.request.get(image, { headers: { 'If-None-Match': tag } });
-  expect(same.status()).toBe(304);
+  for (const said of [tag, `W/${tag}`, `"another", ${tag}`, '*']) {
+    const same = await page.request.get(image, { headers: { 'If-None-Match': said } });
+    expect(same.status(), said).toBe(304);
+    const head = await page.request.head(image, { headers: { 'If-None-Match': said } });
+    expect([head.status(), head.headers()['content-length']], said).toEqual([304, undefined]);
+  }
+  const other = await page.request.get(image, { headers: { 'If-None-Match': '"another"' } });
+  expect(other.status()).toBe(200);
+  const head = await page.request.head(image);
+  expect([head.status(), head.headers().etag, head.headers()['content-length']]).toEqual([200, tag, `${PNG.length}`]);
   const part = await page.request.get(image, { headers: { Range: 'bytes=0-9' } });
   expect(part.status()).toBe(206);
   expect(part.headers()['content-range']).toBe(`bytes 0-9/${PNG.length}`);
   expect((await part.body()).equals(PNG.subarray(0, 10))).toBe(true);
   const past = await page.request.get(image, { headers: { Range: 'bytes=999999-' } });
   expect(past.status()).toBe(416);
+});
+
+test('a file that the disk has lost is 404, whatever tag asks for it', async ({ page }) => {
+  await signIn(page, createUser('Ada'));
+  const id = await tasked(page, 'Look for the plan');
+  await attach(page, 'plan.png', 'image/png', PNG);
+  const [image] = await addresses(page);
+  const [name] = stored(id);
+  // The page shows the picture, and may be fetching it still.
+  await page.goto('/tasks');
+  rmSync(path.join(trial, 'storage', 'app', 'scenarios', 'tasks', id, 'attachments', name));
+  for (const said of [`"${name}"`, '*']) {
+    expect((await page.request.get(image, { headers: { 'If-None-Match': said } })).status(), said).toBe(404);
+  }
 });
 
 test('a wrong kind, a file too large and one too many are refused at the field', async ({ page }) => {

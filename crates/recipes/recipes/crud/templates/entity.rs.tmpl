@@ -292,6 +292,10 @@ pub async fn show(user: &{% if module %}Owner{% else %}User{% endif %}, id: u64)
 {% endif %}
 {% endfor %}
 {% endif %}
+{% if unedited %}
+    // No file is added or removed while the spec's `[[guard]]` keeps the row as it is.
+    let detail = detail.changing({% for guard in unedited %}!matches!({{ guard.kept }}){% if not loop.last %} && {% endif %}{% endfor %});
+{% endif %}
 
     Ok(detail{% if offers %}.offering(actions::{{ offers }}(user, &row)){% endif %}{% if referred %}.referring(vec![{% for one in referred %}{{ one.function }}(user, row.id).await?{% if not loop.last %}, {% endif %}{% endfor %}]){% endif %})
 {% else %}
@@ -933,15 +937,15 @@ pub async fn {{ field.name }}_file(
         return Err(laravel::abort(404));
     }
 
-    files::given(&folder(id, "{{ field.name }}"), &name, request.header("if-none-match"))
+    files::given(&folder(id, "{{ field.name }}"), &name, request.header("if-none-match")).await
 }
 
 /// Adds a file to the row `id`'s `{{ field.name }}`, and goes back to the row's page. The
-/// file is stored first, and deleted again when the row is not written.
+/// file is stored first, and deleted again when the row is known not to be written.
 ///
 /// # Errors
 ///
-/// The form's error when the field holds {{ field.most }} already; a 404 when there is no such
+/// The form's error when the field holds {{ field.most }} already{% if unedited %} or the spec's `[[guard]]` keeps the row{% endif %}; a 404 when there is no such
 /// row{% if not shared %} or it is another user's{% endif %}; and when the disk or the database cannot be written.
 pub async fn add_{{ field.name }}(
     user: Authenticated<User>,
@@ -950,12 +954,19 @@ pub async fn add_{{ field.name }}(
 ) -> laravel::Result<Redirect> {
     let folder = folder(id, "{{ field.name }}");
     let file = files::store(&input.{{ field.name }}, &folder).await?;
-    let done = db::transaction(async |_| {
+    let mut written = None;
+    let done = db::transaction(async |transaction| {
+        written = Some(transaction.observe());
         let mut row = locked(&user, id).await?;
 {% if field.write or writes %}
         // Asked again here: the role may have been taken since the request began.
         roles::still({% if field.write %}{{ field.name|upper }}_WRITE{% else %}WRITE{% endif %}, &user).await?;
 {% endif %}
+{% for guard in unedited %}
+        if matches!({{ guard.kept }}) {
+            invalid!({{ field.name }} => {{ guard.says }});
+        }
+{% endfor %}
         if files::count(&row.{{ field.name }}) >= {{ field.most }} {
             invalid!({{ field.name }} => "{% if field.most == 1 %}It holds a file already: remove it first.{% else %}It holds {{ field.most }} files already: remove one first.{% endif %}");
         }
@@ -966,7 +977,7 @@ pub async fn add_{{ field.name }}(
     })
     .await;
     if let Err(error) = done {
-        files::forget(&folder, &file).await;
+        files::forget(&folder, &file, written.as_ref()).await;
         return Err(error);
     }
 
@@ -978,7 +989,7 @@ pub async fn add_{{ field.name }}(
 ///
 /// # Errors
 ///
-/// A 404 when there is no such row{% if not shared %}, it is another user's,{% endif %} or it keeps
+/// {% if unedited %}The page's error when the spec's `[[guard]]` keeps the row; a{% else %}A{% endif %} 404 when there is no such row{% if not shared %}, it is another user's,{% endif %} or it keeps
 /// no such file; and when the disk or the database cannot be written.
 pub async fn remove_{{ field.name }}(
     user: Authenticated<User>,
@@ -990,6 +1001,11 @@ pub async fn remove_{{ field.name }}(
         // Asked again here: the role may have been taken since the request began.
         roles::still({% if field.write %}{{ field.name|upper }}_WRITE{% else %}WRITE{% endif %}, &user).await?;
 {% endif %}
+{% for guard in unedited %}
+        if matches!({{ guard.kept }}) {
+            invalid!({{ field.name }} => {{ guard.says }});
+        }
+{% endfor %}
         if !files::holds(&row.{{ field.name }}, &name) {
             return Err(laravel::abort(404));
         }

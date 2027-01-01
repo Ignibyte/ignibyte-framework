@@ -77,4 +77,5 @@ pub async fn picture_file(Params((key, name)): Params<(u64, String)>, request: R
         &name,
         request.header("if-none-match"),
     )
+    .await
 }

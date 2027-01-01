@@ -5,9 +5,11 @@
 //! A file is kept on Laravel's default disk, under `<table>/<id>/<field>/`, by
 //! a name the disk made at random and never gives again.
 
-use laravel::http::{StatusCode, UploadedFile};
+use laravel::db::{TransactionObserver, TransactionOutcome};
+use laravel::http::{StatusCode, Streamed, UploadedFile};
 use laravel::prelude::*;
 use laravel::storage;
+use laravel::stream;
 use serde_json::{Value, json};
 
 /// The files `list` holds, each a value it keeps; none when it is no list.
@@ -63,11 +65,18 @@ pub fn without(list: &Value, gone: &str) -> Value {
     Value::Array(kept.cloned().collect())
 }
 
-/// Deletes `file`, stored under `folder`, after a write that was to keep it
-/// failed. Nothing else is to be done when it cannot be deleted either: the
-/// write's own error is the answer, and the disk's is logged.
-pub async fn forget(folder: &str, file: &Value) {
+/// Deletes `file`, stored under `folder`, after the transaction `written` that
+/// was to keep it failed; none is one that never began. Only a transaction that
+/// was rolled back lets it go: when the answer to a commit is lost, the row may
+/// name the file, which then stays until its row is deleted. Nothing else is to
+/// be done when it cannot be deleted either: the write's own error is the
+/// answer, and the disk's is logged.
+pub async fn forget(folder: &str, file: &Value, written: Option<&TransactionObserver>) {
     let path = format!("{folder}/{}", name(file));
+    if written.is_some_and(|written| written.outcome() != Some(TransactionOutcome::RolledBack)) {
+        tracing::warn!(%path, "a file is kept, for it is not known whether its row was written");
+        return;
+    }
     if let Err(error) = storage::delete(&path).await {
         tracing::warn!(%path, %error, "a file whose row was not written is left on the disk");
     }
@@ -95,14 +104,28 @@ pub async fn delete_all(folder: &str) -> laravel::Result<()> {
     Ok(())
 }
 
+/// 304 with `headers`, and nothing of the file. Its body is a stream, which
+/// states no length: of an empty text the server would say zero to HEAD, and a
+/// 304 may say the length of the file or none.
+fn unchanged(headers: [(&'static str, String); 2]) -> Response {
+    let mut response = Response::new(Streamed::new(stream::empty::<&str>()));
+    response.headers_mut().clear();
+    response.with_status(StatusCode::NOT_MODIFIED).with_headers(headers)
+}
+
 /// The file `stored` under `folder`, whose name is its tag: a name is never
-/// given twice, so a browser that has the tag already is answered 304. A range
-/// is answered 206, and one past the end 416.
+/// given twice, so a browser that has the file already, which `tag` says by its
+/// tag, weak or strong, or by `*`, is answered 304, while the disk has it too. A
+/// range is answered 206, and one past the end 416.
 ///
 /// # Errors
 ///
-/// A 404 when the disk has no such file.
-pub fn given(folder: &str, stored: &str, tag: Option<&str>) -> laravel::Result<Response> {
+/// A 404 when the disk has no such file, and when the disk cannot be read.
+pub async fn given(folder: &str, stored: &str, tag: Option<&str>) -> laravel::Result<Response> {
+    let path = format!("{folder}/{stored}");
+    if !storage::exists(&path).await? {
+        return Err(laravel::abort(404));
+    }
     let etag = format!("\"{stored}\"");
     let kept = || {
         [
@@ -110,10 +133,11 @@ pub fn given(folder: &str, stored: &str, tag: Option<&str>) -> laravel::Result<R
             ("cache-control", "private, no-cache".to_owned()),
         ]
     };
-    if tag.is_some_and(|tags| tags.split(',').any(|one| one.trim() == etag)) {
-        return Ok("".with_status(StatusCode::NOT_MODIFIED).with_headers(kept()));
+    let is_theirs = |one: &str| one == "*" || one.strip_prefix("W/").unwrap_or(one) == etag;
+    if tag.is_some_and(|tags| tags.split(',').map(str::trim).any(is_theirs)) {
+        return Ok(unchanged(kept()));
     }
-    let file = storage::response(&format!("{folder}/{stored}"))?;
+    let file = storage::response(&path)?;
 
     Ok(file.with_headers(kept()))
 }

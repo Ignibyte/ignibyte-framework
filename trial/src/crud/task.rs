@@ -386,6 +386,8 @@ pub async fn show(user: &User, id: u64) -> laravel::Result<Detail> {
     let row = find(user, id).await?;
 
     let detail = Detail::of(FIELDS, &row)?;
+    // No file is added or removed while the spec's `[[guard]]` keeps the row as it is.
+    let detail = detail.changing(!matches!(row.status, TaskStatus::Done));
 
     Ok(detail.offering(actions::on_tasks(user, &row)))
 }
@@ -625,15 +627,15 @@ pub async fn attachments_file(
         return Err(laravel::abort(404));
     }
 
-    files::given(&folder(id, "attachments"), &name, request.header("if-none-match"))
+    files::given(&folder(id, "attachments"), &name, request.header("if-none-match")).await
 }
 
 /// Adds a file to the row `id`'s `attachments`, and goes back to the row's page. The
-/// file is stored first, and deleted again when the row is not written.
+/// file is stored first, and deleted again when the row is known not to be written.
 ///
 /// # Errors
 ///
-/// The form's error when the field holds 3 already; a 404 when there is no such
+/// The form's error when the field holds 3 already or the spec's `[[guard]]` keeps the row; a 404 when there is no such
 /// row or it is another user's; and when the disk or the database cannot be written.
 pub async fn add_attachments(
     user: Authenticated<User>,
@@ -642,8 +644,13 @@ pub async fn add_attachments(
 ) -> laravel::Result<Redirect> {
     let folder = folder(id, "attachments");
     let file = files::store(&input.attachments, &folder).await?;
-    let done = db::transaction(async |_| {
+    let mut written = None;
+    let done = db::transaction(async |transaction| {
+        written = Some(transaction.observe());
         let mut row = locked(&user, id).await?;
+        if matches!(row.status, TaskStatus::Done) {
+            invalid!(attachments => "A task that is done is not changed.");
+        }
         if files::count(&row.attachments) >= 3 {
             invalid!(attachments => "It holds 3 files already: remove one first.");
         }
@@ -654,7 +661,7 @@ pub async fn add_attachments(
     })
     .await;
     if let Err(error) = done {
-        files::forget(&folder, &file).await;
+        files::forget(&folder, &file, written.as_ref()).await;
         return Err(error);
     }
 
@@ -666,7 +673,7 @@ pub async fn add_attachments(
 ///
 /// # Errors
 ///
-/// A 404 when there is no such row, it is another user's, or it keeps
+/// The page's error when the spec's `[[guard]]` keeps the row; a 404 when there is no such row, it is another user's, or it keeps
 /// no such file; and when the disk or the database cannot be written.
 pub async fn remove_attachments(
     user: Authenticated<User>,
@@ -674,6 +681,9 @@ pub async fn remove_attachments(
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         let mut row = locked(&user, id).await?;
+        if matches!(row.status, TaskStatus::Done) {
+            invalid!(attachments => "A task that is done is not changed.");
+        }
         if !files::holds(&row.attachments, &name) {
             return Err(laravel::abort(404));
         }

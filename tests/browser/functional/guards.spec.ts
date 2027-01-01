@@ -1,11 +1,17 @@
 /**
  * A row kept as it is by its spec's `[[guard]]`: a task that is done is
- * neither deleted nor changed, and the page says why. And an edit of a row
+ * neither deleted nor changed, its files neither, and the page says why. And an edit of a row
  * that is not there is a 404 before what was posted is read.
  */
 
 import { createUser, signIn } from '../account';
 import { expect, expectAnswer, test, type Page } from '../guard';
+
+/** A PNG of one pixel. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 /** Adds a task, and gives its path. */
 async function task(page: Page): Promise<string> {
@@ -60,6 +66,34 @@ test('a row kept from edits is not changed, and the form says why', async ({ pag
   await expect(page.locator('#field-status-error')).toContainText('A task that is done is not changed.');
   await page.goto(path);
   await expect(page.locator('[data-field="title"]')).toHaveText('Order salt');
+});
+
+test('a row kept from edits keeps its files as they are, and its page says why', async ({ context, page }) => {
+  const path = await task(page);
+  const files = page.locator('[data-field="attachments"]');
+  await page.getByLabel('A file to add to Attachments').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(files.getByRole('img')).toHaveCount(1);
+  const address = (await files.locator('li > a').getAttribute('href')) ?? '';
+  const other = await context.newPage();
+  await finish(other, path);
+
+  // This page still offers to remove the file.
+  await files.getByRole('button', { name: 'Remove' }).click();
+  await expect(files.getByRole('alert')).toHaveText('A task that is done is not changed.');
+  await expect(files.getByRole('img')).toHaveCount(1);
+  await expect(files.locator('form')).toHaveCount(0);
+
+  const token = await page.locator('input[name="_token"]').first().inputValue();
+  const added = await page.request.post(`${path}/attachments`, {
+    multipart: { _token: token, attachments: { name: 'b.png', mimeType: 'image/png', buffer: PNG } },
+    maxRedirects: 0,
+  });
+  expect(added.status()).toBe(302);
+  await page.goto(path);
+  await expect(files.getByRole('alert')).toHaveText('A task that is done is not changed.');
+  await expect(files.getByRole('img')).toHaveCount(1);
+  expect((await page.request.get(address)).status()).toBe(200);
 });
 
 test('an edit of a row that is gone is a 404, whether its values are right or wrong', async ({ context, page }) => {

@@ -8,7 +8,6 @@
 use laravel::auth::Authenticated;
 use laravel::prelude::*;
 use laravel::queue::{Queueable, job};
-use laravel::storage;
 
 use super::csv;
 use crate::dashboards::insight;
@@ -81,8 +80,6 @@ impl Make {
             laravel::str::uuid(),
             range.name()
         );
-        storage::put(&file, text).await?;
-
-        super::kept(&self.user, "insight_report", LABEL, &file, KEEP).await
+        super::kept(&self.user, "insight_report", LABEL, &file, text, KEEP).await
     }
 }

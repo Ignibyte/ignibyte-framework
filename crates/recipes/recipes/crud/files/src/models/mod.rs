@@ -11,5 +11,5 @@ mod vehicle;
 pub use incident::Incident;
 pub use notice::Notice;
 pub use receipt::Receipt;
-pub use vehicle::Vehicle;
+pub use vehicle::{Vehicle, VehicleState};
 // @generated:end

@@ -68,4 +68,5 @@ pub async fn photos_file(Params((key, name)): Params<(String, String)>, request:
         &name,
         request.header("if-none-match"),
     )
+    .await
 }

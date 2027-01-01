@@ -14,6 +14,7 @@ use laravel::notification;
 use laravel::prelude::*;
 use laravel::schedule::{self, Schedule};
 use laravel::storage;
+use laravel::stream::TryStreamExt;
 use laravel::time::Timestamp;
 
 use crate::inbox::{Inbox, Notice};
@@ -84,13 +85,26 @@ impl Ready {
     }
 }
 
-/// Keeps the export `name`, whose file is `file`, for `user` until `days` from now,
-/// and tells them in the inbox.
+/// Keeps the export `name`, whose file `file` holds `text`, for `user` until `days`
+/// from now, and tells them in the inbox.
+///
+/// Its row is written first, so that whatever fails after it, the file is pruned
+/// with its row at its time. The row is then locked while the file is written and
+/// told of. So a pruning takes the row before there is a file, and none is made, or
+/// it waits, and takes both.
 ///
 /// # Errors
 ///
-/// When the database cannot be written or the notice cannot be kept.
-async fn kept(user: &User, name: &str, label: &'static str, file: &str, days: i64) -> laravel::Result<()> {
+/// When the database or the disk cannot be written, when the notice cannot be kept,
+/// and when the row was pruned before its file was written.
+async fn kept(
+    user: &User,
+    name: &str,
+    label: &'static str,
+    file: &str,
+    text: String,
+    days: i64,
+) -> laravel::Result<()> {
     // In a transaction, a statement whose reply is lost is not sent again.
     let export = db::transaction(async |_| {
         laravel::model::create!(Export {
@@ -102,23 +116,131 @@ async fn kept(user: &User, name: &str, label: &'static str, file: &str, days: i6
         .await
     })
     .await?;
+    let id = export.id;
+    let done = db::transaction(async |_| {
+        if locked(id).await?.is_none() {
+            return Err(laravel::Error::msg(format!(
+                "the export {id} was pruned before its file was written"
+            )));
+        }
+        storage::put(file, text).await?;
 
-    notification::to(user).send(Ready { label, id: export.id }).await
+        notification::to(user).send(Ready { label, id }).await
+    })
+    .await;
+    if done.is_err() {
+        settle(&export).await;
+    }
+
+    done
 }
 
-/// Deletes the exports gone by `at`, and their files: how many there were.
+/// The export `id`, locked until the transaction ends; none when it is gone.
 ///
 /// # Errors
 ///
-/// When the database or the disk refuses.
-pub async fn pruned(at: Timestamp) -> laravel::Result<usize> {
-    let gone = Export::query().filter(Export::expires_at.le(at)).get().await?;
-    for export in &gone {
-        storage::delete(&export.file).await?;
-    }
-    Export::query().filter(Export::expires_at.le(at)).delete().await?;
+/// When the database cannot be read.
+async fn locked(id: u64) -> laravel::Result<Option<Export>> {
+    Export::query()
+        .filter(Export::id.eq(id))
+        .lock_for_update()
+        .first()
+        .await
+}
 
-    Ok(gone.len())
+/// Deletes the file of `export`, whose making failed, when its row is gone: a
+/// pruning may have taken the row once the connection that locked it was lost. While
+/// the row is there, or cannot be read, the file stays, and goes with it at its time.
+/// The failure itself is the job's answer, so what fails here is logged.
+async fn settle(export: &Export) {
+    let settled = db::transaction(async |_| match locked(export.id).await? {
+        Some(_) => Ok(()),
+        None => removed(export.user_id, &export.file).await,
+    })
+    .await;
+    if let Err(error) = settled {
+        tracing::warn!(export = export.id, %error, "the file of an export that failed may be left on the disk");
+    }
+}
+
+/// The folder of `file`, when it is that of one export of the user `owner` and of
+/// nothing else, by how a job names it: `exports/<owner>/<uuid>/<name>`.
+fn own_folder(owner: u64, file: &str) -> Option<&str> {
+    let (folder, _) = file.rsplit_once('/')?;
+    let (theirs, made) = folder.rsplit_once('/')?;
+    let is_uuid = made.len() == 36
+        && made.char_indices().all(|(at, one)| match at {
+            8 | 13 | 18 | 23 => one == '-',
+            _ => one.is_ascii_hexdigit(),
+        });
+
+    (is_uuid && theirs == format!("exports/{owner}")).then_some(folder)
+}
+
+/// Deletes `file`, an export's of the user `owner`. Its folder goes too, with the
+/// part of a file that a write cut short may have left there, when the folder is that
+/// export's own and holds no other file. Of any other path, the file alone is deleted.
+///
+/// # Errors
+///
+/// When the disk refuses.
+async fn removed(owner: u64, file: &str) -> laravel::Result<()> {
+    storage::delete(file).await?;
+    let Some(folder) = own_folder(owner, file) else {
+        return Ok(());
+    };
+    let others: Vec<String> = storage::all_files(folder)?.try_collect().await?;
+    if others.is_empty() {
+        storage::delete_directory(folder).await?;
+    }
+
+    Ok(())
+}
+
+/// Deletes the export `id` and its file; false when another pruning took it first.
+///
+/// # Errors
+///
+/// When the database or the disk refuses; its row is then kept, for a later pruning.
+async fn taken(id: u64) -> laravel::Result<bool> {
+    db::transaction(async |_| {
+        let Some(export) = locked(id).await? else {
+            return Ok(false);
+        };
+        removed(export.user_id, &export.file).await?;
+        export.delete().await?;
+
+        Ok(true)
+    })
+    .await
+}
+
+/// Deletes the exports gone by `at`, each with its file: how many there were. One
+/// that cannot be deleted stays, and the others go.
+///
+/// # Errors
+///
+/// When the database cannot be read, and, once the others are gone, when one could
+/// not be deleted.
+pub async fn pruned(at: Timestamp) -> laravel::Result<usize> {
+    let due = Export::query().filter(Export::expires_at.le(at)).get().await?;
+    let mut count = 0;
+    let mut kept = Vec::new();
+    for export in &due {
+        match taken(export.id).await {
+            Ok(true) => count += 1,
+            Ok(false) => {}
+            Err(error) => kept.push(format!("export {}: {error}", export.id)),
+        }
+    }
+    if !kept.is_empty() {
+        let kept = kept.join("; ");
+        return Err(laravel::Error::msg(format!(
+            "{count} exports out of date were deleted, and these were not: {kept}"
+        )));
+    }
+
+    Ok(count)
 }
 
 #[schedule::tasks]

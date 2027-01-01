@@ -10,6 +10,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("name").length(80);
             table.json("photos").default(db::raw!("'[]'"));
             table.json("manual").default(db::raw!("'[]'"));
+            table.enumeration("state", ["lot", "sold"]).default("lot");
             table.timestamps();
         })
         .await

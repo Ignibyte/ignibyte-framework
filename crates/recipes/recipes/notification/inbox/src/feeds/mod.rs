@@ -10,8 +10,10 @@ pub mod stock;
 
 use std::str::FromStr;
 
+use laravel::http::Streamed;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
+use laravel::stream;
 use serde::Serialize;
 use serde_json::Map;
 use serde_json::Value;
@@ -221,6 +223,15 @@ fn text(value: &Value) -> String {
     }
 }
 
+/// 304 with `headers`, and nothing of the feed. Its body is a stream, which
+/// states no length: of an empty text the server would say zero to HEAD, and a
+/// 304 may say the length of the feed or none.
+fn unchanged(headers: [(&'static str, String); 2]) -> Response {
+    let mut response = Response::new(Streamed::new(stream::empty::<&str>()));
+    response.headers_mut().clear();
+    response.with_status(StatusCode::NOT_MODIFIED).with_headers(headers)
+}
+
 /// `body`, written as `format`, as the answer to `request`: with its `ETag`,
 /// and 304 with no body when `If-None-Match` names that tag.
 pub fn answer(request: &Request, format: Format, body: String) -> Response {
@@ -230,7 +241,7 @@ pub fn answer(request: &Request, format: Format, body: String) -> Response {
         .is_some_and(|asked| core::is_fresh(asked, &tag));
     let headers = [("etag", tag), ("cache-control", "no-cache".to_owned())];
     if fresh {
-        return "".with_status(StatusCode::NOT_MODIFIED).with_headers(headers);
+        return unchanged(headers);
     }
     body.with_header("content-type", format.kind()).with_headers(headers)
 }

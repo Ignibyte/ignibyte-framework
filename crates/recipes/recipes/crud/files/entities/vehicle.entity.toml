@@ -11,3 +11,10 @@ delete = ["admin"]
 name = { type = "string", max = 80 }
 photos = { type = "files", write = ["admin"], kinds = ["jpg", "png", "webp"], largest = "8mb", most = 12 }
 manual = { type = "file", kinds = ["pdf"], largest = "20mb" }
+state = { type = "enum", values = ["lot", "sold"], default = "lot" }
+
+[[guard]]
+on = ["edit"]
+field = "state"
+is = ["sold"]
+says = "A vehicle that is sold is not changed."
